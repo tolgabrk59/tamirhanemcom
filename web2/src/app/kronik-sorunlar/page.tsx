@@ -15,6 +15,7 @@ import {
   Wrench,
 } from 'lucide-react'
 import AnimatedSection from '@/components/shared/AnimatedSection'
+import ResponsiveRow from '@/components/shared/ResponsiveRow'
 import { cn } from '@/lib/utils'
 
 interface Brand {
@@ -419,7 +420,7 @@ export default function KronikSorunlarPage() {
               <h2 className="text-xl font-display font-bold text-th-fg mb-6">
                 Markaya Göre <span className="text-gold">Sorunlar</span>
               </h2>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <ResponsiveRow gridClassName="md:grid-cols-4" mobileItemClassName="w-[44%]" gapClassName="gap-3 md:gap-4">
                 {popularBrands.map((brand) => (
                   <button
                     key={brand.name}
@@ -429,7 +430,8 @@ export default function KronikSorunlarPage() {
                       setSelectedYear('')
                       setSearchQuery('')
                     }}
-                    className="glass-card p-5 text-center hover:-translate-y-1 hover:shadow-glow-sm transition-all duration-300 group"
+                    type="button"
+                    className="glass-card w-full h-full p-5 text-center hover:-translate-y-1 hover:shadow-glow-sm transition-all duration-300 group"
                   >
                     <div className="w-12 h-12 rounded-xl bg-brand-500/10 border border-brand-500/20 flex items-center justify-center mx-auto mb-3">
                       <Car className="w-6 h-6 text-brand-500" />
@@ -444,14 +446,14 @@ export default function KronikSorunlarPage() {
                     </div>
                   </button>
                 ))}
-              </div>
+              </ResponsiveRow>
             </AnimatedSection>
           </div>
 
           {/* Right Sidebar */}
           <div className="lg:col-span-1">
             <AnimatedSection delay={0.18}>
-              <div className="glass-card p-6 sticky top-28 space-y-8">
+              <div className="glass-card p-6 lg:sticky lg:top-28 space-y-8 md:space-y-0 md:grid md:grid-cols-3 md:gap-6 lg:block lg:space-y-8">
                 {/* Yola Geri Don */}
                 <div>
                   <div className="flex items-center gap-2 mb-4 pb-3 border-b border-th-border/10">

@@ -64,8 +64,8 @@ export default function CuzdanimPage() {
           id: t.id,
           type: t.type === 'giris' ? 'giris' : 'cikis',
           amount: t.type === 'giris'
-            ? `+₺${t.amount.toLocaleString('tr-TR')}`
-            : `-₺${t.amount.toLocaleString('tr-TR')}`,
+            ? `+₺${Number(t.amount).toLocaleString('tr-TR')}`
+            : `-₺${Number(t.amount).toLocaleString('tr-TR')}`,
           description: t.description,
           date: t.createdAt ? new Date(t.createdAt).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }) : '',
           status: (t.status === 'completed' || t.status === 'tamamlandi') ? 'tamamlandi' : 'bekliyor',
@@ -74,8 +74,8 @@ export default function CuzdanimPage() {
         setTransactions(mapped)
 
         // İstatistikler
-        const harcama = mapped.filter(t => t.type === 'cikis').reduce((s, t) => s + parseInt(t.amount.replace(/\D/g, '')), 0)
-        const yukleme = mapped.filter(t => t.type === 'giris').reduce((s, t) => s + parseInt(t.amount.replace(/\D/g, '')), 0)
+        const harcama = rawList.filter(t => t.type !== 'giris').reduce((s, t) => s + (Number(t.amount) || 0), 0)
+        const yukleme = rawList.filter(t => t.type === 'giris').reduce((s, t) => s + (Number(t.amount) || 0), 0)
         setStats({
           toplamHarcama: `₺${harcama.toLocaleString('tr-TR')}`,
           toplamYukleme: `₺${yukleme.toLocaleString('tr-TR')}`,

@@ -48,7 +48,7 @@ export default function ArizaTespitPage() {
 
     const cleanPhone = phoneNumber.replace(/\D/g, '')
     if (cleanPhone.length !== 10) {
-      setError('Lutfen gecerli bir telefon numarasi giriniz (10 haneli)')
+      setError('Lütfen geçerli bir telefon numarası giriniz (10 haneli)')
       return
     }
 
@@ -65,13 +65,13 @@ export default function ArizaTespitPage() {
       const data = await response.json()
 
       if (!data.success) {
-        throw new Error(data.error || 'SMS gonderilemedi')
+        throw new Error(data.error || 'SMS gönderilemedi')
       }
 
       setStep('otp')
       setCountdown(60)
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'SMS gonderilirken hata olustu'
+      const message = err instanceof Error ? err.message : 'SMS gönderilirken hata oluştu'
       setError(message)
     } finally {
       setLoading(false)
@@ -82,7 +82,7 @@ export default function ArizaTespitPage() {
     e.preventDefault()
 
     if (otpCode.length !== 6) {
-      setError('Lutfen 6 haneli kodu giriniz')
+      setError('Lütfen 6 haneli kodu giriniz')
       return
     }
 
@@ -102,7 +102,7 @@ export default function ArizaTespitPage() {
       const data = await response.json()
 
       if (!data.success) {
-        throw new Error(data.error || 'Dogrulama basarisiz')
+        throw new Error(data.error || 'Doğrulama başarısız')
       }
 
       const cleanPhone = phoneNumber.replace(/\D/g, '')
@@ -110,7 +110,7 @@ export default function ArizaTespitPage() {
       localStorage.setItem('userPhone', cleanPhone)
       setStep('verified')
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Dogrulama basarisiz'
+      const message = err instanceof Error ? err.message : 'Doğrulama başarısız'
       setError(message)
     } finally {
       setLoading(false)
@@ -146,18 +146,18 @@ export default function ArizaTespitPage() {
   const infoCards = [
     {
       icon: Zap,
-      title: 'Hizli Tespit',
-      description: 'Belirtilerinizi anlatin, aninda olasi arizalari ogrenin',
+      title: 'Hızlı Tespit',
+      description: 'Belirtilerinizi anlatın, anında olası arızaları öğrenin',
     },
     {
       icon: CheckCircle,
-      title: 'Uzman Onerileri',
-      description: 'AI destekli cozum onerileri ve tamir tavsiyeleri',
+      title: 'Uzman Önerileri',
+      description: 'AI destekli çözüm önerileri ve tamir tavsiyeleri',
     },
     {
       icon: DollarSign,
       title: 'Maliyet Tahmini',
-      description: 'Tamir maliyetleri hakkinda on bilgi edinin',
+      description: 'Tamir maliyetleri hakkında ön bilgi edinin',
     },
   ]
 
@@ -174,11 +174,11 @@ export default function ArizaTespitPage() {
               <Cpu className="w-8 h-8 text-brand-500" />
             </div>
             <h1 className="text-4xl md:text-5xl font-display font-extrabold mb-4">
-              AI Ariza <span className="text-gold">Tespiti</span>
+              AI Arıza <span className="text-gold">Tespiti</span>
             </h1>
             <p className="text-th-fg-sub text-lg max-w-3xl mx-auto">
-              Yapay zeka destekli asistanimiz ile aracinizin belirtilerini anlatin,
-              olasi arizalari tespit edin ve cozum onerileri alin.
+              Yapay zeka destekli asistanımız ile aracınızın belirtilerini anlatın,
+              olası arızaları tespit edin ve çözüm önerileri alın.
             </p>
           </div>
         </AnimatedSection>
@@ -216,10 +216,10 @@ export default function ArizaTespitPage() {
                   </div>
 
                   <h2 className="text-2xl md:text-3xl font-display font-extrabold text-th-fg mb-4">
-                    AI Asistanimiza Hos Geldiniz
+                    AI Asistanımıza Hoş Geldiniz
                   </h2>
                   <p className="text-th-fg-sub mb-8">
-                    Size daha iyi hizmet verebilmek icin telefon numaranizi dogrulamamiz gerekmektedir.
+                    Size daha iyi hizmet verebilmek için telefon numaranızı doğrulamamız gerekmektedir.
                   </p>
 
                   <form onSubmit={handleSendOtp} className="space-y-6">
@@ -228,7 +228,7 @@ export default function ArizaTespitPage() {
                         htmlFor="phone"
                         className="block text-left text-sm font-medium text-th-fg mb-2"
                       >
-                        Telefon Numaraniz
+                        Telefon Numaranız
                       </label>
                       <div className="relative">
                         <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
@@ -263,12 +263,12 @@ export default function ArizaTespitPage() {
                       {loading ? (
                         <>
                           <Loader2 className="w-5 h-5 animate-spin" />
-                          SMS Gonderiliyor...
+                          SMS Gönderiliyor...
                         </>
                       ) : (
                         <>
                           <Send className="w-5 h-5" />
-                          Dogrulama Kodu Gonder
+                          Doğrulama Kodu Gönder
                         </>
                       )}
                     </button>
@@ -278,8 +278,8 @@ export default function ArizaTespitPage() {
                     <div className="flex items-start gap-3 text-sm text-th-fg-sub text-left">
                       <ShieldCheck className="w-5 h-5 text-brand-500 flex-shrink-0 mt-0.5" />
                       <p>
-                        <strong className="text-th-fg">SMS ile Dogrulama:</strong>{' '}
-                        Telefonunuza 6 haneli bir dogrulama kodu gonderecegiz.
+                        <strong className="text-th-fg">SMS ile Doğrulama:</strong>{' '}
+                        Telefonunuza 6 haneli bir doğrulama kodu göndereceğiz.
                       </p>
                     </div>
                   </div>
@@ -296,14 +296,14 @@ export default function ArizaTespitPage() {
                   </div>
 
                   <h2 className="text-2xl md:text-3xl font-display font-extrabold text-th-fg mb-4">
-                    Dogrulama Kodunu Girin
+                    Doğrulama Kodunu Girin
                   </h2>
                   <p className="text-th-fg-sub mb-2">
-                    <strong className="text-brand-500">+90 {phoneNumber}</strong> numarasina
-                    SMS gonderdik
+                    <strong className="text-brand-500">+90 {phoneNumber}</strong> numarasına
+                    SMS gönderdik
                   </p>
                   <p className="text-th-fg-muted text-sm mb-8">
-                    6 haneli dogrulama kodunu asagiya girin
+                    6 haneli doğrulama kodunu aşağıya girin
                   </p>
 
                   <form onSubmit={handleVerifyOtp} className="space-y-6">
@@ -314,6 +314,7 @@ export default function ArizaTespitPage() {
                         value={otpCode}
                         onChange={handleOtpChange}
                         placeholder="000000"
+                        aria-label="6 haneli doğrulama kodu"
                         className={cn(
                           'input-dark text-center text-3xl font-mono tracking-[0.5em]',
                           error && 'border-red-500/50'
@@ -336,12 +337,12 @@ export default function ArizaTespitPage() {
                       {loading ? (
                         <>
                           <Loader2 className="w-5 h-5 animate-spin" />
-                          Dogrulaniyor...
+                          Doğrulanıyor...
                         </>
                       ) : (
                         <>
                           <CheckCircle className="w-5 h-5" />
-                          Dogrula ve Devam Et
+                          Doğrula ve Devam Et
                         </>
                       )}
                     </button>
@@ -357,7 +358,7 @@ export default function ArizaTespitPage() {
                         className="text-th-fg-sub hover:text-th-fg transition-colors flex items-center gap-1"
                       >
                         <ArrowLeft className="w-4 h-4" />
-                        Numarayi Degistir
+                        Numarayı Değiştir
                       </button>
 
                       <button
@@ -372,11 +373,11 @@ export default function ArizaTespitPage() {
                         )}
                       >
                         {countdown > 0 ? (
-                          `Tekrar gonder (${countdown}s)`
+                          `Tekrar gönder (${countdown}s)`
                         ) : (
                           <span className="flex items-center gap-1">
                             <RefreshCw className="w-4 h-4" />
-                            Tekrar Gonder
+                            Tekrar Gönder
                           </span>
                         )}
                       </button>
@@ -392,7 +393,7 @@ export default function ArizaTespitPage() {
                 <div className="absolute top-4 right-4 z-10 flex flex-col items-end gap-2">
                   <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-green-500/15 border border-green-500/25 text-green-400 text-sm font-medium">
                     <CheckCircle className="w-4 h-4" />
-                    Dogrulanmis
+                    Doğrulanmış
                   </div>
                   <button
                     onClick={() => {
@@ -405,13 +406,13 @@ export default function ArizaTespitPage() {
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-th-overlay/10 border border-th-border/20 text-th-fg-sub text-sm hover:text-th-fg transition-colors"
                   >
                     <LogOut className="w-4 h-4" />
-                    Cikis Yap
+                    Çıkış Yap
                   </button>
                 </div>
                 <iframe
                   src={`https://mcp.tamirhanem.net/chat?phone=${phoneNumber.replace(/\s/g, '')}&embed=true&verified=true`}
                   className="w-full h-full border-0"
-                  title="AI Ariza Tespiti Chat"
+                  title="AI Arıza Tespiti Sohbet"
                   allow="clipboard-write"
                   sandbox="allow-same-origin allow-scripts allow-forms allow-popups"
                 />
@@ -426,11 +427,11 @@ export default function ArizaTespitPage() {
         <AnimatedSection delay={0.3}>
           <div className="glass-card p-8 md:p-12 text-center">
             <h2 className="text-2xl font-display font-extrabold text-th-fg mb-4">
-              Profesyonel Yardima mi Ihtiyaciniz Var?
+              Profesyonel Yardıma mı İhtiyacınız Var?
             </h2>
             <p className="text-th-fg-sub mb-8 max-w-2xl mx-auto">
-              AI asistanimiz size on bilgi verdi mi? Simdi guvenilir servislerimizden
-              randevu alin ve aracinizi uzman ellere teslim edin.
+              AI asistanımız size ön bilgi verdi mi? Şimdi güvenilir servislerimizden
+              randevu alın ve aracınızı uzman ellere teslim edin.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link

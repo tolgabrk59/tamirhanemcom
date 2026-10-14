@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import AnimatedSection from '@/components/shared/AnimatedSection'
+import ResponsiveRow from '@/components/shared/ResponsiveRow'
 import { cn } from '@/lib/utils'
 import {
   Calendar,
@@ -42,35 +43,35 @@ const maintenanceSchedule: MaintenanceItem[] = [
   {
     km: '5,000',
     months: 6,
-    services: ['Motor yagi degisimi', 'Yag filtresi degisimi', 'Genel kontrol'],
+    services: ['Motor yağı değişimi', 'Yağ filtresi değişimi', 'Genel kontrol'],
     cost: '600-1,200',
     priority: 'high',
   },
   {
     km: '10,000',
     months: 12,
-    services: ['Motor yagi + filtre', 'Hava filtresi', 'Kabin filtresi', 'Fren kontrolu'],
+    services: ['Motor yağı + filtre', 'Hava filtresi', 'Kabin filtresi', 'Fren kontrolü'],
     cost: '800-1,500',
     priority: 'high',
   },
   {
     km: '20,000',
     months: 24,
-    services: ['Motor yagi + filtre', 'Tum filtreler', 'Buji kontrolu', 'Fren balata kontrolu'],
+    services: ['Motor yağı + filtre', 'Tüm filtreler', 'Buji kontrolü', 'Fren balata kontrolü'],
     cost: '1,200-2,000',
     priority: 'high',
   },
   {
     km: '30,000',
     months: 36,
-    services: ['Uzun bakim paketi', 'Sanziman yagi', 'Fren hidroligi', 'Diferansiyel yagi'],
+    services: ['Uzun bakım paketi', 'Şanzıman yağı', 'Fren hidroliği', 'Diferansiyel yağı'],
     cost: '2,000-3,500',
     priority: 'medium',
   },
   {
     km: '60,000',
     months: 60,
-    services: ['Triger kayisi', 'Su pompasi', 'Tum sivilar', 'Kapsamli kontrol'],
+    services: ['Triger kayışı', 'Su pompası', 'Tüm sıvılar', 'Kapsamlı kontrol'],
     cost: '3,500-6,000',
     priority: 'high',
   },
@@ -78,24 +79,24 @@ const maintenanceSchedule: MaintenanceItem[] = [
 
 const seasonalMaintenance: SeasonalItem[] = [
   {
-    season: 'Ilkbahar',
+    season: 'İlkbahar',
     icon: Leaf,
-    tasks: ['Klima kontrolu', 'Polen filtresi', 'Yagmur suyu kanallari', 'Lastik kontrolu'],
+    tasks: ['Klima kontrolü', 'Polen filtresi', 'Yağmur suyu kanalları', 'Lastik kontrolü'],
   },
   {
     season: 'Yaz',
     icon: Sun,
-    tasks: ['Klima gazi', 'Motor sogutma', 'Aku kontrolu', 'Yaz lastikleri'],
+    tasks: ['Klima gazı', 'Motor soğutma', 'Akü kontrolü', 'Yaz lastikleri'],
   },
   {
     season: 'Sonbahar',
     icon: CloudRain,
-    tasks: ['Silecek kontrolu', 'Sis farlari', 'Fren kontrolu', 'Antifiriz seviyesi'],
+    tasks: ['Silecek kontrolü', 'Sis farları', 'Fren kontrolü', 'Antifriz seviyesi'],
   },
   {
-    season: 'Kis',
+    season: 'Kış',
     icon: Snowflake,
-    tasks: ['Kis lastikleri', 'Aku kapasitesi', 'Isitma sistemi', 'Antifiriz yenileme'],
+    tasks: ['Kış lastikleri', 'Akü kapasitesi', 'Isıtma sistemi', 'Antifriz yenileme'],
   },
 ]
 
@@ -103,17 +104,17 @@ const benefits = [
   {
     icon: DollarSign,
     title: 'Maliyet Tasarrufu',
-    description: 'Kucuk sorunlari erken tespit ederek buyuk tamirlari onleyin',
+    description: 'Küçük sorunları erken tespit ederek büyük tamirleri önleyin',
   },
   {
     icon: Shield,
-    title: 'Guvenlik',
-    description: 'Fren, suspansiyon ve diger kritik sistemleri guvende tutun',
+    title: 'Güvenlik',
+    description: 'Fren, süspansiyon ve diğer kritik sistemleri güvende tutun',
   },
   {
     icon: TrendingUp,
-    title: 'Deger Korunumu',
-    description: 'Bakimli araclar daha yuksek ikinci el degerine sahiptir',
+    title: 'Değer Korunumu',
+    description: 'Bakımlı araçlar daha yüksek ikinci el değerine sahiptir',
   },
 ]
 
@@ -152,14 +153,14 @@ export default function BakimPlanlamaPage() {
           <div className="text-center">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-brand-500/10 border border-brand-500/20 text-brand-500 text-sm font-medium mb-4">
               <Calendar className="w-4 h-4" />
-              Bakim Rehberi
+              Bakım Rehberi
             </div>
             <h1 className="text-4xl md:text-5xl font-display font-extrabold mb-4">
-              Bakim <span className="text-gold">Planlama</span>
+              Bakım <span className="text-gold">Planlama</span>
             </h1>
             <p className="text-th-fg-sub text-lg max-w-3xl mx-auto">
-              Aracinizin omrunu uzatin. Kilometre ve yil bazli periyodik bakim
-              planinizi olusturun ve yaklasan bakimlari takip edin.
+              Aracınızın ömrünü uzatın. Kilometre ve yıl bazlı periyodik bakım
+              planınızı oluşturun ve yaklaşan bakımları takip edin.
             </p>
           </div>
         </AnimatedSection>
@@ -171,42 +172,45 @@ export default function BakimPlanlamaPage() {
           <div className="glass-card p-6 md:p-8">
             <h2 className="text-xl font-display font-bold text-th-fg mb-6 flex items-center gap-2">
               <Car className="w-5 h-5 text-brand-500" />
-              Aracinizin Bakim Plani
+              Aracınızın Bakım Planı
             </h2>
 
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
               <div>
-                <label className="block text-sm text-th-fg mb-2 font-medium">
+                <label htmlFor="currentKm" className="block text-sm text-th-fg mb-2 font-medium">
                   Mevcut Kilometre *
                 </label>
                 <input
                   type="number"
+                  id="currentKm"
                   value={currentKm}
                   onChange={(e) => setCurrentKm(e.target.value)}
-                  placeholder="Orn: 45000"
+                  placeholder="Örn: 45000"
                   className="input-dark"
                 />
               </div>
 
               <div>
-                <label className="block text-sm text-th-fg mb-2 font-medium">
-                  Yillik Ortalama KM
+                <label htmlFor="yearlyKm" className="block text-sm text-th-fg mb-2 font-medium">
+                  Yıllık Ortalama KM
                 </label>
                 <input
                   type="number"
+                  id="yearlyKm"
                   value={yearlyKm}
                   onChange={(e) => setYearlyKm(e.target.value)}
-                  placeholder="Orn: 15000"
+                  placeholder="Örn: 15000"
                   className="input-dark"
                 />
               </div>
 
               <div>
-                <label className="block text-sm text-th-fg mb-2 font-medium">
-                  Son Bakim Tarihi
+                <label htmlFor="lastServiceDate" className="block text-sm text-th-fg mb-2 font-medium">
+                  Son Bakım Tarihi
                 </label>
                 <input
                   type="date"
+                  id="lastServiceDate"
                   value={lastServiceDate}
                   onChange={(e) => setLastServiceDate(e.target.value)}
                   className="input-dark cursor-pointer"
@@ -215,12 +219,13 @@ export default function BakimPlanlamaPage() {
 
               <div className="flex items-end">
                 <button
+                  type="button"
                   onClick={handleCreatePlan}
                   disabled={!currentKm}
                   className="btn-gold w-full py-3 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <FileText className="w-4 h-4" />
-                  Plan Olustur
+                  Plan Oluştur
                 </button>
               </div>
             </div>
@@ -232,7 +237,7 @@ export default function BakimPlanlamaPage() {
                   <AlertTriangle className="w-5 h-5 text-brand-500 flex-shrink-0 mt-0.5" />
                   <div>
                     <p className="text-sm text-th-fg font-medium">
-                      Sonraki bakim: {nextMaintenance.km} KM veya{' '}
+                      Sonraki bakım: {nextMaintenance.km} KM veya{' '}
                       {nextMaintenance.months} ay
                     </p>
                     <p className="text-xs text-th-fg-sub mt-1">
@@ -251,12 +256,12 @@ export default function BakimPlanlamaPage() {
         <AnimatedSection delay={0.15}>
           <div className="text-center mb-8">
             <h2 className="text-2xl md:text-3xl font-display font-extrabold text-th-fg mb-3">
-              Standart Bakim <span className="text-gold">Takvimi</span>
+              Standart Bakım <span className="text-gold">Takvimi</span>
             </h2>
           </div>
         </AnimatedSection>
 
-        <div className="space-y-4">
+        <ResponsiveRow className="scroll-pl-4 md:scroll-pl-0" gridClassName="md:grid-cols-2" mobileItemClassName="w-[86%]">
           {maintenanceSchedule.map((item, idx) => {
             const itemKm = parseInt(item.km.replace(/\D/g, ''))
             const currentKmNum = currentKm
@@ -270,14 +275,14 @@ export default function BakimPlanlamaPage() {
               <AnimatedSection key={idx} delay={0.2 + idx * 0.05}>
                 <div
                   className={cn(
-                    'glass-card p-6 transition-all duration-300',
+                    'glass-card p-6 h-full transition-all duration-300',
                     isNext && 'border-brand-500/30 shadow-glow-sm',
                     isPast && 'opacity-60'
                   )}
                 >
-                  <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                  <div className="flex flex-col justify-between gap-4">
                     <div className="flex-1">
-                      <div className="flex items-center gap-4 mb-3">
+                      <div className="flex flex-wrap items-center gap-3 mb-3">
                         <span
                           className={cn(
                             'px-4 py-2 rounded-xl font-display font-bold text-sm border',
@@ -294,20 +299,20 @@ export default function BakimPlanlamaPage() {
                         </span>
                         {isNext && (
                           <span className="text-xs px-2.5 py-1 rounded-full bg-brand-500/10 border border-brand-500/20 text-brand-500 font-semibold">
-                            Siradaki Bakim
+                            Sıradaki Bakım
                           </span>
                         )}
                         {isPast && !isNext && (
                           <span className="text-xs px-2.5 py-1 rounded-full bg-green-500/10 border border-green-500/20 text-green-400 font-semibold">
-                            Tamamlandi
+                            Tamamlandı
                           </span>
                         )}
                       </div>
 
-                      <div className="grid md:grid-cols-2 gap-4">
+                      <div className="grid sm:grid-cols-2 gap-4">
                         <div>
                           <h3 className="text-sm font-display font-bold text-th-fg mb-2">
-                            Yapilacak Islemler:
+                            Yapılacak İşlemler:
                           </h3>
                           <ul className="space-y-1.5">
                             {item.services.map((service, sidx) => (
@@ -330,7 +335,7 @@ export default function BakimPlanlamaPage() {
                             {item.cost} TL
                           </p>
                           <p className="text-xs text-th-fg-muted mt-1">
-                            * Arac modeline gore degisebilir
+                            * Araç modeline göre değişebilir
                           </p>
                         </div>
                       </div>
@@ -350,7 +355,7 @@ export default function BakimPlanlamaPage() {
               </AnimatedSection>
             )
           })}
-        </div>
+        </ResponsiveRow>
       </section>
 
       {/* Seasonal Maintenance */}
@@ -358,12 +363,12 @@ export default function BakimPlanlamaPage() {
         <AnimatedSection delay={0.1}>
           <div className="text-center mb-8">
             <h2 className="text-2xl md:text-3xl font-display font-extrabold text-th-fg mb-3">
-              Mevsimsel Bakim <span className="text-gold">Kontrolleri</span>
+              Mevsimsel Bakım <span className="text-gold">Kontrolleri</span>
             </h2>
           </div>
         </AnimatedSection>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <ResponsiveRow className="scroll-pl-4 md:scroll-pl-0" gridClassName="md:grid-cols-2 lg:grid-cols-4" mobileItemClassName="w-[78%]" gapClassName="gap-4 md:gap-6">
           {seasonalMaintenance.map((season, idx) => (
             <AnimatedSection key={season.season} delay={0.15 + idx * 0.08}>
               <div className="glass-card p-6 text-center h-full hover:-translate-y-1 hover:shadow-glow-sm transition-all duration-300">
@@ -387,7 +392,7 @@ export default function BakimPlanlamaPage() {
               </div>
             </AnimatedSection>
           ))}
-        </div>
+        </ResponsiveRow>
       </section>
 
       {/* Benefits */}
@@ -395,12 +400,12 @@ export default function BakimPlanlamaPage() {
         <AnimatedSection delay={0.1}>
           <div className="text-center mb-8">
             <h2 className="text-2xl md:text-3xl font-display font-extrabold text-th-fg mb-3">
-              Duzenli Bakimin <span className="text-gold">Faydalari</span>
+              Düzenli Bakımın <span className="text-gold">Faydaları</span>
             </h2>
           </div>
         </AnimatedSection>
 
-        <div className="grid md:grid-cols-3 gap-6">
+        <ResponsiveRow className="scroll-pl-4 md:scroll-pl-0" gridClassName="md:grid-cols-3" mobileItemClassName="w-[78%]" gapClassName="gap-4 md:gap-6">
           {benefits.map((benefit, idx) => (
             <AnimatedSection key={benefit.title} delay={0.15 + idx * 0.08}>
               <div className="glass-card p-6 text-center h-full hover:-translate-y-1 hover:shadow-glow-sm transition-all duration-300">
@@ -414,7 +419,7 @@ export default function BakimPlanlamaPage() {
               </div>
             </AnimatedSection>
           ))}
-        </div>
+        </ResponsiveRow>
       </section>
 
       {/* Reminder CTA */}
@@ -423,21 +428,22 @@ export default function BakimPlanlamaPage() {
           <div className="glass-card p-8 md:p-12 text-center">
             <Bell className="w-10 h-10 text-brand-500 mx-auto mb-4" />
             <h3 className="text-2xl font-display font-extrabold text-th-fg mb-4">
-              Bakim Hatirlaticisi
+              Bakım Hatırlatıcısı
             </h3>
             <p className="text-th-fg-sub mb-6 max-w-lg mx-auto">
-              Kilometre ve tarih bazli hatirlaticilar ile bakimlarinizi asla kacirmayin.
+              Kilometre ve tarih bazlı hatırlatıcılarla bakımlarınızı asla kaçırmayın.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center max-w-md mx-auto">
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                aria-label="E-posta adresiniz"
                 placeholder="E-posta adresiniz"
                 className="input-dark flex-1"
               />
-              <button className="btn-gold px-8 py-3 text-sm whitespace-nowrap">
-                Kayit Ol
+              <button type="button" className="btn-gold px-8 py-3 text-sm whitespace-nowrap">
+                Kayıt Ol
               </button>
             </div>
           </div>
@@ -449,10 +455,10 @@ export default function BakimPlanlamaPage() {
         <AnimatedSection delay={0.25}>
           <div className="glass-card p-8 text-center">
             <h3 className="text-2xl font-display font-extrabold text-th-fg mb-4">
-              Bakim zamani geldi mi?
+              Bakım zamanı geldi mi?
             </h3>
             <p className="text-th-fg-sub mb-6 max-w-lg mx-auto">
-              En yakin servisi bulun ve bakim icin randevu alin.
+              En yakın servisi bulun ve bakım için randevu alın.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link
@@ -460,7 +466,7 @@ export default function BakimPlanlamaPage() {
                 className="btn-gold px-8 py-3 text-sm inline-flex items-center justify-center gap-2"
               >
                 <Search className="w-5 h-5" />
-                Servisleri Incele
+                Servisleri İncele
               </Link>
               <Link
                 href="/randevu"

@@ -92,60 +92,6 @@ function formatRelativeTime(dateStr: string): string {
   }
 }
 
-function generateMockNotifications(): Notification[] {
-  const now = Date.now()
-  return [
-    {
-      id: 1,
-      title: 'Randevu Onaylandı',
-      message: 'ABC Oto Servis randevunuz onaylandı. 25.12.2024 saat 14:00',
-      type: 'appointment',
-      read: false,
-      createdAt: new Date(now - 1000 * 60 * 30).toISOString(),
-    },
-    {
-      id: 2,
-      title: 'Yeni Kampanya!',
-      message: 'Kış lastiği değişiminde %30 indirim! Kampanya detaylarını inceleyin.',
-      type: 'campaign',
-      read: false,
-      createdAt: new Date(now - 1000 * 60 * 60 * 2).toISOString(),
-    },
-    {
-      id: 3,
-      title: 'Randevu Hatırlatması',
-      message: "Yarın saat 10:00'da randevunuz bulunmaktadır. XYZ Oto Yıkama",
-      type: 'appointment',
-      read: true,
-      createdAt: new Date(now - 1000 * 60 * 60 * 5).toISOString(),
-    },
-    {
-      id: 4,
-      title: 'Cüzdanım Güncellendi',
-      message: 'Cüzdanınıza 500 TL yükleme işlemi başarıyla tamamlandı.',
-      type: 'payment',
-      read: true,
-      createdAt: new Date(now - 1000 * 60 * 60 * 24).toISOString(),
-    },
-    {
-      id: 5,
-      title: 'İndirim Fırsatı!',
-      message: 'Sadece bugün! Tüm servis işlemlerinde %20 indirim.',
-      type: 'promotion',
-      read: false,
-      createdAt: new Date(now - 1000 * 60 * 60 * 24 * 2).toISOString(),
-    },
-    {
-      id: 6,
-      title: 'Yeni Araç Eklendi',
-      message: '34ABC123 plakalı aracınız başarıyla sisteme eklendi.',
-      type: 'system',
-      read: true,
-      createdAt: new Date(now - 1000 * 60 * 60 * 24 * 3).toISOString(),
-    },
-  ]
-}
-
 export default function BildirimlerPage() {
   const router = useRouter()
   const [user, setUser] = useState<ThUser | null>(null)
@@ -186,10 +132,10 @@ export default function BildirimlerPage() {
           })
         )
       } else {
-        setNotifications(generateMockNotifications())
+        setNotifications([])
       }
     } catch {
-      setNotifications(generateMockNotifications())
+      setNotifications([])
     } finally {
       setLoading(false)
     }
@@ -268,6 +214,7 @@ export default function BildirimlerPage() {
           <div className="flex items-center gap-2 flex-shrink-0">
             <button
               onClick={markAllRead}
+              aria-label="Tümünü okundu işaretle"
               className="flex items-center gap-1.5 px-3 py-2 rounded-full border border-th-border/10 text-th-fg-muted hover:text-th-fg hover:border-th-border/20 text-xs font-semibold transition-all duration-200"
             >
               <CheckCheck className="w-3.5 h-3.5" />
@@ -275,6 +222,7 @@ export default function BildirimlerPage() {
             </button>
             <button
               onClick={clearAll}
+              aria-label="Tüm bildirimleri temizle"
               className="flex items-center gap-1.5 px-3 py-2 rounded-full border border-th-border/10 text-th-fg-muted hover:text-red-400 hover:border-red-400/20 text-xs font-semibold transition-all duration-200"
             >
               <Trash2 className="w-3.5 h-3.5" />
@@ -289,6 +237,7 @@ export default function BildirimlerPage() {
             <button
               key={f.key}
               onClick={() => setActiveFilter(f.key)}
+              aria-pressed={activeFilter === f.key}
               className={`flex items-center gap-1.5 px-4 py-2 rounded-full font-semibold text-sm whitespace-nowrap transition-all duration-200 border flex-shrink-0 ${
                 activeFilter === f.key
                   ? 'bg-th-fg text-th-bg border-th-fg'
@@ -371,7 +320,8 @@ export default function BildirimlerPage() {
                       <button
                         onClick={() => markAsRead(notif.id)}
                         className="w-8 h-8 rounded-full flex items-center justify-center text-emerald-400 hover:bg-emerald-400/10 transition-all duration-200"
-                        title="Okundu isaretla"
+                        title="Okundu işaretle"
+                        aria-label="Okundu olarak işaretle"
                       >
                         <Check className="w-3.5 h-3.5" />
                       </button>
@@ -380,6 +330,7 @@ export default function BildirimlerPage() {
                       onClick={() => deleteNotification(notif.id)}
                       className="w-8 h-8 rounded-full flex items-center justify-center text-th-fg-muted hover:text-red-400 hover:bg-red-400/10 transition-all duration-200"
                       title="Sil"
+                      aria-label="Bildirimi sil"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>

@@ -6,8 +6,17 @@ import {
   Receipt, Rocket,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import Link from 'next/link'
 import AnimatedSection from '@/components/shared/AnimatedSection'
+import ResponsiveRow from '@/components/shared/ResponsiveRow'
 import { cn } from '@/lib/utils'
+
+/** Header'daki giriş/kayıt modalını kayıt sekmesiyle açar. */
+const openRegisterModal = () =>
+  window.dispatchEvent(new CustomEvent('open-login-modal', { detail: { tab: 'register' } }))
+
+/** Hizmet sağlayıcı başvuru sayfası (SSS ve Yardım sayfalarıyla aynı adres). */
+const PROVIDER_APPLY_HREF = 'https://app.tamirhanem.com/register.html'
 
 interface BenefitItem {
   icon: LucideIcon
@@ -35,15 +44,23 @@ function BenefitColumn({
   benefits,
   ctaLabel,
   ctaHref,
+  onCta,
   ctaVariant,
 }: {
   icon: LucideIcon
   title: string
   benefits: BenefitItem[]
   ctaLabel: string
-  ctaHref: string
+  ctaHref?: string
+  onCta?: () => void
   ctaVariant: 'primary' | 'secondary'
 }) {
+  const ctaClass = cn(
+    'block w-full text-center py-3.5 rounded-xl font-bold text-sm transition-all duration-300',
+    ctaVariant === 'primary'
+      ? 'bg-brand-500 text-th-bg hover:bg-brand-400 hover:shadow-glow-sm'
+      : 'bg-th-fg/10 text-th-fg hover:bg-th-fg/20'
+  )
   return (
     <div className="glass-card p-6 md:p-8 h-full flex flex-col">
       {/* Header */}
@@ -74,17 +91,15 @@ function BenefitColumn({
 
       {/* CTA */}
       <div className="mt-6 pt-6 border-t border-th-border/[0.06]">
-        <a
-          href={ctaHref}
-          className={cn(
-            'block w-full text-center py-3.5 rounded-xl font-bold text-sm transition-all duration-300',
-            ctaVariant === 'primary'
-              ? 'bg-brand-500 text-th-bg hover:bg-brand-400 hover:shadow-glow-sm'
-              : 'bg-th-fg/10 text-th-fg hover:bg-th-fg/20'
-          )}
-        >
-          {ctaLabel}
-        </a>
+        {onCta ? (
+          <button type="button" onClick={onCta} className={ctaClass}>
+            {ctaLabel}
+          </button>
+        ) : (
+          <Link href={ctaHref ?? '/'} className={ctaClass} target={ctaHref?.startsWith('http') ? '_blank' : undefined} rel={ctaHref?.startsWith('http') ? 'noopener noreferrer' : undefined}>
+            {ctaLabel}
+          </Link>
+        )}
       </div>
     </div>
   )
@@ -95,7 +110,7 @@ export default function Benefits() {
     <section className="relative py-10 md:py-20">
       <div className="section-container">
         {/* Header */}
-        <AnimatedSection className="text-center mb-16">
+        <AnimatedSection className="text-center mb-8 md:mb-16">
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-500/10 border border-brand-500/20 mb-6">
             <ShieldCheck className="w-4 h-4 text-brand-500" />
             <span className="text-brand-500 text-sm font-semibold">TamirHanem Onaylı</span>
@@ -110,14 +125,14 @@ export default function Benefits() {
         </AnimatedSection>
 
         {/* Two Column Benefits */}
-        <div className="grid md:grid-cols-2 gap-4 md:gap-6">
+        <ResponsiveRow gridClassName="md:grid-cols-2" mobileItemClassName="w-[88%]" gapClassName="gap-4 md:gap-6">
           <AnimatedSection delay={0.1}>
             <BenefitColumn
               icon={User}
               title="Araç Sahipleri"
               benefits={OWNER_BENEFITS}
               ctaLabel="Ücretsiz Kayıt Ol"
-              ctaHref="https://tamirhanem.net/register.html"
+              onCta={openRegisterModal}
               ctaVariant="primary"
             />
           </AnimatedSection>
@@ -128,15 +143,15 @@ export default function Benefits() {
               title="Servis İşletmeleri"
               benefits={SERVICE_BENEFITS}
               ctaLabel="İşletme Başvurusu"
-              ctaHref="https://tamirhanem.net/register.html"
+              ctaHref={PROVIDER_APPLY_HREF}
               ctaVariant="secondary"
             />
           </AnimatedSection>
-        </div>
+        </ResponsiveRow>
 
         {/* Bottom CTA */}
-        <AnimatedSection delay={0.3} className="mt-10">
-          <div className="glass-card p-8 md:p-10 text-center bg-gradient-to-r from-brand-500/5 to-brand-500/10">
+        <AnimatedSection delay={0.3} className="mt-6 md:mt-10">
+          <div className="glass-card p-6 md:p-10 text-center bg-gradient-to-r from-brand-500/5 to-brand-500/10">
             <h3 className="font-display text-2xl font-bold text-th-fg mb-3">
               TamirHanem Ailesine Katılın
             </h3>
@@ -144,20 +159,23 @@ export default function Benefits() {
               İster araç sahibi olun ister servis işletmesi, TamirHanem ile otomotiv dünyasını daha kolay ve güvenilir hale getiriyoruz.
             </p>
             <div className="flex flex-wrap justify-center gap-4">
-              <a
-                href="https://tamirhanem.net/register.html"
+              <button
+                type="button"
+                onClick={openRegisterModal}
                 className="inline-flex items-center gap-2 bg-brand-500 text-th-bg px-8 py-3.5 rounded-xl font-bold text-sm transition-all duration-300 hover:bg-brand-400 hover:shadow-glow-sm"
               >
                 <User className="w-5 h-5" />
                 Araç Sahibi Olarak Başla
-              </a>
-              <a
-                href="https://tamirhanem.net/register.html"
+              </button>
+              <Link
+                href={PROVIDER_APPLY_HREF}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 bg-th-fg/10 text-th-fg px-8 py-3.5 rounded-xl font-bold text-sm transition-all duration-300 hover:bg-th-fg/20"
               >
                 <Building2 className="w-5 h-5" />
                 Servis Olarak Katıl
-              </a>
+              </Link>
             </div>
           </div>
         </AnimatedSection>

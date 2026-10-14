@@ -16,6 +16,8 @@ import {
   Sparkles,
 } from 'lucide-react'
 import AnimatedSection from '@/components/shared/AnimatedSection'
+import ResponsiveRow from '@/components/shared/ResponsiveRow'
+import { includesTr } from '@/lib/tr-text'
 import { cn } from '@/lib/utils'
 
 const categories = [
@@ -55,7 +57,7 @@ export default function BelirtilerPage() {
   const [searchQuery, setSearchQuery] = useState('')
 
   const filteredSymptoms = searchQuery
-    ? commonSymptoms.filter((s) => s.symptom.toLowerCase().includes(searchQuery.toLowerCase()))
+    ? commonSymptoms.filter((s) => includesTr(s.symptom, searchQuery))
     : selectedCategory
       ? commonSymptoms.filter((s) => s.category === selectedCategory)
       : commonSymptoms
@@ -110,7 +112,7 @@ export default function BelirtilerPage() {
           <h2 className="text-lg font-display font-bold text-th-fg mb-6 text-center">
             Kategoriye Göre Ara
           </h2>
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-3">
+          <ResponsiveRow className="scroll-pl-4 md:scroll-pl-0" gridClassName="md:grid-cols-4 lg:grid-cols-8" mobileItemClassName="w-[30%]" gapClassName="gap-3">
             {categories.map((cat) => (
               <button
                 key={cat.id}
@@ -129,7 +131,7 @@ export default function BelirtilerPage() {
                 <div className="text-xs font-medium text-th-fg-sub">{cat.name}</div>
               </button>
             ))}
-          </div>
+          </ResponsiveRow>
         </AnimatedSection>
       </section>
 
@@ -150,7 +152,7 @@ export default function BelirtilerPage() {
               <p className="text-th-fg-sub text-sm">Bu kriterlere uygun belirti bulunamadı.</p>
             </div>
           ) : (
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <ResponsiveRow className="scroll-pl-4 md:scroll-pl-0" gridClassName="md:grid-cols-2 lg:grid-cols-3" mobileItemClassName="w-[78%]">
               {filteredSymptoms.map((symptom, idx) => {
                 const cat = categories.find((c) => c.id === symptom.category)
                 const sev = severityConfig[symptom.severity]
@@ -158,7 +160,7 @@ export default function BelirtilerPage() {
                   <Link
                     key={idx}
                     href={symptom.link}
-                    className="glass-card p-5 hover:-translate-y-1 hover:shadow-glow-sm transition-all duration-300 group"
+                    className="glass-card p-5 h-full block hover:-translate-y-1 hover:shadow-glow-sm transition-all duration-300 group"
                   >
                     <div className="flex items-start justify-between mb-3">
                       {cat && (
@@ -183,7 +185,7 @@ export default function BelirtilerPage() {
                   </Link>
                 )
               })}
-            </div>
+            </ResponsiveRow>
           )}
         </AnimatedSection>
       </section>

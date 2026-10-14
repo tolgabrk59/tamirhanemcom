@@ -19,6 +19,8 @@ import {
   TrendingUp,
 } from 'lucide-react'
 import AnimatedSection from '@/components/shared/AnimatedSection'
+import ResponsiveRow from '@/components/shared/ResponsiveRow'
+import { includesTr } from '@/lib/tr-text'
 import { cn } from '@/lib/utils'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -52,6 +54,9 @@ interface AnalysisEntry {
   } | null
   updatedAt: string
 }
+
+const PAGE_SIZE = 9
+const ROW_SIZE = 3
 
 function SafetyStars({ stars }: { stars: number }) {
   return (
@@ -135,6 +140,7 @@ export default function IncelemelerPage() {
   const [selectedBrand, setSelectedBrand] = useState('')
   const [selectedYear, setSelectedYear] = useState('')
   const [imageErrors, setImageErrors] = useState<Set<number>>(new Set())
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
 
   const fetchAnalyses = async () => {
     setLoading(true)
@@ -159,15 +165,17 @@ export default function IncelemelerPage() {
   const years = Array.from(new Set(analyses.map((a) => a.year))).sort((a, b) => b - a)
 
   const filtered = analyses.filter((a) => {
-    const q = searchQuery.toLowerCase()
-    const matchesSearch =
-      a.brand.toLowerCase().includes(q) ||
-      a.model.toLowerCase().includes(q) ||
-      `${a.brand} ${a.model}`.toLowerCase().includes(q)
+    const matchesSearch = includesTr(` ${a.model}`, searchQuery.trim())
+
     const matchesBrand = !selectedBrand || a.brand === selectedBrand
     const matchesYear = !selectedYear || a.year === parseInt(selectedYear)
     return matchesSearch && matchesBrand && matchesYear
   })
+
+  const visible = filtered.slice(0, visibleCount)
+  // Mobilde 3'erli yatay kaydırılan satırlar, masaüstünde 3 sütunlu ızgara
+  const rows: AnalysisEntry[][] = []
+  for (let i = 0; i < visible.length; i += ROW_SIZE) rows.push(visible.slice(i, i + ROW_SIZE))
 
   if (loading) return <LoadingState />
 
@@ -207,8 +215,9 @@ export default function IncelemelerPage() {
                   <input
                     type="text"
                     placeholder="Marka veya model ara..."
+                    aria-label="Marka veya model ara"
                     value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
+                    onChange={(e) => { setSearchQuery(e.target.value); setVisibleCount(PAGE_SIZE) }}
                     className="input-dark pl-9"
                   />
                 </div>
@@ -216,7 +225,7 @@ export default function IncelemelerPage() {
                   <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-th-fg-sub pointer-events-none" />
                   <select
                     value={selectedBrand}
-                    onChange={(e) => setSelectedBrand(e.target.value)}
+                    onChange={(e) => { setSelectedBrand(e.target.value); setVisibleCount(PAGE_SIZE) }}
                     className="input-dark pl-9 appearance-none cursor-pointer"
                   >
                     <option value="">Tüm Markalar</option>
@@ -230,7 +239,7 @@ export default function IncelemelerPage() {
                   <Car className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-th-fg-sub pointer-events-none" />
                   <select
                     value={selectedYear}
-                    onChange={(e) => setSelectedYear(e.target.value)}
+                    onChange={(e) => { setSelectedYear(e.target.value); setVisibleCount(PAGE_SIZE) }}
                     className="input-dark pl-9 appearance-none cursor-pointer"
                   >
                     <option value="">Tüm Yıllar</option>
@@ -258,14 +267,16 @@ export default function IncelemelerPage() {
 
         {!error && analyses.length > 0 && (
           <>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filtered.map((car, index) => {
+            <div className="space-y-4 md:space-y-6">
+              {rows.map((row, rowIndex) => (
+                <ResponsiveRow key={rowIndex} gridClassName="md:grid-cols-2 lg:grid-cols-3" mobileItemClassName="w-[82%] sm:w-[60%]" gapClassName="gap-4 md:gap-6">
+                  {row.map((car, index) => {
                 const analysisUrl = `/arac/analiz?brand=${encodeURIComponent(car.brand)}&model=${encodeURIComponent(car.model)}&year=${car.year}`
                 const hasImage = car.image_url && !imageErrors.has(car.id)
 
                 return (
-                  <AnimatedSection key={car.id} delay={0.05 + index * 0.03}>
-                    <Link href={analysisUrl}>
+                  <AnimatedSection key={car.id} delay={0.05 + index * 0.03} className="h-full">
+                    <Link href={analysisUrl} className="block h-full">
                       <motion.div
                         className="glass-card overflow-hidden h-full group cursor-pointer"
                         whileHover={{ y: -4 }}
@@ -374,8 +385,22 @@ export default function IncelemelerPage() {
                     </Link>
                   </AnimatedSection>
                 )
-              })}
+                  })}
+                </ResponsiveRow>
+              ))}
             </div>
+
+            {filtered.length > visibleCount && (
+              <div className="mt-8 text-center">
+                <button
+                  onClick={() => setVisibleCount((n) => n + PAGE_SIZE)}
+                  className="px-8 py-3 text-sm inline-flex items-center gap-2 rounded-xl bg-th-fg/10 text-th-fg font-bold hover:bg-th-fg/20 transition-colors"
+                >
+                  Daha Fazla Göster ({filtered.length - visibleCount} araç daha)
+                  <ChevronDown className="w-4 h-4" />
+                </button>
+              </div>
+            )}
 
             {filtered.length === 0 && (
               <AnimatedSection>

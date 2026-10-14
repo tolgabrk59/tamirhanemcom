@@ -306,7 +306,7 @@ export default function ProfilDuzenlePage() {
 
         {/* Toast (OTP/genel bildirimler için) */}
         {toast && (
-          <div className={`fixed top-6 right-6 z-50 flex items-center gap-3 px-5 py-4 rounded-2xl shadow-xl text-sm font-bold transition-all duration-300 ${
+          <div role="status" aria-live="polite" className={`fixed top-6 right-6 z-50 flex items-center gap-3 px-5 py-4 rounded-2xl shadow-xl text-sm font-bold transition-all duration-300 ${
             toast.type === 'success' ? 'bg-emerald-500 text-white' :
             toast.type === 'error' ? 'bg-red-500 text-white' :
             'bg-brand-500 text-surface-900'
@@ -351,20 +351,22 @@ export default function ProfilDuzenlePage() {
             <form onSubmit={handleProfileSave} className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className={labelCls}>Ad</label>
-                  <input type="text" value={form.firstName} onChange={e => setForm(p => ({ ...p, firstName: e.target.value }))} placeholder="Adınız" disabled={loadingProfile} className={inputCls} />
+                  <label htmlFor="pf-ad" className={labelCls}>Ad</label>
+                  <input id="pf-ad" autoComplete="given-name" type="text" value={form.firstName} onChange={e => setForm(p => ({ ...p, firstName: e.target.value }))} placeholder="Adınız" disabled={loadingProfile} className={inputCls} />
                 </div>
                 <div>
-                  <label className={labelCls}>Soyad</label>
-                  <input type="text" value={form.lastName} onChange={e => setForm(p => ({ ...p, lastName: e.target.value }))} placeholder="Soyadınız" disabled={loadingProfile} className={inputCls} />
+                  <label htmlFor="pf-soyad" className={labelCls}>Soyad</label>
+                  <input id="pf-soyad" autoComplete="family-name" type="text" value={form.lastName} onChange={e => setForm(p => ({ ...p, lastName: e.target.value }))} placeholder="Soyadınız" disabled={loadingProfile} className={inputCls} />
                 </div>
               </div>
 
               {/* E-posta — doğrulama gerekli */}
               <div>
-                <label className={labelCls}>E-Posta</label>
+                <label htmlFor="pf-eposta" className={labelCls}>E-Posta</label>
                 <div className="relative">
                   <input
+                    id="pf-eposta"
+                    autoComplete="email"
                     type="email"
                     value={form.email}
                     onChange={e => setForm(p => ({ ...p, email: e.target.value }))}
@@ -387,9 +389,11 @@ export default function ProfilDuzenlePage() {
 
               {/* Telefon — doğrulama gerekli */}
               <div>
-                <label className={labelCls}>Telefon</label>
+                <label htmlFor="pf-telefon" className={labelCls}>Telefon</label>
                 <div className="relative">
                   <input
+                    id="pf-telefon"
+                    autoComplete="tel-national"
                     type="tel"
                     value={form.phone}
                     onChange={e => setForm(p => ({ ...p, phone: e.target.value }))}
@@ -413,12 +417,12 @@ export default function ProfilDuzenlePage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className={labelCls}>Doğum Tarihi</label>
-                  <input type="date" value={form.birthDate} onChange={e => setForm(p => ({ ...p, birthDate: e.target.value }))} disabled={loadingProfile} className={inputCls} />
+                  <label htmlFor="pf-dogum" className={labelCls}>Doğum Tarihi</label>
+                  <input id="pf-dogum" autoComplete="bday" type="date" value={form.birthDate} onChange={e => setForm(p => ({ ...p, birthDate: e.target.value }))} disabled={loadingProfile} className={inputCls} />
                 </div>
                 <div>
-                  <label className={labelCls}>Cinsiyet</label>
-                  <select value={form.gender} onChange={e => setForm(p => ({ ...p, gender: e.target.value }))} disabled={loadingProfile} className={inputCls}>
+                  <label htmlFor="pf-cinsiyet" className={labelCls}>Cinsiyet</label>
+                  <select id="pf-cinsiyet" value={form.gender} onChange={e => setForm(p => ({ ...p, gender: e.target.value }))} disabled={loadingProfile} className={inputCls}>
                     <option value="">Seçiniz</option>
                     <option value="Erkek">Erkek</option>
                     <option value="Kadın">Kadın</option>
@@ -428,8 +432,8 @@ export default function ProfilDuzenlePage() {
               </div>
 
               <div>
-                <label className={labelCls}>Adres</label>
-                <textarea value={form.adress} onChange={e => setForm(p => ({ ...p, adress: e.target.value }))} placeholder="Adresinizi girin" rows={3} disabled={loadingProfile} className={`${inputCls} resize-none`} />
+                <label htmlFor="pf-adres" className={labelCls}>Adres</label>
+                <textarea id="pf-adres" autoComplete="street-address" value={form.adress} onChange={e => setForm(p => ({ ...p, adress: e.target.value }))} placeholder="Adresinizi girin" rows={3} disabled={loadingProfile} className={`${inputCls} resize-none`} />
               </div>
 
               <button
@@ -442,7 +446,7 @@ export default function ProfilDuzenlePage() {
               </button>
 
               {profileMsg && (
-                <div className={`flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold ${
+                <div role="alert" className={`flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold ${
                   profileMsg.type === 'success' ? 'bg-emerald-500 text-white' : 'bg-red-500 text-white'
                 }`}>
                   {profileMsg.type === 'success' ? <CheckCircle className="w-4 h-4 shrink-0" /> : <XCircle className="w-4 h-4 shrink-0" />}
@@ -468,16 +472,18 @@ export default function ProfilDuzenlePage() {
                 { key: 'confirm', label: 'Yeni Şifre (Tekrar)', field: 'confirmPassword', placeholder: '••••••••' },
               ] as Array<{ key: 'current' | 'new' | 'confirm'; label: string; field: 'currentPassword' | 'newPassword' | 'confirmPassword'; placeholder: string; hint?: string }>).map(({ key, label, field, placeholder, hint }) => (
                 <div key={key}>
-                  <label className={labelCls}>{label}</label>
+                  <label htmlFor={`pf-sifre-${key}`} className={labelCls}>{label}</label>
                   <div className="relative">
                     <input
+                      id={`pf-sifre-${key}`}
+                      autoComplete={key === 'current' ? 'current-password' : 'new-password'}
                       type={showPasswords[key] ? 'text' : 'password'}
                       value={passwordForm[field]}
                       onChange={e => setPasswordForm(p => ({ ...p, [field]: e.target.value }))}
                       placeholder={placeholder}
                       className={`${inputCls} pr-11`}
                     />
-                    <button type="button" onClick={() => setShowPasswords(p => ({ ...p, [key]: !p[key] }))} className="absolute right-3 top-1/2 -translate-y-1/2 text-th-fg-muted hover:text-th-fg">
+                    <button type="button" onClick={() => setShowPasswords(p => ({ ...p, [key]: !p[key] }))} aria-label={showPasswords[key] ? 'Şifreyi gizle' : 'Şifreyi göster'} className="absolute right-3 top-1/2 -translate-y-1/2 text-th-fg-muted hover:text-th-fg">
                       {showPasswords[key] ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
                   </div>
@@ -491,7 +497,7 @@ export default function ProfilDuzenlePage() {
               </button>
 
               {passwordMsg && (
-                <div className={`flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold ${
+                <div role="alert" className={`flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold ${
                   passwordMsg.type === 'success' ? 'bg-emerald-500 text-white' : 'bg-red-500 text-white'
                 }`}>
                   {passwordMsg.type === 'success' ? <CheckCircle className="w-4 h-4 shrink-0" /> : <XCircle className="w-4 h-4 shrink-0" />}
@@ -505,7 +511,7 @@ export default function ProfilDuzenlePage() {
 
       {/* OTP Doğrulama Modalı */}
       {verifyTarget && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div role="dialog" aria-modal="true" aria-label="Doğrulama" className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" onKeyDown={e => { if (e.key === 'Escape') closeVerifyModal() }}>
           <div className="glass-card rounded-2xl w-full max-w-sm p-6 shadow-card">
             <div className="flex items-center gap-3 mb-5">
               <div className="w-10 h-10 rounded-full bg-brand-500/15 flex items-center justify-center">
@@ -524,8 +530,10 @@ export default function ProfilDuzenlePage() {
             </div>
 
             <div className="mb-4">
-              <label className={labelCls}>Doğrulama Kodu</label>
+              <label htmlFor="pf-otp" className={labelCls}>Doğrulama Kodu</label>
               <input
+                id="pf-otp"
+                autoComplete="one-time-code"
                 type="text"
                 inputMode="numeric"
                 pattern="[0-9]*"

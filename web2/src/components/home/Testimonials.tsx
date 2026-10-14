@@ -2,6 +2,7 @@
 
 import { Star, Quote } from 'lucide-react'
 import AnimatedSection from '@/components/shared/AnimatedSection'
+import ResponsiveRow from '@/components/shared/ResponsiveRow'
 import { cn } from '@/lib/utils'
 
 interface TestimonialItem {
@@ -75,7 +76,7 @@ export default function Testimonials() {
     <section className="relative py-10 md:py-20">
       <div className="section-container">
         {/* Section Header */}
-        <AnimatedSection className="text-center mb-16">
+        <AnimatedSection className="text-center mb-8 md:mb-16">
           <div className="flex items-center justify-center gap-3 mb-4">
             <div className="w-8 h-px bg-brand-500/50" />
             <span className="text-brand-500 text-sm font-semibold tracking-widest uppercase">
@@ -92,10 +93,10 @@ export default function Testimonials() {
         </AnimatedSection>
 
         {/* Testimonials Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <ResponsiveRow gridClassName="md:grid-cols-2" mobileItemClassName="w-[86%]" gapClassName="gap-4 md:gap-6">
           {testimonials.map((testimonial, idx) => (
             <AnimatedSection key={testimonial.name} delay={idx * 0.1}>
-              <div className="glass-card p-8 h-full flex flex-col hover:shadow-glow-sm transition-all duration-300">
+              <div className="glass-card p-6 md:p-8 h-full flex flex-col hover:shadow-glow-sm transition-all duration-300">
                 {/* Quote icon + Stars */}
                 <div className="flex items-center justify-between mb-5">
                   <Quote className="w-8 h-8 text-brand-500/20" />
@@ -129,7 +130,7 @@ export default function Testimonials() {
               </div>
             </AnimatedSection>
           ))}
-        </div>
+        </ResponsiveRow>
       </div>
 
       {/* Section divider */}

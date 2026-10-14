@@ -21,7 +21,7 @@ export default function CTA() {
               <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[60%] h-[60%] rounded-full bg-brand-500/[0.06] blur-[100px]" />
             </div>
 
-            <div className="glass-card p-10 md:p-16 text-center relative overflow-hidden">
+            <div className="glass-card p-6 md:p-16 text-center relative overflow-hidden">
               {/* Gold gradient accent line at top */}
               <div className="absolute top-0 left-0 right-0 h-px bg-gold-gradient" aria-hidden="true" />
 

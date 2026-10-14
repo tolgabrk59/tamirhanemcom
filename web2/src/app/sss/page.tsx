@@ -22,70 +22,70 @@ const faqItems: FAQItem[] = [
     category: 'genel',
     question: 'TamirHanem nedir?',
     answer:
-      "TamirHanem, arac sahiplerini guvenilir oto servislerle bulusturan Turkiye'nin onde gelen dijital platformudur. Fiyat karsilastirma, OBD kod sorgulama, arac analizi ve servis bulma gibi hizmetler sunuyoruz.",
+      "TamirHanem, araç sahiplerini güvenilir oto servislerle buluşturan Türkiye'nin önde gelen dijital platformudur. Fiyat karşılaştırma, OBD kod sorgulama, araç analizi ve servis bulma gibi hizmetler sunuyoruz.",
   },
   {
     category: 'genel',
-    question: "TamirHanem'i kullanmak ucretli mi?",
+    question: "TamirHanem'i kullanmak ücretli mi?",
     answer:
-      "Hayir, TamirHanem'i kullanmak tamamen ucretsizdir. Arac sahipleri hicbir ucret odemeden tum ozelliklerden faydalanabilir.",
+      "Hayır, TamirHanem'i kullanmak tamamen ücretsizdir. Araç sahipleri hiçbir ücret ödemeden tüm özelliklerden faydalanabilir.",
   },
   {
     category: 'genel',
-    question: 'Hangi sehirlerde hizmet veriyorsunuz?',
+    question: 'Hangi şehirlerde hizmet veriyorsunuz?',
     answer:
-      "Su an pilot bolge olarak Tekirdag/Corlu'da aktif hizmet vermekteyiz. Yakinda diger illere de genisleyecegiz.",
+      "Şu an pilot bölge olarak Tekirdağ/Çorlu'da aktif hizmet vermekteyiz. Yakında diğer illere de genişleyeceğiz.",
   },
   {
     category: 'servisler',
-    question: 'Servislerin guvenilirligini nasil sagliyorsunuz?',
+    question: 'Servislerin güvenilirliğini nasıl sağlıyorsunuz?',
     answer:
-      'Platformumuza kayit olan tum servisler dogrulama surecinden gecer. Ayrica kullanici yorumlari ve puanlamalari ile seffaf bir degerlendirme sistemi sunuyoruz.',
+      'Platformumuza kayıt olan tüm servisler doğrulama sürecinden geçer. Ayrıca kullanıcı yorumları ve puanlamaları ile şeffaf bir değerlendirme sistemi sunuyoruz.',
   },
   {
     category: 'servisler',
-    question: 'Servis olarak nasil kayit olabilirim?',
+    question: 'Servis olarak nasıl kayıt olabilirim?',
     answer:
-      'app.tamirhanem.com/register.html adresinden servis basvurusu yapabilirsiniz. Basvurunuz incelendikten sonra sizinle iletisime gececegiz.',
+      'app.tamirhanem.com/register.html adresinden servis başvurusu yapabilirsiniz. Başvurunuz incelendikten sonra sizinle iletişime geçeceğiz.',
   },
   {
     category: 'servisler',
-    question: 'Fiyatlar neden tahmini olarak gosteriliyor?',
+    question: 'Fiyatlar neden tahmini olarak gösteriliyor?',
     answer:
-      'Gercek fiyatlar arac modeli, kullanilan parca kalitesi ve servisin konumuna gore degisir. Gosterilen fiyatlar piyasa ortalamasina dayali tahmini degerlerdir. Kesin fiyat icin servislerden teklif almanizi oneririz.',
+      'Gerçek fiyatlar araç modeli, kullanılan parça kalitesi ve servisin konumuna göre değişir. Gösterilen fiyatlar piyasa ortalamasına dayalı tahmini değerlerdir. Kesin fiyat için servislerden teklif almanızı öneririz.',
   },
   {
     category: 'obd',
     question: 'OBD kodu nedir?',
     answer:
-      'OBD (On-Board Diagnostics) kodlari, aracinizin elektronik sistemlerinden gelen ariza bilgileridir. Check Engine lambasi yandiginda arac bir veya birden fazla OBD kodu uretir.',
+      'OBD (On-Board Diagnostics) kodları, aracınızın elektronik sistemlerinden gelen arıza bilgileridir. Check Engine lambası yandığında araç bir veya birden fazla OBD kodu üretir.',
   },
   {
     category: 'obd',
-    question: 'OBD kodumu nasil ogrenebilirim?',
+    question: 'OBD kodumu nasıl öğrenebilirim?',
     answer:
-      'Bir OBD-II tarayici cihazi veya akilli telefon uygulamasi ile aracinizin OBD portuna baglanarak kodlari okuyabilirsiniz. Kod belirlendikten sonra sitemizde arayarak detayli bilgi alabilirsiniz.',
+      'Bir OBD-II tarayıcı cihazı veya akıllı telefon uygulaması ile aracınızın OBD portuna bağlanarak kodları okuyabilirsiniz. Kod belirlendikten sonra sitemizde arayarak detaylı bilgi alabilirsiniz.',
   },
   {
     category: 'hesap',
-    question: 'Uyelik zorunlu mu?',
+    question: 'Üyelik zorunlu mu?',
     answer:
-      'Hayir, sitemizin cogu ozelligini uye olmadan kullanabilirsiniz. Ancak randevu takibi, arac gecmisi ve kisisellestirmis oneriler icin uyelik gerekebilir.',
+      'Hayır, sitemizin çoğu özelliğini üye olmadan kullanabilirsiniz. Ancak randevu takibi, araç geçmişi ve kişiselleştirilmiş öneriler için üyelik gerekebilir.',
   },
   {
     category: 'hesap',
-    question: 'Verilerim guvende mi?',
+    question: 'Verilerim güvende mi?',
     answer:
-      'Evet, tum verileriniz sifrelenerek saklanir ve ucuncu taraflarla paylasilmaz. Detayli bilgi icin Gizlilik Politikamizi inceleyebilirsiniz.',
+      'Evet, tüm verileriniz şifrelenerek saklanır ve üçüncü taraflarla paylaşılmaz. Detaylı bilgi için Gizlilik Politikamızı inceleyebilirsiniz.',
   },
 ]
 
 const categories = [
-  { id: 'all', name: 'Tumu' },
+  { id: 'all', name: 'Tümü' },
   { id: 'genel', name: 'Genel' },
   { id: 'servisler', name: 'Servisler' },
-  { id: 'obd', name: 'OBD Kodlari' },
-  { id: 'hesap', name: 'Hesap & Guvenlik' },
+  { id: 'obd', name: 'OBD Kodları' },
+  { id: 'hesap', name: 'Hesap & Güvenlik' },
 ]
 
 export default function SSSPage() {
@@ -108,21 +108,21 @@ export default function SSSPage() {
             <div className="inline-flex items-center gap-2 bg-brand-500/10 border border-brand-500/20 px-4 py-2 rounded-full mb-6">
               <HelpCircle className="w-4 h-4 text-brand-500" />
               <span className="text-sm font-semibold text-brand-500">
-                Yardim Merkezi
+                Yardım Merkezi
               </span>
             </div>
             <h1 className="text-3xl md:text-4xl font-display font-extrabold mb-3">
-              Sik Sorulan <span className="text-brand-500">Sorular</span>
+              Sıkça Sorulan <span className="text-brand-500">Sorular</span>
             </h1>
             <p className="text-th-fg-sub text-lg max-w-2xl mx-auto">
-              TamirHanem hakkinda merak ettiklerinizin yanitlari
+              TamirHanem hakkında merak ettiklerinizin yanıtları
             </p>
           </div>
         </AnimatedSection>
       </section>
 
       {/* Main Content */}
-      <section className="section-container max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="section-container max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Category Filters */}
         <AnimatedSection delay={0.1}>
           <div className="flex flex-wrap gap-2 mb-8 justify-center">
@@ -147,7 +147,7 @@ export default function SSSPage() {
         </AnimatedSection>
 
         {/* FAQ Accordion */}
-        <div className="space-y-3">
+        <div className="grid gap-3 lg:grid-cols-2 items-start">
           {filteredFAQs.map((faq, index) => (
             <AnimatedSection key={`${faq.category}-${index}`} delay={index * 0.05}>
               <div className="glass-card overflow-hidden">
@@ -155,6 +155,7 @@ export default function SSSPage() {
                   onClick={() =>
                     setOpenIndex(openIndex === index ? null : index)
                   }
+                  aria-expanded={openIndex === index}
                   className="w-full px-6 py-5 text-left flex items-center justify-between hover:bg-th-overlay/[0.03] transition-colors"
                 >
                   <span className="font-semibold text-th-fg pr-4">
@@ -182,16 +183,16 @@ export default function SSSPage() {
           <div className="mt-12 glass-card p-8 md:p-12 text-center border-brand-500/20">
             <MessageSquare className="w-10 h-10 text-brand-500 mx-auto mb-4" />
             <h2 className="text-2xl font-display font-extrabold text-th-fg mb-4">
-              Hala sorunuz mu var?
+              Hâlâ sorunuz mu var?
             </h2>
             <p className="text-th-fg-sub mb-6">
-              Aradiginiz cevabi bulamadiysiniz bizimle iletisime gecin
+              Aradığınız cevabı bulamadıysanız bizimle iletişime geçin
             </p>
             <Link
               href="/iletisim"
               className="inline-flex items-center gap-2 bg-brand-500 text-th-bg px-6 py-3 rounded-xl font-bold hover:bg-brand-600 transition-colors"
             >
-              Iletisime Gec
+              İletişime Geç
               <ArrowRight className="w-5 h-5" />
             </Link>
           </div>

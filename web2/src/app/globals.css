@@ -31,6 +31,19 @@
     --th-overlay: 255 255 255;
     --th-border: 255 255 255;
 
+    /* Marka paleti (RGB) — tema bazında değişebilir */
+    --brand-50: 255 254 245;
+    --brand-100: 255 252 224;
+    --brand-200: 255 248 184;
+    --brand-300: 255 242 133;
+    --brand-400: 255 233 77;
+    --brand-500: 251 201 29;
+    --brand-600: 230 181 25;
+    --brand-700: 201 154 14;
+    --brand-800: 164 122 11;
+    --brand-900: 122 98 0;
+    --brand-950: 74 59 0;
+
     /* Component-level tokens */
     --brand: #FBC91D;
     --brand-light: #fff8b8;
@@ -38,9 +51,9 @@
     --surface: #0a0a12;
     --surface-elevated: #14172a;
     --glass-bg: rgba(14, 16, 32, 0.7);
-    --glass-border: rgba(255, 255, 255, 0.08);
+    --glass-border: rgba(255, 255, 255, 0.07);
     --glass-hover-border: rgba(251, 201, 29, 0.15);
-    --glass-hover-shadow: 0 0 30px rgba(251, 201, 29, 0.08);
+    --glass-hover-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.5);
     --glass-gradient-from: rgba(251, 201, 29, 0.1);
     --glass-gradient-to: rgba(251, 201, 29, 0.05);
     --input-bg: rgba(255, 255, 255, 0.04);
@@ -58,7 +71,7 @@
     --scrollbar-track: #0a0a12;
     --scrollbar-thumb: rgba(251, 201, 29, 0.3);
     --scrollbar-thumb-hover: rgba(251, 201, 29, 0.5);
-    --noise-opacity: 0.015;
+    --noise-opacity: 0;
     --glow-color: rgba(251, 201, 29, 0.4);
     --divider-color: rgba(251, 201, 29, 0.15);
     --divider-center: rgba(251, 201, 29, 0.25);
@@ -514,3 +527,62 @@
   .animate-delay-700 { animation-delay: 700ms; }
   .animate-delay-800 { animation-delay: 800ms; }
 }
+
+
+/* Yasal belgeler (Strapi markdown) */
+.legal-md h1, .legal-md h2, .legal-md h3 { font-family: var(--font-display, inherit); font-weight: 700; color: inherit; margin: 1.75rem 0 0.75rem; }
+.legal-md h1 { font-size: 1.5rem; }
+.legal-md h2 { font-size: 1.25rem; }
+.legal-md h3 { font-size: 1.1rem; }
+.legal-md p { margin: 0 0 0.85rem; }
+.legal-md strong { color: inherit; font-weight: 600; }
+.legal-md ul, .legal-md ol { margin: 0 0 1rem 1.25rem; }
+.legal-md ul { list-style: disc; }
+.legal-md ol { list-style: decimal; }
+.legal-md li { margin: 0.25rem 0; }
+.legal-md a { text-decoration: underline; }
+.legal-md hr { border: 0; border-top: 1px solid rgba(128,128,128,0.25); margin: 1.5rem 0; }
+.legal-md table { display: block; width: 100%; overflow-x: auto; border-collapse: collapse; margin: 1rem 0; font-size: 0.8125rem; }
+.legal-md th, .legal-md td { border: 1px solid rgba(128,128,128,0.25); padding: 0.5rem 0.75rem; text-align: left; vertical-align: top; }
+.legal-md th { background: rgba(128,128,128,0.1); font-weight: 600; }
+
+
+/* ═══════ Modern yüzey ve tipografi katmanı ═══════ */
+/* Başlıklar: Plus Jakarta Sans, sıkı iz, net hiyerarşi */
+h1, h2, h3, h4 {
+  font-family: var(--font-jakarta), var(--font-inter), system-ui, sans-serif;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+body { font-feature-settings: 'cv11', 'ss01'; }
+
+/* Kartlar: daha yumuşak köşe, hafif kaldırma, ince marka çizgisi */
+.glass-card { border-radius: 1.25rem; }
+.glass-card:hover { transform: translateY(-2px); }
+
+/* Birincil düğme: düz sarı, pill, yumuşak gölge */
+.btn-gold {
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #ffd84a 0%, #FBC91D 100%);
+  box-shadow: 0 8px 24px -10px rgba(251, 201, 29, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  font-weight: 600;
+}
+.btn-gold:hover { transform: translateY(-1px); box-shadow: 0 12px 28px -10px rgba(251, 201, 29, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.35); }
+.btn-ghost { border-radius: 9999px; }
+
+/* Hero: süs şekilleri ve ağır parıltılar sadeleşti */
+main > section:first-child [class*="border-brand-500/10"] { display: none; }
+.glow-dot { opacity: 0.55; }
+
+/* Rozet ve girişler: pill / yumuşak */
+.badge-gold { border-radius: 9999px; }
+
+/* Hero başlığı: dönen kelimenin alt kısmı kesilmesin */
+main > section:first-child h1 { line-height: 1.18 !important; padding-bottom: 0.12em; }
+
+/* Yasal belgeler: içindekiler bağlantısına tıklayınca başlık sabit üst menünün altında kalmasın */
+.legal-md h2, .legal-md h3 { scroll-margin-top: 6rem; }
+
+/* Tek sütunlu (sütun şablonu verilmemiş) ızgaralar: içerik genişliği sütunu ekran dışına taşırmasın.
+   (İçinde yatay kaydırmalı satır bulunan ızgara öğeleri aksi halde otomatik sütunu genişletir.) */
+:where(.grid:not([class*=" grid-cols-"]):not([class^="grid-cols-"]):not([class*="grid-flow"]):not([class*="grid-rows"])) { grid-template-columns: minmax(0, 1fr); }

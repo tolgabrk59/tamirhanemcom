@@ -16,6 +16,7 @@ import {
   ChevronRight,
 } from 'lucide-react'
 import AnimatedSection from '@/components/shared/AnimatedSection'
+import ResponsiveRow from '@/components/shared/ResponsiveRow'
 import { cn } from '@/lib/utils'
 
 interface TireData {
@@ -243,6 +244,7 @@ export default function TireSelectionPage() {
                   <button
                     key={season.id}
                     type="button"
+                    aria-pressed={selectedSeason === season.id}
                     onClick={() => { setSelectedSeason(season.id); setTireData(null) }}
                     className={cn(
                       'flex items-center justify-center gap-2 px-4 py-3 rounded-xl border text-sm font-medium transition-all duration-200',
@@ -300,9 +302,9 @@ export default function TireSelectionPage() {
                 {tireData.recommended_brands?.length > 0 && (
                   <div>
                     <h3 className="font-display font-bold text-th-fg mb-4">AI Tarafından Önerilen Lastikler</h3>
-                    <div className="space-y-3">
+                    <ResponsiveRow className="scroll-pl-4 md:scroll-pl-0" gridClassName="md:grid-cols-1" mobileItemClassName="w-[88%]" gapClassName="gap-3">
                       {tireData.recommended_brands.map((brand, idx) => (
-                        <div key={idx} className="glass-card p-5 hover:-translate-y-0.5 hover:shadow-glow-sm transition-all duration-300">
+                        <div key={idx} className="glass-card p-5 h-full hover:-translate-y-0.5 hover:shadow-glow-sm transition-all duration-300">
                           <div className="flex flex-col md:flex-row md:items-center gap-4">
                             {/* Sol: Marka bilgisi */}
                             <div className="flex-1 min-w-0">
@@ -347,34 +349,34 @@ export default function TireSelectionPage() {
                           </div>
                         </div>
                       ))}
-                    </div>
+                    </ResponsiveRow>
                   </div>
                 )}
 
                 {tireData.seasonal_recommendations && (
-                  <div className="grid md:grid-cols-3 gap-4">
-                    <div className="glass-card p-4">
+                  <ResponsiveRow className="scroll-pl-4 md:scroll-pl-0" gridClassName="md:grid-cols-3" mobileItemClassName="w-[82%]">
+                    <div className="glass-card p-4 h-full">
                       <div className="flex items-center gap-2 mb-2">
                         <Sun className="w-5 h-5 text-yellow-400" />
                         <h4 className="font-display font-bold text-th-fg text-sm">Yaz Önerisi</h4>
                       </div>
                       <p className="text-xs text-th-fg-sub leading-relaxed">{tireData.seasonal_recommendations.summer}</p>
                     </div>
-                    <div className="glass-card p-4">
+                    <div className="glass-card p-4 h-full">
                       <div className="flex items-center gap-2 mb-2">
                         <Snowflake className="w-5 h-5 text-blue-400" />
                         <h4 className="font-display font-bold text-th-fg text-sm">Kış Önerisi</h4>
                       </div>
                       <p className="text-xs text-th-fg-sub leading-relaxed">{tireData.seasonal_recommendations.winter}</p>
                     </div>
-                    <div className="glass-card p-4">
+                    <div className="glass-card p-4 h-full">
                       <div className="flex items-center gap-2 mb-2">
                         <Globe className="w-5 h-5 text-green-400" />
                         <h4 className="font-display font-bold text-th-fg text-sm">4 Mevsim Önerisi</h4>
                       </div>
                       <p className="text-xs text-th-fg-sub leading-relaxed">{tireData.seasonal_recommendations.all_season}</p>
                     </div>
-                  </div>
+                  </ResponsiveRow>
                 )}
 
                 {tireData.maintenance_tips?.length > 0 && (
@@ -409,7 +411,7 @@ export default function TireSelectionPage() {
           </div>
         </AnimatedSection>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <ResponsiveRow className="scroll-pl-4 md:scroll-pl-0" gridClassName="md:grid-cols-3" mobileItemClassName="w-[82%]" gapClassName="gap-4 md:gap-6">
           {tireTypes.map((tire, index) => (
             <AnimatedSection key={tire.id} delay={0.25 + index * 0.08} className="h-full">
               <div className="glass-card overflow-hidden h-full flex flex-col hover:-translate-y-1 hover:shadow-glow-sm transition-all duration-300">
@@ -444,7 +446,7 @@ export default function TireSelectionPage() {
               </div>
             </AnimatedSection>
           ))}
-        </div>
+        </ResponsiveRow>
       </section>
 
       {/* Popular Brands */}
@@ -457,10 +459,10 @@ export default function TireSelectionPage() {
           </div>
         </AnimatedSection>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <ResponsiveRow className="scroll-pl-4 md:scroll-pl-0" gridClassName="md:grid-cols-2 lg:grid-cols-4" mobileItemClassName="w-[68%]">
           {tireBrands.map((brand, index) => (
             <AnimatedSection key={brand.name} delay={0.4 + index * 0.03}>
-              <div className="glass-card p-5 hover:-translate-y-1 hover:shadow-glow-sm transition-all duration-300">
+              <div className="glass-card p-5 h-full hover:-translate-y-1 hover:shadow-glow-sm transition-all duration-300">
                 <div className="flex items-center justify-between mb-3">
                   <h3 className="font-display font-bold text-th-fg">{brand.name}</h3>
                   <span className="text-brand-500 font-bold text-lg">{brand.price}</span>
@@ -481,7 +483,7 @@ export default function TireSelectionPage() {
               </div>
             </AnimatedSection>
           ))}
-        </div>
+        </ResponsiveRow>
       </section>
 
       {/* CTA */}

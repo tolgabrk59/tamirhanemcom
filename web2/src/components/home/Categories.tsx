@@ -139,7 +139,7 @@ export default function Categories() {
     <section className="relative py-10 md:py-20">
       <div className="section-container">
         {/* Section Header */}
-        <AnimatedSection className="text-center mb-16">
+        <AnimatedSection className="text-center mb-8 md:mb-16">
           <div className="flex items-center justify-center gap-3 mb-4">
             <div className="w-8 h-px bg-brand-500/50" />
             <span className="text-brand-500 text-sm font-semibold tracking-widest uppercase">
@@ -174,7 +174,7 @@ export default function Categories() {
           <>
             <motion.div
               layout
-              className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6"
+              className="flex overflow-x-auto snap-x snap-mandatory -mx-4 px-4 pb-3 gap-4 [scrollbar-width:thin] md:mx-0 md:px-0 md:pb-0 md:overflow-visible md:grid md:grid-cols-3 lg:grid-cols-4 md:gap-6"
             >
               <AnimatePresence initial={false}>
                 {visibleCategories.map((category, idx) => {
@@ -183,6 +183,7 @@ export default function Categories() {
                     <motion.div
                       key={category.id}
                       layout
+                      className="shrink-0 snap-start w-[62%] sm:w-[40%] md:w-auto md:shrink"
                       initial={{ opacity: 0, scale: 0.9 }}
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 0.9 }}
@@ -236,12 +237,19 @@ export default function Categories() {
 
             {/* Tüm Kategoriler Butonu */}
             {hasMore && (
-              <AnimatedSection delay={0.3} className="flex justify-center mt-10">
+              <AnimatedSection delay={0.3} className="flex justify-center mt-6 md:mt-10">
+                <Link
+                  href="/servis-ara"
+                  className="md:hidden inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold bg-brand-500/10 border border-brand-500/20 text-brand-500"
+                >
+                  Tüm Kategoriler ({categories.length})
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
                 <button
                   type="button"
                   onClick={() => setShowAll((prev) => !prev)}
                   className={cn(
-                    'inline-flex items-center gap-2 px-8 py-3.5 rounded-xl text-sm font-semibold transition-all duration-300',
+                    'hidden md:inline-flex items-center gap-2 px-8 py-3.5 rounded-xl text-sm font-semibold transition-all duration-300',
                     'bg-brand-500/10 border border-brand-500/20 text-brand-500',
                     'hover:bg-brand-500/20 hover:border-brand-500/40 hover:shadow-glow-sm'
                   )}

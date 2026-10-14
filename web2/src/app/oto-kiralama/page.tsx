@@ -23,30 +23,30 @@ import { cn } from '@/lib/utils'
 const vehicleCategories = [
   {
     title: 'Ekonomik',
-    description: 'Bütce dostu, yakıt tasarruflu araclar',
+    description: 'Bütçe dostu, yakıt tasarruflu araçlar',
     icon: Fuel,
-    priceRange: '800 - 1.500 TL/gun',
+    priceRange: '800 - 1.500 TL/gün',
     example: 'Fiat Egea, Renault Clio',
   },
   {
     title: 'Konfor',
-    description: 'Genis ve konforlu sedanlar',
+    description: 'Geniş ve konforlu sedanlar',
     icon: Users,
-    priceRange: '1.500 - 3.000 TL/gun',
+    priceRange: '1.500 - 3.000 TL/gün',
     example: 'Toyota Corolla, VW Passat',
   },
   {
     title: 'SUV',
-    description: 'Genis aile araclari ve araziye uygun',
+    description: 'Geniş aile araçları ve araziye uygun',
     icon: Car,
-    priceRange: '2.500 - 5.000 TL/gun',
+    priceRange: '2.500 - 5.000 TL/gün',
     example: 'Dacia Duster, Hyundai Tucson',
   },
   {
     title: 'Premium',
-    description: 'Lüks ve prestijli araclar',
+    description: 'Lüks ve prestijli araçlar',
     icon: Star,
-    priceRange: '5.000 - 15.000 TL/gun',
+    priceRange: '5.000 - 15.000 TL/gün',
     example: 'BMW 5, Mercedes E',
   },
 ]
@@ -55,34 +55,34 @@ const benefits = [
   {
     icon: Shield,
     title: 'Kasko Dahil',
-    description: 'Tum kiralama sürecinde tam kasko güvencesi standart olarak sunulur.',
+    description: 'Tüm kiralama sürecinde tam kasko güvencesi standart olarak sunulur.',
   },
   {
     icon: Clock,
-    title: '7/24 Yol Yardim',
-    description: 'Herhangi bir sorun yasadiginizda 7 gun 24 saat destek hattimiz yanınızda.',
+    title: '7/24 Yol Yardımı',
+    description: 'Herhangi bir sorun yaşadığınızda 7 gün 24 saat destek hattımız yanınızda.',
   },
   {
     icon: Settings2,
-    title: 'Bakimli Araclar',
-    description: 'Tum araclarimiz düzenli bakim ve kontrol sürecinden gecmistir.',
+    title: 'Bakımlı Araçlar',
+    description: 'Tüm araçlarımız düzenli bakım ve kontrol sürecinden geçmiştir.',
   },
   {
     icon: CheckCircle2,
     title: 'Kolay Rezervasyon',
-    description: 'Online rezervasyon sistemiyle dakikalar icinde arac kiralayabilirsiniz.',
+    description: 'Online rezervasyon sistemiyle dakikalar içinde araç kiralayabilirsiniz.',
   },
 ]
 
 const steps = [
-  { step: '01', title: 'Konum Sec', description: 'Arac almak istediginiz konumu belirleyin' },
-  { step: '02', title: 'Tarih Belirle', description: 'Kiralama baslangic ve bitis tarihlerinizi secin' },
-  { step: '03', title: 'Arac Sec', description: 'Size uygun arac sinifini ve modeli secin' },
-  { step: '04', title: 'Yola Cik', description: 'Ödemenizi yapin ve aracınızı teslim alin' },
+  { step: '01', title: 'Konum Seç', description: 'Aracı almak istediğiniz konumu belirleyin' },
+  { step: '02', title: 'Tarih Belirle', description: 'Kiralama başlangıç ve bitiş tarihlerinizi seçin' },
+  { step: '03', title: 'Araç Seç', description: 'Size uygun araç sınıfını ve modeli seçin' },
+  { step: '04', title: 'Yola Çık', description: 'Ödemenizi yapın ve aracınızı teslim alın' },
 ]
 
 const popularLocations = [
-  'Istanbul', 'Ankara', 'Izmir', 'Antalya', 'Bursa', 'Trabzon', 'Mugla', 'Adana',
+  'İstanbul', 'Ankara', 'İzmir', 'Antalya', 'Bursa', 'Trabzon', 'Muğla', 'Adana',
 ]
 
 export default function OtoKiralamaPage() {
@@ -125,7 +125,7 @@ export default function OtoKiralamaPage() {
                     onChange={(e) => setSelectedCity(e.target.value)}
                     className="input-dark pl-9 appearance-none cursor-pointer"
                   >
-                    <option value="">Sehir Secin</option>
+                    <option value="">Şehir Seçin</option>
                     {popularLocations.map((city) => (
                       <option key={city} value={city}>{city}</option>
                     ))}
@@ -133,7 +133,7 @@ export default function OtoKiralamaPage() {
                 </div>
               </div>
               <div>
-                <label className="block text-xs text-th-fg-sub mb-2 font-medium">Alis Tarihi</label>
+                <label className="block text-xs text-th-fg-sub mb-2 font-medium">Alış Tarihi</label>
                 <div className="relative">
                   <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-th-fg-sub pointer-events-none" />
                   <input
@@ -145,7 +145,7 @@ export default function OtoKiralamaPage() {
                 </div>
               </div>
               <div>
-                <label className="block text-xs text-th-fg-sub mb-2 font-medium">Iade Tarihi</label>
+                <label className="block text-xs text-th-fg-sub mb-2 font-medium">İade Tarihi</label>
                 <div className="relative">
                   <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-th-fg-sub pointer-events-none" />
                   <input
@@ -162,7 +162,7 @@ export default function OtoKiralamaPage() {
                   className="btn-gold w-full py-3.5 text-sm flex items-center justify-center gap-2"
                 >
                   <Search className="w-4 h-4" />
-                  Arac Bul
+                  Araç Bul
                 </Link>
               </div>
             </div>

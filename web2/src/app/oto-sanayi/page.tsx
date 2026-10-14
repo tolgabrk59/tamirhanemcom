@@ -21,6 +21,7 @@ import {
   Award,
 } from 'lucide-react'
 import AnimatedSection from '@/components/shared/AnimatedSection'
+import ResponsiveRow from '@/components/shared/ResponsiveRow'
 import { cn } from '@/lib/utils'
 
 const serviceCategories = [
@@ -199,7 +200,7 @@ export default function OtoSanayiPage() {
           </div>
         </AnimatedSection>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <ResponsiveRow gridClassName="md:grid-cols-2 lg:grid-cols-3" mobileItemClassName="w-[80%]" gapClassName="gap-4 md:gap-6">
           {serviceCategories.map((cat, index) => (
             <AnimatedSection key={cat.title} delay={0.15 + index * 0.08}>
               <motion.div
@@ -218,7 +219,7 @@ export default function OtoSanayiPage() {
               </motion.div>
             </AnimatedSection>
           ))}
-        </div>
+        </ResponsiveRow>
       </section>
 
       {/* How It Works */}
@@ -231,7 +232,7 @@ export default function OtoSanayiPage() {
           </div>
         </AnimatedSection>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <ResponsiveRow gridClassName="md:grid-cols-2 lg:grid-cols-4" mobileItemClassName="w-[68%]" gapClassName="gap-4 md:gap-6">
           {steps.map((item, index) => (
             <AnimatedSection key={item.step} delay={0.1 + index * 0.08}>
               <div className="glass-card p-6 h-full relative">
@@ -243,7 +244,7 @@ export default function OtoSanayiPage() {
               </div>
             </AnimatedSection>
           ))}
-        </div>
+        </ResponsiveRow>
       </section>
 
       {/* Benefits */}
@@ -256,7 +257,7 @@ export default function OtoSanayiPage() {
           </div>
         </AnimatedSection>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <ResponsiveRow gridClassName="md:grid-cols-2" mobileItemClassName="w-[84%]" gapClassName="gap-4 md:gap-6">
           {benefits.map((benefit, index) => (
             <AnimatedSection key={benefit.title} delay={0.1 + index * 0.08}>
               <motion.div
@@ -274,7 +275,7 @@ export default function OtoSanayiPage() {
               </motion.div>
             </AnimatedSection>
           ))}
-        </div>
+        </ResponsiveRow>
       </section>
 
       {/* CTA */}

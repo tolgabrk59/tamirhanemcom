@@ -1,37 +1,13 @@
 import { NextResponse } from 'next/server'
+import { zaiPrompt, ZaiError } from '@/lib/zai'
 
 export const dynamic = 'force-dynamic'
 
 const STRAPI_API_URL = (process.env.STRAPI_API_URL || 'https://api.tamirhanem.net/api').trim()
 const STRAPI_TOKEN = process.env.STRAPI_API_TOKEN
 
-const ZAI_API_URL = 'https://api.z.ai/api/anthropic/v1/messages'
-const ZAI_API_KEY = process.env.ZAI_API_KEY || '042213d5518349509f67b0dcabb054d2.CrALf2SAl4jKXBgw'
-
-async function callAI(prompt: string): Promise<string> {
-  const res = await fetch(ZAI_API_URL, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-api-key': ZAI_API_KEY,
-      'anthropic-version': '2023-06-01',
-    },
-    body: JSON.stringify({
-      model: 'glm-4.5-air',
-      max_tokens: 400,
-      messages: [{ role: 'user', content: prompt }],
-    }),
-    cache: 'no-store',
-    signal: AbortSignal.timeout(15000),
-  })
-  if (!res.ok) {
-    const err = await res.text()
-    throw new Error(`AI API hatası: ${res.status} - ${err}`)
-  }
-  const data = await res.json()
-  const text = data.content?.[0]?.text?.trim()
-  if (!text) throw new Error('AI boş yanıt döndü')
-  return text
+function callAI(prompt: string): Promise<string> {
+  return zaiPrompt(prompt, { maxTokens: 400, timeoutMs: 20000 })
 }
 
 // Her iki Strapi format'ını destekle: flat {id, name} veya {id, attributes: {name}}
@@ -242,6 +218,11 @@ Sadece tanıtım metnini yaz.`
     const summary = await callAI(prompt)
     return NextResponse.json({ success: true, summary })
   } catch (error: any) {
-    return NextResponse.json({ success: false, error: error?.message || 'Özet oluşturulamadı' }, { status: 500 })
+    console.error('[ServicesSummary] Hata:', error?.message)
+    const upstream = error instanceof ZaiError
+    return NextResponse.json(
+      { success: false, error: upstream ? 'Yapay zekâ özet servisi şu an kullanılamıyor.' : 'Özet oluşturulamadı' },
+      { status: upstream ? 503 : 500 }
+    )
   }
 }

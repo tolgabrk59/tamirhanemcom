@@ -38,17 +38,17 @@ const STRAPI_API = 'https://api.tamirhanem.com/api'
 
 const severityConfig = {
   high: {
-    label: 'Yuksek Oncelik',
+    label: 'Yüksek Öncelik',
     badgeClass: 'bg-red-500/15 text-red-400 border border-red-500/20',
     iconClass: 'text-red-400',
   },
   medium: {
-    label: 'Orta Oncelik',
+    label: 'Orta Öncelik',
     badgeClass: 'bg-yellow-500/15 text-yellow-400 border border-yellow-500/20',
     iconClass: 'text-yellow-400',
   },
   low: {
-    label: 'Dusuk Oncelik',
+    label: 'Düşük Öncelik',
     badgeClass: 'bg-green-500/15 text-green-400 border border-green-500/20',
     iconClass: 'text-green-400',
   },
@@ -132,13 +132,13 @@ export default function ObdCodePage() {
               estimatedCostMax: attrs.estimated_cost_max || null,
             })
           } else {
-            setError('Bu OBD kodu veritabaninda bulunamadi.')
+            setError('Bu OBD kodu veritabanında bulunamadı.')
           }
         } else {
-          setError('Veri cekilirken bir hata olustu.')
+          setError('Veri çekilirken bir hata oluştu.')
         }
       } catch {
-        setError('Baglanti hatasi. Lutfen tekrar deneyin.')
+        setError('Bağlantı hatası. Lütfen tekrar deneyin.')
       } finally {
         setLoading(false)
       }
@@ -178,7 +178,7 @@ export default function ObdCodePage() {
             <Loader2 className="w-8 h-8 text-brand-500 animate-spin mx-auto mb-4" />
             <p className="text-th-fg-sub">
               <span className="text-brand-500 font-display font-bold">{code}</span>{' '}
-              kodu yukleniyor...
+              kodu yükleniyor...
             </p>
           </div>
         </section>
@@ -196,9 +196,9 @@ export default function ObdCodePage() {
               <AlertTriangle className="w-8 h-8 text-red-400" />
             </div>
             <h1 className="text-2xl font-display font-extrabold text-th-fg mb-3">
-              OBD Kodu Bulunamadi
+              OBD Kodu Bulunamadı
             </h1>
-            <p className="text-th-fg-sub mb-6">{error || 'Aradiginiz OBD ariza kodu bulunamadi.'}</p>
+            <p className="text-th-fg-sub mb-6">{error || 'Aradığınız OBD arıza kodu bulunamadı.'}</p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <Link
                 href="/obd"
@@ -283,7 +283,7 @@ export default function ObdCodePage() {
                   <div className="flex items-center gap-2 mb-3">
                     <Info className="w-5 h-5 text-brand-500" />
                     <h2 className="text-lg font-display font-bold text-th-fg">
-                      Aciklama
+                      Açıklama
                     </h2>
                   </div>
                   <p className="text-th-fg-sub text-sm leading-relaxed">
@@ -306,7 +306,7 @@ export default function ObdCodePage() {
                 <div className="flex items-center gap-2 mb-4">
                   <AlertTriangle className="w-5 h-5 text-red-400" />
                   <h2 className="text-lg font-display font-bold text-th-fg">
-                    Olasi Nedenler
+                    Olası Nedenler
                   </h2>
                 </div>
                 <ol className="space-y-3">
@@ -330,7 +330,7 @@ export default function ObdCodePage() {
                 <div className="flex items-center gap-2 mb-4">
                   <Wrench className="w-5 h-5 text-green-400" />
                   <h2 className="text-lg font-display font-bold text-th-fg">
-                    Cozum Onerileri
+                    Çözüm Önerileri
                   </h2>
                 </div>
                 <ol className="space-y-3">
@@ -362,14 +362,14 @@ export default function ObdCodePage() {
               </div>
               <div className="glass-card p-5">
                 <div className="flex items-center justify-between">
-                  <span className="text-th-fg-sub text-sm">Onarim maliyet araligi</span>
+                  <span className="text-th-fg-sub text-sm">Onarım maliyet aralığı</span>
                   <span className="text-2xl font-display font-bold text-gold">
                     {obdCode.estimatedCostMin.toLocaleString('tr-TR')} -{' '}
                     {obdCode.estimatedCostMax.toLocaleString('tr-TR')} TL
                   </span>
                 </div>
                 <p className="text-xs text-th-fg-muted mt-2">
-                  * Fiyatlar servise, bolgeye ve arac modeline gore degisiklik gosterebilir.
+                  * Fiyatlar servise, bölgeye ve araç modeline göre değişiklik gösterebilir.
                 </p>
               </div>
             </div>
@@ -387,10 +387,10 @@ export default function ObdCodePage() {
             >
               <ShieldAlert className="w-8 h-8 text-brand-500 mx-auto mb-3 group-hover:scale-110 transition-transform" />
               <h3 className="text-sm font-display font-bold text-th-fg mb-1">
-                AI ile Tani
+                AI ile Teşhis
               </h3>
               <p className="text-xs text-th-fg-sub">
-                Belirtilerinizi anlatin, AI teshis etsin
+                Belirtilerinizi anlatın, AI teşhis etsin
               </p>
             </Link>
 
@@ -403,7 +403,7 @@ export default function ObdCodePage() {
                 Servis Bul
               </h3>
               <p className="text-xs text-th-fg-sub">
-                Yakininizdaki en iyi servisi kesfet
+                Yakınınızdaki en iyi servisi keşfedin
               </p>
             </Link>
 
@@ -413,10 +413,10 @@ export default function ObdCodePage() {
             >
               <Activity className="w-8 h-8 text-brand-500 mx-auto mb-3 group-hover:scale-110 transition-transform" />
               <h3 className="text-sm font-display font-bold text-th-fg mb-1">
-                Diger OBD Kodlari
+                Diğer OBD Kodları
               </h3>
               <p className="text-xs text-th-fg-sub">
-                Tum OBD ariza kodlarini arastirir
+                Tüm OBD arıza kodlarına göz atın
               </p>
             </Link>
           </div>

@@ -23,29 +23,6 @@ interface Review {
   reply?: string
 }
 
-const MOCK: Review[] = [
-  {
-    id: 1,
-    serviceName: 'Yıldız Oto Servis',
-    serviceCategory: 'Yağ Değişimi',
-    rating: 5,
-    comment: 'Harika bir servis deneyimi yaşadım. Ustalar çok ilgili ve işini biliyor, fiyatlar da oldukça uygun.',
-    date: '28 Şubat 2026',
-    helpfulCount: 4,
-    replyFrom: 'Yıldız Oto Servis',
-    reply: 'Teşekkür ederiz! Sizi tekrar görmekten mutluluk duyarız.',
-  },
-  {
-    id: 2,
-    serviceName: 'Güven Lastik',
-    serviceCategory: 'Lastik Değişimi',
-    rating: 4,
-    comment: 'Hızlı ve kaliteli hizmet. Biraz bekleme süresi oldu ama genel olarak memnunum.',
-    date: '10 Şubat 2026',
-    helpfulCount: 1,
-  },
-]
-
 function StarRating({ value }: { value: number }) {
   return (
     <div className="flex items-center gap-0.5">
@@ -98,10 +75,10 @@ export default function DegerlendirmelerPage() {
               reply: r.reply || '',
             })))
           } else {
-            setReviews(MOCK)
+            setReviews([])
           }
         })
-        .catch(() => setReviews(MOCK))
+        .catch(() => setReviews([]))
         .finally(() => setLoading(false))
     } catch { router.push('/') }
   }, [router])
@@ -173,7 +150,7 @@ export default function DegerlendirmelerPage() {
             <p className="text-sm text-th-fg-muted">Tamamlanan randevularınızı değerlendirerek diğer kullanıcılara yardımcı olun.</p>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
             {reviews.map(r => {
               const isExp = expanded === r.id
               return (
@@ -203,6 +180,7 @@ export default function DegerlendirmelerPage() {
                       {r.reply && (
                         <button
                           onClick={() => setExpanded(isExp ? null : r.id)}
+                          aria-expanded={isExp}
                           className="flex items-center gap-1 text-xs text-brand-500 font-semibold hover:text-brand-400 transition-colors"
                         >
                           <MessageCircle className="w-3.5 h-3.5" />

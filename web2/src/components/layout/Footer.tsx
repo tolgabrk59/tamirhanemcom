@@ -32,6 +32,9 @@ const LEGAL_LINKS: FooterLink[] = [
   { label: 'Gizlilik Politikası', href: '/gizlilik' },
   { label: 'KVKK', href: '/kvkk' },
   { label: 'Kullanım Şartları', href: '/kullanim-sartlari' },
+  { label: 'Mesafeli Satış Sözleşmesi', href: '/mesafeli-satis-sozlesmesi' },
+  { label: 'İptal ve İade Koşulları', href: '/iptal-iade' },
+  { label: 'Açık Rıza Metni', href: '/acik-riza' },
 ]
 
 interface SocialItem {
@@ -186,17 +189,17 @@ export default function Footer() {
               </li>
               <li>
                 <a
-                  href="tel:+908501234567"
+                  href="tel:+905446207275"
                   className="group flex items-start gap-3 text-sm text-slate-500 hover:text-brand-500 transition-colors duration-300"
                 >
                   <Phone className="w-4 h-4 mt-0.5 shrink-0" />
-                  <span>0850 123 45 67</span>
+                  <span>0544 620 72 75</span>
                 </a>
               </li>
               <li>
                 <div className="flex items-start gap-3 text-sm text-slate-500">
                   <MapPin className="w-4 h-4 mt-0.5 shrink-0" />
-                  <span>İstanbul, Türkiye</span>
+                  <span>Esentepe Mh. Sancak Cad. Real Tower Plaza K:2 D:14 Çorlu / Tekirdağ</span>
                 </div>
               </li>
             </ul>

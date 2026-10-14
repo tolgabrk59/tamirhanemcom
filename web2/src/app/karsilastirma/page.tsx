@@ -31,12 +31,12 @@ interface ComparisonEntry {
 }
 
 const comparisonCategories = [
-  { icon: Gauge, label: 'Performans', description: 'Motor gucu, tork ve hizlanma verileri' },
-  { icon: Fuel, label: 'Yakıt Tüketimi', description: 'Sehir ici, sehir disi ve karma tuketim' },
+  { icon: Gauge, label: 'Performans', description: 'Motor gücü, tork ve hızlanma verileri' },
+  { icon: Fuel, label: 'Yakıt Tüketimi', description: 'Şehir içi, şehir dışı ve karma tüketim' },
   { icon: Shield, label: 'Güvenlik', description: 'Euro NCAP puanı ve güvenlik donanımları' },
-  { icon: DollarSign, label: 'Fiyat', description: 'Satis fiyati ve donanim karsilastirmasi' },
-  { icon: Zap, label: 'Teknoloji', description: 'Multimedya, surus destek ve konfor ozellikleri' },
-  { icon: TrendingUp, label: 'Değer', description: 'Ikinci el degeri ve sahip olma maliyeti' },
+  { icon: DollarSign, label: 'Fiyat', description: 'Satış fiyatı ve donanım karşılaştırması' },
+  { icon: Zap, label: 'Teknoloji', description: 'Multimedya, sürüş destek ve konfor özellikleri' },
+  { icon: TrendingUp, label: 'Değer', description: 'İkinci el değeri ve sahip olma maliyeti' },
 ]
 
 function formatRelativeDate(dateStr: string): string {

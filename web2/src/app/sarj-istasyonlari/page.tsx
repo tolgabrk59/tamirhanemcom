@@ -282,7 +282,7 @@ export default function ŞarjİstasyonlarıPage() {
               Şarj <span className="text-gold">İstasyonları</span>
             </h1>
             <p className="text-th-fg-sub text-lg max-w-2xl mx-auto">
-              Elektrikli aracınız için en yakın sarj noktalarını bulun
+              Elektrikli aracınız için en yakın şarj noktalarını bulun
             </p>
           </div>
         </AnimatedSection>
@@ -305,7 +305,7 @@ export default function ŞarjİstasyonlarıPage() {
                     }}
                     className="input-dark appearance-none cursor-pointer"
                   >
-                    <option value="" className="bg-th-bg-alt">İl Secin</option>
+                    <option value="" className="bg-th-bg-alt">İl Seçin</option>
                     {cityList.map((c) => (
                       <option key={c} value={c} className="bg-th-bg-alt">
                         {c}
@@ -806,14 +806,14 @@ export default function ŞarjİstasyonlarıPage() {
             <h3 className="text-xl font-display font-bold text-th-fg mb-3">
               {showOnlyFavorites
                 ? 'Favori İstasyonunuz Yok'
-                : 'Şarj İstasyonu Bulunamadi'}
+                : 'Şarj İstasyonu Bulunamadı'}
             </h3>
             <p className="text-th-fg-sub max-w-md mx-auto mb-4">
               {showOnlyFavorites
-                ? 'Henuz favori istasyon eklemediniz. Kalp ikonuna tiklayarak favorilerinize ekleyebilirsiniz.'
+                ? 'Henüz favori istasyon eklemediniz. Kalp ikonuna tıklayarak favorilerinize ekleyebilirsiniz.'
                 : activeFilterCount > 0
-                  ? 'Secili filtrelerle eslesen istasyon bulunamadi. Filtreleri temizlemeyi deneyin.'
-                  : `${district ? `${district}, ${city}` : city} için sarj istasyonu bulunamadi. Farkli bir ilce deneyin.`}
+                  ? 'Seçili filtrelerle eşleşen istasyon bulunamadı. Filtreleri temizlemeyi deneyin.'
+                  : `${district ? `${district}, ${city}` : city} için şarj istasyonu bulunamadı. Farklı bir ilçe deneyin.`}
             </p>
             {activeFilterCount > 0 && (
               <button
@@ -834,7 +834,7 @@ export default function ŞarjİstasyonlarıPage() {
             <h2 className="text-2xl md:text-3xl font-display font-extrabold text-th-fg mb-3">
               Şarj <span className="text-gold">Tipleri</span>
             </h2>
-            <p className="text-th-fg-sub text-sm">Aracınıza uygun sarj tipini seçin</p>
+            <p className="text-th-fg-sub text-sm">Aracınıza uygun şarj tipini seçin</p>
           </div>
         </AnimatedSection>
 

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getRedis } from '@/lib/cache/redis'
+import { zaiPrompt } from '@/lib/zai'
 
 export const dynamic = 'force-dynamic'
 
@@ -15,9 +16,6 @@ function getStrapiHeaders(contentType = false): Record<string, string> {
 
 const REDIS_TIRE_PREFIX = 'tires'
 const REDIS_TIRE_TTL = 60 * 60 * 24 * 90 // 90 gün
-
-const ZAI_URL = 'https://api.z.ai/api/anthropic/v1/messages'
-const ZAI_KEY = process.env.ZAI_API_KEY || '042213d5518349509f67b0dcabb054d2.CrALf2SAl4jKXBgw'
 
 interface TireResearchData {
   standard_size: string
@@ -130,30 +128,12 @@ async function saveTireDataToRedis(brand: string, model: string, year: number, s
 }
 
 // ─── AI Provider (ZAI) ────────────────────────────────
-async function generateWithRetry(prompt: string): Promise<string> {
-  const res = await fetch(ZAI_URL, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-api-key': ZAI_KEY,
-      'anthropic-version': '2023-06-01',
-    },
-    body: JSON.stringify({
-      model: 'glm-5',
-      max_tokens: 4000,
-      system: 'Sen uzman bir otomobil teknisyeni ve lastik uzmanısın. Türkçe yanıt ver. Sadece geçerli JSON döndür, markdown kullanma.',
-      messages: [{ role: 'user', content: prompt }],
-    }),
-    signal: AbortSignal.timeout(30000),
+function generateWithRetry(prompt: string): Promise<string> {
+  return zaiPrompt(prompt, {
+    system: 'Sen uzman bir otomobil teknisyeni ve lastik uzmanısın. Türkçe yanıt ver. Sadece geçerli JSON döndür, markdown kullanma.',
+    maxTokens: 4000,
+    timeoutMs: 45000,
   })
-  if (!res.ok) {
-    const err = await res.text()
-    throw new Error(`ZAI API hatası: ${res.status} - ${err}`)
-  }
-  const data = await res.json()
-  const text = data.content?.[0]?.text?.trim()
-  if (!text) throw new Error('ZAI boş yanıt döndü')
-  return text
 }
 
 const FALLBACK_DATA: TireResearchData = {

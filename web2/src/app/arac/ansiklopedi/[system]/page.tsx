@@ -19,6 +19,8 @@ import {
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import AnimatedSection from '@/components/shared/AnimatedSection'
+import ResponsiveRow from '@/components/shared/ResponsiveRow'
+import HScroll from '@/components/shared/HScroll'
 import { cn } from '@/lib/utils'
 import {
   getSystemBySlug,
@@ -63,7 +65,7 @@ const colorBgMap: Record<string, string> = {
 // ─── Bileşen Kartı ──────────────────────────────────
 function ComponentCard({ comp }: { comp: EncyclopediaComponent }) {
   return (
-    <div className="glass-card p-5 hover:-translate-y-1 hover:shadow-glow-sm transition-all duration-300 group">
+    <div className="glass-card h-full p-5 hover:-translate-y-1 hover:shadow-glow-sm transition-all duration-300 group">
       <h4 className="font-display font-bold text-th-fg mb-2 group-hover:text-brand-500 transition-colors">
         {comp.name}
       </h4>
@@ -223,11 +225,12 @@ export default function SystemPage() {
                 <p className="text-sm text-th-fg-sub mb-6">{sub.description}</p>
               )}
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {/* Her alt sistem tek yatay satır (oklu): 100'den fazla parça alt alta dizilince sayfa 13.000px oluyordu */}
+              <HScroll label={`${sub.name} parçaları`} itemClassName="w-[84%] sm:w-[46%] lg:w-[31.5%] [&>*]:h-full">
                 {sub.components.map((comp) => (
                   <ComponentCard key={comp.id} comp={comp} />
                 ))}
-              </div>
+              </HScroll>
             </AnimatedSection>
           </section>
         ))
@@ -240,11 +243,11 @@ export default function SystemPage() {
               <div className="flex-1 h-px bg-brand-500/20" />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <ResponsiveRow gridClassName="md:grid-cols-2 lg:grid-cols-3" mobileItemClassName="w-[84%]">
               {allComponents.map((comp) => (
                 <ComponentCard key={comp.id} comp={comp} />
               ))}
-            </div>
+            </ResponsiveRow>
           </AnimatedSection>
         </section>
       ) : null}

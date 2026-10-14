@@ -259,7 +259,7 @@ export default function AIRecommendation() {
     <section id="ai-asistan" className="relative py-10 md:py-20 scroll-mt-8">
       <div className="section-container">
         {/* Header */}
-        <AnimatedSection className="text-center mb-12">
+        <AnimatedSection className="text-center mb-8 md:mb-12">
           <div className="flex items-center justify-center gap-3 mb-4">
             <div className="w-8 h-px bg-brand-500/50" />
             <span className="text-brand-500 text-sm font-semibold tracking-widest uppercase">
@@ -312,7 +312,7 @@ export default function AIRecommendation() {
                 <p className="text-xs text-th-fg-muted mb-4">Aracında gözlemlediğin sorunu seç, AI analiz etsin</p>
 
                 {/* Sorun Kartları */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-4">
+                <div className="grid grid-cols-3 gap-2 mb-4">
                   {quickIssues.map((issue) => {
                     const Icon = issue.icon
                     const isActive = selectedIssue === issue.id
@@ -323,7 +323,7 @@ export default function AIRecommendation() {
                         onClick={() => handleQuickIssue(issue.id)}
                         disabled={quickLoading}
                         className={cn(
-                          'flex flex-col items-center gap-1.5 p-3 rounded-xl border text-center transition-all duration-200',
+                          'flex flex-col items-center justify-center gap-1.5 p-2.5 md:p-3 rounded-xl border text-center transition-all duration-200',
                           isActive
                             ? 'border-brand-500/40 bg-brand-500/10 shadow-glow-sm'
                             : 'border-th-border/[0.08] bg-th-overlay/[0.03] hover:border-brand-500/20 hover:bg-brand-500/[0.04]',

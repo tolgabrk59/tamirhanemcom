@@ -34,19 +34,19 @@ export default function HataBildirPage() {
     setError('')
 
     if (!formData.name.trim()) {
-      setError('Lutfen adinizi ve soyadinizi girin.')
+      setError('Lütfen adınızı ve soyadınızı girin.')
       return
     }
     if (!formData.description.trim()) {
-      setError('Lutfen hata aciklamasini girin.')
+      setError('Lütfen hata açıklamasını girin.')
       return
     }
     if (formData.feedbackPreference === 'email' && !formData.email.trim()) {
-      setError('Lutfen e-posta adresinizi girin.')
+      setError('Lütfen e-posta adresinizi girin.')
       return
     }
     if (formData.feedbackPreference === 'phone' && !formData.phone.trim()) {
-      setError('Lutfen telefon numaranizi girin.')
+      setError('Lütfen telefon numaranızı girin.')
       return
     }
 
@@ -68,11 +68,11 @@ export default function HataBildirPage() {
         }),
       })
 
-      if (!response.ok) throw new Error('Gonderim basarisiz')
+      if (!response.ok) throw new Error('Gönderim başarısız')
 
       setIsSubmitted(true)
     } catch {
-      setError('Bir hata olustu. Lutfen tekrar deneyin.')
+      setError('Bir hata oluştu. Lütfen tekrar deneyin.')
     } finally {
       setIsSubmitting(false)
     }
@@ -87,10 +87,10 @@ export default function HataBildirPage() {
               <CheckCircle className="w-10 h-10 text-brand-500" />
             </div>
             <h1 className="text-2xl font-display font-extrabold text-th-fg mb-3">
-              Bildiriminiz Alindi!
+              Bildiriminiz Alındı!
             </h1>
             <p className="text-th-fg-sub mb-6">
-              Hata bildiriminiz icin tesekkur ederiz. Ekibimiz en kisa surede
+              Hata bildiriminiz için teşekkür ederiz. Ekibimiz en kısa sürede
               inceleyecektir.
               {formData.feedbackPreference !== 'none' && (
                 <span className="block mt-2">
@@ -98,7 +98,7 @@ export default function HataBildirPage() {
                   {formData.feedbackPreference === 'email'
                     ? 'e-posta'
                     : 'telefon'}{' '}
-                  ile geri donus yapacagiz.
+                  ile geri dönüş yapacağız.
                 </span>
               )}
             </p>
@@ -107,7 +107,7 @@ export default function HataBildirPage() {
               className="inline-flex items-center gap-2 bg-brand-500 text-th-bg px-6 py-3 rounded-xl font-bold hover:bg-brand-600 transition-colors"
             >
               <ArrowLeft className="w-5 h-5" />
-              Ana Sayfaya Don
+              Ana Sayfaya Dön
             </Link>
           </div>
         </AnimatedSection>
@@ -126,7 +126,7 @@ export default function HataBildirPage() {
           className="inline-flex items-center gap-2 text-th-fg-sub hover:text-th-fg mb-6 transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span className="text-sm font-medium">Ana Sayfaya Don</span>
+          <span className="text-sm font-medium">Ana Sayfaya Dön</span>
         </Link>
 
         <AnimatedSection>
@@ -142,7 +142,7 @@ export default function HataBildirPage() {
                     Hata Bildir
                   </h1>
                   <p className="text-th-fg-sub text-sm mt-1">
-                    Karsilastiginiz sorunu bize iletin
+                    Karşılaştığınız sorunu bize iletin
                   </p>
                 </div>
               </div>
@@ -151,7 +151,7 @@ export default function HataBildirPage() {
             {/* Form */}
             <form onSubmit={handleSubmit} className="p-6 sm:p-8 space-y-6">
               {error && (
-                <div className="flex items-center gap-2 p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm">
+                <div role="alert" className="flex items-center gap-2 p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm">
                   <AlertTriangle className="w-4 h-4 shrink-0" />
                   {error}
                 </div>
@@ -164,7 +164,7 @@ export default function HataBildirPage() {
                   className="flex items-center gap-2 text-sm font-semibold text-th-fg-sub mb-2"
                 >
                   <User className="w-4 h-4 text-th-fg-muted" />
-                  Adiniz Soyadiniz
+                  Adınız Soyadınız
                   <span className="text-red-400">*</span>
                 </label>
                 <input
@@ -174,7 +174,7 @@ export default function HataBildirPage() {
                   onChange={(e) =>
                     setFormData({ ...formData, name: e.target.value })
                   }
-                  placeholder="Orn: Ahmet Yilmaz"
+                  placeholder="Örn: Ahmet Yılmaz"
                   className="w-full px-4 py-3 rounded-xl bg-th-overlay/[0.05] border border-th-border/[0.12] text-th-fg placeholder:text-th-fg-muted focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500/40 transition-all"
                 />
               </div>
@@ -186,7 +186,7 @@ export default function HataBildirPage() {
                   className="flex items-center gap-2 text-sm font-semibold text-th-fg-sub mb-2"
                 >
                   <FileText className="w-4 h-4 text-th-fg-muted" />
-                  Hata Aciklamasi
+                  Hata Açıklaması
                   <span className="text-red-400">*</span>
                 </label>
                 <textarea
@@ -195,20 +195,20 @@ export default function HataBildirPage() {
                   onChange={(e) =>
                     setFormData({ ...formData, description: e.target.value })
                   }
-                  placeholder="Lutfen karsilastiginiz hatayi detayli bir sekilde aciklayin. Hangi sayfada, ne yaparken, nasil bir hata ile karsilastiniz?"
+                  placeholder="Lütfen karşılaştığınız hatayı ayrıntılı bir şekilde açıklayın. Hangi sayfada, ne yaparken, nasıl bir hatayla karşılaştınız?"
                   rows={5}
                   className="w-full px-4 py-3 rounded-xl bg-th-overlay/[0.05] border border-th-border/[0.12] text-th-fg placeholder:text-th-fg-muted focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500/40 transition-all resize-none"
                 />
                 <p className="text-xs text-th-fg-muted mt-1.5">
-                  Ne kadar detayli aciklarsaniz, sorunu o kadar hizli
-                  cozebiliriz.
+                  Ne kadar ayrıntılı açıklarsanız, sorunu o kadar hızlı
+                  çözebiliriz.
                 </p>
               </div>
 
               {/* Feedback Preference */}
               <div>
                 <label className="flex items-center gap-2 text-sm font-semibold text-th-fg-sub mb-3">
-                  Geri Bildirim Ister misiniz?
+                  Geri Bildirim İster misiniz?
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <button
@@ -234,10 +234,10 @@ export default function HataBildirPage() {
                           : 'text-th-fg-sub'
                       }`}
                     >
-                      Hayir
+                      Hayır
                     </span>
                     <p className="text-xs text-th-fg-muted mt-1">
-                      Geri donus beklemiyorum
+                      Geri dönüş beklemiyorum
                     </p>
                   </button>
 
@@ -275,7 +275,7 @@ export default function HataBildirPage() {
                       </span>
                     </div>
                     <p className="text-xs text-th-fg-muted mt-1">
-                      E-posta ile bilgilendir
+                      E-posta ile bilgilendirin
                     </p>
                   </button>
 
@@ -313,7 +313,7 @@ export default function HataBildirPage() {
                       </span>
                     </div>
                     <p className="text-xs text-th-fg-muted mt-1">
-                      Telefonla ara
+                      Telefonla arayın
                     </p>
                   </button>
                 </div>
@@ -351,7 +351,7 @@ export default function HataBildirPage() {
                     className="flex items-center gap-2 text-sm font-semibold text-th-fg-sub mb-2"
                   >
                     <Phone className="w-4 h-4 text-th-fg-muted" />
-                    Telefon Numaraniz
+                    Telefon Numaranız
                     <span className="text-red-400">*</span>
                   </label>
                   <input
@@ -394,7 +394,7 @@ export default function HataBildirPage() {
                         d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
                       />
                     </svg>
-                    Gonderiliyor...
+                    Gönderiliyor...
                   </>
                 ) : (
                   <>
@@ -406,8 +406,8 @@ export default function HataBildirPage() {
 
               {/* Privacy Note */}
               <p className="text-xs text-th-fg-muted text-center">
-                Bilgileriniz gizlilik politikamiz kapsaminda korunmaktadir ve
-                yalnizca hata cozumu icin kullanilacaktir.
+                Bilgileriniz gizlilik politikamız kapsamında korunmaktadır ve
+                yalnızca hata çözümü için kullanılacaktır.
               </p>
             </form>
           </div>

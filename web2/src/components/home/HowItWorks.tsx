@@ -3,6 +3,7 @@
 import { Search, CalendarCheck, CheckCircle } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import AnimatedSection from '@/components/shared/AnimatedSection'
+import ResponsiveRow from '@/components/shared/ResponsiveRow'
 import { cn } from '@/lib/utils'
 
 interface Step {
@@ -44,7 +45,7 @@ export default function HowItWorks() {
 
       <div className="section-container relative z-10">
         {/* Section Header */}
-        <AnimatedSection className="text-center mb-20">
+        <AnimatedSection className="text-center mb-8 md:mb-20">
           <div className="flex items-center justify-center gap-3 mb-4">
             <div className="w-8 h-px bg-brand-500/50" />
             <span className="text-brand-500 text-sm font-semibold tracking-widest uppercase">
@@ -61,7 +62,7 @@ export default function HowItWorks() {
         </AnimatedSection>
 
         {/* Steps */}
-        <div className="relative grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-6">
+        <div className="relative">
           {/* Connecting line - desktop only */}
           <div className="hidden md:block absolute top-1/2 left-[16.67%] right-[16.67%] -translate-y-1/2 h-px z-0" aria-hidden="true">
             <div className="w-full h-full bg-gradient-to-r from-brand-500/30 via-brand-500/50 to-brand-500/30" />
@@ -71,6 +72,7 @@ export default function HowItWorks() {
             <div className="absolute right-0 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-brand-500/60" />
           </div>
 
+          <ResponsiveRow gridClassName="md:grid-cols-3" mobileItemClassName="w-[80%]" gapClassName="gap-4 md:gap-6">
           {steps.map((step, idx) => {
             const Icon = step.icon
             return (
@@ -116,6 +118,7 @@ export default function HowItWorks() {
               </AnimatedSection>
             )
           })}
+          </ResponsiveRow>
         </div>
       </div>
 

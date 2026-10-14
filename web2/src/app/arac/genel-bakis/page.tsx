@@ -14,6 +14,7 @@ import {
   CheckCircle2,
 } from 'lucide-react'
 import AnimatedSection from '@/components/shared/AnimatedSection'
+import ResponsiveRow from '@/components/shared/ResponsiveRow'
 import { cn } from '@/lib/utils'
 
 interface Brand {
@@ -95,6 +96,31 @@ const infoCards = [
     color: 'text-blue-400',
   },
 ]
+
+// Logo yüklenemezse (404 / hotlink engeli) marka baş harfi rozeti göster
+function BrandLogo({ name, src }: { name: string; src?: string }) {
+  const [failed, setFailed] = useState(false)
+  if (!src || failed) {
+    return (
+      <div
+        aria-hidden="true"
+        className="w-12 h-12 rounded-full bg-brand-500/10 border border-brand-500/20 text-brand-500 font-display font-extrabold text-xl flex items-center justify-center mx-auto mb-3"
+      >
+        {name.charAt(0).toUpperCase()}
+      </div>
+    )
+  }
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={src}
+      alt={`${name} logo`}
+      ref={(el) => { if (el && el.complete && el.naturalWidth === 0) setFailed(true) }}
+      onError={() => setFailed(true)}
+      className="w-12 h-12 object-contain mx-auto mb-3 opacity-70 group-hover:opacity-100 transition-opacity"
+    />
+  )
+}
 
 export default function VehicleOverviewPage() {
   const [brands, setBrands] = useState<Brand[]>([])
@@ -228,8 +254,9 @@ export default function VehicleOverviewPage() {
           <div className="glass-card p-6 md:p-8">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
               <div>
-                <label className="block text-xs text-th-fg-sub mb-2 font-medium">Marka</label>
+                <label htmlFor="gb-marka" className="block text-xs text-th-fg-sub mb-2 font-medium">Marka</label>
                 <select
+                  id="gb-marka"
                   value={selectedBrand}
                   onChange={(e) => {
                     setSelectedBrand(e.target.value)
@@ -246,8 +273,9 @@ export default function VehicleOverviewPage() {
               </div>
 
               <div>
-                <label className="block text-xs text-th-fg-sub mb-2 font-medium">Model</label>
+                <label htmlFor="gb-model" className="block text-xs text-th-fg-sub mb-2 font-medium">Model</label>
                 <select
+                  id="gb-model"
                   value={selectedModel}
                   onChange={(e) => {
                     setSelectedModel(e.target.value)
@@ -264,8 +292,9 @@ export default function VehicleOverviewPage() {
               </div>
 
               <div>
-                <label className="block text-xs text-th-fg-sub mb-2 font-medium">Paket</label>
+                <label htmlFor="gb-paket" className="block text-xs text-th-fg-sub mb-2 font-medium">Paket</label>
                 <select
+                  id="gb-paket"
                   value={selectedPackage}
                   onChange={(e) => setSelectedPackage(e.target.value)}
                   disabled={!selectedModel || packages.length === 0}
@@ -279,8 +308,9 @@ export default function VehicleOverviewPage() {
               </div>
 
               <div>
-                <label className="block text-xs text-th-fg-sub mb-2 font-medium">Yıl</label>
+                <label htmlFor="gb-yil" className="block text-xs text-th-fg-sub mb-2 font-medium">Yıl</label>
                 <select
+                  id="gb-yil"
                   value={selectedYear}
                   onChange={(e) => setSelectedYear(e.target.value)}
                   className="input-dark appearance-none cursor-pointer"
@@ -361,7 +391,7 @@ export default function VehicleOverviewPage() {
             <span className="text-brand-500 text-sm font-semibold tracking-widest uppercase">Popüler Markalar</span>
             <div className="w-8 h-px bg-brand-500/50" />
           </div>
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+          <ResponsiveRow gridClassName="md:grid-cols-5" mobileItemClassName="w-[38%] sm:w-[30%]">
             {popularBrands.map((b) => (
               <button
                 key={b.value}
@@ -371,22 +401,14 @@ export default function VehicleOverviewPage() {
                   setSelectedPackage('')
                   window.scrollTo({ top: 0, behavior: 'smooth' })
                 }}
-                className="glass-card p-5 text-center group hover:-translate-y-1 hover:shadow-glow-sm transition-all duration-300"
+                className="glass-card p-5 text-center w-full h-full group hover:-translate-y-1 hover:shadow-glow-sm transition-all duration-300"
               >
-                {brandLogos[b.name] ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={brandLogos[b.name]}
-                    alt={`${b.name} logo`}
-                    className="w-12 h-12 object-contain mx-auto mb-3 opacity-70 group-hover:opacity-100 transition-opacity"
-                  />
-                ) : (
-                  <Car className="w-8 h-8 text-th-fg-sub mx-auto mb-3 group-hover:text-brand-500 transition-colors" />
-                )}
+                <BrandLogo name={b.name} src={brandLogos[b.name]} />
+
                 <span className="font-display font-bold text-th-fg group-hover:text-brand-500 transition-colors text-sm">{b.name}</span>
               </button>
             ))}
-          </div>
+          </ResponsiveRow>
         </AnimatedSection>
       </section>
 
@@ -401,12 +423,12 @@ export default function VehicleOverviewPage() {
           <p className="text-th-fg-sub text-center max-w-2xl mx-auto mb-8">
             Bilinçli bir araç sahibi olmak, sürpriz masraflardan kaçınmanın en iyi yoludur.
           </p>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <ResponsiveRow gridClassName="md:grid-cols-2 lg:grid-cols-4" gapClassName="gap-4 md:gap-6">
             {infoCards.map((card, idx) => (
               <Link
                 key={idx}
                 href={card.link}
-                className="glass-card p-6 group hover:-translate-y-1 hover:shadow-glow-sm transition-all duration-300 border-b-2 border-transparent hover:border-brand-500/40"
+                className="glass-card p-6 h-full block group hover:-translate-y-1 hover:shadow-glow-sm transition-all duration-300 border-b-2 border-transparent hover:border-brand-500/40"
               >
                 <div className={cn('w-12 h-12 rounded-xl flex items-center justify-center bg-th-overlay/[0.05] mb-4', card.color)}>
                   <card.icon className="w-6 h-6" />
@@ -416,7 +438,7 @@ export default function VehicleOverviewPage() {
                 <ChevronRight className="w-4 h-4 text-th-fg-muted mt-3 group-hover:text-brand-500 group-hover:translate-x-1 transition-all" />
               </Link>
             ))}
-          </div>
+          </ResponsiveRow>
         </AnimatedSection>
       </section>
     </div>

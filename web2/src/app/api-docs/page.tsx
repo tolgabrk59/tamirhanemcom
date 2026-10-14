@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import AnimatedSection from '@/components/shared/AnimatedSection'
+import ResponsiveRow from '@/components/shared/ResponsiveRow'
 import { cn } from '@/lib/utils'
 import {
   Code2,
@@ -26,13 +27,13 @@ const endpoints: Endpoint[] = [
   {
     method: 'GET',
     path: '/api/health',
-    description: 'Saglik kontrolu',
+    description: 'Sağlık kontrolü',
     category: 'Genel',
   },
   {
     method: 'POST',
     path: '/api/ai/diagnose',
-    description: 'AI ariza tespiti',
+    description: 'AI arıza tespiti',
     category: 'AI',
   },
   {
@@ -45,7 +46,7 @@ const endpoints: Endpoint[] = [
     method: 'GET',
     path: '/api/brands',
     description: 'Marka listesi',
-    category: 'Arac',
+    category: 'Araç',
   },
   {
     method: 'GET',
@@ -56,19 +57,19 @@ const endpoints: Endpoint[] = [
   {
     method: 'GET',
     path: '/api/services/{id}',
-    description: 'Servis detayi',
+    description: 'Servis detayı',
     category: 'Servis',
   },
   {
     method: 'POST',
     path: '/api/appointments',
-    description: 'Randevu olusturma',
+    description: 'Randevu oluşturma',
     category: 'Randevu',
   },
   {
     method: 'GET',
     path: '/api/reviews/{serviceId}',
-    description: 'Servis degerlendirmeleri',
+    description: 'Servis değerlendirmeleri',
     category: 'Servis',
   },
 ]
@@ -100,17 +101,17 @@ const features = [
   {
     icon: Server,
     title: 'RESTful API',
-    description: 'Standart HTTP yontemleri ve JSON yanitlari',
+    description: 'Standart HTTP yöntemleri ve JSON yanıtları',
   },
   {
     icon: Shield,
-    title: 'Guvenli',
-    description: 'JWT tabanli kimlik dogrulama',
+    title: 'Güvenli',
+    description: 'JWT tabanlı kimlik doğrulama',
   },
   {
     icon: Zap,
-    title: 'Hizli',
-    description: 'Dusuk gecikme sureli yanit',
+    title: 'Hızlı',
+    description: 'Düşük gecikme süreli yanıt',
   },
 ]
 
@@ -118,9 +119,13 @@ export default function ApiDocsPage() {
   const [copiedPath, setCopiedPath] = useState<string | null>(null)
 
   const copyToClipboard = (path: string) => {
-    navigator.clipboard.writeText(path)
-    setCopiedPath(path)
-    setTimeout(() => setCopiedPath(null), 2000)
+    navigator.clipboard
+      ?.writeText(path)
+      .then(() => {
+        setCopiedPath(path)
+        setTimeout(() => setCopiedPath(null), 2000)
+      })
+      .catch(() => {})
   }
 
   const groupedEndpoints = endpoints.reduce<Record<string, Endpoint[]>>(
@@ -143,14 +148,14 @@ export default function ApiDocsPage() {
             <div className="inline-flex items-center gap-2 bg-brand-500/10 border border-brand-500/20 px-4 py-2 rounded-full mb-6">
               <Code2 className="w-4 h-4 text-brand-500" />
               <span className="text-sm font-semibold text-brand-500">
-                Gelistiriciler Icin
+                Geliştiriciler İçin
               </span>
             </div>
             <h1 className="text-3xl md:text-4xl font-display font-extrabold mb-3">
-              API <span className="text-brand-500">Dokumantasyonu</span>
+              API <span className="text-brand-500">Dokümantasyonu</span>
             </h1>
             <p className="text-th-fg-sub text-lg max-w-2xl mx-auto">
-              TamirHanem API&apos;sini entegre etmek icin ihtiyaciniz olan tum bilgiler
+              TamirHanem API&apos;sini entegre etmek için ihtiyacınız olan tüm bilgiler
             </p>
           </div>
         </AnimatedSection>
@@ -158,12 +163,12 @@ export default function ApiDocsPage() {
 
       {/* Features */}
       <section className="section-container mb-12">
-        <div className="grid md:grid-cols-3 gap-6 max-w-4xl mx-auto">
+        <ResponsiveRow className="max-w-4xl mx-auto" gridClassName="md:grid-cols-3" mobileItemClassName="w-[72%]" gapClassName="gap-4 md:gap-6">
           {features.map((feature, idx) => {
             const Icon = feature.icon
             return (
               <AnimatedSection key={feature.title} delay={idx * 0.1}>
-                <div className="glass-card p-6 text-center hover:-translate-y-1 hover:shadow-glow-sm transition-all duration-300">
+                <div className="glass-card h-full p-6 text-center hover:-translate-y-1 hover:shadow-glow-sm transition-all duration-300">
                   <Icon className="w-8 h-8 text-brand-500 mx-auto mb-3" />
                   <h3 className="font-display font-bold text-th-fg mb-1">
                     {feature.title}
@@ -175,7 +180,7 @@ export default function ApiDocsPage() {
               </AnimatedSection>
             )
           })}
-        </div>
+        </ResponsiveRow>
       </section>
 
       {/* OpenAPI Spec */}
@@ -189,14 +194,15 @@ export default function ApiDocsPage() {
               </h2>
             </div>
             <p className="text-th-fg-sub text-sm mb-4">
-              API spesifikasyonuna erismek icin asagidaki endpoint&apos;i kullanin:
+              API spesifikasyonuna erişmek için aşağıdaki endpoint&apos;i kullanın:
             </p>
             <div className="flex items-center gap-3 p-3 rounded-xl bg-th-overlay/[0.05] border border-th-border/[0.08]">
-              <code className="text-brand-500 text-sm font-mono flex-1">
+              <code className="text-brand-500 text-sm font-mono flex-1 min-w-0 break-all">
                 GET /api/openapi.json
               </code>
               <button
                 onClick={() => copyToClipboard('/api/openapi.json')}
+                aria-label="Yolu kopyala"
                 className="p-2 rounded-lg hover:bg-brand-500/10 transition-colors"
               >
                 {copiedPath === '/api/openapi.json' ? (
@@ -218,9 +224,10 @@ export default function ApiDocsPage() {
           </h2>
         </AnimatedSection>
 
+        <ResponsiveRow gridClassName="md:grid-cols-2" mobileItemClassName="w-[88%]" gapClassName="gap-4 md:gap-6">
         {Object.entries(groupedEndpoints).map(([category, eps], catIdx) => (
-          <AnimatedSection key={category} delay={0.2 + catIdx * 0.05}>
-            <div className="glass-card p-6 md:p-8">
+          <AnimatedSection key={category} delay={0.2 + catIdx * 0.05} className="h-full">
+            <div className="glass-card p-5 md:p-6 h-full">
               <h3 className="text-lg font-display font-bold text-th-fg mb-4 flex items-center gap-2">
                 <ChevronRight className="w-4 h-4 text-brand-500" />
                 {category}
@@ -235,7 +242,7 @@ export default function ApiDocsPage() {
                     >
                       <span
                         className={cn(
-                          'px-2.5 py-1 rounded-lg text-xs font-bold font-mono',
+                          'px-2.5 py-1 rounded-lg text-xs font-bold font-mono shrink-0',
                           colors.bg,
                           colors.text,
                           colors.border,
@@ -244,15 +251,18 @@ export default function ApiDocsPage() {
                       >
                         {ep.method}
                       </span>
-                      <code className="text-th-fg text-sm font-mono flex-1">
-                        {ep.path}
-                      </code>
-                      <span className="text-th-fg-muted text-xs hidden sm:block">
-                        {ep.description}
-                      </span>
+                      <div className="flex-1 min-w-0">
+                        <code className="block text-th-fg text-sm font-mono break-all">
+                          {ep.path}
+                        </code>
+                        <span className="block text-th-fg-muted text-xs mt-0.5">
+                          {ep.description}
+                        </span>
+                      </div>
                       <button
                         onClick={() => copyToClipboard(ep.path)}
-                        className="p-1.5 rounded-lg hover:bg-brand-500/10 transition-colors opacity-0 group-hover:opacity-100"
+                        aria-label={`${ep.path} yolunu kopyala`}
+                        className="p-1.5 rounded-lg hover:bg-brand-500/10 transition-colors sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100"
                       >
                         {copiedPath === ep.path ? (
                           <Check className="w-3.5 h-3.5 text-emerald-400" />
@@ -267,6 +277,7 @@ export default function ApiDocsPage() {
             </div>
           </AnimatedSection>
         ))}
+        </ResponsiveRow>
 
         {/* Warning */}
         <AnimatedSection delay={0.5}>
@@ -275,18 +286,18 @@ export default function ApiDocsPage() {
               <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
               <div>
                 <h4 className="font-semibold text-amber-400 text-sm mb-1">
-                  Gelistirme Asamasinda
+                  Geliştirme Aşamasında
                 </h4>
                 <p className="text-th-fg-sub text-sm">
-                  Interaktif API dokumantasyonu yakinda eklenecektir. API
-                  hakkinda sorulariniz icin{' '}
+                  İnteraktif API dokümantasyonu yakında eklenecektir. API
+                  hakkındaki sorularınız için{' '}
                   <a
                     href="mailto:dev@tamirhanem.com"
                     className="text-brand-500 hover:underline"
                   >
                     dev@tamirhanem.com
                   </a>{' '}
-                  adresinden bize ulasin.
+                  adresinden bize ulaşın.
                 </p>
               </div>
             </div>

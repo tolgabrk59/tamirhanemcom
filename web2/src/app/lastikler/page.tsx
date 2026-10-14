@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { Sun, Snowflake, CloudSun, AlertTriangle, Gauge, RefreshCw, Eye, CircleAlert, CheckCircle, ArrowRight } from 'lucide-react'
 import AnimatedSection from '@/components/shared/AnimatedSection'
+import ResponsiveRow from '@/components/shared/ResponsiveRow'
 import { cn } from '@/lib/utils'
 
 const tireTypes = [
@@ -10,17 +11,17 @@ const tireTypes = [
     id: 'summer',
     title: 'Yaz Lastikleri',
     description: 'Sıcak havalarda optimum performans',
-    temp: '+7 C üzeri',
+    temp: '+7 °C üzeri',
     icon: Sun,
     color: 'text-orange-400',
     bgColor: 'bg-orange-500/10 border-orange-500/20',
-    features: ['Düsük yuvarlanma direnci', 'Yüksek kavrama', 'Uzun ömür'],
+    features: ['Düşük yuvarlanma direnci', 'Yüksek kavrama', 'Uzun ömür'],
   },
   {
     id: 'winter',
     title: 'Kış Lastikleri',
     description: 'Soğuk ve karlı koşullarda güvenlik',
-    temp: '+7 C altı',
+    temp: '+7 °C altı',
     icon: Snowflake,
     color: 'text-blue-400',
     bgColor: 'bg-blue-500/10 border-blue-500/20',
@@ -84,7 +85,7 @@ export default function LastiklerPage() {
           </h2>
         </AnimatedSection>
 
-        <div className="grid md:grid-cols-3 gap-6">
+        <ResponsiveRow gridClassName="md:grid-cols-3" mobileItemClassName="w-[82%]" gapClassName="gap-4 md:gap-6">
           {tireTypes.map((tire, index) => (
             <AnimatedSection key={tire.id} delay={0.1 + index * 0.08}>
               <div className="glass-card p-6 h-full hover:-translate-y-1 hover:shadow-glow-sm transition-all duration-300">
@@ -109,7 +110,7 @@ export default function LastiklerPage() {
               </div>
             </AnimatedSection>
           ))}
-        </div>
+        </ResponsiveRow>
       </section>
 
       {/* Maintenance Tips */}
@@ -120,7 +121,7 @@ export default function LastiklerPage() {
           </h2>
         </AnimatedSection>
 
-        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <ResponsiveRow gridClassName="md:grid-cols-2 lg:grid-cols-4" mobileItemClassName="w-[64%]" gapClassName="gap-4 md:gap-6">
           {maintenanceTips.map((tip, index) => (
             <AnimatedSection key={tip.title} delay={0.12 + index * 0.06}>
               <div className="glass-card p-6 text-center h-full">
@@ -132,7 +133,7 @@ export default function LastiklerPage() {
               </div>
             </AnimatedSection>
           ))}
-        </div>
+        </ResponsiveRow>
       </section>
 
       {/* When to Replace */}
@@ -145,7 +146,7 @@ export default function LastiklerPage() {
 
         <AnimatedSection delay={0.2}>
           <div className="glass-card p-6 md:p-8">
-            <div className="space-y-4">
+            <div className="space-y-4 md:space-y-0 md:grid md:grid-cols-2 md:gap-6">
               {replaceReasons.map((reason, idx) => (
                 <div key={idx} className="flex items-start gap-4">
                   <div className="w-8 h-8 rounded-full bg-red-500/15 border border-red-500/20 flex items-center justify-center shrink-0">

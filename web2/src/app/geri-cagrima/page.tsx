@@ -36,15 +36,25 @@ export default function GeriCagrimaPage() {
   const [loading, setLoading] = useState(false)
   const [searched, setSearched] = useState(false)
   const [expandedId, setExpandedId] = useState<number | null>(null)
+  const [serviceError, setServiceError] = useState('')
+  const [searchError, setSearchError] = useState('')
+
+  // JSON olmayan (404 HTML vb.) yanıtlarda anlamlı hata fırlat
+  const getJson = async (url: string) => {
+    const res = await fetch(url)
+    if (!res.ok || !(res.headers.get('content-type') || '').includes('json')) {
+      throw new Error('Geri çağırma servisi şu an kullanılamıyor.')
+    }
+    return res.json()
+  }
 
   useEffect(() => {
     const fetchMarkalar = async () => {
       try {
-        const res = await fetch('/api/geri-cagirmalar/markalar')
-        const data = await res.json()
+        const data = await getJson('/api/geri-cagirmalar/markalar')
         setMarkalar(data.markalar || [])
-      } catch (error) {
-        console.error('Markalar yuklenemedi:', error)
+      } catch {
+        setServiceError('Geri çağırma veritabanına şu an ulaşılamıyor. Lütfen daha sonra tekrar deneyin.')
       }
     }
     fetchMarkalar()
@@ -57,11 +67,10 @@ export default function GeriCagrimaPage() {
     }
     const fetchModeller = async () => {
       try {
-        const res = await fetch(`/api/geri-cagirmalar/modeller?marka=${encodeURIComponent(selectedMarka)}`)
-        const data = await res.json()
+        const data = await getJson(`/api/geri-cagirmalar/modeller?marka=${encodeURIComponent(selectedMarka)}`)
         setModeller(data.modeller || [])
-      } catch (error) {
-        console.error('Modeller yuklenemedi:', error)
+      } catch {
+        setModeller([])
       }
     }
     fetchModeller()
@@ -75,11 +84,10 @@ export default function GeriCagrimaPage() {
     }
     const fetchYillar = async () => {
       try {
-        const res = await fetch(`/api/geri-cagirmalar/yillar?marka=${encodeURIComponent(selectedMarka)}&model=${encodeURIComponent(selectedModel)}`)
-        const data = await res.json()
+        const data = await getJson(`/api/geri-cagirmalar/yillar?marka=${encodeURIComponent(selectedMarka)}&model=${encodeURIComponent(selectedModel)}`)
         setYillar(data.yillar || [])
-      } catch (error) {
-        console.error('Yillar yuklenemedi:', error)
+      } catch {
+        setYillar([])
       }
     }
     fetchYillar()
@@ -90,16 +98,16 @@ export default function GeriCagrimaPage() {
     if (!selectedMarka) return
     setLoading(true)
     setSearched(true)
+    setSearchError('')
     try {
       const params = new URLSearchParams()
       params.append('marka', selectedMarka)
       if (selectedModel) params.append('model', selectedModel)
       if (selectedYil) params.append('yil', selectedYil)
-      const res = await fetch(`/api/geri-cagirmalar?${params.toString()}`)
-      const data = await res.json()
+      const data = await getJson(`/api/geri-cagirmalar?${params.toString()}`)
       setResults(data.data || [])
-    } catch (error) {
-      console.error('Arama hatasi:', error)
+    } catch {
+      setSearchError('Arama yapılamadı. Geri çağırma servisi şu an kullanılamıyor.')
       setResults([])
     } finally {
       setLoading(false)
@@ -151,10 +159,17 @@ export default function GeriCagrimaPage() {
             <h2 className="text-xl font-display font-bold text-th-fg mb-6">
               Aracınız İçin Geri Çağırma Kontrolü
             </h2>
+            {serviceError && (
+              <div role="alert" className="mb-6 flex items-start gap-3 p-4 rounded-xl bg-yellow-500/10 border border-yellow-500/20">
+                <AlertTriangle className="w-5 h-5 text-yellow-400 shrink-0 mt-0.5" />
+                <p className="text-sm text-th-fg-sub">{serviceError}</p>
+              </div>
+            )}
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
               <div>
-                <label className="block text-xs text-th-fg-sub mb-2 font-medium">Marka</label>
+                <label htmlFor="gc-marka" className="block text-xs text-th-fg-sub mb-2 font-medium">Marka</label>
                 <select
+                  id="gc-marka"
                   value={selectedMarka}
                   onChange={(e) => setSelectedMarka(e.target.value)}
                   className="input-dark appearance-none cursor-pointer"
@@ -167,8 +182,9 @@ export default function GeriCagrimaPage() {
               </div>
 
               <div>
-                <label className="block text-xs text-th-fg-sub mb-2 font-medium">Model</label>
+                <label htmlFor="gc-model" className="block text-xs text-th-fg-sub mb-2 font-medium">Model</label>
                 <select
+                  id="gc-model"
                   value={selectedModel}
                   onChange={(e) => setSelectedModel(e.target.value)}
                   disabled={!selectedMarka}
@@ -182,8 +198,9 @@ export default function GeriCagrimaPage() {
               </div>
 
               <div>
-                <label className="block text-xs text-th-fg-sub mb-2 font-medium">Yıl</label>
+                <label htmlFor="gc-yil" className="block text-xs text-th-fg-sub mb-2 font-medium">Yıl</label>
                 <select
+                  id="gc-yil"
                   value={selectedYil}
                   onChange={(e) => setSelectedYil(e.target.value)}
                   disabled={!selectedModel}
@@ -199,7 +216,7 @@ export default function GeriCagrimaPage() {
               <div className="flex items-end">
                 <button
                   onClick={handleSearch}
-                  disabled={!selectedMarka || loading}
+                  disabled={!selectedMarka || loading || !!serviceError}
                   className="btn-gold w-full py-3.5 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Search className="w-4 h-4" />
@@ -225,12 +242,18 @@ export default function GeriCagrimaPage() {
               <h3 className="text-xl font-display font-bold text-th-fg">
                 Sonuçlar
                 <span className="ml-2 text-sm font-normal text-th-fg-muted">
-                  ({results.length} kayıt bulundu)
+                  {!searchError && `(${results.length} kayıt bulundu)`}
                 </span>
               </h3>
             </div>
 
-            {results.length === 0 ? (
+            {searchError ? (
+              <div role="alert" className="glass-card p-8 text-center">
+                <AlertTriangle className="w-12 h-12 text-yellow-400 mx-auto mb-4" />
+                <h4 className="text-xl font-display font-bold text-th-fg mb-2">Sorgu Yapılamadı</h4>
+                <p className="text-th-fg-sub text-sm">{searchError}</p>
+              </div>
+            ) : results.length === 0 ? (
               <div className="glass-card p-8 text-center">
                 <CheckCircle className="w-16 h-16 text-green-400 mx-auto mb-4" />
                 <h4 className="text-xl font-display font-bold text-th-fg mb-2">

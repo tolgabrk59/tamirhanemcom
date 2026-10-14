@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { Search, AlertTriangle, Info, DollarSign, Link2, Cpu, Car, Shield, Wifi } from 'lucide-react'
 import AnimatedSection from '@/components/shared/AnimatedSection'
+import ResponsiveRow from '@/components/shared/ResponsiveRow'
 import { cn } from '@/lib/utils'
 
 interface OBDCode {
@@ -49,7 +50,7 @@ const sampleCodeData: Record<string, OBDCode> = {
       'Egzozdan düzensiz ses ve koku',
       'Motor kontrol lambası yanıp sönme',
     ],
-    costRange: '500 TL - 3,000 TL',
+    costRange: '500 TL - 3.000 TL',
     relatedCodes: ['P0301', 'P0302', 'P0303'],
   },
   P0171: {
@@ -71,7 +72,7 @@ const sampleCodeData: Record<string, OBDCode> = {
       'Motor sarsıntısı',
       'Yakıt tüketimi değişikliği',
     ],
-    costRange: '300 TL - 2,500 TL',
+    costRange: '300 TL - 2.500 TL',
     relatedCodes: ['P0174', 'P0300', 'P0172'],
   },
   P0420: {
@@ -92,7 +93,7 @@ const sampleCodeData: Record<string, OBDCode> = {
       'Emisyon testinde başarısızlık',
       'Hafif güç kaybı',
     ],
-    costRange: '2,000 TL - 8,000 TL',
+    costRange: '2.000 TL - 8.000 TL',
     relatedCodes: ['P0421', 'P0430', 'P0300'],
   },
 }
@@ -131,18 +132,26 @@ const obdCategories = [
 export default function OBDPage() {
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedCode, setSelectedCode] = useState<OBDCode | null>(sampleCodeData['P0300'])
+  const [notFound, setNotFound] = useState<string | null>(null)
 
   const handleSearch = () => {
     const upper = searchQuery.toUpperCase().trim()
+    if (!upper) return
     if (sampleCodeData[upper]) {
       setSelectedCode(sampleCodeData[upper])
+      setNotFound(null)
+    } else {
+      setNotFound(upper)
     }
   }
 
   const handleCodeClick = (code: string) => {
+    setSearchQuery(code)
     if (sampleCodeData[code]) {
       setSelectedCode(sampleCodeData[code])
-      setSearchQuery(code)
+      setNotFound(null)
+    } else {
+      setNotFound(code)
     }
   }
 
@@ -163,7 +172,7 @@ export default function OBDPage() {
               OBD Kod <span className="text-gold">Merkezi</span>
             </h1>
             <p className="text-th-fg-sub text-lg max-w-2xl mx-auto">
-              Aracınızdaki arıza kodlarını anlayın, olası nedenleri ve çözümleri keşfet.
+              Aracınızdaki arıza kodlarını anlayın, olası nedenleri ve çözümleri keşfedin.
             </p>
           </div>
         </AnimatedSection>
@@ -178,7 +187,7 @@ export default function OBDPage() {
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-th-fg-sub" />
                 <input
                   type="text"
-                  placeholder="OBD kodu girin... P0300, P0171, C0035..."
+                  placeholder="OBD kodu girin... P0300, P0171, P0420..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   onKeyDown={handleKeyDown}
@@ -190,6 +199,11 @@ export default function OBDPage() {
                 Ara
               </button>
             </div>
+            {notFound && (
+              <p role="status" className="text-sm text-yellow-400 mt-4">
+                {notFound} kodu için henüz ayrıntılı bilgi bulunmuyor. Örnek olarak P0300, P0171 veya P0420 kodlarını deneyebilirsiniz.
+              </p>
+            )}
           </div>
         </AnimatedSection>
       </section>
@@ -347,9 +361,9 @@ export default function OBDPage() {
       )}
 
       {/* OBD Categories */}
-      <section className="section-container py-24">
+      <section className="section-container py-12 md:py-24">
         <AnimatedSection delay={0.1}>
-          <div className="text-center mb-12">
+          <div className="text-center mb-8 md:mb-12">
             <h2 className="text-2xl md:text-3xl font-display font-bold text-th-fg mb-3">
               OBD Kod <span className="text-gold">Kategorileri</span>
             </h2>
@@ -359,7 +373,7 @@ export default function OBDPage() {
           </div>
         </AnimatedSection>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <ResponsiveRow gridClassName="md:grid-cols-2 lg:grid-cols-4" mobileItemClassName="w-[62%]" gapClassName="gap-4 md:gap-6">
           {obdCategories.map((cat, index) => (
             <AnimatedSection key={cat.letter} delay={0.15 + index * 0.08}>
               <motion.div
@@ -378,7 +392,7 @@ export default function OBDPage() {
               </motion.div>
             </AnimatedSection>
           ))}
-        </div>
+        </ResponsiveRow>
       </section>
     </div>
   )

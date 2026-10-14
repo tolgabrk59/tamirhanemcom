@@ -1,12 +1,10 @@
 import { NextResponse } from 'next/server'
+import { zaiPrompt } from '@/lib/zai'
 
 export const dynamic = 'force-dynamic'
 
 const STRAPI_URL = (process.env.STRAPI_API_URL || 'https://api.tamirhanem.net/api').trim()
 const STRAPI_TOKEN = process.env.STRAPI_API_TOKEN
-
-const ZAI_URL = 'https://api.z.ai/api/anthropic/v1/messages'
-const ZAI_KEY = process.env.ZAI_API_KEY || '042213d5518349509f67b0dcabb054d2.CrALf2SAl4jKXBgw'
 
 function getStrapiHeaders(contentType = false): Record<string, string> {
   const headers: Record<string, string> = {}
@@ -118,24 +116,11 @@ function parseValidationResponse(text: string): ValidationResult {
 async function validateWithAI(brand: string, model: string, year: number): Promise<ValidationResult> {
   const prompt = buildValidationPrompt(brand, model, year)
   try {
-    const res = await fetch(ZAI_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': ZAI_KEY,
-        'anthropic-version': '2023-06-01',
-      },
-      body: JSON.stringify({
-        model: 'glm-4.5-air',
-        max_tokens: 512,
-        system: 'Sen bir otomobil uzmanısın. Sadece istenen JSON formatında yanıt ver.',
-        messages: [{ role: 'user', content: prompt }],
-      }),
-      signal: AbortSignal.timeout(15000),
+    const text = await zaiPrompt(prompt, {
+      system: 'Sen bir otomobil uzmanısın. Sadece istenen JSON formatında yanıt ver.',
+      maxTokens: 512,
+      timeoutMs: 20000,
     })
-    if (!res.ok) throw new Error(`ZAI ${res.status}: ${await res.text().catch(() => '')}`)
-    const data = await res.json()
-    const text = data.content?.[0]?.text?.trim() || ''
     if (text) return parseValidationResponse(text)
   } catch (e) {
     console.warn('[validate-vehicle] ZAI başarısız:', e instanceof Error ? e.message : e)

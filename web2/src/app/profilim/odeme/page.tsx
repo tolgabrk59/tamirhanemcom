@@ -153,7 +153,7 @@ export default function OdemePage() {
 
       {/* Kart Ekle Modal */}
       {showInfo && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={e => { if (e.target === e.currentTarget) setShowInfo(false) }}>
+        <div role="dialog" aria-modal="true" aria-label="Kart Ekle" className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" onKeyDown={e => { if (e.key === 'Escape') setShowInfo(false) }} onClick={e => { if (e.target === e.currentTarget) setShowInfo(false) }}>
           <div className="glass-card rounded-2xl w-full max-w-sm p-6 shadow-card">
             <h3 className="text-lg font-bold text-th-fg mb-3">Kart Ekle</h3>
             <div className="flex items-start gap-3 p-3 rounded-xl bg-amber-400/5 border border-amber-400/15 mb-4">

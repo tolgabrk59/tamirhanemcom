@@ -21,75 +21,81 @@ import {
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import { cn } from '@/lib/utils'
 import Link from 'next/link'
+import ResponsiveRow from '@/components/shared/ResponsiveRow'
+import { includesTr } from '@/lib/tr-text'
 
 const categories = [
   {
-    name: 'Motor Parcalari',
+    name: 'Motor Parçaları',
     icon: Cog,
-    parts: ['Yag Filtresi', 'Hava Filtresi', 'Buji', 'Triger Kayisi', 'V Kayisi', 'Motor Yagi'],
+    parts: ['Yağ Filtresi', 'Hava Filtresi', 'Buji', 'Triger Kayışı', 'V Kayışı', 'Motor Yağı'],
     href: '/arac/yedek-parca/motor',
   },
   {
     name: 'Fren Sistemi',
     icon: Disc,
-    parts: ['Balata', 'Disk', 'Kampana', 'Fren Hidroligi', 'ABS Sensoru'],
+    parts: ['Balata', 'Disk', 'Kampana', 'Fren Hidroliği', 'ABS Sensörü'],
     href: '/arac/yedek-parca/fren',
   },
   {
-    name: 'Suspansiyon',
+    name: 'Süspansiyon',
     icon: Gauge,
-    parts: ['Amortisor', 'Helezon Yay', 'Rotil', 'Rot Kolu', 'Viraj Denge Cubugu'],
+    parts: ['Amortisör', 'Helezon Yay', 'Rotil', 'Rot Kolu', 'Viraj Denge Çubuğu'],
     href: '/arac/yedek-parca/suspansiyon',
   },
   {
-    name: 'Elektrik & Aydinlatma',
+    name: 'Elektrik & Aydınlatma',
     icon: Zap,
-    parts: ['Aku', 'Alternator', 'Mars Motoru', 'Far Ampulu', 'Stop Lambasi'],
+    parts: ['Akü', 'Alternatör', 'Marş Motoru', 'Far Ampulü', 'Stop Lambası'],
     href: '/arac/yedek-parca/elektrik',
   },
   {
-    name: 'Sogutma Sistemi',
+    name: 'Soğutma Sistemi',
     icon: Thermometer,
-    parts: ['Radyator', 'Termostat', 'Su Pompasi', 'Antifriz', 'Fan Kayisi'],
+    parts: ['Radyatör', 'Termostat', 'Su Pompası', 'Antifriz', 'Fan Kayışı'],
     href: '/arac/yedek-parca/sogutma',
   },
   {
-    name: 'Sanziman & Debriyaj',
+    name: 'Şanzıman & Debriyaj',
     icon: Settings,
-    parts: ['Debriyaj Seti', 'Sanziman Yagi', 'Kardan Mili', 'Diferansiyel'],
+    parts: ['Debriyaj Seti', 'Şanzıman Yağı', 'Kardan Mili', 'Diferansiyel'],
     href: '/arac/yedek-parca/sanziman',
   },
   {
     name: 'Egzoz Sistemi',
     icon: Wind,
-    parts: ['Katalitik Konvertor', 'Egzoz Susturucusu', 'Lambda Sensoru', 'Egzoz Borusu'],
+    parts: ['Katalitik Konvertör', 'Egzoz Susturucusu', 'Lambda Sensörü', 'Egzoz Borusu'],
     href: '/arac/yedek-parca/egzoz',
   },
   {
-    name: 'Yakit Sistemi',
+    name: 'Yakıt Sistemi',
     icon: Fuel,
-    parts: ['Yakit Pompasi', 'Yakit Filtresi', 'Enjektor', 'Yakit Deposu'],
+    parts: ['Yakıt Pompası', 'Yakıt Filtresi', 'Enjektör', 'Yakıt Deposu'],
     href: '/arac/yedek-parca/yakit',
   },
 ]
 
 const popularParts = [
-  { name: 'Yag Filtresi', avgCost: '50-150 TL', lifespan: '10.000 km', difficulty: 'Kolay' as const },
-  { name: 'Fren Balatasi', avgCost: '200-600 TL', lifespan: '40.000 km', difficulty: 'Orta' as const },
-  { name: 'Aku', avgCost: '800-2.000 TL', lifespan: '3-5 yil', difficulty: 'Kolay' as const },
-  { name: 'Triger Kayisi', avgCost: '500-1.500 TL', lifespan: '60.000 km', difficulty: 'Zor' as const },
-  { name: 'Amortisor', avgCost: '400-1.200 TL', lifespan: '80.000 km', difficulty: 'Orta' as const },
+  { name: 'Yağ Filtresi', avgCost: '50-150 TL', lifespan: '10.000 km', difficulty: 'Kolay' as const },
+  { name: 'Fren Balatası', avgCost: '200-600 TL', lifespan: '40.000 km', difficulty: 'Orta' as const },
+  { name: 'Akü', avgCost: '800-2.000 TL', lifespan: '3-5 yıl', difficulty: 'Kolay' as const },
+  { name: 'Triger Kayışı', avgCost: '500-1.500 TL', lifespan: '60.000 km', difficulty: 'Zor' as const },
+  { name: 'Amortisör', avgCost: '400-1.200 TL', lifespan: '80.000 km', difficulty: 'Orta' as const },
   { name: 'Buji', avgCost: '50-200 TL', lifespan: '30.000 km', difficulty: 'Kolay' as const },
 ]
 
 const stats = [
-  { value: '500+', label: 'Parca Bilgisi', sub: 'Detayli aciklamalar' },
-  { value: '50+', label: 'Marka Kapsami', sub: 'Tum populer markalar' },
-  { value: 'Guncel', label: 'Fiyat Bilgileri', sub: '2026 piyasa fiyatlari' },
+  { value: '500+', label: 'Parça Bilgisi', sub: 'Detaylı açıklamalar' },
+  { value: '50+', label: 'Marka Kapsamı', sub: 'Tüm popüler markalar' },
+  { value: 'Güncel', label: 'Fiyat Bilgileri', sub: '2026 piyasa fiyatları' },
 ]
 
 export default function YedekParcaPage() {
   const [searchQuery, setSearchQuery] = useState('')
+
+  const filteredCategories = categories.filter(
+    (c) => includesTr(c.name, searchQuery) || c.parts.some((part) => includesTr(part, searchQuery))
+  )
 
   return (
     <div className="min-h-screen pt-24 pb-16">
@@ -102,13 +108,13 @@ export default function YedekParcaPage() {
           <div className="text-center">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-500/10 border border-brand-500/20 mb-6">
               <Cog className="w-4 h-4 text-brand-500" />
-              <span className="text-sm font-semibold text-brand-500">Kapsamli Parca Bilgisi</span>
+              <span className="text-sm font-semibold text-brand-500">Kapsamlı Parça Bilgisi</span>
             </div>
             <h1 className="text-4xl md:text-5xl font-display font-extrabold mb-4">
-              Yedek Parca <span className="text-gold">Kutuphanesi</span>
+              Yedek Parça <span className="text-gold">Kütüphanesi</span>
             </h1>
             <p className="text-th-fg-sub text-lg max-w-2xl mx-auto mb-8">
-              Aracinizdaki her parcayi taniyin. Omru, maliyeti ve degisim zamani hakkinda bilgi edinin.
+              Aracınızdaki her parçayı tanıyın. Ömrü, maliyeti ve değişim zamanı hakkında bilgi edinin.
             </p>
 
             {/* Search */}
@@ -119,10 +125,11 @@ export default function YedekParcaPage() {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Hangi parcayi ariyorsunuz? (Orn: Balata, Aku, Filtre)"
+                  placeholder="Hangi parçayı arıyorsunuz? (Örn: Balata, Akü, Filtre)"
+                  aria-label="Parça ara"
                   className="input-dark pl-12 pr-24 text-base py-4"
                 />
-                <button className="absolute right-2 top-1/2 -translate-y-1/2 btn-gold px-5 py-2.5 text-xs">
+                <button type="button" className="absolute right-2 top-1/2 -translate-y-1/2 btn-gold px-5 py-2.5 text-xs">
                   <Search className="w-4 h-4" />
                   Ara
                 </button>
@@ -136,13 +143,21 @@ export default function YedekParcaPage() {
       <section className="section-container mb-16">
         <AnimatedSection delay={0.1}>
           <h2 className="text-2xl font-display font-bold text-th-fg mb-8 text-center">
-            Kategoriye Gore <span className="text-gold">Kesfet</span>
+            Kategoriye Göre <span className="text-gold">Keşfet</span>
           </h2>
         </AnimatedSection>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {categories.map((category, index) => (
-            <AnimatedSection key={category.name} delay={0.12 + index * 0.05}>
-              <Link href={category.href}>
+        {filteredCategories.length === 0 ? (
+          <div className="glass-card p-10 text-center">
+            <p className="text-th-fg font-semibold mb-1">Sonuç bulunamadı</p>
+            <p className="text-th-fg-sub text-sm">&quot;{searchQuery}&quot; için eşleşen bir parça veya kategori yok.</p>
+          </div>
+        ) : (
+          <>
+            {/* Mobilde yatay kaydırma, geniş ekranda grid */}
+            <ResponsiveRow gridClassName="md:grid-cols-2 lg:grid-cols-4" mobileItemClassName="w-[78%]" gapClassName="gap-4 md:gap-6">
+              {filteredCategories.map((category, index) => (
+            <AnimatedSection key={category.name} delay={0.12 + index * 0.05} className="h-full">
+              <Link href={category.href} className="block h-full">
                 <motion.div
                   className="glass-card p-6 h-full group cursor-pointer"
                   whileHover={{ y: -4 }}
@@ -163,15 +178,17 @@ export default function YedekParcaPage() {
                     ))}
                     {category.parts.length > 4 && (
                       <li className="text-xs text-brand-500 font-medium">
-                        +{category.parts.length - 4} daha fazla
+                        +{category.parts.length - 4} tane daha
                       </li>
                     )}
                   </ul>
                 </motion.div>
               </Link>
             </AnimatedSection>
-          ))}
-        </div>
+              ))}
+            </ResponsiveRow>
+          </>
+        )}
       </section>
 
       {/* Popular Parts */}
@@ -179,19 +196,19 @@ export default function YedekParcaPage() {
         <AnimatedSection delay={0.1}>
           <div className="text-center mb-10">
             <h2 className="text-2xl font-display font-bold text-th-fg mb-3">
-              En Cok Aranan <span className="text-gold">Parcalar</span>
+              En Çok Aranan <span className="text-gold">Parçalar</span>
             </h2>
             <p className="text-th-fg-sub text-sm">
-              Arac sahiplerinin en sik degistirdigi parcalar ve ortalama maliyetleri
+              Araç sahiplerinin en sık değiştirdiği parçalar ve ortalama maliyetleri
             </p>
           </div>
         </AnimatedSection>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <ResponsiveRow gridClassName="md:grid-cols-2 lg:grid-cols-3" mobileItemClassName="w-[78%]" gapClassName="gap-4 md:gap-6">
           {popularParts.map((part, index) => (
-            <AnimatedSection key={part.name} delay={0.15 + index * 0.05}>
+            <AnimatedSection key={part.name} delay={0.15 + index * 0.05} className="h-full">
               <motion.div
-                className="glass-card p-6 group cursor-pointer"
+                className="glass-card p-6 group h-full"
                 whileHover={{ y: -4 }}
                 transition={{ duration: 0.2 }}
               >
@@ -221,21 +238,21 @@ export default function YedekParcaPage() {
                     <span className="text-base font-display font-bold text-gold">{part.avgCost}</span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-xs text-th-fg-sub">Ortalama Omur</span>
+                    <span className="text-xs text-th-fg-sub">Ortalama Ömür</span>
                     <span className="text-sm font-semibold text-th-fg">{part.lifespan}</span>
                   </div>
                 </div>
               </motion.div>
             </AnimatedSection>
           ))}
-        </div>
+        </ResponsiveRow>
       </section>
 
       {/* Stats */}
       <section className="section-container mb-16">
         <AnimatedSection delay={0.1}>
-          <div className="glass-card p-8 md:p-12">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
+          <div className="glass-card p-5 md:p-12">
+            <div className="grid grid-cols-3 gap-3 md:gap-8 text-center">
               {stats.map((stat, index) => (
                 <motion.div
                   key={stat.label}
@@ -244,11 +261,11 @@ export default function YedekParcaPage() {
                   transition={{ delay: index * 0.1 }}
                   className="group"
                 >
-                  <div className="text-4xl md:text-5xl font-display font-extrabold text-gold mb-2 group-hover:scale-110 transition-transform">
+                  <div className="text-2xl sm:text-4xl md:text-5xl font-display font-extrabold text-gold mb-2 group-hover:scale-110 transition-transform">
                     {stat.value}
                   </div>
-                  <p className="text-th-fg font-semibold text-lg">{stat.label}</p>
-                  <p className="text-th-fg-muted text-sm mt-1">{stat.sub}</p>
+                  <p className="text-th-fg font-semibold text-sm md:text-lg">{stat.label}</p>
+                  <p className="text-th-fg-muted text-xs md:text-sm mt-1">{stat.sub}</p>
                 </motion.div>
               ))}
             </div>
@@ -261,33 +278,33 @@ export default function YedekParcaPage() {
         <AnimatedSection delay={0.1}>
           <div className="text-center mb-10">
             <h2 className="text-2xl font-display font-bold text-th-fg mb-3">
-              Neden TamirHanem <span className="text-gold">Yedek Parca Kutuphanesi?</span>
+              Neden TamirHanem <span className="text-gold">Yedek Parça Kütüphanesi?</span>
             </h2>
             <p className="text-th-fg-sub text-sm">
-              Araciniz icin dogru parcayi bulmak artik cok daha kolay
+              Aracınız için doğru parçayı bulmak artık çok daha kolay
             </p>
           </div>
         </AnimatedSection>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <ResponsiveRow gridClassName="md:grid-cols-3" mobileItemClassName="w-[80%]" gapClassName="gap-4 md:gap-6">
           {[
             {
               icon: CheckCircle,
-              title: 'Dogrulanmis Bilgiler',
-              description: 'Tum parca bilgileri uzman mekanikler tarafindan dogrulanmistir',
+              title: 'Doğrulanmış Bilgiler',
+              description: 'Tüm parça bilgileri uzman mekanikler tarafından doğrulanmıştır',
             },
             {
               icon: DollarSign,
-              title: 'Guncel Fiyatlar',
-              description: 'Piyasa fiyatlari duzenli olarak guncellenir',
+              title: 'Güncel Fiyatlar',
+              description: 'Piyasa fiyatları düzenli olarak güncellenir',
             },
             {
               icon: Info,
-              title: 'Detayli Aciklamalar',
-              description: 'Her parcanin islevi ve degisim zamani hakkinda bilgi',
+              title: 'Detaylı Açıklamalar',
+              description: 'Her parçanın işlevi ve değişim zamanı hakkında bilgi',
             },
           ].map((feature, index) => (
-            <AnimatedSection key={feature.title} delay={0.15 + index * 0.1}>
+            <AnimatedSection key={feature.title} delay={0.15 + index * 0.1} className="h-full">
               <motion.div
                 className="glass-card p-6 h-full"
                 whileHover={{ y: -4 }}
@@ -301,7 +318,7 @@ export default function YedekParcaPage() {
               </motion.div>
             </AnimatedSection>
           ))}
-        </div>
+        </ResponsiveRow>
       </section>
 
       {/* CTA */}
@@ -309,15 +326,15 @@ export default function YedekParcaPage() {
         <AnimatedSection delay={0.2}>
           <div className="glass-card p-8 md:p-12 text-center">
             <h2 className="text-2xl md:text-3xl font-display font-extrabold text-th-fg mb-4">
-              Aradiginiz Parcayi <span className="text-gold">Bulamadiniz mi?</span>
+              Aradığınız Parçayı <span className="text-gold">Bulamadınız mı?</span>
             </h2>
             <p className="text-th-fg-sub text-base mb-8 max-w-xl mx-auto">
-              Uzman ekibimize sorun, size yardimci olalim. 7/24 destek hattimiz hizmetinizde.
+              Uzman ekibimize sorun, size yardımcı olalım. 7/24 destek hattımız hizmetinizde.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link href="/iletisim" className="btn-gold px-8 py-3 text-sm inline-flex items-center gap-2">
                 <Mail className="w-4 h-4" />
-                Bize Ulasin
+                Bize Ulaşın
               </Link>
               <Link
                 href="/servis-ara"

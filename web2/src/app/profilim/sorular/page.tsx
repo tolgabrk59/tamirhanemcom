@@ -175,7 +175,7 @@ export default function SorularPage() {
             </button>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
             {questions.map(q => {
               const isExp = expanded === q.id
               return (
@@ -200,6 +200,7 @@ export default function SorularPage() {
                     {q.answer && (
                       <button
                         onClick={() => setExpanded(isExp ? null : q.id)}
+                        aria-expanded={isExp}
                         className="flex items-center gap-1.5 mt-3 pt-3 border-t border-th-border/[0.06] w-full text-xs font-semibold text-brand-500 hover:text-brand-400 transition-colors"
                       >
                         <MessageCircle className="w-3.5 h-3.5" />
@@ -229,13 +230,18 @@ export default function SorularPage() {
       {showModal && (
         <div
           className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Soru Sor"
           onClick={e => { if (e.target === e.currentTarget) closeModal() }}
+          onKeyDown={e => { if (e.key === 'Escape') closeModal() }}
         >
           <div className="glass-card rounded-2xl w-full max-w-md shadow-card">
             <div className="flex items-center justify-between p-5 border-b border-th-border/[0.08]">
               <h3 className="text-lg font-bold text-th-fg">Soru Sor</h3>
               <button
                 onClick={closeModal}
+                aria-label="Kapat"
                 className="w-8 h-8 rounded-full bg-th-overlay/5 flex items-center justify-center text-th-fg-muted hover:text-th-fg transition-colors"
               >
                 <X className="w-4 h-4" />
@@ -257,10 +263,11 @@ export default function SorularPage() {
               <>
                 <div className="p-5 space-y-4">
                   <div>
-                    <label className="block text-xs font-semibold text-th-fg-sub uppercase tracking-wide mb-2">
+                    <label htmlFor="soru-servis" className="block text-xs font-semibold text-th-fg-sub uppercase tracking-wide mb-2">
                       Servis Adı
                     </label>
                     <input
+                      id="soru-servis"
                       type="text"
                       value={formServiceName}
                       onChange={e => setFormServiceName(e.target.value)}
@@ -269,10 +276,11 @@ export default function SorularPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-th-fg-sub uppercase tracking-wide mb-2">
+                    <label htmlFor="soru-metin" className="block text-xs font-semibold text-th-fg-sub uppercase tracking-wide mb-2">
                       Sorunuz
                     </label>
                     <textarea
+                      id="soru-metin"
                       rows={4}
                       value={formQuestion}
                       onChange={e => setFormQuestion(e.target.value)}
@@ -281,7 +289,7 @@ export default function SorularPage() {
                     />
                     <div className="flex justify-between mt-1">
                       {formError ? (
-                        <span className="text-xs text-red-400">{formError}</span>
+                        <span role="alert" className="text-xs text-red-400">{formError}</span>
                       ) : (
                         <span />
                       )}

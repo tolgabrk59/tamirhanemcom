@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getRedis } from '@/lib/cache/redis'
+import { zaiPrompt, ZaiError } from '@/lib/zai'
 import { scrapeArabamPrices, formatTL } from '@/lib/pricing/arabam-scraper'
 
 export const dynamic = 'force-dynamic'
@@ -16,9 +17,6 @@ function getStrapiHeaders(contentType = false): Record<string, string> {
 
 const REDIS_ANALYSIS_PREFIX = 'analyses'
 const REDIS_ANALYSIS_TTL = 60 * 60 * 24 * 30 // 30 gün
-
-const ZAI_URL = 'https://api.z.ai/api/anthropic/v1/messages'
-const ZAI_KEY = process.env.ZAI_API_KEY || '042213d5518349509f67b0dcabb054d2.CrALf2SAl4jKXBgw'
 
 interface VehicleAnalysisData {
   specs?: {
@@ -268,30 +266,12 @@ async function saveAnalysisToRedis(brand: string, model: string, year: number, d
 }
 
 // ─── AI Provider (ZAI) ────────────────────────────────
-async function generateWithRetry(prompt: string): Promise<string> {
-  const res = await fetch(ZAI_URL, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-api-key': ZAI_KEY,
-      'anthropic-version': '2023-06-01',
-    },
-    body: JSON.stringify({
-      model: 'glm-5',
-      max_tokens: 8000,
-      system: 'Sen uzman bir otomobil teknisyenisin ve veri analistisin. Türkçe yanıt ver. Sadece geçerli JSON döndür, markdown kullanma.',
-      messages: [{ role: 'user', content: prompt }],
-    }),
-    signal: AbortSignal.timeout(30000),
+function generateWithRetry(prompt: string): Promise<string> {
+  return zaiPrompt(prompt, {
+    system: 'Sen uzman bir otomobil teknisyenisin ve veri analistisin. Türkçe yanıt ver. Sadece geçerli JSON döndür, markdown kullanma.',
+    maxTokens: 8000,
+    timeoutMs: 60000,
   })
-  if (!res.ok) {
-    const err = await res.text()
-    throw new Error(`ZAI API hatası: ${res.status} - ${err}`)
-  }
-  const data = await res.json()
-  const text = data.content?.[0]?.text?.trim()
-  if (!text) throw new Error('ZAI boş yanıt döndü')
-  return text
 }
 
 // ─── Helpers ─────────────────────────────────────
@@ -523,6 +503,13 @@ Hiçbir markdown formatı kullanma, sadece saf JSON döndür.
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : 'Bilinmeyen hata'
     console.error('[Research] Hata:', msg)
-    return NextResponse.json({ error: `Analiz oluşturulamadı: ${msg}` }, { status: 500 })
+    // Sağlayıcı yanıtını (anahtar/401 ayrıntıları) istemciye sızdırma; yapay zekâ servisi hatası 503 döner
+    if (error instanceof ZaiError || /timed? ?out|aborted|fetch failed/i.test(msg)) {
+      return NextResponse.json(
+        { error: 'Yapay zekâ analiz servisi şu an yanıt vermiyor. Lütfen birkaç dakika sonra tekrar deneyin.' },
+        { status: 503 }
+      )
+    }
+    return NextResponse.json({ error: 'Analiz oluşturulamadı. Lütfen tekrar deneyin.' }, { status: 500 })
   }
 }

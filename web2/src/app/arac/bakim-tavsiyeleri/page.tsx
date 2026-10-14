@@ -15,6 +15,7 @@ import {
   BookOpen,
 } from 'lucide-react'
 import AnimatedSection from '@/components/shared/AnimatedSection'
+import ResponsiveRow from '@/components/shared/ResponsiveRow'
 import { cn } from '@/lib/utils'
 
 const categories = [
@@ -144,7 +145,7 @@ export default function BakimTavsiyeleriPage() {
           </div>
         </AnimatedSection>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <ResponsiveRow className="scroll-pl-4 md:scroll-pl-0" gridClassName="md:grid-cols-2 lg:grid-cols-3" mobileItemClassName="w-[78%]" gapClassName="gap-4 md:gap-6">
           {categories.map((category, index) => (
             <AnimatedSection key={category.title} delay={0.15 + index * 0.05} className="h-full">
               <Link
@@ -162,7 +163,7 @@ export default function BakimTavsiyeleriPage() {
               </Link>
             </AnimatedSection>
           ))}
-        </div>
+        </ResponsiveRow>
       </section>
 
       {/* Featured Articles */}
@@ -180,10 +181,10 @@ export default function BakimTavsiyeleriPage() {
           </div>
         </AnimatedSection>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <ResponsiveRow className="scroll-pl-4 md:scroll-pl-0" gridClassName="md:grid-cols-3" mobileItemClassName="w-[82%]" gapClassName="gap-4 md:gap-6">
           {featuredArticles.map((article, index) => (
             <AnimatedSection key={article.id} delay={0.3 + index * 0.05}>
-              <div className="glass-card p-6 group hover:-translate-y-1 hover:shadow-glow-sm transition-all duration-300 cursor-pointer">
+              <div className="glass-card p-6 h-full group hover:-translate-y-1 hover:shadow-glow-sm transition-all duration-300 cursor-pointer">
                 <div className="flex items-center gap-3 mb-4">
                   <span className="badge-gold text-[10px]">{article.category}</span>
                   <span className="text-xs text-th-fg-muted">{article.date}</span>
@@ -199,7 +200,7 @@ export default function BakimTavsiyeleriPage() {
               </div>
             </AnimatedSection>
           ))}
-        </div>
+        </ResponsiveRow>
       </section>
 
       {/* FAQ */}

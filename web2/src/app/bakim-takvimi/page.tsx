@@ -16,6 +16,7 @@ import {
   Bell,
 } from 'lucide-react'
 import AnimatedSection from '@/components/shared/AnimatedSection'
+import ResponsiveRow from '@/components/shared/ResponsiveRow'
 import { cn } from '@/lib/utils'
 
 const maintenanceSchedule = [
@@ -180,10 +181,10 @@ export default function BakimTakvimiPage() {
           </h2>
         </AnimatedSection>
 
-        <div className="space-y-4">
+        <ResponsiveRow className="scroll-pl-4 md:scroll-pl-0" gridClassName="md:grid-cols-1" mobileItemClassName="w-[86%]">
           {maintenanceSchedule.map((item, idx) => (
             <AnimatedSection key={idx} delay={0.14 + idx * 0.04}>
-              <div className="glass-card p-6 hover:shadow-glow-sm transition-all duration-300">
+              <div className="glass-card p-6 h-full hover:shadow-glow-sm transition-all duration-300">
                 <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                   <div className="flex-1">
                     <div className="flex items-center gap-3 mb-3">
@@ -229,7 +230,7 @@ export default function BakimTakvimiPage() {
               </div>
             </AnimatedSection>
           ))}
-        </div>
+        </ResponsiveRow>
       </section>
 
       {/* Seasonal Maintenance */}
@@ -240,7 +241,7 @@ export default function BakimTakvimiPage() {
           </h2>
         </AnimatedSection>
 
-        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <ResponsiveRow className="scroll-pl-4 md:scroll-pl-0" gridClassName="md:grid-cols-2 lg:grid-cols-4" mobileItemClassName="w-[78%]" gapClassName="gap-4 md:gap-6">
           {seasonalMaintenance.map((season, idx) => (
             <AnimatedSection key={season.season} delay={0.17 + idx * 0.06}>
               <div className="glass-card p-6 text-center h-full">
@@ -259,7 +260,7 @@ export default function BakimTakvimiPage() {
               </div>
             </AnimatedSection>
           ))}
-        </div>
+        </ResponsiveRow>
       </section>
 
       {/* Benefits */}
@@ -270,7 +271,7 @@ export default function BakimTakvimiPage() {
           </h2>
         </AnimatedSection>
 
-        <div className="grid md:grid-cols-3 gap-6">
+        <ResponsiveRow className="scroll-pl-4 md:scroll-pl-0" gridClassName="md:grid-cols-3" mobileItemClassName="w-[78%]" gapClassName="gap-4 md:gap-6">
           {benefits.map((benefit, idx) => (
             <AnimatedSection key={benefit.title} delay={0.22 + idx * 0.06}>
               <div className="glass-card p-6 text-center h-full">
@@ -282,7 +283,7 @@ export default function BakimTakvimiPage() {
               </div>
             </AnimatedSection>
           ))}
-        </div>
+        </ResponsiveRow>
       </section>
 
       {/* Reminder CTA */}

@@ -110,6 +110,9 @@ export default function TekliflerPage() {
                 <div
                   key={t.id}
                   onClick={() => setDetail(t)}
+                  onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setDetail(t) } }}
+                  role="button"
+                  tabIndex={0}
                   className="glass-card rounded-2xl p-5 cursor-pointer border border-th-border/[0.06] hover:border-brand-500/20 transition-all duration-300 hover:-translate-y-1 hover:shadow-card group relative overflow-hidden"
                 >
                   {/* Durum */}
@@ -165,13 +168,18 @@ export default function TekliflerPage() {
       {detail && (
         <div
           className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Teklif Talebi Detayı"
           onClick={e => { if (e.target === e.currentTarget) setDetail(null) }}
+          onKeyDown={e => { if (e.key === 'Escape') setDetail(null) }}
         >
           <div className="glass-card rounded-2xl w-full max-w-md shadow-card">
             <div className="flex items-center justify-between p-5 border-b border-th-border/[0.08]">
               <h3 className="text-lg font-bold text-th-fg">Teklif Talebi Detayı</h3>
               <button
                 onClick={() => setDetail(null)}
+                aria-label="Kapat"
                 className="w-8 h-8 rounded-full bg-th-overlay/5 flex items-center justify-center text-th-fg-muted hover:text-th-fg transition-all"
               >
                 <X className="w-4 h-4" />

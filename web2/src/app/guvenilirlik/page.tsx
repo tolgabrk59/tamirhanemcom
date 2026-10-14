@@ -135,26 +135,28 @@ export default function GuvenilirlikPage() {
             return (
               <AnimatedSection key={brand.brand} delay={0.05 + index * 0.04}>
                 <div className="glass-card overflow-hidden hover:shadow-glow-sm transition-all duration-300">
-                  <div
-                    className="p-6 md:p-8 cursor-pointer"
+                  <button
+                    type="button"
+                    aria-expanded={isExpanded}
+                    className="block w-full text-left p-4 sm:p-6 md:p-8 cursor-pointer"
                     onClick={() => setExpandedBrand(isExpanded ? null : brand.brand)}
                   >
-                    <div className="flex flex-col md:flex-row md:items-center gap-6">
+                    <div className="flex items-center gap-3 md:gap-6">
                       {/* Rank + Brand */}
-                      <div className="flex items-center gap-4 flex-1">
-                        <div className="w-10 h-10 rounded-full bg-th-overlay/[0.08] flex items-center justify-center shrink-0">
-                          <span className="text-sm font-display font-extrabold text-th-fg">#{index + 1}</span>
+                      <div className="flex items-center gap-3 md:gap-4 flex-1 min-w-0">
+                        <div className="w-9 h-9 md:w-10 md:h-10 rounded-full bg-th-overlay/[0.08] flex items-center justify-center shrink-0">
+                          <span className="text-xs md:text-sm font-display font-extrabold text-th-fg">#{index + 1}</span>
                         </div>
-                        <div className="flex-1">
-                          <h3 className="text-xl font-display font-bold text-th-fg mb-1">{brand.brand}</h3>
+                        <div className="flex-1 min-w-0">
+                          <h3 className="text-lg md:text-xl font-display font-bold text-th-fg mb-1">{brand.brand}</h3>
                           <p className="text-th-fg-sub text-sm line-clamp-1">{brand.description}</p>
                         </div>
                       </div>
 
                       {/* Score */}
-                      <div className="flex items-center gap-4">
+                      <div className="flex items-center gap-2 md:gap-4 shrink-0">
                         <div className="text-right">
-                          <div className={cn('text-3xl font-display font-extrabold px-4 py-1 rounded-xl border inline-block', scoreBadge.bg)}>
+                          <div className={cn('text-2xl md:text-3xl font-display font-extrabold px-3 md:px-4 py-1 rounded-xl border inline-block', scoreBadge.bg)}>
                             {brand.score}
                             <span className="text-xs text-th-fg-muted font-normal ml-1">/ 5</span>
                           </div>
@@ -172,7 +174,7 @@ export default function GuvenilirlikPage() {
                         )}
                       </div>
                     </div>
-                  </div>
+                  </button>
 
                   {isExpanded && (
                     <div className="px-6 md:px-8 pb-6 md:pb-8 border-t border-th-border/10">

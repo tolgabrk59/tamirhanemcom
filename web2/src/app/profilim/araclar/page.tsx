@@ -245,29 +245,26 @@ export default function AraçlarımPage() {
     }
 
     try {
-      if (editingId !== null) {
-        await fetch(`/api/user/vehicles/${editingId}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ jwt: user.jwt, ...payload }),
-        })
-        showToast('Araç güncellendi', 'success')
-      } else {
-        await fetch(`/api/user/vehicles`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ jwt: user.jwt, ...payload }),
-        })
-        showToast('Araç eklendi', 'success')
-      }
+      const res = editingId !== null
+        ? await fetch(`/api/user/vehicles/${editingId}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ jwt: user.jwt, ...payload }),
+          })
+        : await fetch(`/api/user/vehicles`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ jwt: user.jwt, ...payload }),
+          })
+      if (!res.ok) throw new Error('save failed')
+      showToast(editingId !== null ? 'Araç güncellendi' : 'Araç eklendi', 'success')
+      closeModal()
+      loadVehicles(user)
     } catch {
-      showToast(editingId !== null ? 'Araç güncellendi (çevrimdışı)' : 'Araç eklendi (çevrimdışı)', 'info')
+      showToast('Araç kaydedilemedi, lütfen tekrar deneyin', 'error')
     } finally {
       setSubmitting(false)
     }
-
-    closeModal()
-    if (user) loadVehicles(user)
   }
 
   const handleDelete = async (id: number) => {
@@ -275,13 +272,13 @@ export default function AraçlarımPage() {
     if (!window.confirm('Bu aracı silmek istediğinize emin misiniz?')) return
 
     try {
-      await fetch(`/api/user/vehicles/${id}?jwt=${encodeURIComponent(user.jwt)}`, { method: 'DELETE' })
+      const res = await fetch(`/api/user/vehicles/${id}?jwt=${encodeURIComponent(user.jwt)}`, { method: 'DELETE' })
+      if (!res.ok) throw new Error('delete failed')
+      setVehicles(prev => prev.filter(v => v.id !== id))
       showToast('Araç silindi', 'success')
     } catch {
-      showToast('Araç silindi', 'info')
+      showToast('Araç silinemedi, lütfen tekrar deneyin', 'error')
     }
-
-    setVehicles(prev => prev.filter(v => v.id !== id))
   }
 
   if (!user) return null
@@ -292,7 +289,7 @@ export default function AraçlarımPage() {
 
         {/* Toast */}
         {toast && (
-          <div className={`fixed top-6 right-6 z-50 flex items-center gap-3 px-4 py-3 rounded-xl shadow-card text-sm font-semibold transition-all duration-300 ${
+          <div role="status" aria-live="polite" className={`fixed top-6 right-6 z-50 flex items-center gap-3 px-4 py-3 rounded-xl shadow-card text-sm font-semibold transition-all duration-300 ${
             toast.type === 'success' ? 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-400' :
             toast.type === 'error' ? 'bg-red-500/10 border border-red-500/20 text-red-400' :
             'bg-brand-500/10 border border-brand-500/20 text-brand-500'
@@ -350,7 +347,7 @@ export default function AraçlarımPage() {
             </button>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {vehicles.map(v => (
               <div
                 key={v.id}
@@ -380,12 +377,16 @@ export default function AraçlarımPage() {
                 <div className="flex items-center gap-2 flex-shrink-0">
                   <button
                     onClick={() => openEditModal(v)}
+                    aria-label={`${v.make} ${v.model} aracını düzenle`}
+                    title="Düzenle"
                     className="w-9 h-9 rounded-full border border-th-border/10 bg-th-overlay/5 flex items-center justify-center text-th-fg-muted hover:text-brand-500 hover:border-brand-500/30 hover:bg-brand-500/5 transition-all duration-200"
                   >
                     <Pencil className="w-3.5 h-3.5" />
                   </button>
                   <button
                     onClick={() => handleDelete(v.id)}
+                    aria-label={`${v.make} ${v.model} aracını sil`}
+                    title="Sil"
                     className="w-9 h-9 rounded-full border border-th-border/10 bg-th-overlay/5 flex items-center justify-center text-th-fg-muted hover:text-red-400 hover:border-red-400/30 hover:bg-red-400/5 transition-all duration-200"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -401,7 +402,11 @@ export default function AraçlarımPage() {
       {modalOpen && (
         <div
           className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label={editingId !== null ? 'Aracı Düzenle' : 'Yeni Araç Ekle'}
           onClick={e => { if (e.target === e.currentTarget) closeModal() }}
+          onKeyDown={e => { if (e.key === 'Escape') closeModal() }}
         >
           <div className="glass-card rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto shadow-card">
             {/* Modal Baslik */}
@@ -411,6 +416,7 @@ export default function AraçlarımPage() {
               </h3>
               <button
                 onClick={closeModal}
+                aria-label="Kapat"
                 className="w-8 h-8 rounded-full bg-th-overlay/5 flex items-center justify-center text-th-fg-muted hover:text-th-fg hover:bg-th-overlay/10 transition-all duration-200"
               >
                 <X className="w-4 h-4" />
@@ -422,8 +428,8 @@ export default function AraçlarımPage() {
 
               {/* Marka */}
               <div>
-                <label className="block text-xs font-semibold text-th-fg-sub uppercase tracking-wide mb-2">Marka *</label>
-                <select
+                <label htmlFor="arac-marka" className="block text-xs font-semibold text-th-fg-sub uppercase tracking-wide mb-2">Marka *</label>
+                <select id="arac-marka"
                   value={form.make}
                   onChange={e => handleMakeChange(e.target.value)}
                   className={selectCls}
@@ -437,8 +443,8 @@ export default function AraçlarımPage() {
 
               {/* Model */}
               <div>
-                <label className="block text-xs font-semibold text-th-fg-sub uppercase tracking-wide mb-2">Model *</label>
-                <select
+                <label htmlFor="arac-model" className="block text-xs font-semibold text-th-fg-sub uppercase tracking-wide mb-2">Model *</label>
+                <select id="arac-model"
                   value={form.model}
                   onChange={e => handleModelChange(e.target.value)}
                   disabled={!form.make || loadingModels}
@@ -456,8 +462,8 @@ export default function AraçlarımPage() {
               {/* Yil + Plaka */}
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-th-fg-sub uppercase tracking-wide mb-2">Yıl *</label>
-                  <select
+                  <label htmlFor="arac-yil" className="block text-xs font-semibold text-th-fg-sub uppercase tracking-wide mb-2">Yıl *</label>
+                  <select id="arac-yil"
                     value={form.year}
                     onChange={e => setForm(prev => ({ ...prev, year: e.target.value }))}
                     className={selectCls}
@@ -469,8 +475,8 @@ export default function AraçlarımPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-th-fg-sub uppercase tracking-wide mb-2">Plaka *</label>
-                  <input
+                  <label htmlFor="arac-plaka" className="block text-xs font-semibold text-th-fg-sub uppercase tracking-wide mb-2">Plaka *</label>
+                  <input id="arac-plaka"
                     type="text"
                     value={form.plate}
                     onChange={e => setForm(prev => ({ ...prev, plate: e.target.value.toUpperCase() }))}
@@ -483,8 +489,8 @@ export default function AraçlarımPage() {
 
               {/* Paket */}
               <div>
-                <label className="block text-xs font-semibold text-th-fg-sub uppercase tracking-wide mb-2">Paket / Donanim</label>
-                <select
+                <label htmlFor="arac-paket-donanim" className="block text-xs font-semibold text-th-fg-sub uppercase tracking-wide mb-2">Paket / Donanım</label>
+                <select id="arac-paket-donanim"
                   value={form.package}
                   onChange={e => setForm(prev => ({ ...prev, package: e.target.value }))}
                   disabled={!form.model || loadingPackages}
@@ -502,8 +508,8 @@ export default function AraçlarımPage() {
               {/* Kilometre + Renk */}
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-th-fg-sub uppercase tracking-wide mb-2">Kilometre</label>
-                  <input
+                  <label htmlFor="arac-kilometre" className="block text-xs font-semibold text-th-fg-sub uppercase tracking-wide mb-2">Kilometre</label>
+                  <input id="arac-kilometre"
                     type="number"
                     value={form.mileage}
                     onChange={e => setForm(prev => ({ ...prev, mileage: e.target.value }))}
@@ -513,8 +519,8 @@ export default function AraçlarımPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-th-fg-sub uppercase tracking-wide mb-2">Renk</label>
-                  <input
+                  <label htmlFor="arac-renk" className="block text-xs font-semibold text-th-fg-sub uppercase tracking-wide mb-2">Renk</label>
+                  <input id="arac-renk"
                     type="text"
                     value={form.color}
                     onChange={e => setForm(prev => ({ ...prev, color: e.target.value }))}
@@ -527,8 +533,8 @@ export default function AraçlarımPage() {
               {/* Yakit + Sanziman */}
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-th-fg-sub uppercase tracking-wide mb-2">Yakıt Tipi</label>
-                  <select
+                  <label htmlFor="arac-yakit-tipi" className="block text-xs font-semibold text-th-fg-sub uppercase tracking-wide mb-2">Yakıt Tipi</label>
+                  <select id="arac-yakit-tipi"
                     value={form.fuelType}
                     onChange={e => setForm(prev => ({ ...prev, fuelType: e.target.value }))}
                     className={selectCls}
@@ -542,8 +548,8 @@ export default function AraçlarımPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-th-fg-sub uppercase tracking-wide mb-2">Şanzıman</label>
-                  <select
+                  <label htmlFor="arac-sanziman" className="block text-xs font-semibold text-th-fg-sub uppercase tracking-wide mb-2">Şanzıman</label>
+                  <select id="arac-sanziman"
                     value={form.transmission}
                     onChange={e => setForm(prev => ({ ...prev, transmission: e.target.value }))}
                     className={selectCls}
@@ -558,8 +564,8 @@ export default function AraçlarımPage() {
 
               {/* VIN */}
               <div>
-                <label className="block text-xs font-semibold text-th-fg-sub uppercase tracking-wide mb-2">VIN / Şasi No</label>
-                <input
+                <label htmlFor="arac-vin-sasi-no" className="block text-xs font-semibold text-th-fg-sub uppercase tracking-wide mb-2">VIN / Şasi No</label>
+                <input id="arac-vin-sasi-no"
                   type="text"
                   value={form.vin}
                   onChange={e => setForm(prev => ({ ...prev, vin: e.target.value }))}

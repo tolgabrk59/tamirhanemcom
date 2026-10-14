@@ -16,100 +16,101 @@ import {
   ChevronRight,
 } from 'lucide-react'
 import AnimatedSection from '@/components/shared/AnimatedSection'
+import ResponsiveRow from '@/components/shared/ResponsiveRow'
 import { cn } from '@/lib/utils'
 import Link from 'next/link'
 
 const symptoms = [
   {
     id: 1,
-    title: 'Motor Titremesi / Sarsinti',
-    description: 'Rolantide veya seyir halinde motor titriyor',
+    title: 'Motor Titremesi / Sarsıntı',
+    description: 'Rölantide veya seyir halinde motor titriyor',
     icon: AlertTriangle,
     relatedCodes: ['P0300', 'P0301', 'P0302'],
-    possibleCauses: ['Buji arizasi', 'Atesleme bobini', 'Vakum kacagi'],
+    possibleCauses: ['Buji arızası', 'Ateşleme bobini', 'Vakum kaçağı'],
     color: 'text-red-400',
   },
   {
     id: 2,
-    title: 'Guc Kaybi',
-    description: 'Arac yeterli guc uretmiyor, hizlanmada zorluk',
+    title: 'Güç Kaybı',
+    description: 'Araç yeterli güç üretmiyor, hızlanmada zorluk',
     icon: Zap,
     relatedCodes: ['P0171', 'P0101', 'P0300'],
-    possibleCauses: ['Yakit sistemi sorunu', 'Hava filtresi tikali', 'Turbo arizasi'],
+    possibleCauses: ['Yakıt sistemi sorunu', 'Hava filtresi tıkalı', 'Turbo arızası'],
     color: 'text-yellow-400',
   },
   {
     id: 3,
-    title: 'Check Engine Lambasi',
-    description: 'Motor ariza lambasi yaniyor',
+    title: 'Check Engine Lambası',
+    description: 'Motor arıza lambası yanıyor',
     icon: AlertTriangle,
     relatedCodes: ['P0420', 'P0455', 'P0171'],
-    possibleCauses: ['Cesitli motor ve emisyon sorunlari'],
+    possibleCauses: ['Çeşitli motor ve emisyon sorunları'],
     color: 'text-orange-400',
   },
   {
     id: 4,
-    title: 'Yakit Tuketimi Artisi',
-    description: 'Normalden fazla yakit harciyor',
+    title: 'Yakıt Tüketimi Artışı',
+    description: 'Normalden fazla yakıt harcıyor',
     icon: Fuel,
     relatedCodes: ['P0171', 'P0172', 'P0128'],
-    possibleCauses: ['Oksijen sensoru', 'MAF sensoru', 'Termostat'],
+    possibleCauses: ['Oksijen sensörü', 'MAF sensörü', 'Termostat'],
     color: 'text-green-400',
   },
   {
     id: 5,
     title: 'Egzozdan Duman',
-    description: 'Siyah, beyaz veya mavi duman cikiyor',
+    description: 'Siyah, beyaz veya mavi duman çıkıyor',
     icon: Wind,
     relatedCodes: ['P0420', 'P0300'],
-    possibleCauses: ['Zengin yakit karisimi', 'Yag yakma', 'Sogutma suyu kacagi'],
+    possibleCauses: ['Zengin yakıt karışımı', 'Yağ yakma', 'Soğutma suyu kaçağı'],
     color: 'text-blue-400',
   },
   {
     id: 6,
-    title: 'Calistirma Zorlugu',
-    description: 'Arac zor calisiyor veya hic calismiyor',
+    title: 'Çalıştırma Zorluğu',
+    description: 'Araç zor çalışıyor veya hiç çalışmıyor',
     icon: KeyRound,
     relatedCodes: ['P0340', 'P0335'],
-    possibleCauses: ['Aku zayif', 'Mars motoru', 'Yakit pompasi'],
+    possibleCauses: ['Akü zayıf', 'Marş motoru', 'Yakıt pompası'],
     color: 'text-purple-400',
   },
   {
     id: 7,
     title: 'Anormal Sesler',
-    description: 'Motordan veya sasiden garip sesler geliyor',
+    description: 'Motordan veya şasiden garip sesler geliyor',
     icon: Volume2,
     relatedCodes: ['P0300', 'P0340'],
-    possibleCauses: ['Rulman asinmasi', 'Kayis gevsemesi', 'Egzoz kacagi'],
+    possibleCauses: ['Rulman aşınması', 'Kayış gevşemesi', 'Egzoz kaçağı'],
     color: 'text-pink-400',
   },
   {
     id: 8,
-    title: 'Motor Asiri Isiniyor',
-    description: 'Sicaklik gostergesi yuksek veya uyari lambasi yaniyor',
+    title: 'Motor Aşırı Isınıyor',
+    description: 'Sıcaklık göstergesi yüksek veya uyarı lambası yanıyor',
     icon: Thermometer,
     relatedCodes: ['P0128', 'P0217'],
-    possibleCauses: ['Termostat arizasi', 'Su pompasi', 'Radyator kacagi'],
+    possibleCauses: ['Termostat arızası', 'Su pompası', 'Radyatör kaçağı'],
     color: 'text-red-400',
   },
 ]
 
 const brandProblems: Record<string, string[]> = {
-  BMW: ['Zincir Gergi Sorunu', 'Vanos Solenoidi', 'Yag Kacagi'],
-  Mercedes: ['Atesleme Bobini', 'Suspansiyon Buslukleri', 'Cam Motoru'],
-  Toyota: ['Triger Kayisi Uzamasi', 'Oksijen Sensoru', 'Katalitik Konvertor'],
-  Volkswagen: ['DSG Sanziman', 'Turbo Boru Catlagi', 'EGR Valfi'],
-  Ford: ['Debriyaj Volani', 'Enjektör Kacagi', 'Turbo Arizasi'],
-  Renault: ['Enjektör Kacagi', 'Turbo Arizasi', 'Direksiyon Pompasi'],
-  Audi: ['Yag Tuketimi', 'Mekatronik Unite', 'Termostat Arizasi'],
-  Fiat: ['Multijet Enjektör', 'Dualogic Sanziman', 'Turbo Arizasi'],
+  BMW: ['Zincir Gergi Sorunu', 'Vanos Solenoidi', 'Yağ Kaçağı'],
+  Mercedes: ['Ateşleme Bobini', 'Süspansiyon Burçları', 'Cam Motoru'],
+  Toyota: ['Triger Kayışı Uzaması', 'Oksijen Sensörü', 'Katalitik Konvertör'],
+  Volkswagen: ['DSG Şanzıman', 'Turbo Boru Çatlağı', 'EGR Valfi'],
+  Ford: ['Debriyaj Volanı', 'Enjektör Kaçağı', 'Turbo Arızası'],
+  Renault: ['Enjektör Kaçağı', 'Turbo Arızası', 'Direksiyon Pompası'],
+  Audi: ['Yağ Tüketimi', 'Mekatronik Ünite', 'Termostat Arızası'],
+  Fiat: ['Multijet Enjektör', 'Dualogic Şanzıman', 'Turbo Arızası'],
 }
 
 const popularOBDCodes = [
-  { code: 'P0300', desc: 'Coklu Atesleme Hatasi' },
-  { code: 'P0171', desc: 'Yakit Karisimi Zayif' },
-  { code: 'P0420', desc: 'Katalizor Verimi Dusuk' },
-  { code: 'P0455', desc: 'Buyuk EVAP Kacagi' },
+  { code: 'P0300', desc: 'Çoklu Ateşleme Hatası' },
+  { code: 'P0171', desc: 'Yakıt Karışımı Zayıf' },
+  { code: 'P0420', desc: 'Katalizör Verimi Düşük' },
+  { code: 'P0455', desc: 'Büyük EVAP Kaçağı' },
 ]
 
 export default function ArizaBulPage() {
@@ -127,18 +128,18 @@ export default function ArizaBulPage() {
             <nav className="flex items-center justify-center gap-2 text-xs text-th-fg-muted mb-6">
               <Link href="/" className="hover:text-brand-500 transition-colors">Ana Sayfa</Link>
               <span>/</span>
-              <span className="text-th-fg">Ariza Bul</span>
+              <span className="text-th-fg">Arıza Bul</span>
             </nav>
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-500/10 border border-brand-500/20 mb-6">
               <AlertTriangle className="w-4 h-4 text-brand-500" />
-              <span className="text-sm font-semibold text-brand-500">Ariza Teshis</span>
+              <span className="text-sm font-semibold text-brand-500">Arıza Teşhis</span>
             </div>
             <h1 className="text-4xl md:text-5xl font-display font-extrabold mb-4">
-              Ariza Teshis <span className="text-gold">Rehberi</span>
+              Arıza Teşhis <span className="text-gold">Rehberi</span>
             </h1>
             <p className="text-th-fg-sub text-lg max-w-2xl mx-auto">
-              Aracinizdaki belirtileri secin, olasi arizalari ve cozum onerilerini gorun.
-              Servise gitmeden once sorunun ne olabilecegini ogrenin.
+              Aracınızdaki belirtileri seçin, olası arızaları ve çözüm önerilerini görün.
+              Servise gitmeden önce sorunun ne olabileceğini öğrenin.
             </p>
           </div>
         </AnimatedSection>
@@ -148,11 +149,11 @@ export default function ArizaBulPage() {
       <section className="section-container mb-16">
         <AnimatedSection delay={0.1}>
           <h2 className="text-xl font-display font-bold text-th-fg mb-8 text-center">
-            Aracinizda Hangi Belirtiyi <span className="text-gold">Goruyorsunuz?</span>
+            Aracınızda Hangi Belirtiyi <span className="text-gold">Görüyorsunuz?</span>
           </h2>
         </AnimatedSection>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <ResponsiveRow className="scroll-pl-4 md:scroll-pl-0" gridClassName="md:grid-cols-2 lg:grid-cols-4" mobileItemClassName="w-[78%]" gapClassName="gap-4 md:gap-6">
           {symptoms.map((symptom, index) => (
             <AnimatedSection key={symptom.id} delay={0.12 + index * 0.04}>
               <motion.div
@@ -171,7 +172,7 @@ export default function ArizaBulPage() {
                 {/* OBD Codes */}
                 <div className="mb-3">
                   <span className="text-[10px] font-medium text-th-fg-muted uppercase tracking-wider">
-                    Ilgili OBD Kodlari
+                    İlgili OBD Kodları
                   </span>
                   <div className="flex flex-wrap gap-1.5 mt-1.5">
                     {symptom.relatedCodes.map((code) => (
@@ -189,7 +190,7 @@ export default function ArizaBulPage() {
                 {/* Causes */}
                 <div>
                   <span className="text-[10px] font-medium text-th-fg-muted uppercase tracking-wider">
-                    Olasi Nedenler
+                    Olası Nedenler
                   </span>
                   <ul className="mt-1.5 space-y-1">
                     {symptom.possibleCauses.slice(0, 2).map((cause, idx) => (
@@ -203,21 +204,21 @@ export default function ArizaBulPage() {
               </motion.div>
             </AnimatedSection>
           ))}
-        </div>
+        </ResponsiveRow>
       </section>
 
       {/* Brand-based Problems */}
       <section className="section-container mb-16">
         <AnimatedSection delay={0.1}>
           <h2 className="text-xl font-display font-bold text-th-fg mb-8 text-center">
-            Marka Bazinda <span className="text-gold">Sik Karsilasilan Sorunlar</span>
+            Marka Bazında <span className="text-gold">Sık Karşılaşılan Sorunlar</span>
           </h2>
         </AnimatedSection>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <ResponsiveRow className="scroll-pl-4 md:scroll-pl-0" gridClassName="md:grid-cols-2 lg:grid-cols-4" mobileItemClassName="w-[72%]" gapClassName="gap-4 md:gap-6">
           {Object.entries(brandProblems).map(([brand, problems], index) => (
             <AnimatedSection key={brand} delay={0.12 + index * 0.05}>
-              <div className="glass-card p-5">
+              <div className="glass-card p-5 h-full">
                 <h3 className="text-lg font-display font-bold text-th-fg mb-3">{brand}</h3>
                 <ul className="space-y-2 mb-4">
                   {problems.map((problem) => (
@@ -231,13 +232,13 @@ export default function ArizaBulPage() {
                   href={`/arac?brand=${brand}`}
                   className="text-xs text-brand-500 font-semibold hover:text-brand-400 transition-colors inline-flex items-center gap-1"
                 >
-                  Tumunu gor
+                  Tümünü gör
                   <ChevronRight className="w-3 h-3" />
                 </Link>
               </div>
             </AnimatedSection>
           ))}
-        </div>
+        </ResponsiveRow>
       </section>
 
       {/* OBD Search */}
@@ -245,10 +246,10 @@ export default function ArizaBulPage() {
         <AnimatedSection delay={0.15}>
           <div className="glass-card p-8 md:p-10 text-center">
             <h2 className="text-xl font-display font-bold text-th-fg mb-3">
-              OBD Ariza Kodunuzu <span className="text-gold">Biliyor musunuz?</span>
+              OBD Arıza Kodunuzu <span className="text-gold">Biliyor musunuz?</span>
             </h2>
             <p className="text-th-fg-sub text-sm mb-6">
-              Ariza kodunuzu girerek detayli bilgi alin
+              Arıza kodunuzu girerek detaylı bilgi alın
             </p>
 
             <div className="max-w-md mx-auto flex gap-3">
@@ -258,7 +259,8 @@ export default function ArizaBulPage() {
                   type="text"
                   value={obdSearch}
                   onChange={(e) => setObdSearch(e.target.value.toUpperCase())}
-                  placeholder="Orn: P0300"
+                  placeholder="Örn: P0300"
+                  aria-label="OBD arıza kodu"
                   className="input-dark pl-11 text-sm py-3 font-mono uppercase"
                 />
               </div>
@@ -271,7 +273,7 @@ export default function ArizaBulPage() {
             </div>
 
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-              <span className="text-th-fg-muted text-xs">Populer kodlar:</span>
+              <span className="text-th-fg-muted text-xs">Popüler kodlar:</span>
               {popularOBDCodes.map((obd) => (
                 <Link
                   key={obd.code}
@@ -294,7 +296,7 @@ export default function ArizaBulPage() {
               Sorununuzu <span className="text-gold">Tespit Ettiniz mi?</span>
             </h2>
             <p className="text-th-fg-sub mb-8">
-              Simdi guvenilir servislerden fiyat teklifi alin
+              Şimdi güvenilir servislerden fiyat teklifi alın
             </p>
             <Link
               href="/servis-ara"

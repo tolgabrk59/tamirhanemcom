@@ -5,6 +5,7 @@ import {
   ArrowRight, CheckCircle2, HelpCircle, AlertCircle,
 } from 'lucide-react'
 import AnimatedSection from '@/components/shared/AnimatedSection'
+import ResponsiveRow from '@/components/shared/ResponsiveRow'
 import { cn } from '@/lib/utils'
 
 const INFO_ITEMS = [
@@ -59,7 +60,7 @@ export default function ObdInfo() {
               Bu kodları anlayarak sorunun ne olduğunu ve ne kadar acil olduğunu öğrenebilirsiniz.
             </p>
 
-            <div className="space-y-5 mb-8">
+            <div className="space-y-4 md:space-y-5 mb-6 md:mb-8">
               {INFO_ITEMS.map((item) => {
                 const Icon = item.icon
                 return (
@@ -94,7 +95,7 @@ export default function ObdInfo() {
             <div className="glass-card p-6 md:p-8">
               <h3 className="font-display font-bold text-th-fg mb-6">Örnek OBD Kodları</h3>
 
-              <div className="space-y-3">
+              <ResponsiveRow gridClassName="md:grid-cols-1" mobileItemClassName="w-[78%]" gapClassName="gap-3">
                 {OBD_EXAMPLES.map((item) => (
                   <Link
                     key={item.code}
@@ -116,7 +117,7 @@ export default function ObdInfo() {
                     </div>
                   </Link>
                 ))}
-              </div>
+              </ResponsiveRow>
 
               <div className="mt-5 pt-4 border-t border-th-border/[0.06] flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 text-th-fg-muted" />

@@ -21,12 +21,14 @@ import {
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import AnimatedSection from '@/components/shared/AnimatedSection'
+import ResponsiveRow from '@/components/shared/ResponsiveRow'
 import { cn } from '@/lib/utils'
 import {
   getAllSystems,
   searchEncyclopedia,
   type EncyclopediaSystem,
   type EncyclopediaSubsystem,
+  type EncyclopediaComponent,
 } from '@/data/encyclopedia-data'
 
 // ─── İkon Eşleştirme ───────────────────────────────
@@ -62,12 +64,50 @@ function getComponentCount(system: EncyclopediaSystem): number {
   return count
 }
 
+function ComponentMini({ comp }: { comp: EncyclopediaComponent }) {
+  return (
+    <div className="group/comp h-full bg-th-overlay/[0.03] border border-th-border/[0.06] rounded-xl p-3 hover:border-brand-500/20 hover:bg-brand-500/[0.03] transition-all">
+      <h5 className="font-display font-bold text-sm text-th-fg mb-1 group-hover/comp:text-brand-500 transition-colors">
+        {comp.name}
+      </h5>
+      <p className="text-xs text-th-fg-sub line-clamp-2 mb-2">{comp.description}</p>
+
+      {comp.symptoms.length > 0 && (
+        <div className="mb-2">
+          <p className="text-[9px] font-semibold uppercase tracking-wider text-th-fg-muted mb-1">Belirtiler</p>
+          <div className="flex flex-wrap gap-1">
+            {comp.symptoms.slice(0, 3).map((symptom, i) => (
+              <span key={i} className="text-[10px] bg-red-500/10 text-red-400 px-1.5 py-0.5 rounded">
+                {symptom}
+              </span>
+            ))}
+            {comp.symptoms.length > 3 && (
+              <span className="text-[10px] text-th-fg-muted">+{comp.symptoms.length - 3}</span>
+            )}
+          </div>
+        </div>
+      )}
+
+      {comp.estimatedCost && (
+        <div className="flex items-center justify-between pt-2 border-t border-th-border/[0.04]">
+          <span className="text-[10px] text-th-fg-muted">Tahmini Maliyet</span>
+          <span className="text-xs font-semibold text-brand-500">
+            {comp.estimatedCost.min.toLocaleString('tr-TR')} - {comp.estimatedCost.max.toLocaleString('tr-TR')} ₺
+          </span>
+        </div>
+      )}
+    </div>
+  )
+}
+
 export default function EncyclopediaPage() {
   const systems = getAllSystems()
   const [searchQuery, setSearchQuery] = useState('')
   const [showResults, setShowResults] = useState(false)
   const [expandedSystem, setExpandedSystem] = useState<string | null>(null)
   const searchRef = useRef<HTMLDivElement>(null)
+  const activeSystem = systems.find((sys) => sys.id === expandedSystem) || null
+  const activeSubsystems = (activeSystem?.subsystems || []).filter((x): x is EncyclopediaSubsystem => x !== undefined)
 
   const searchResults = searchQuery.length >= 2 ? searchEncyclopedia(searchQuery) : []
 
@@ -243,163 +283,117 @@ export default function EncyclopediaPage() {
           </div>
         </AnimatedSection>
 
-        <div className="space-y-4">
-          {systems.map((system, index) => {
-            const Icon = iconMap[system.icon] || Cog
-            const colorClass = colorMap[system.color] || 'text-th-fg-sub'
-            const componentCount = getComponentCount(system)
-            const subsystems = (system.subsystems || []).filter((s): s is EncyclopediaSubsystem => s !== undefined)
-            const isExpanded = expandedSystem === system.id
+        <AnimatedSection delay={0.2}>
+          {/* Mobilde yatay kaydırma, geniş ekranda grid */}
+          <ResponsiveRow gridClassName="md:grid-cols-2 lg:grid-cols-4" mobileItemClassName="w-[64%]" gapClassName="gap-3 md:gap-4">
+            {systems.map((system) => {
+              const Icon = iconMap[system.icon] || Cog
+              const colorClass = colorMap[system.color] || 'text-th-fg-sub'
+              const componentCount = getComponentCount(system)
+              const subCount = (system.subsystems || []).filter(Boolean).length
+              const isExpanded = expandedSystem === system.id
 
-            return (
-              <AnimatedSection key={system.id} delay={0.2 + index * 0.05}>
-                <div className="glass-card overflow-hidden">
-                  {/* Sistem Başlığı */}
-                  <button
-                    type="button"
-                    onClick={() => setExpandedSystem(isExpanded ? null : system.id)}
-                    className="w-full p-6 flex items-center gap-4 group hover:bg-th-overlay/[0.02] transition-colors text-left"
-                  >
-                    <div className={cn('w-14 h-14 rounded-2xl bg-th-overlay/[0.05] flex items-center justify-center shrink-0', colorClass)}>
-                      <Icon className="w-7 h-7" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-3 mb-1">
-                        <h3 className="text-lg font-display font-bold text-th-fg group-hover:text-brand-500 transition-colors">{system.name}</h3>
-                        <span className="badge-gold text-[10px]">{componentCount} Bileşen</span>
-                        {subsystems.length > 0 && (
-                          <span className="text-[10px] text-th-fg-muted bg-th-overlay/[0.05] px-2 py-0.5 rounded-full">{subsystems.length} Alt Sistem</span>
-                        )}
-                      </div>
-                      <p className="text-sm text-th-fg-sub">{system.description}</p>
+              return (
+                <button
+                  key={system.id}
+                  type="button"
+                  aria-expanded={isExpanded}
+                  aria-controls="sistem-detay"
+                  onClick={() => setExpandedSystem(isExpanded ? null : system.id)}
+                  className={cn(
+                    'glass-card w-full h-full p-4 md:p-5 text-left flex flex-col gap-3 group hover:bg-th-overlay/[0.02] transition-colors',
+                    isExpanded && 'border-brand-500/50 bg-brand-500/[0.06]'
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className={cn('w-12 h-12 rounded-2xl bg-th-overlay/[0.05] flex items-center justify-center shrink-0', colorClass)}>
+                      <Icon className="w-6 h-6" />
                     </div>
                     <ChevronDown className={cn(
                       'w-5 h-5 text-th-fg-muted group-hover:text-brand-500 transition-all shrink-0',
-                      isExpanded && 'rotate-180'
+                      isExpanded && 'rotate-180 text-brand-500'
                     )} />
-                  </button>
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <h3 className="text-base font-display font-bold text-th-fg group-hover:text-brand-500 transition-colors mb-1">{system.name}</h3>
+                    <p className="text-xs text-th-fg-sub line-clamp-3">{system.description}</p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="badge-gold text-[10px]">{componentCount} Bileşen</span>
+                    {subCount > 0 && (
+                      <span className="text-[10px] text-th-fg-muted bg-th-overlay/[0.05] px-2 py-0.5 rounded-full">{subCount} Alt Sistem</span>
+                    )}
+                  </div>
+                </button>
+              )
+            })}
+          </ResponsiveRow>
+        </AnimatedSection>
 
-                  {/* Alt Sistemler ve Bileşenler */}
-                  {isExpanded && subsystems.length > 0 && (
-                    <div className="border-t border-th-border/[0.06] px-6 pb-6">
-                      {subsystems.map((sub) => (
-                        <div key={sub.id} className="mt-4">
-                          <div className="flex items-center gap-2 mb-3">
-                            <Wrench className="w-4 h-4 text-brand-500" />
-                            <h4 className="font-display font-bold text-sm text-th-fg">{sub.name}</h4>
-                            <span className="text-[10px] text-th-fg-muted">({sub.components.length} parça)</span>
-                          </div>
-                          <p className="text-xs text-th-fg-muted mb-3">{sub.description}</p>
+        {/* Seçili sistemin detayı */}
+        <div id="sistem-detay" aria-live="polite">
+          {activeSystem && (
+            <div className="glass-card overflow-hidden mt-6 p-5 md:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
+                <h3 className="text-lg font-display font-bold text-th-fg">{activeSystem.name}</h3>
+                <Link
+                  href={`/arac/ansiklopedi/${activeSystem.slug}`}
+                  className="text-xs text-brand-500 hover:text-brand-400 font-semibold inline-flex items-center gap-1 transition-colors"
+                >
+                  Sistem sayfasını aç
+                  <ChevronRight className="w-3 h-3" />
+                </Link>
+              </div>
 
-                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                            {sub.components.map((comp) => (
-                              <div
-                                key={comp.id}
-                                className="group/comp bg-th-overlay/[0.03] border border-th-border/[0.06] rounded-xl p-3 hover:border-brand-500/20 hover:bg-brand-500/[0.03] transition-all"
-                              >
-                                <h5 className="font-display font-bold text-sm text-th-fg mb-1 group-hover/comp:text-brand-500 transition-colors">
-                                  {comp.name}
-                                </h5>
-                                <p className="text-xs text-th-fg-sub line-clamp-2 mb-2">{comp.description}</p>
-
-                                {/* Belirtiler */}
-                                {comp.symptoms.length > 0 && (
-                                  <div className="mb-2">
-                                    <p className="text-[9px] font-semibold uppercase tracking-wider text-th-fg-muted mb-1">Belirtiler</p>
-                                    <div className="flex flex-wrap gap-1">
-                                      {comp.symptoms.slice(0, 3).map((symptom, i) => (
-                                        <span key={i} className="text-[10px] bg-red-500/10 text-red-400 px-1.5 py-0.5 rounded">
-                                          {symptom}
-                                        </span>
-                                      ))}
-                                      {comp.symptoms.length > 3 && (
-                                        <span className="text-[10px] text-th-fg-muted">+{comp.symptoms.length - 3}</span>
-                                      )}
-                                    </div>
-                                  </div>
-                                )}
-
-                                {/* Maliyet */}
-                                {comp.estimatedCost && (
-                                  <div className="flex items-center justify-between pt-2 border-t border-th-border/[0.04]">
-                                    <span className="text-[10px] text-th-fg-muted">Tahmini Maliyet</span>
-                                    <span className="text-xs font-semibold text-brand-500">
-                                      {comp.estimatedCost.min.toLocaleString('tr-TR')} - {comp.estimatedCost.max.toLocaleString('tr-TR')} ₺
-                                    </span>
-                                  </div>
-                                )}
-                              </div>
-                            ))}
-                          </div>
-                        </div>
+              {activeSubsystems.length > 0 ? (
+                activeSubsystems.map((sub) => (
+                  <div key={sub.id} className="mt-4">
+                    <div className="flex items-center gap-2 mb-3">
+                      <Wrench className="w-4 h-4 text-brand-500" />
+                      <h4 className="font-display font-bold text-sm text-th-fg">{sub.name}</h4>
+                      <span className="text-[10px] text-th-fg-muted">({sub.components.length} parça)</span>
+                    </div>
+                    <p className="text-xs text-th-fg-muted mb-3">{sub.description}</p>
+                    <ResponsiveRow gridClassName="md:grid-cols-2 lg:grid-cols-3" mobileItemClassName="w-[82%]" gapClassName="gap-3 md:gap-2">
+                      {sub.components.map((comp) => (
+                        <ComponentMini key={comp.id} comp={comp} />
                       ))}
-                    </div>
-                  )}
-
-                  {/* Direkt bileşenler (subsystem yoksa) */}
-                  {isExpanded && subsystems.length === 0 && system.components.length > 0 && (
-                    <div className="border-t border-th-border/[0.06] px-6 pb-6">
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 mt-4">
-                        {system.components.map((comp) => (
-                          <div
-                            key={comp.id}
-                            className="group/comp bg-th-overlay/[0.03] border border-th-border/[0.06] rounded-xl p-3 hover:border-brand-500/20 hover:bg-brand-500/[0.03] transition-all"
-                          >
-                            <h5 className="font-display font-bold text-sm text-th-fg mb-1 group-hover/comp:text-brand-500 transition-colors">
-                              {comp.name}
-                            </h5>
-                            <p className="text-xs text-th-fg-sub line-clamp-2 mb-2">{comp.description}</p>
-                            {comp.symptoms.length > 0 && (
-                              <div className="flex flex-wrap gap-1">
-                                {comp.symptoms.slice(0, 3).map((symptom, i) => (
-                                  <span key={i} className="text-[10px] bg-red-500/10 text-red-400 px-1.5 py-0.5 rounded">
-                                    {symptom}
-                                  </span>
-                                ))}
-                                {comp.symptoms.length > 3 && (
-                                  <span className="text-[10px] text-th-fg-muted">+{comp.symptoms.length - 3}</span>
-                                )}
-                              </div>
-                            )}
-                            {comp.estimatedCost && (
-                              <div className="flex items-center justify-between pt-2 mt-2 border-t border-th-border/[0.04]">
-                                <span className="text-[10px] text-th-fg-muted">Tahmini Maliyet</span>
-                                <span className="text-xs font-semibold text-brand-500">
-                                  {comp.estimatedCost.min.toLocaleString('tr-TR')} - {comp.estimatedCost.max.toLocaleString('tr-TR')} ₺
-                                </span>
-                              </div>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </AnimatedSection>
-            )
-          })}
+                    </ResponsiveRow>
+                  </div>
+                ))
+              ) : (
+                activeSystem.components.length > 0 && (
+                  <div className="mt-4">
+                    <ResponsiveRow gridClassName="md:grid-cols-2 lg:grid-cols-3" mobileItemClassName="w-[82%]" gapClassName="gap-3 md:gap-2">
+                      {activeSystem.components.map((comp) => (
+                        <ComponentMini key={comp.id} comp={comp} />
+                      ))}
+                    </ResponsiveRow>
+                  </div>
+                )
+              )}
+            </div>
+          )}
         </div>
       </section>
 
       {/* Özellikler */}
       <section className="section-container mb-12">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <ResponsiveRow gridClassName="md:grid-cols-3" mobileItemClassName="w-[82%]" gapClassName="gap-4 md:gap-6">
           {[
             { icon: FileText, title: 'Detaylı Açıklamalar', desc: 'Her sistem ve bileşen için kapsamlı teknik açıklamalar ve çalışma prensipleri', color: 'text-blue-400' },
             { icon: AlertTriangle, title: 'Arıza Teşhisi', desc: 'Yaygın arıza belirtileri, nedenleri ve çözüm önerileri ile hızlı teşhis', color: 'text-red-400' },
             { icon: DollarSign, title: 'Maliyet Tahminleri', desc: 'Tamir ve parça değişim maliyetleri için güncel piyasa fiyat tahminleri', color: 'text-brand-500' },
-          ].map((feature, index) => (
-            <AnimatedSection key={feature.title} delay={0.3 + index * 0.08}>
-              <div className="glass-card p-6 h-full">
-                <div className={cn('w-12 h-12 rounded-xl flex items-center justify-center bg-th-overlay/[0.05] mb-4', feature.color)}>
-                  <feature.icon className="w-6 h-6" />
-                </div>
-                <h3 className="text-lg font-display font-bold text-th-fg mb-2">{feature.title}</h3>
-                <p className="text-sm text-th-fg-sub">{feature.desc}</p>
+          ].map((feature) => (
+            <div key={feature.title} className="glass-card p-6 h-full">
+              <div className={cn('w-12 h-12 rounded-xl flex items-center justify-center bg-th-overlay/[0.05] mb-4', feature.color)}>
+                <feature.icon className="w-6 h-6" />
               </div>
-            </AnimatedSection>
+              <h3 className="text-lg font-display font-bold text-th-fg mb-2">{feature.title}</h3>
+              <p className="text-sm text-th-fg-sub">{feature.desc}</p>
+            </div>
           ))}
-        </div>
+        </ResponsiveRow>
       </section>
 
       {/* CTA */}

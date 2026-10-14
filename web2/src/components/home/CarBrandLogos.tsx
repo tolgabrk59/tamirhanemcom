@@ -74,8 +74,8 @@ export default function CarBrandLogos() {
             <span
               className="text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-black tracking-widest uppercase select-none"
               style={{
-                color: 'var(--brand-500, #FBC91D)',
-                textShadow: '0 0 30px rgba(251,201,29,0.1), 0 0 60px rgba(251,201,29,0.05)',
+                color: 'rgb(var(--brand-500))',
+                textShadow: '0 0 30px rgb(var(--brand-500) / 0.1), 0 0 60px rgb(var(--brand-500) / 0.05)',
                 fontFamily: 'system-ui, -apple-system, sans-serif',
                 letterSpacing: '0.15em',
               }}

@@ -6,6 +6,7 @@ import { ArrowRight } from 'lucide-react'
 import { commonProblemsData, getUniqueBrands, getProblemsByBrand } from '@/data/common-problems'
 import type { CommonProblem } from '@/types'
 import AnimatedSection from '@/components/shared/AnimatedSection'
+import ResponsiveRow from '@/components/shared/ResponsiveRow'
 import { cn } from '@/lib/utils'
 
 export default function CommonProblems() {
@@ -17,7 +18,7 @@ export default function CommonProblems() {
     <section id="yaygin-problemler" className="relative py-10 md:py-20">
       <div className="section-container">
         {/* Header */}
-        <AnimatedSection className="text-center mb-16">
+        <AnimatedSection className="text-center mb-8 md:mb-16">
           <div className="flex items-center justify-center gap-3 mb-4">
             <div className="w-8 h-px bg-brand-500/50" />
             <span className="text-brand-500 text-sm font-semibold tracking-widest uppercase">
@@ -34,14 +35,14 @@ export default function CommonProblems() {
         </AnimatedSection>
 
         {/* Brand Tabs */}
-        <AnimatedSection delay={0.1} className="flex flex-wrap justify-center gap-2 mb-10">
+        <AnimatedSection delay={0.1} className="flex flex-nowrap md:flex-wrap md:justify-center gap-2 mb-6 md:mb-10 overflow-x-auto -mx-4 px-4 md:mx-0 md:px-0 [scrollbar-width:none]">
           {brands.map((brand) => (
             <button
               key={brand}
               type="button"
               onClick={() => setActiveBrand(brand)}
               className={cn(
-                'px-6 py-2.5 rounded-xl text-sm font-semibold transition-all duration-300',
+                'shrink-0 px-5 md:px-6 py-2.5 rounded-xl text-sm font-semibold transition-all duration-300',
                 activeBrand === brand
                   ? 'bg-brand-500 text-th-bg shadow-glow-sm'
                   : 'glass-card text-th-fg-sub hover:text-brand-500 hover:border-brand-500/30'
@@ -53,13 +54,13 @@ export default function CommonProblems() {
         </AnimatedSection>
 
         {/* Problems Grid */}
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
+        <ResponsiveRow gridClassName="md:grid-cols-2 lg:grid-cols-3" mobileItemClassName="w-[82%]" gapClassName="gap-4 md:gap-6">
           {problems.map((problem, idx) => (
             <AnimatedSection key={problem.id} delay={idx * 0.08}>
               <ProblemCard problem={problem} />
             </AnimatedSection>
           ))}
-        </div>
+        </ResponsiveRow>
 
         {/* View All */}
         <AnimatedSection delay={0.3} className="flex justify-center mt-10">

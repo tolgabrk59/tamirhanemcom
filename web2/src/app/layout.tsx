@@ -1,12 +1,11 @@
 import type { Metadata, Viewport } from 'next'
-import { Inter } from 'next/font/google'
+import { Inter, Plus_Jakarta_Sans } from 'next/font/google'
 import './globals.css'
 import dynamic from 'next/dynamic'
 import Footer from '@/components/layout/Footer'
 
 const Sidebar = dynamic(() => import('@/components/layout/Sidebar'), { ssr: false })
 const Header = dynamic(() => import('@/components/layout/Header'), { ssr: false })
-const CarBrandLogos = dynamic(() => import('@/components/home/CarBrandLogos'), { ssr: false })
 const IntroModal = dynamic(() => import('@/components/shared/IntroModal'), { ssr: false })
 import ThemeProvider from '@/components/providers/ThemeProvider'
 
@@ -17,6 +16,16 @@ const inter = Inter({
   display: 'swap',
   preload: true,
   fallback: ['Segoe UI', 'Roboto', 'Arial', 'sans-serif'],
+})
+
+// Başlık/vurgu yazı tipi: modern, sıcak geometrik sans (Türkçe için latin-ext şart)
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ['latin', 'latin-ext'],
+  weight: ['500', '600', '700', '800'],
+  variable: '--font-jakarta',
+  display: 'swap',
+  preload: true,
+  fallback: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
 })
 
 export const metadata: Metadata = {
@@ -70,7 +79,7 @@ export default function RootLayout({
   return (
     <html
       lang="tr"
-      className={`dark ${inter.variable}`}
+      className={`dark ${inter.variable} ${jakarta.variable}`}
       suppressHydrationWarning
     >
       <head>
@@ -80,7 +89,6 @@ export default function RootLayout({
         <ThemeProvider>
           <div className="noise-overlay" aria-hidden="true" />
           <IntroModal />
-          <CarBrandLogos />
           <Sidebar />
           <Header />
           <div className="lg:pl-16 lg:pb-14 pt-14 lg:pt-16 min-h-screen flex flex-col">

@@ -201,6 +201,7 @@ export default function RandevularPage() {
             <button
               key={tab.key}
               onClick={() => setActiveTab(tab.key)}
+              aria-pressed={activeTab === tab.key}
               className={`flex items-center gap-2 px-4 py-2 rounded-full font-semibold text-sm whitespace-nowrap transition-all duration-200 border flex-shrink-0 ${
                 activeTab === tab.key
                   ? 'bg-th-fg text-th-bg border-th-fg'
@@ -237,7 +238,7 @@ export default function RandevularPage() {
             </p>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {filtered.map(apt => {
               const sc = statusConfig[apt.status] || statusConfig.pending
               return (
@@ -267,7 +268,7 @@ export default function RandevularPage() {
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3">
+                    <div className="grid grid-cols-1 gap-2 mt-3">
                       {apt.date && (
                         <div className="flex items-center gap-2">
                           <CalendarDays className="w-3.5 h-3.5 text-brand-500 flex-shrink-0" />

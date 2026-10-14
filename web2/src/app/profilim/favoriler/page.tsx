@@ -95,13 +95,13 @@ export default function FavorilerPage() {
     if (!window.confirm('Bu servisi favorilerden kaldırmak istediğinize emin misiniz?')) return
 
     try {
-      await fetch(`/api/user/favorites?id=${id}&jwt=${encodeURIComponent(user.jwt)}`, { method: 'DELETE' })
+      const res = await fetch(`/api/user/favorites?id=${id}&jwt=${encodeURIComponent(user.jwt)}`, { method: 'DELETE' })
+      if (!res.ok) throw new Error('delete failed')
+      setFavorites(prev => prev.filter(f => f.id !== id))
       showToast('Favorilerden kaldırıldı', 'success')
     } catch {
-      showToast('Kaldırıldı', 'info')
+      showToast('Favori kaldırılamadı, lütfen tekrar deneyin', 'error')
     }
-
-    setFavorites(prev => prev.filter(f => f.id !== id))
   }
 
   if (!user) return null
@@ -112,7 +112,7 @@ export default function FavorilerPage() {
 
         {/* Toast */}
         {toast && (
-          <div className={`fixed top-6 right-6 z-50 flex items-center gap-3 px-4 py-3 rounded-xl shadow-card text-sm font-semibold transition-all duration-300 ${
+          <div role="status" aria-live="polite" className={`fixed top-6 right-6 z-50 flex items-center gap-3 px-4 py-3 rounded-xl shadow-card text-sm font-semibold transition-all duration-300 ${
             toast.type === 'success' ? 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-400' :
             toast.type === 'error' ? 'bg-red-500/10 border border-red-500/20 text-red-400' :
             'bg-brand-500/10 border border-brand-500/20 text-brand-500'
@@ -155,7 +155,7 @@ export default function FavorilerPage() {
             <p className="text-sm text-th-fg-muted">Beğendiğiniz servisleri favorilere ekleyerek hızlı erişim sağlayın.</p>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {favorites.map(f => (
               <div
                 key={f.id}
@@ -200,7 +200,8 @@ export default function FavorilerPage() {
                       <button
                         onClick={() => removeFavorite(f.id)}
                         className="w-8 h-8 rounded-full border border-th-border/10 flex items-center justify-center text-th-fg-muted hover:text-red-400 hover:border-red-400/30 hover:bg-red-400/5 transition-all duration-200 flex-shrink-0"
-                        title="Favorilerden kaldir"
+                        title="Favorilerden kaldır"
+                        aria-label={`${f.name} servisini favorilerden kaldır`}
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
