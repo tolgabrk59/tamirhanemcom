@@ -55,7 +55,6 @@ const megaMenus: Record<string, MegaMenuDef> = {
         { href: '/oto-sanayi', label: 'Oto Sanayi' },
         { href: '/oto-kiralama', label: 'Oto Kiralama' },
         { href: '/oto-sigorta', label: 'Oto Sigorta' },
-        { href: '/arac/2-el-parca', label: '2.El Parça' },
       ],
     }],
   },
@@ -79,7 +78,6 @@ const megaMenus: Record<string, MegaMenuDef> = {
         items: [
           { href: '/ariza-rehberi', label: 'Arıza Rehberi' },
           { href: '/kronik-sorunlar', label: 'Kronik Sorunlar' },
-          { href: '/geri-cagrima', label: 'Geri Çağırmalar' },
           { href: '/obd', label: 'OBD-II Kodları' },
           { href: '/bakim-planlama', label: 'Bakım Planlama' },
         ],

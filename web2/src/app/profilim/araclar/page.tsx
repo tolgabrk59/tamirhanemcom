@@ -145,7 +145,7 @@ export default function AraçlarımPage() {
   const loadVehicles = async (u: ThUser) => {
     setLoading(true)
     try {
-      const res = await fetch(`/api/user/vehicles?jwt=${encodeURIComponent(u.jwt)}`)
+      const res = await fetch(`/api/user/vehicles`, { headers: { Authorization: `Bearer ${u.jwt}` } })
       const data = await res.json()
       if (data.success) {
         const raw = data.data || []
@@ -272,7 +272,7 @@ export default function AraçlarımPage() {
     if (!window.confirm('Bu aracı silmek istediğinize emin misiniz?')) return
 
     try {
-      const res = await fetch(`/api/user/vehicles/${id}?jwt=${encodeURIComponent(user.jwt)}`, { method: 'DELETE' })
+      const res = await fetch(`/api/user/vehicles/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${user.jwt}` } })
       if (!res.ok) throw new Error('delete failed')
       setVehicles(prev => prev.filter(v => v.id !== id))
       showToast('Araç silindi', 'success')

@@ -181,8 +181,8 @@ export default function VideoContentPage() {
                 <div className="text-sm text-brand-500 font-medium">Video</div>
               </div>
               <div className="text-center">
-                <div className="text-3xl font-display font-extrabold text-th-fg">10+</div>
-                <div className="text-sm text-brand-500 font-medium">Saat İçerik</div>
+                <div className="text-3xl font-display font-extrabold text-th-fg">Çeşitli</div>
+                <div className="text-sm text-brand-500 font-medium">Video Süresi</div>
               </div>
             </div>
           </div>

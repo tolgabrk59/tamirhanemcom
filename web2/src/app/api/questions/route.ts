@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getJwtFromRequest } from '@/lib/auth'
 import { sendEmail } from '@/lib/mailer'
 
 export const dynamic = 'force-dynamic'
@@ -9,8 +10,7 @@ const ADMIN_EMAIL = process.env.ADMIN_NOTIFY_EMAIL || process.env.STRAPI_ADMIN_E
 // GET /api/questions?jwt=X  → kullanıcının sorularını listeler
 export async function GET(request: NextRequest) {
   try {
-    const { searchParams } = new URL(request.url)
-    const jwt = searchParams.get('jwt')
+    const jwt = getJwtFromRequest(request)
 
     if (!jwt) return NextResponse.json({ success: false, error: 'jwt gerekli' }, { status: 400 })
 

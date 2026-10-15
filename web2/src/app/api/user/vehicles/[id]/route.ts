@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getJwtFromRequest } from '@/lib/auth'
 
 const STRAPI_API = (process.env.STRAPI_API_URL || 'https://api.tamirhanem.net/api').trim()
 
@@ -24,8 +25,7 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
 // DELETE /api/user/vehicles/:id — araç sil
 export async function DELETE(request: NextRequest, { params }: { params: { id: string } }) {
   try {
-    const { searchParams } = new URL(request.url)
-    const jwt = searchParams.get('jwt')
+    const jwt = getJwtFromRequest(request)
     if (!jwt) return NextResponse.json({ success: false, error: 'jwt gerekli' }, { status: 400 })
 
     const res = await fetch(`${STRAPI_API}/vehicles/${params.id}`, {

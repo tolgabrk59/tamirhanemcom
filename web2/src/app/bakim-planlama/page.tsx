@@ -69,6 +69,13 @@ const maintenanceSchedule: MaintenanceItem[] = [
     priority: 'medium',
   },
   {
+    km: '45,000',
+    months: 48,
+    services: ['Motor yağı + filtre', 'Triger kayışı kontrolü', 'Fren hidroliği kontrolü', 'Genel kontrol'],
+    cost: '1,800-3,000',
+    priority: 'medium',
+  },
+  {
     km: '60,000',
     months: 60,
     services: ['Triger kayışı', 'Su pompası', 'Tüm sıvılar', 'Kapsamlı kontrol'],
@@ -76,6 +83,11 @@ const maintenanceSchedule: MaintenanceItem[] = [
     priority: 'high',
   },
 ]
+
+// Tablodaki son kalemden sonraki bakimlar icin periyot (km)
+const BEYOND_SCHEDULE_INTERVAL = 10000
+
+const parseKmValue = (value: string): number => parseInt(value.replace(/\D/g, ''))
 
 const seasonalMaintenance: SeasonalItem[] = [
   {
@@ -131,13 +143,29 @@ export default function BakimPlanlamaPage() {
     }
   }
 
+  // TODO: yillik km ve son bakim tarihi hesaba katilmiyor, bakim sikligi tahmini zaman bazli da olmali
   const getNextMaintenance = (): MaintenanceItem | null => {
     if (!currentKm) return null
     const km = parseInt(currentKm.replace(/\D/g, ''))
-    return maintenanceSchedule.find((item) => {
-      const itemKm = parseInt(item.km.replace(/\D/g, ''))
-      return itemKm > km
-    }) || maintenanceSchedule[maintenanceSchedule.length - 1]
+    if (Number.isNaN(km)) return null
+
+    // Tabloda mevcut km'den KESIN buyuk ilk kalem (esit olan tamamlanmis sayilir)
+    const listed = maintenanceSchedule.find((item) => parseKmValue(item.km) > km)
+    if (listed) return listed
+
+    // Tablonun son araligi asildi: bir sonraki ust periyot katina yuvarla
+    // (km tam katta ise bir sonraki kata gecer)
+    const nextKm =
+      (Math.floor(km / BEYOND_SCHEDULE_INTERVAL) + 1) * BEYOND_SCHEDULE_INTERVAL
+    const templateKm = nextKm % 60000 === 0 ? 60000 : nextKm % 30000 === 0 ? 30000 : 10000
+    const template =
+      maintenanceSchedule.find((item) => parseKmValue(item.km) === templateKm) ||
+      maintenanceSchedule[maintenanceSchedule.length - 1]
+    return {
+      ...template,
+      km: nextKm.toLocaleString('en-US'),
+      months: template.months
+    }
   }
 
   const nextMaintenance = getNextMaintenance()
@@ -268,8 +296,12 @@ export default function BakimPlanlamaPage() {
               ? parseInt(currentKm.replace(/\D/g, ''))
               : 0
             const isPast = showPlan && currentKmNum >= itemKm
+            // Tamamlandi ve Siradaki asla cakismaz: gecmis kalem 'Siradaki' olamaz
             const isNext =
-              showPlan && nextMaintenance && item.km === nextMaintenance.km
+              showPlan &&
+              !isPast &&
+              !!nextMaintenance &&
+              itemKm === parseKmValue(nextMaintenance.km)
 
             return (
               <AnimatedSection key={idx} delay={0.2 + idx * 0.05}>
@@ -302,7 +334,7 @@ export default function BakimPlanlamaPage() {
                             Sıradaki Bakım
                           </span>
                         )}
-                        {isPast && !isNext && (
+                        {isPast && (
                           <span className="text-xs px-2.5 py-1 rounded-full bg-green-500/10 border border-green-500/20 text-green-400 font-semibold">
                             Tamamlandı
                           </span>
@@ -442,7 +474,7 @@ export default function BakimPlanlamaPage() {
                 placeholder="E-posta adresiniz"
                 className="input-dark flex-1"
               />
-              <button type="button" className="btn-gold px-8 py-3 text-sm whitespace-nowrap">
+              <button type="button" disabled title="Yakında aktif olacak" className="btn-gold px-8 py-3 text-sm whitespace-nowrap opacity-50 cursor-not-allowed">
                 Kayıt Ol
               </button>
             </div>

@@ -66,7 +66,6 @@ const sidebarLinks = {
     { href: '/arac', label: 'Araç genel bakış' },
     { href: '/guvenilirlik', label: 'Güvenilirlik puanları' },
     { href: '/bakim-takvimi', label: 'Bakım takvimi' },
-    { href: '/geri-cagrima', label: 'Geri çağırmaları bul' },
   ],
   dahafazla: [
     { href: '/obd', label: 'OBD-II kod merkezi' },

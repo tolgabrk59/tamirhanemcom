@@ -86,7 +86,7 @@ export default function ProfilDuzenlePage() {
   const fetchFromStrapi = async (jwt: string) => {
     setLoadingProfile(true)
     try {
-      const res = await fetch(`/api/auth/profile?jwt=${encodeURIComponent(jwt)}`)
+      const res = await fetch(`/api/auth/profile`, { headers: { Authorization: `Bearer ${jwt}` } })
       const data = await res.json()
       if (data.success && data.user) {
         const u = data.user

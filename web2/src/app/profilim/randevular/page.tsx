@@ -95,7 +95,7 @@ export default function RandevularPage() {
   const loadAppointments = async (u: ThUser) => {
     setLoading(true)
     try {
-      const res = await fetch(`/api/user/appointments?jwt=${encodeURIComponent(u.jwt)}`)
+      const res = await fetch(`/api/user/appointments`, { headers: { Authorization: `Bearer ${u.jwt}` } })
       const data = await res.json()
       if (data.success) {
         const raw = data.data || []

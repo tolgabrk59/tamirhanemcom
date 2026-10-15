@@ -51,7 +51,6 @@ const MEGA_MENUS: MegaMenuDef[] = [
           { href: '/arac/bakim-tavsiyeleri', label: 'Bakım Tavsiyeleri', desc: 'Kişiselleştirilmiş bakım önerileri' },
           { href: '/arac/ansiklopedi', label: 'Araç Ansiklopedisi', desc: 'Marka ve model bilgi bankası' },
           { href: '/arac/yedek-parca', label: 'Parça Kütüphanesi', desc: 'Yedek parça rehberi' },
-          { href: '/arac/2-el-parca', label: '2.El Parça Pazaryeri', desc: 'Uygun fiyatlı ikinci el parçalar' },
           { href: '/arac/lastik-secimi', label: 'Lastik Seçimi', desc: 'Aracınıza uygun lastik bulun' },
           { href: '/arac/ariza-lambalari', label: 'Arıza Lambaları', desc: 'Gösterge lambalarını anlayın' },
         ],
@@ -61,7 +60,6 @@ const MEGA_MENUS: MegaMenuDef[] = [
         items: [
           { href: '/ariza-rehberi', label: 'Arıza Rehberi', desc: 'Adım adım arıza teşhisi' },
           { href: '/kronik-sorunlar', label: 'Kronik Sorunlar', desc: 'Model bazlı bilinen sorunlar' },
-          { href: '/geri-cagrima', label: 'Geri Çağırmalar', desc: 'Üretici geri çağırma bildirimleri' },
           { href: '/obd', label: 'OBD-II Kodları', desc: 'Arıza kodlarını anlamlandırın' },
           { href: '/bakim-planlama', label: 'Bakım Planlama', desc: 'Bakım takvimi oluşturun' },
           { href: '/arac/park-mesaj', label: 'Hatalı Park Bildirimi', desc: 'Park ihlali bildir' },
@@ -143,7 +141,7 @@ export default function Header() {
     if (!thUser) return
     const fetch_ = async () => {
       try {
-        const res = await fetch(`/api/user/notifications?jwt=${encodeURIComponent(thUser.jwt)}`)
+        const res = await fetch(`/api/user/notifications`, { headers: { Authorization: `Bearer ${thUser.jwt}` } })
         const data = await res.json()
         if (data.success) setNotifCount(data.count || 0)
       } catch {}
@@ -158,7 +156,7 @@ export default function Header() {
     if (!thUser) { setWalletBalance(null); return }
     const fetchWallet = async () => {
       try {
-        const res = await fetch(`/api/user/wallet?jwt=${encodeURIComponent(thUser.jwt)}`)
+        const res = await fetch(`/api/user/wallet`, { headers: { Authorization: `Bearer ${thUser.jwt}` } })
         const data = await res.json()
         if (data.success) setWalletBalance(data.data?.balance ?? 0)
       } catch {}

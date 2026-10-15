@@ -42,8 +42,8 @@ export default function CuzdanimPage() {
     setLoading(true)
     try {
       const [walletRes, txRes] = await Promise.all([
-        fetch(`/api/user/wallet?jwt=${encodeURIComponent(u.jwt)}`),
-        fetch(`/api/user/transactions?jwt=${encodeURIComponent(u.jwt)}&pageSize=20`),
+        fetch(`/api/user/wallet`, { headers: { Authorization: `Bearer ${u.jwt}` } }),
+        fetch(`/api/user/transactions?pageSize=20`, { headers: { Authorization: `Bearer ${u.jwt}` } }),
       ])
 
       // Bakiye — route { success, data: { id, balance } }
@@ -126,11 +126,11 @@ export default function CuzdanimPage() {
 
             {/* Aksiyonlar */}
             <div className="flex gap-3">
-              <button className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl bg-gold text-surface-900 font-bold text-sm transition-all hover:-translate-y-0.5 shadow-lg hover:bg-gold/90">
+              <button type="button" disabled title="Yakında aktif olacak" className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl bg-gold text-surface-900 font-bold text-sm transition-all shadow-lg opacity-50 cursor-not-allowed">
                 <Plus className="w-4 h-4" />
                 Bakiye Yükle
               </button>
-              <button className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl bg-th-overlay/10 border border-th-border/10 text-th-fg font-bold text-sm transition-all hover:bg-th-overlay/15">
+              <button type="button" disabled title="Yakında aktif olacak" className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl bg-th-overlay/10 border border-th-border/10 text-th-fg font-bold text-sm transition-all opacity-50 cursor-not-allowed">
                 <Plus className="w-4 h-4" />
                 Hesabına Kredi Ekle
               </button>

@@ -49,7 +49,7 @@ export default function TekliflerPage() {
       if (!stored) { router.push('/'); return }
       const u: ThUser = JSON.parse(stored)
       setUser(u)
-      fetch(`/api/user/offers?jwt=${encodeURIComponent(u.jwt)}`)
+      fetch(`/api/user/offers`, { headers: { Authorization: `Bearer ${u.jwt}` } })
         .then(r => r.json())
         .then(d => { if (d.success) setTeklifler(d.data || []) })
         .catch(() => {})

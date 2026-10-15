@@ -114,7 +114,7 @@ export default function BildirimlerPage() {
   const loadNotifications = async (u: ThUser) => {
     setLoading(true)
     try {
-      const res = await fetch(`/api/user/notifications-full?jwt=${encodeURIComponent(u.jwt)}`)
+      const res = await fetch(`/api/user/notifications-full`, { headers: { Authorization: `Bearer ${u.jwt}` } })
       const data = await res.json()
       const rawList = data.data?.data || data.data || []
       if (data.success && Array.isArray(rawList) && rawList.length > 0) {

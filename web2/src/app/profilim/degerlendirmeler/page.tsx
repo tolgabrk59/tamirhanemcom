@@ -49,7 +49,7 @@ export default function DegerlendirmelerPage() {
       if (!stored) { router.push('/'); return }
       const u: ThUser = JSON.parse(stored)
       setUser(u)
-      fetch(`/api/user/ratings?jwt=${encodeURIComponent(u.jwt)}`)
+      fetch(`/api/user/ratings`, { headers: { Authorization: `Bearer ${u.jwt}` } })
         .then(r => r.ok ? r.json() : null)
         .then(d => {
           if (d?.success && Array.isArray(d.data) && d.data.length > 0) {

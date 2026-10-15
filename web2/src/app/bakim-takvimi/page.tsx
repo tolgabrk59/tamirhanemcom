@@ -158,7 +158,7 @@ export default function BakimTakvimiPage() {
                 />
               </div>
               <div className="flex items-end">
-                <button className="btn-gold w-full py-3.5 text-sm">
+                <button type="button" disabled title="Yakında aktif olacak" className="btn-gold w-full py-3.5 text-sm opacity-50 cursor-not-allowed">
                   <Calendar className="w-4 h-4" />
                   Plan Oluştur
                 </button>

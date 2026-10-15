@@ -7,7 +7,6 @@ import {
   Car,
   AlertTriangle,
   DollarSign,
-  Bell,
   MessageSquare,
   ChevronRight,
   Loader2,
@@ -80,13 +79,6 @@ const infoCards = [
     icon: DollarSign,
     link: '/fiyat-hesapla',
     color: 'text-brand-500',
-  },
-  {
-    title: 'Geri Çağırmalar',
-    desc: 'Güvenliğiniz için üretici tarafından yayınlanan geri çağırma bildirimlerini kontrol edin.',
-    icon: Bell,
-    link: '/geri-cagrima',
-    color: 'text-yellow-400',
   },
   {
     title: 'Kullanıcı Yorumları',

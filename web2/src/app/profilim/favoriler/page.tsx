@@ -57,7 +57,7 @@ export default function FavorilerPage() {
   const loadFavorites = async (u: ThUser) => {
     setLoading(true)
     try {
-      const res = await fetch(`/api/user/favorites?jwt=${encodeURIComponent(u.jwt)}`)
+      const res = await fetch(`/api/user/favorites`, { headers: { Authorization: `Bearer ${u.jwt}` } })
       const data = await res.json()
       if (data.success) {
         const raw = data.data || []
@@ -95,7 +95,7 @@ export default function FavorilerPage() {
     if (!window.confirm('Bu servisi favorilerden kaldırmak istediğinize emin misiniz?')) return
 
     try {
-      const res = await fetch(`/api/user/favorites?id=${id}&jwt=${encodeURIComponent(user.jwt)}`, { method: 'DELETE' })
+      const res = await fetch(`/api/user/favorites?id=${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${user.jwt}` } })
       if (!res.ok) throw new Error('delete failed')
       setFavorites(prev => prev.filter(f => f.id !== id))
       showToast('Favorilerden kaldırıldı', 'success')

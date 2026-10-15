@@ -6,7 +6,6 @@ import CommonProblems from '@/components/home/CommonProblems'
 import ObdInfo from '@/components/home/ObdInfo'
 import HowItWorks from '@/components/home/HowItWorks'
 import Benefits from '@/components/home/Benefits'
-import Stats from '@/components/home/Stats'
 import Testimonials from '@/components/home/Testimonials'
 import CTA from '@/components/home/CTA'
 
@@ -21,7 +20,6 @@ export default function HomePage() {
       <ObdInfo />
       <HowItWorks />
       <Benefits />
-      <Stats />
       <Testimonials />
       <CTA />
     </>

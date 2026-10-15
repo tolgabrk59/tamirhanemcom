@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import {
-  AlertTriangle, ClipboardList, Circle, ShieldCheck,
+  ClipboardList, Circle, ShieldCheck,
   Lightbulb, CalendarDays,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -18,12 +18,6 @@ interface GuideCard {
 }
 
 const GUIDE_CARDS: GuideCard[] = [
-  {
-    href: '/geri-cagrima',
-    icon: AlertTriangle,
-    title: 'Geri Çağırmalar',
-    description: 'Aracınızın geri çağırma durumunu kontrol edin',
-  },
   {
     href: '/#yaygin-problemler',
     icon: ClipboardList,

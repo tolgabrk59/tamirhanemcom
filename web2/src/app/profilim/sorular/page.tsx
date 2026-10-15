@@ -48,7 +48,7 @@ export default function SorularPage() {
   }, [router])
 
   const loadQuestions = (u: ThUser) => {
-    fetch(`/api/questions?jwt=${encodeURIComponent(u.jwt)}`)
+    fetch(`/api/questions`, { headers: { Authorization: `Bearer ${u.jwt}` } })
       .then(r => r.ok ? r.json() : null)
       .then(d => { if (d?.success && d.data?.length) setQuestions(d.data) })
       .catch(() => {})

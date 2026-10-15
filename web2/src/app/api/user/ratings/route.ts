@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getJwtFromRequest } from '@/lib/auth'
 
 const STRAPI_API = (process.env.STRAPI_API_URL || 'https://api.tamirhanem.net/api').trim()
 
 // GET /api/user/ratings?jwt=X
 export async function GET(request: NextRequest) {
   try {
-    const { searchParams } = new URL(request.url)
-    const jwt = searchParams.get('jwt')
+    const jwt = getJwtFromRequest(request)
 
     if (!jwt) {
       return NextResponse.json({ success: false, error: 'jwt gerekli' }, { status: 400 })

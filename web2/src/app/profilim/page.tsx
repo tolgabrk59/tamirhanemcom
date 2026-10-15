@@ -50,7 +50,7 @@ export default function ProfilimPage() {
   const fetchStats = async (u: ThUser) => {
     setLoadingStats(true)
     try {
-      const res = await fetch(`/api/user/stats?jwt=${encodeURIComponent(u.jwt)}`)
+      const res = await fetch(`/api/user/stats`, { headers: { Authorization: `Bearer ${u.jwt}` } })
       if (res.ok) {
         const data = await res.json()
         if (data.success) setStats(data.stats)

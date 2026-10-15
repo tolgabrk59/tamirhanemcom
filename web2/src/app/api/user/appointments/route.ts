@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getJwtFromRequest } from '@/lib/auth'
 
 const STRAPI_API = (process.env.STRAPI_API_URL || 'https://api.tamirhanem.net/api').trim()
 
@@ -6,7 +7,7 @@ const STRAPI_API = (process.env.STRAPI_API_URL || 'https://api.tamirhanem.net/ap
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url)
-    const jwt = searchParams.get('jwt')
+    const jwt = getJwtFromRequest(request)
     const status = searchParams.get('status')
     const isOffer = searchParams.get('isOffer')
 

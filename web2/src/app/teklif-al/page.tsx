@@ -62,7 +62,7 @@ function TeklifAlContent() {
   const loadVehicles = useCallback(async (jwt: string) => {
     setLoadingVehicles(true)
     try {
-      const res = await fetch(`/api/user/vehicles?jwt=${encodeURIComponent(jwt)}`)
+      const res = await fetch(`/api/user/vehicles`, { headers: { Authorization: `Bearer ${jwt}` } })
       const data = await res.json()
       if (data.success) {
         const list = data.data || data.vehicles || []

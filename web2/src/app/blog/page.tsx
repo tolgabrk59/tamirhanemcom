@@ -215,7 +215,7 @@ export default function BlogPage() {
                 placeholder="E-posta adresiniz"
                 className="flex-1 px-4 py-3 rounded-xl bg-th-overlay/[0.05] border border-th-border/[0.12] text-th-fg placeholder:text-th-fg-muted focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500/40 transition-all"
               />
-              <button type="button" className="bg-brand-500 text-th-bg px-6 py-3 rounded-xl font-bold hover:bg-brand-600 transition-colors whitespace-nowrap">
+              <button type="button" disabled title="Yakında aktif olacak" className="bg-brand-500 text-th-bg px-6 py-3 rounded-xl font-bold transition-colors whitespace-nowrap opacity-50 cursor-not-allowed">
                 Abone Ol
               </button>
             </div>
