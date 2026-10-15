@@ -7,7 +7,10 @@ export type LegalSlug =
   | 'etk'
   | 'gizlilik-politikasi'
   | 'mesafeli-hizmet'
+  | 'on-bilgilendirme'
   | 'iptal-iade'
+  | 'teslimat-kosullari'
+  | 'cerez-politikasi'
   | 'hesap-silme'
 
 export interface LegalDocumentData {

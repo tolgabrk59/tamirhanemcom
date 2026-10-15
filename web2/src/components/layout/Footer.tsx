@@ -29,12 +29,15 @@ const KAYNAKLAR_LINKS: FooterLink[] = [
 ]
 
 const LEGAL_LINKS: FooterLink[] = [
-  { label: 'Gizlilik Politikası', href: '/gizlilik' },
-  { label: 'KVKK', href: '/kvkk' },
-  { label: 'Kullanım Şartları', href: '/kullanim-sartlari' },
   { label: 'Mesafeli Satış Sözleşmesi', href: '/mesafeli-satis-sozlesmesi' },
+  { label: 'Ön Bilgilendirme Formu', href: '/on-bilgilendirme-formu' },
   { label: 'İptal ve İade Koşulları', href: '/iptal-iade' },
-  { label: 'Açık Rıza Metni', href: '/acik-riza' },
+  { label: 'Teslimat Koşulları', href: '/teslimat-kosullari' },
+  { label: 'Gizlilik Politikası', href: '/gizlilik' },
+  { label: 'KVKK Aydınlatma Metni', href: '/kvkk' },
+  { label: 'Çerez Politikası', href: '/cerez-politikasi' },
+  { label: 'Kullanım Şartları', href: '/kullanim-sartlari' },
+  { label: 'İletişim', href: '/iletisim' },
 ]
 
 interface SocialItem {
@@ -219,22 +222,46 @@ export default function Footer() {
               height={40}
               className="h-8 w-full max-w-[500px] object-contain brightness-0 invert opacity-30 hover:opacity-50 transition-opacity duration-300"
             />
-            <div className="flex flex-col sm:flex-row items-center justify-between w-full gap-3">
-              <p className="text-xs text-slate-600">
-                &copy; {currentYear} TamirHanem. Tüm hakları saklıdır.
-              </p>
-              <div className="flex items-center gap-6">
+
+            {/* Yasal menü — küçük punto */}
+            <nav aria-label="Yasal" className="w-full">
+              <ul className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5">
+                <li aria-hidden className="text-[11px] font-semibold tracking-wide text-slate-500">
+                  Yasal:
+                </li>
                 {LEGAL_LINKS.map((link) => (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    className="text-xs text-slate-600 hover:text-th-fg-sub transition-colors duration-300"
-                  >
-                    {link.label}
-                  </Link>
+                  <li key={link.href}>
+                    <Link
+                      href={link.href}
+                      className="text-[11px] text-slate-600 hover:text-th-fg-sub transition-colors duration-300"
+                    >
+                      {link.label}
+                    </Link>
+                  </li>
                 ))}
-              </div>
-            </div>
+              </ul>
+            </nav>
+
+            <p className="text-xs text-slate-600">
+              &copy; {currentYear} TamirHanem. Tüm hakları saklıdır.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Şirket künyesi */}
+      <div className="border-t border-th-border/[0.04]">
+        <div className="section-container py-4">
+          <div className="text-center space-y-1">
+            <p className="text-[11px] text-slate-600">
+              Next AI Teknoloji Yazılım San. ve Tic. Ltd. Şti.
+            </p>
+            <p className="text-[10px] text-slate-700 leading-relaxed">
+              MERSİS: 0631206750700001 · Ticaret Sicil No: 25753 · Vergi Dairesi: Çorlu · Vergi No: 6312067507
+            </p>
+            <p className="text-[10px] text-slate-700">
+              &copy; {currentYear} Next AI Teknoloji
+            </p>
           </div>
         </div>
       </div>
