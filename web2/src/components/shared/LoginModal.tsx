@@ -513,12 +513,13 @@ export default function LoginModal({
                         </div>
 
                         <div className="space-y-1.5">
-                          <label className="text-xs font-medium text-th-fg-sub">E-posta</label>
+                          <label className="text-xs font-medium text-th-fg-sub">E-posta <span className="text-th-fg-muted font-normal">(isteğe bağlı)</span></label>
                           <div className="relative">
                             <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-th-fg-muted pointer-events-none" />
-                            <input type="email" value={regEmail} onChange={e => setRegEmail(e.target.value)} placeholder="ornek@email.com" required autoComplete="email"
+                            <input type="email" value={regEmail} onChange={e => setRegEmail(e.target.value)} placeholder="ornek@email.com" autoComplete="email"
                               className="w-full pl-10 pr-4 py-2.5 bg-th-overlay/5 border border-th-border/15 rounded-xl text-sm text-th-fg placeholder:text-th-fg-muted focus:outline-none focus:border-brand-500/40 transition-all" />
                           </div>
+                          <p className="text-[11px] text-th-fg-muted">Üyeliğin telefon numarana bağlı; e-posta yalnızca bildirim için isteğe bağlıdır.</p>
                         </div>
 
                         <div className="space-y-1.5">

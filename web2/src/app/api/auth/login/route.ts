@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { normalizePhone } from '@/lib/phone'
 
-const STRAPI_API = (process.env.STRAPI_API_URL || 'https://api.tamirhanem.net/api').trim()
+const STRAPI_API = (process.env.STRAPI_API_URL || 'https://api.tamirhanem.com/api').trim()
 
 export async function POST(request: NextRequest) {
   try {
@@ -10,10 +11,18 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Kullanıcı adı ve şifre gerekli' }, { status: 400 })
     }
 
+    // Telefonla giriş: kayıtta username=telefon (5XXXXXXXXX) olarak yazılır.
+    // Kullanıcı 0'lı/boşluklu/+90'lı yazarsa aynı forma normalize et.
+    let ident = String(identifier).trim()
+    if (!ident.includes('@')) {
+      const asPhone = normalizePhone(ident)
+      if (asPhone) ident = asPhone
+    }
+
     const res = await fetch(`${STRAPI_API}/auth/local`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ identifier, password }),
+      body: JSON.stringify({ identifier: ident, password }),
     })
 
     const data = await res.json()

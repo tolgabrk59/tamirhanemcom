@@ -50,20 +50,25 @@ export async function POST(request: NextRequest) {
     const body = (await request.json()) as RegisterBody
     const firstName = body.firstName?.trim() ?? ''
     const lastName = body.lastName?.trim() ?? ''
-    const email = body.email?.trim().toLowerCase() ?? ''
+    const rawEmail = body.email?.trim().toLowerCase() ?? ''
     const password = body.password ?? ''
     const code = body.code?.replace(/\D/g, '') ?? ''
     const phone = normalizePhone(body.phone)
     const consents = body.consents ?? {}
 
     if (!firstName || !lastName) return fail('Ad ve soyad gerekli.')
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail('Geçerli bir e-posta girin.')
+    if (rawEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)) return fail('Geçerli bir e-posta girin.')
     if (!phone) return fail('Geçerli bir cep telefonu numarası girin.')
     if (password.length < 6) return fail('Şifre en az 6 karakter olmalı.')
     if (code.length !== 6) return fail('6 haneli doğrulama kodunu girin.')
     if (!consents.terms || !consents.kvkk) {
       return fail('Kullanıcı Sözleşmesi ve KVKK Aydınlatma Metni onayı zorunludur.')
     }
+
+    // Hesap kimliği telefondur; e-posta isteğe bağlıdır.
+    // Strapi auth/local/register e-posta ister → girilmediyse telefona bağlı placeholder kullan.
+    const email = rawEmail || `${phone}@sms.tamirhanem.net`
+    const username = rawEmail || phone
 
     // 1) Telefon doğrulama kodunu sunucuda doğrula (istemciye güvenme)
     const otpRes = await fetch(`${STRAPI_API}/otp/verify`, {
@@ -92,7 +97,7 @@ export async function POST(request: NextRequest) {
     const regRes = await fetch(`${STRAPI_API}/auth/local/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: email, email, password }),
+      body: JSON.stringify({ username, email, password }),
     })
     const regData = await regRes.json()
     if (!regRes.ok) {
