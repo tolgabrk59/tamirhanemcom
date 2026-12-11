@@ -1,0 +1,32 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "main": ".open-next/worker.js",
+  "name": "tamirhanem-web",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": [
+    // Enable Node.js API
+    "nodejs_compat",
+    // Allow to fetch URLs in your app
+    "global_fetch_strictly_public"
+  ],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      // Self-reference binding used by OpenNext (must match "name")
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "tamirhanem-web"
+    }
+  ],
+  "images": {
+    // next/image optimization via Cloudflare Images
+    "binding": "IMAGES"
+  },
+  // Only the *.workers.dev subdomain; no custom domains/routes
+  "workers_dev": true,
+  "observability": {
+    "enabled": true
+  }
+}

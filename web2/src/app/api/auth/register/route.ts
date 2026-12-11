@@ -140,7 +140,7 @@ export async function POST(request: NextRequest) {
     }
 
     // 5) Delil kaydı: user-consents (tür + sürüm + IP + zaman)
-    const ip = request.headers.get('x-forwarded-for')?.split(',')[0].trim() || null
+    const ip = request.headers.get('cf-connecting-ip')?.trim() || request.headers.get('x-forwarded-for')?.split(',')[0].trim() || null
     const userAgent = request.headers.get('user-agent')
     const records: { type: string; version: string | undefined; accepted: boolean }[] = [
       { type: 'terms', version: versions['kullanici-sozlesmesi'], accepted: true },

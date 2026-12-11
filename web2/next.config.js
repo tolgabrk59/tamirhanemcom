@@ -1,5 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Üst klasörde (repo kökünde) başka bir package-lock.json olduğu için kökü sabitle
+  outputFileTracingRoot: __dirname,
   images: {
     remotePatterns: [
       { protocol: 'https', hostname: 'api.tamirhanem.net', pathname: '/**' },
@@ -19,3 +21,7 @@ const nextConfig = {
 }
 
 module.exports = nextConfig
+
+// Enables Cloudflare bindings (getCloudflareContext) during `next dev`
+const { initOpenNextCloudflareForDev } = require('@opennextjs/cloudflare')
+initOpenNextCloudflareForDev()

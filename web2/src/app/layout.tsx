@@ -1,12 +1,8 @@
 import type { Metadata, Viewport } from 'next'
 import { Inter, Plus_Jakarta_Sans } from 'next/font/google'
 import './globals.css'
-import dynamic from 'next/dynamic'
 import Footer from '@/components/layout/Footer'
-
-const Sidebar = dynamic(() => import('@/components/layout/Sidebar'), { ssr: false })
-const Header = dynamic(() => import('@/components/layout/Header'), { ssr: false })
-const IntroModal = dynamic(() => import('@/components/shared/IntroModal'), { ssr: false })
+import { Sidebar, Header, IntroModal } from '@/components/layout/ClientChrome'
 import ThemeProvider from '@/components/providers/ThemeProvider'
 
 // Türkçe karakter desteği için genişletilmiş subset

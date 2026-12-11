@@ -98,7 +98,7 @@ export default function Header() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [activeMenu, setActiveMenu] = useState<string | null>(null)
   const [openMobileSubmenu, setOpenMobileSubmenu] = useState<string | null>(null)
-  const menuTimeoutRef = useRef<NodeJS.Timeout>()
+  const menuTimeoutRef = useRef<NodeJS.Timeout | undefined>(undefined)
 
   // ─── Oturum / Bildirim ───────────────────────
   const [thUser, setThUser] = useState<ThUser | null>(null)

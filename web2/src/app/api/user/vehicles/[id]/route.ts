@@ -4,7 +4,8 @@ import { getJwtFromRequest } from '@/lib/auth'
 const STRAPI_API = (process.env.STRAPI_API_URL || 'https://api.tamirhanem.net/api').trim()
 
 // PUT /api/user/vehicles/:id — araç güncelle
-export async function PUT(request: NextRequest, { params }: { params: { id: string } }) {
+export async function PUT(request: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const { jwt, ...vehicleData } = await request.json()
     if (!jwt) return NextResponse.json({ success: false, error: 'jwt gerekli' }, { status: 400 })
@@ -23,7 +24,8 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
 }
 
 // DELETE /api/user/vehicles/:id — araç sil
-export async function DELETE(request: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(request: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const jwt = getJwtFromRequest(request)
     if (!jwt) return NextResponse.json({ success: false, error: 'jwt gerekli' }, { status: 400 })

@@ -5,10 +5,8 @@ const STRAPI_TOKEN = process.env.STRAPI_API_TOKEN
 
 export const dynamic = 'force-dynamic'
 
-export async function GET(
-  request: Request,
-  { params }: { params: { id: string } }
-) {
+export async function GET(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     if (!STRAPI_TOKEN) {
       return NextResponse.json({ success: false, error: 'API token yok' }, { status: 500 })

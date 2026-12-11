@@ -10,10 +10,8 @@ const ACTIVE_STATUSES = [
   'İşlem Başladı', 'Araç Hazır', 'Ödeme Bekliyor',
 ]
 
-export async function GET(
-  request: Request,
-  { params }: { params: { id: string } }
-) {
+export async function GET(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     if (!STRAPI_TOKEN) {
       return NextResponse.json({ success: false, error: 'API token yok' }, { status: 500 })
