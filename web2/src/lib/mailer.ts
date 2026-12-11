@@ -17,7 +17,8 @@ export async function sendEmail(to: string, subject: string, html: string): Prom
       port,
       secure: port === 465,
       auth: { user, pass },
-      tls: { rejectUnauthorized: false },
+      // Cloudflare Workers'ta tls.rejectUnauthorized desteklenmiyor (hata verir); sertifika her zaman doğrulanır.
+      // Bu yüzden geçerli sertifikalı host/port kullanılmalı (mail.kurumsaleposta.com:465).
     })
 
     await transporter.sendMail({
