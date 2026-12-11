@@ -24,8 +24,12 @@
     // next/image optimization via Cloudflare Images
     "binding": "IMAGES"
   },
-  // Only the *.workers.dev subdomain; no custom domains/routes
   "workers_dev": true,
+  "routes": [
+    { "pattern": "tamirhanem.com", "custom_domain": true },
+    // www keeps its existing proxied DNS record; a zone route sends it to this Worker
+    { "pattern": "www.tamirhanem.com/*", "zone_name": "tamirhanem.com" }
+  ],
   "observability": {
     "enabled": true
   }
