@@ -1,6 +1,8 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { token, useAccount } from '@/lib/mobil'
+import { useInbox, type NotifType } from '@/lib/useInbox'
 import { useRouter } from 'next/navigation'
 import {
   ArrowLeft,
@@ -16,29 +18,7 @@ import {
   CheckCheck,
 } from 'lucide-react'
 
-interface ThUser {
-  id: number
-  username: string
-  jwt: string
-  name?: string
-  email?: string
-  phone?: string
-  firstName?: string
-  lastName?: string
-  adress?: string
-}
-
-type NotifType = 'appointment' | 'campaign' | 'system' | 'promotion' | 'message' | 'payment'
 type FilterType = 'all' | 'unread' | NotifType
-
-interface Notification {
-  id: number
-  title: string
-  message: string
-  type: NotifType
-  read: boolean
-  createdAt: string
-}
 
 const typeConfig: Record<NotifType, { icon: React.ReactNode; iconBg: string }> = {
   appointment: {
@@ -72,6 +52,8 @@ const filterOptions: { key: FilterType; label: string }[] = [
   { key: 'unread', label: 'Okunmamış' },
   { key: 'appointment', label: 'Randevu' },
   { key: 'campaign', label: 'Kampanya' },
+  { key: 'payment', label: 'Ödeme' },
+  { key: 'message', label: 'Mesaj' },
   { key: 'system', label: 'Sistem' },
   { key: 'promotion', label: 'Fırsat' },
 ]
@@ -79,6 +61,7 @@ const filterOptions: { key: FilterType; label: string }[] = [
 function formatRelativeTime(dateStr: string): string {
   try {
     const diff = Date.now() - new Date(dateStr).getTime()
+    if (!Number.isFinite(diff)) return ''
     const mins = Math.floor(diff / 60000)
     if (mins < 1) return 'Az önce'
     if (mins < 60) return `${mins} dk önce`
@@ -94,93 +77,33 @@ function formatRelativeTime(dateStr: string): string {
 
 export default function BildirimlerPage() {
   const router = useRouter()
-  const [user, setUser] = useState<ThUser | null>(null)
-  const [notifications, setNotifications] = useState<Notification[]>([])
-  const [loading, setLoading] = useState(true)
-  const [activeFilter, setActiveFilter] = useState<FilterType>('all')
-
+  const { account, error, retryAccount } = useAccount()
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem('th_user')
-      if (!stored) { router.push('/'); return }
-      const u: ThUser = JSON.parse(stored)
-      setUser(u)
-      loadNotifications(u)
-    } catch {
-      router.push('/')
-    }
-  }, [router])
+    if (!token()) router.replace('/')
+  }, [account, router])
+  if (error) return <p role="alert" className="p-6">Hesap bilgileri alınamadı. <button className="underline" onClick={retryAccount}>Tekrar dene</button></p>
+  if (!account) return <p role="status">Yükleniyor…</p>
+  return <Inbox key={account.id} owner={!!account.service} />
+}
 
-  const loadNotifications = async (u: ThUser) => {
-    setLoading(true)
-    try {
-      const res = await fetch(`/api/user/notifications-full`, { headers: { Authorization: `Bearer ${u.jwt}` } })
-      const data = await res.json()
-      const rawList = data.data?.data || data.data || []
-      if (data.success && Array.isArray(rawList) && rawList.length > 0) {
-        setNotifications(
-          rawList.map((n: { id: number; attributes?: Record<string, unknown> } & Record<string, unknown>) => {
-            const attrs = (n.attributes || n) as Record<string, unknown>
-            return {
-              id: n.id,
-              title: String(attrs.title || ''),
-              message: String(attrs.message || ''),
-              type: String(attrs.type || 'system') as NotifType,
-              read: Boolean(attrs.read),
-              createdAt: String(attrs.createdAt || ''),
-            }
-          })
-        )
-      } else {
-        setNotifications([])
-      }
-    } catch {
-      setNotifications([])
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const markAsRead = async (id: number) => {
-    setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n))
-    try {
-      if (user) {
-        await fetch(`/api/user/notifications-full`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ jwt: user.jwt, id }),
-        })
-      }
-    } catch {
-      // sessizce devam et
-    }
-  }
-
-  const deleteNotification = (id: number) => {
-    setNotifications(prev => prev.filter(n => n.id !== id))
-  }
-
-  const markAllRead = () => {
-    setNotifications(prev => prev.map(n => ({ ...n, read: true })))
-  }
-
-  const clearAll = () => {
-    if (!window.confirm('Tüm bildirimleri silmek istiyor musunuz?')) return
-    setNotifications([])
-  }
-
-  if (!user) return null
-
-  const unreadCount = notifications.filter(n => !n.read).length
+function Inbox({owner}: {owner:boolean}) {
+  const router = useRouter()
+  const [activeFilter, setActiveFilter] = useState<FilterType>('all')
+  const {
+    notifications, loading, loadFailed, selected, pick, selecting, selectMode, busy, error,
+    toggle, update, open, markAllRead, clearAll, unreadCount, selectedUnread, reload,
+  } = useInbox(owner)
 
   const filtered = (() => {
     if (activeFilter === 'all') return notifications
+    if (activeFilter === 'payment') return notifications.filter(n=>['transaction','payment'].includes(n.type))
+    if (activeFilter === 'message') return notifications.filter(n=>['chat','message'].includes(n.type))
     if (activeFilter === 'unread') return notifications.filter(n => !n.read)
     return notifications.filter(n => n.type === activeFilter)
   })()
 
   return (
-    <main className="min-h-screen bg-th-bg pt-20 pb-24 lg:pb-8 lg:pl-16 animate-fade-in">
+    <div className="min-h-screen bg-th-bg pt-20 pb-24 lg:pb-8 lg:pl-16 animate-fade-in">
       <div className="max-w-3xl mx-auto px-4 py-6">
 
         {/* Geri */}
@@ -204,25 +127,25 @@ export default function BildirimlerPage() {
                   </span>
                 )}
               </div>
-              <h1 className="text-xl font-black text-th-fg">Bildirimler</h1>
+              <h1 className="text-xl font-black text-th-fg">Bildirimler</h1><button className="text-sm underline" onClick={()=>router.push("/profilim/tercihler")}>Bildirim tercihleri</button>
             </div>
             <p className="text-sm text-th-fg-muted pl-1">
-              {unreadCount > 0 ? `${unreadCount} okunmamış bildirim` : 'Tüm bildirimler okundu'}
+              {loading||loadFailed ? '' : unreadCount > 0 ? `${unreadCount} okunmamış bildirim` : 'Tüm bildirimler okundu'}
             </p>
           </div>
 
           <div className="flex items-center gap-2 flex-shrink-0">
             <button
-              onClick={markAllRead}
-              aria-label="Tümünü okundu işaretle"
+              disabled={busy||loading||!unreadCount||selecting} onClick={markAllRead}
+              aria-label="Listedekileri okundu işaretle"
               className="flex items-center gap-1.5 px-3 py-2 rounded-full border border-th-border/10 text-th-fg-muted hover:text-th-fg hover:border-th-border/20 text-xs font-semibold transition-all duration-200"
             >
               <CheckCheck className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Tümünü Oku</span>
             </button>
             <button
-              onClick={clearAll}
-              aria-label="Tüm bildirimleri temizle"
+              disabled={busy||loading||!notifications.length||selecting} onClick={clearAll}
+              aria-label="Listedeki bildirimleri temizle"
               className="flex items-center gap-1.5 px-3 py-2 rounded-full border border-th-border/10 text-th-fg-muted hover:text-red-400 hover:border-red-400/20 text-xs font-semibold transition-all duration-200"
             >
               <Trash2 className="w-3.5 h-3.5" />
@@ -231,12 +154,25 @@ export default function BildirimlerPage() {
           </div>
         </div>
 
+        {notifications.length>=100&&<p className="mb-3 text-sm">Son 100 bildirim gösteriliyor. Toplu işlemler bu listeye uygulanır.</p>}
+        {error&&<p role="alert"  className="mb-3">{error}</p>}
+        <div className="mb-4 flex flex-wrap items-center gap-4 text-sm font-semibold">
+          <button disabled={busy||loading} onClick={reload}>Yenile</button>
+          <button disabled={busy||!filtered.length&&!selecting} onClick={()=>{pick([]);selectMode(!selecting)}}>{selecting?'Vazgeç':'Seç'}</button>
+          {selecting&&<>
+            <button disabled={busy} onClick={()=>pick(selected.length===filtered.length?[]:filtered.map(n=>n.id))}>{selected.length===filtered.length?'Seçimi kaldır':'Tümünü seç'}</button>
+            <span>{selected.length} seçili</span>
+            <button disabled={busy||!selectedUnread.length} onClick={()=>update(selectedUnread)}>Okundu işaretle</button>
+            <button className="text-red-600" disabled={busy||!selected.length} onClick={()=>update(selected,true)}>Seçilenleri sil</button>
+          </>}
+          {busy&&<span role="status">Güncelleniyor…</span>}
+        </div>
         {/* Filtreler */}
         <div className="flex gap-2 overflow-x-auto pb-2 mb-6" style={{ scrollbarWidth: 'none' }}>
           {filterOptions.map(f => (
             <button
               key={f.key}
-              onClick={() => setActiveFilter(f.key)}
+              disabled={busy} onClick={() => {pick([]);setActiveFilter(f.key)}}
               aria-pressed={activeFilter === f.key}
               className={`flex items-center gap-1.5 px-4 py-2 rounded-full font-semibold text-sm whitespace-nowrap transition-all duration-200 border flex-shrink-0 ${
                 activeFilter === f.key
@@ -270,7 +206,7 @@ export default function BildirimlerPage() {
               <div key={i} className="h-20 rounded-2xl bg-th-overlay/5 animate-pulse" />
             ))}
           </div>
-        ) : filtered.length === 0 ? (
+        ) : loadFailed && !notifications.length ? null : filtered.length === 0 ? (
           <div className="glass-card rounded-2xl p-12 text-center border border-dashed border-th-border/20">
             <div className="w-16 h-16 rounded-full bg-th-overlay/5 flex items-center justify-center mx-auto mb-4">
               <Bell className="w-8 h-8 text-th-fg-muted/40" />
@@ -285,7 +221,7 @@ export default function BildirimlerPage() {
         ) : (
           <div className="space-y-3">
             {filtered.map(notif => {
-              const tc = typeConfig[notif.type] || typeConfig.system
+              const tc = typeConfig[notif.type] || (String(notif.type)==='transaction'?typeConfig.payment:String(notif.type)==='chat'?typeConfig.message:typeConfig.system)
               return (
                 <div
                   key={notif.id}
@@ -295,6 +231,7 @@ export default function BildirimlerPage() {
                       : 'border-th-border/[0.06]'
                   }`}
                 >
+                   {selecting&&<input type="checkbox" disabled={busy} aria-label={notif.title} checked={selected.includes(notif.id)} onChange={()=>toggle(notif.id)}/>}
                   {/* Tip ikonu */}
                   <div className={`w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 ${tc.iconBg}`}>
                     {tc.icon}
@@ -304,21 +241,21 @@ export default function BildirimlerPage() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-2 mb-1">
                       <h3 className={`text-sm font-bold ${!notif.read ? 'text-th-fg' : 'text-th-fg-sub'} flex items-center gap-2`}>
-                        {notif.title}
+                        <button type="button" disabled={busy} className="text-left hover:underline" onClick={()=>open(notif)}>{notif.title}</button>
                         {!notif.read && <span className="w-2 h-2 rounded-full bg-brand-500 flex-shrink-0 inline-block" />}
                       </h3>
                       <span className="text-xs text-th-fg-muted whitespace-nowrap flex-shrink-0 ml-2">
                         {formatRelativeTime(notif.createdAt)}
                       </span>
                     </div>
-                    <p className="text-xs text-th-fg-muted leading-relaxed">{notif.message}</p>
+                    <button type="button" disabled={busy} onClick={()=>open(notif)} className="block text-left text-xs text-th-fg-muted leading-relaxed">{notif.message}</button>
                   </div>
 
                   {/* Aksiyonlar */}
                   <div className="flex flex-col gap-1.5 justify-center pl-3 border-l border-th-border/[0.06] flex-shrink-0">
                     {!notif.read && (
                       <button
-                        onClick={() => markAsRead(notif.id)}
+                        disabled={busy||selecting} onClick={() => update([notif.id])}
                         className="w-8 h-8 rounded-full flex items-center justify-center text-emerald-400 hover:bg-emerald-400/10 transition-all duration-200"
                         title="Okundu işaretle"
                         aria-label="Okundu olarak işaretle"
@@ -327,7 +264,7 @@ export default function BildirimlerPage() {
                       </button>
                     )}
                     <button
-                      onClick={() => deleteNotification(notif.id)}
+                      disabled={busy||selecting} onClick={() => update([notif.id],true)}
                       className="w-8 h-8 rounded-full flex items-center justify-center text-th-fg-muted hover:text-red-400 hover:bg-red-400/10 transition-all duration-200"
                       title="Sil"
                       aria-label="Bildirimi sil"
@@ -341,6 +278,6 @@ export default function BildirimlerPage() {
           </div>
         )}
       </div>
-    </main>
+    </div>
   )
 }

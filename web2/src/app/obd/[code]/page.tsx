@@ -1,5 +1,6 @@
 'use client'
 
+import { catalogEntry } from '@/lib/obdCatalog'
 import { useState, useEffect } from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
@@ -64,6 +65,18 @@ export default function ObdCodePage() {
 
   useEffect(() => {
     if (!code) return
+    const local = catalogEntry(code)
+    if (local) {
+      setObdCode({
+        code, title:local.title, description:local.description, causes:local.causes,
+        fixes:[], symptoms:local.symptoms, category:'',
+        severity:local.severity === 'Yüksek' ? 'high' : local.severity === 'Orta' ? 'medium' : 'low',
+        estimatedCostMin:null, estimatedCostMax:null,
+      })
+      setError(null)
+      setLoading(false)
+      return
+    }
 
     const fetchObdCode = async () => {
       setLoading(true)
@@ -221,6 +234,7 @@ export default function ObdCodePage() {
     )
   }
 
+  const shortOnly = catalogEntry(code)?.severity === null
   const severity = severityConfig[obdCode.severity]
 
   return (
@@ -237,7 +251,7 @@ export default function ObdCodePage() {
             </Link>
             <ChevronRight className="w-4 h-4" />
             <Link href="/obd" className="hover:text-brand-500 transition-colors">
-              OBD Kodlari
+              OBD Kodları
             </Link>
             <ChevronRight className="w-4 h-4" />
             <span className="text-brand-500 font-medium">{obdCode.code}</span>
@@ -258,14 +272,14 @@ export default function ObdCodePage() {
                   {obdCode.title}
                 </h1>
                 <div className="flex items-center gap-3">
-                  <span
+                  {!shortOnly && <span
                     className={cn(
                       'text-xs px-3 py-1 rounded-full font-semibold inline-block',
                       severity.badgeClass
                     )}
                   >
                     {severity.label}
-                  </span>
+                  </span>}
                   {obdCode.category && (
                     <span className="text-xs px-3 py-1 rounded-full bg-brand-500/10 border border-brand-500/20 text-brand-500 font-medium">
                       {obdCode.category}

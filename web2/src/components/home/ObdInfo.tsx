@@ -43,9 +43,9 @@ export default function ObdInfo() {
   return (
     <section className="relative py-10 md:py-20">
       <div className="section-container">
-        <div className="grid lg:grid-cols-2 gap-10 lg:gap-16 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-start">
           {/* Left Content */}
-          <AnimatedSection direction="right">
+          <AnimatedSection direction="up">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-500/10 border border-brand-500/20 mb-6">
               <span className="text-brand-500 text-sm font-semibold">OBD-II Arıza Kodları</span>
             </div>
@@ -91,7 +91,7 @@ export default function ObdInfo() {
           </AnimatedSection>
 
           {/* Right - OBD Examples */}
-          <AnimatedSection delay={0.2} direction="left">
+          <AnimatedSection delay={0.2} direction="up">
             <div className="glass-card p-6 md:p-8">
               <h3 className="font-display font-bold text-th-fg mb-6">Örnek OBD Kodları</h3>
 

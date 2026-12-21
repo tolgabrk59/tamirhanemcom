@@ -26,7 +26,9 @@ interface GeriCagirma {
 export default function GeriCagrimaPage() {
   const [markalar, setMarkalar] = useState<string[]>([])
   const [modeller, setModeller] = useState<string[]>([])
-  const [yillar, setYillar] = useState<number[]>([])
+  const latest = new Date().getFullYear() + 1
+  const yillar = Array.from({length:latest - 1948}, (_,i)=>latest-i)
+  const [retry, setRetry] = useState(0)
 
   const [selectedMarka, setSelectedMarka] = useState('')
   const [selectedModel, setSelectedModel] = useState('')
@@ -39,79 +41,42 @@ export default function GeriCagrimaPage() {
   const [serviceError, setServiceError] = useState('')
   const [searchError, setSearchError] = useState('')
 
-  // JSON olmayan (404 HTML vb.) yanıtlarda anlamlı hata fırlat
-  const getJson = async (url: string) => {
-    const res = await fetch(url)
-    if (!res.ok || !(res.headers.get('content-type') || '').includes('json')) {
-      throw new Error('Geri çağırma servisi şu an kullanılamıyor.')
-    }
-    return res.json()
-  }
-
   useEffect(() => {
-    const fetchMarkalar = async () => {
-      try {
-        const data = await getJson('/api/geri-cagirmalar/markalar')
-        setMarkalar(data.markalar || [])
-      } catch {
-        setServiceError('Geri çağırma veritabanına şu an ulaşılamıyor. Lütfen daha sonra tekrar deneyin.')
-      }
-    }
-    fetchMarkalar()
-  }, [])
-
-  useEffect(() => {
-    if (!selectedMarka) {
-      setModeller([])
-      return
-    }
-    const fetchModeller = async () => {
-      try {
-        const data = await getJson(`/api/geri-cagirmalar/modeller?marka=${encodeURIComponent(selectedMarka)}`)
-        setModeller(data.modeller || [])
-      } catch {
-        setModeller([])
-      }
-    }
-    fetchModeller()
-    setSelectedModel('')
-  }, [selectedMarka])
-
-  useEffect(() => {
-    if (!selectedMarka || !selectedModel) {
-      setYillar([])
-      return
-    }
-    const fetchYillar = async () => {
-      try {
-        const data = await getJson(`/api/geri-cagirmalar/yillar?marka=${encodeURIComponent(selectedMarka)}&model=${encodeURIComponent(selectedModel)}`)
-        setYillar(data.yillar || [])
-      } catch {
-        setYillar([])
-      }
-    }
-    fetchYillar()
-    setSelectedYil('')
-  }, [selectedMarka, selectedModel])
+    if (!selectedYil) return
+    const controller = new AbortController()
+    const params = new URLSearchParams({yil:selectedYil})
+    if (selectedMarka) params.set('marka',selectedMarka)
+    setServiceError('')
+    fetch('/api/geri-cagirmalar?' + params, {signal:controller.signal})
+      .then(async res => {
+        if (!res.ok) throw Error()
+        const {choices} = await res.json()
+        if (controller.signal.aborted) return
+        if (!choices?.length) return setServiceError('Bu seçim için seçenek bulunamadı.')
+        if (selectedMarka) setModeller(choices)
+        else setMarkalar(choices)
+      })
+      .catch(() => { if (!controller.signal.aborted) setServiceError('Geri çağırma veritabanına ulaşılamadı.') })
+    return () => controller.abort()
+  }, [selectedYil, selectedMarka, retry])
 
   const handleSearch = async () => {
-    if (!selectedMarka) return
+    if (!selectedMarka || !selectedModel || !selectedYil || loading) return
     setLoading(true)
     setSearched(true)
     setSearchError('')
+    setExpandedId(null)
     try {
-      const params = new URLSearchParams()
-      params.append('marka', selectedMarka)
-      if (selectedModel) params.append('model', selectedModel)
-      if (selectedYil) params.append('yil', selectedYil)
-      const data = await getJson(`/api/geri-cagirmalar?${params.toString()}`)
-      setResults(data.data || [])
+      const params = new URLSearchParams({yil:selectedYil,marka:selectedMarka,model:selectedModel})
+      const response = await fetch('/api/geri-cagirmalar?' + params)
+      if (!response.ok) throw Error()
+      const data = await response.json()
+      if (!Array.isArray(data.data)) throw Error()
+      setResults(data.data)
     } catch {
       setSearchError('Arama yapılamadı. Geri çağırma servisi şu an kullanılamıyor.')
       setResults([])
-    } finally {
-      setLoading(false)
-    }
+    } finally { setLoading(false) }
   }
 
   const formatDate = (dateStr: string | null) => {
@@ -146,7 +111,7 @@ export default function GeriCagrimaPage() {
               Araç Geri <span className="text-gold">Çağırmaları</span>
             </h1>
             <p className="text-th-fg-sub text-lg max-w-2xl mx-auto">
-              Aracınızın güvenliğini sağlayın. Güncel geri çağırma bildirimlerini kontrol edin.
+              ABD pazarındaki araçlar için model yılı, marka ve model seçin. Türkiye’deki aracınızın durumunu şasi numarasıyla yetkili servisten doğrulayın.
             </p>
           </div>
         </AnimatedSection>
@@ -162,16 +127,32 @@ export default function GeriCagrimaPage() {
             {serviceError && (
               <div role="alert" className="mb-6 flex items-start gap-3 p-4 rounded-xl bg-yellow-500/10 border border-yellow-500/20">
                 <AlertTriangle className="w-5 h-5 text-yellow-400 shrink-0 mt-0.5" />
-                <p className="text-sm text-th-fg-sub">{serviceError}</p>
+                <p className="text-sm text-th-fg-sub">{serviceError} <button type="button" className="underline" onClick={()=>setRetry(v=>v+1)}>Tekrar dene</button></p>
               </div>
             )}
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
               <div>
+                <label htmlFor="gc-yil" className="block text-xs text-th-fg-sub mb-2 font-medium">Yıl</label>
+                <select
+                  id="gc-yil"
+                  value={selectedYil}
+                  onChange={(e) => {setSelectedYil(e.target.value); setSelectedMarka(''); setSelectedModel(''); setMarkalar([]); setModeller([]); setSearched(false); setServiceError('')}}
+                  disabled={loading}
+                  className="input-dark appearance-none cursor-pointer disabled:opacity-50"
+                >
+                  <option value="">Yıl seçin</option>
+                  {yillar.map((yil) => (
+                    <option key={yil} value={yil} className="bg-th-bg-alt">{yil}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
                 <label htmlFor="gc-marka" className="block text-xs text-th-fg-sub mb-2 font-medium">Marka</label>
                 <select
                   id="gc-marka"
-                  value={selectedMarka}
-                  onChange={(e) => setSelectedMarka(e.target.value)}
+                  value={selectedMarka} disabled={!selectedYil || loading}
+                  onChange={(e) => {setSelectedMarka(e.target.value); setSelectedModel(''); setModeller([]); setSearched(false)}}
                   className="input-dark appearance-none cursor-pointer"
                 >
                   <option value="">Marka Seçin</option>
@@ -186,29 +167,13 @@ export default function GeriCagrimaPage() {
                 <select
                   id="gc-model"
                   value={selectedModel}
-                  onChange={(e) => setSelectedModel(e.target.value)}
-                  disabled={!selectedMarka}
+                  onChange={(e) => {setSelectedModel(e.target.value); setSearched(false)}}
+                  disabled={!selectedMarka || loading}
                   className="input-dark appearance-none cursor-pointer disabled:opacity-50"
                 >
-                  <option value="">Tüm Modeller</option>
+                  <option value="">Model seçin</option>
                   {modeller.map((model) => (
                     <option key={model} value={model} className="bg-th-bg-alt">{model}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label htmlFor="gc-yil" className="block text-xs text-th-fg-sub mb-2 font-medium">Yıl</label>
-                <select
-                  id="gc-yil"
-                  value={selectedYil}
-                  onChange={(e) => setSelectedYil(e.target.value)}
-                  disabled={!selectedModel}
-                  className="input-dark appearance-none cursor-pointer disabled:opacity-50"
-                >
-                  <option value="">Tüm Yıllar</option>
-                  {yillar.map((yil) => (
-                    <option key={yil} value={yil} className="bg-th-bg-alt">{yil}</option>
                   ))}
                 </select>
               </div>
@@ -216,7 +181,7 @@ export default function GeriCagrimaPage() {
               <div className="flex items-end">
                 <button
                   onClick={handleSearch}
-                  disabled={!selectedMarka || loading || !!serviceError}
+                  disabled={!selectedModel || loading || !!serviceError}
                   className="btn-gold w-full py-3.5 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Search className="w-4 h-4" />
@@ -257,10 +222,10 @@ export default function GeriCagrimaPage() {
               <div className="glass-card p-8 text-center">
                 <CheckCircle className="w-16 h-16 text-green-400 mx-auto mb-4" />
                 <h4 className="text-xl font-display font-bold text-th-fg mb-2">
-                  Geri Çağırma Bulunamadı
+                  NHTSA kaydı bulunamadı
                 </h4>
                 <p className="text-th-fg-sub text-sm">
-                  Seçtiğiniz kriterlere uygun geri çağırma kaydı bulunmamaktadır.
+                  Bu sonuç, aracınızın geri çağırma kapsamı dışında olduğunu garanti etmez.
                 </p>
               </div>
             ) : (

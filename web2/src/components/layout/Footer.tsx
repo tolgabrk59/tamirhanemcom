@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import { motion } from 'framer-motion'
 import { Mail, Phone, MapPin, ExternalLink, Globe, MessageCircle, Rss, Send } from 'lucide-react'
@@ -109,8 +110,10 @@ function FooterColumn({
   )
 }
 
-export default function Footer() {
-  const currentYear = new Date().getFullYear()
+export default function Footer({ initialYear }: { initialYear: number }) {
+  // Hydrate against the year embedded in the static document, then update on the device.
+  const [currentYear, setYear] = useState(initialYear)
+  useEffect(() => { setYear(new Date().getFullYear()) }, [])
 
   return (
     <footer className="relative bg-th-bg">

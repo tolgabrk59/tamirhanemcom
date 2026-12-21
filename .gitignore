@@ -50,3 +50,7 @@ next-env.d.ts
 # logs
 *.log
 .aider*
+
+# stale vercel link
+.vercel.YANLIS-kok-baglantisi/
+timing-1912.tmp

@@ -98,6 +98,7 @@ export default function BakimTakvimiPage() {
   const [currentKm, setCurrentKm] = useState('')
   const [yearlyKm, setYearlyKm] = useState('')
   const [lastService, setLastService] = useState('')
+  const [reminderEmail, setReminderEmail] = useState('')
 
   return (
     <div className="min-h-screen pt-24 pb-16">
@@ -297,16 +298,24 @@ export default function BakimTakvimiPage() {
             <p className="text-th-fg-sub text-sm mb-6 max-w-lg mx-auto">
               Kilometre ve tarih bazlı hatırlatıcılar ile bakımlarınızı asla kaçırmayın.
             </p>
-            <div className="flex flex-col sm:flex-row gap-3 justify-center max-w-md mx-auto">
+            <form
+              className="flex flex-col sm:flex-row gap-3 justify-center max-w-md mx-auto"
+              onSubmit={(event) => {
+                event.preventDefault()
+                window.dispatchEvent(new CustomEvent('open-login-modal', { detail: { tab: 'register', email: reminderEmail } }))
+              }}
+            >
               <input
                 type="email"
+                value={reminderEmail}
+                onChange={(event) => setReminderEmail(event.target.value)}
                 placeholder="E-posta adresiniz"
                 className="input-dark flex-1"
               />
-              <button className="btn-gold px-8 py-3 text-sm shrink-0">
+              <button type="submit" className="btn-gold px-8 py-3 text-sm shrink-0">
                 Kayıt Ol
               </button>
-            </div>
+            </form>
           </div>
         </AnimatedSection>
       </section>

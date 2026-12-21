@@ -1,6 +1,8 @@
 'use client'
 
-import { useState, useEffect, useCallback, useMemo, Suspense } from 'react'
+import { BookingLink } from '@/components/service-search/BookingAccess'
+import { useState, useEffect, useCallback, useMemo, useRef, Suspense } from 'react'
+import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
@@ -21,11 +23,21 @@ import {
   LayoutGrid,
   List,
   LocateFixed,
+  Heart,
+  Navigation,
 } from 'lucide-react'
 import Image from 'next/image'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import { cn } from '@/lib/utils'
 import { isServiceOpen } from '@/lib/service-utils'
+import { bookingBadge, haversineKm, sortServices, ratingLabel, offersWashKey, SORT_PARAMS, startingPrice, trSade, type SortKey, type LatLng } from '@/lib/discovery'
+import { distanceText as formatDistance, formatMoney } from '@/lib/homeRules'
+import { driveTime, drivingLink, validPoint } from '@/lib/roadDistance'
+import { useRoadDistances } from '@/lib/useRoadDistances'
+import { useServiceFavorites } from '@/lib/useServiceFavorites'
+import { token } from '@/lib/mobil'
+import ServiceMap from '@/components/service-search/ServiceMap'
+import { SERVICE_LABELS } from '@/lib/washCatalog'
 import ServiceDetailPanel from '@/components/service-search/ServiceDetailPanel'
 import { cityList, getDistrictsByCity } from '@/data/turkey-locations'
 
@@ -45,6 +57,20 @@ interface ServiceResult {
   description: string
   address: string
   working_hours: any
+  is_open_24_7?: boolean | null
+  available?: boolean
+  ornek_isletme?: boolean
+  car_wash_pricing?: unknown
+  distance?: number
+  byRoad?: boolean
+  driveDuration?: string
+  discountPercent?: number
+  availableServiceKeys?: string[]
+  amenities?: string[]
+  categoryIds?: number[]
+  is_insured?: boolean
+  supports_all_vehicles?: boolean
+  supported_vehicles?: string[]
 }
 
 interface CategoryItem {
@@ -83,15 +109,47 @@ function ServiceCard({
   openStatus,
   viewMode = 'grid',
   onDetailClick,
+  washKey, favorite, showWash,
 }: {
   service: ServiceResult
   openStatus: { isOpen: boolean; nextTime: string | null; closingTime: string | null }
   viewMode?: ViewMode
   onDetailClick: (service: ServiceResult) => void
+  washKey: string
+  favorite: ReturnType<typeof useServiceFavorites>
+  showWash: boolean
 }) {
   const [showAllCats, setShowAllCats] = useState(false)
   const visibleCats = showAllCats ? service.categories : service.categories.slice(0, MAX_VISIBLE_CATEGORIES)
   const hiddenCount = service.categories.length - MAX_VISIBLE_CATEGORIES
+  const booking = bookingBadge(service)
+  const distanceText = formatDistance(service.distance,service.byRoad)
+  const route = drivingLink(service)
+  const detail = '/servis-ara/'+service.id+(washKey ? '?hizmet='+encodeURIComponent(washKey) : '')
+  const price = startingPrice(service.car_wash_pricing as Parameters<typeof startingPrice>[0])
+  const saved = favorite.favorites.has(service.id)
+  const actions = <div className="mt-auto space-y-2 border-t border-th-border/10 pt-2">
+    {showWash && <div className="flex flex-wrap items-center gap-2 text-xs text-th-fg-sub">
+      <strong className="text-emerald-700 dark:text-emerald-400">{price != null ? 'Başlangıç '+formatMoney(Number(price)) : 'Fiyat serviste belirlenir'}</strong>
+      {!!service.discountPercent && <span className="rounded-md bg-red-600 px-2 py-1 text-white">%{service.discountPercent} İndirim</span>}
+      {!service.ornek_isletme && <span>{service.is_insured ? 'Sigortalı' : 'Sigortasız'}</span>}
+      {service.amenities?.map(label=><span className="rounded-md bg-th-overlay/5 px-1.5 py-1" key={label}>{label}</span>)}
+    </div>}
+    <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+      {service.phone && <a href={'tel:'+service.phone} title={String(service.phone)} className="flex min-h-10 items-center gap-1"><Phone size={14}/>Ara</a>}
+      {route && <a href={route} target="_blank" rel="noreferrer" className="flex min-h-10 items-center gap-1"><Navigation size={14}/>Yol tarifi</a>}
+      <button onClick={()=>onDetailClick(service)} className="min-h-10 px-1 underline">Detay</button>
+      {favorite.loaded && <button type="button" aria-label={service.name+' favori'} aria-pressed={saved} disabled={favorite.busy.has(service.id)}
+        className="ml-auto grid size-10 place-items-center rounded-full bg-rose-50 text-rose-600 disabled:opacity-50" onClick={()=>void favorite.toggle(service.id)}>
+        <Heart size={18} fill={saved?'currentColor':'none'}/></button>}
+    </div>
+    <div className="flex flex-wrap gap-2 text-xs font-semibold">
+      <Link href={detail} className="flex min-h-11 flex-1 items-center justify-center rounded-xl border border-th-border/20 px-2">Detayları Gör</Link>
+      {booking.bookable && !service.ornek_isletme ?
+        <BookingLink href={'/randevu?serviceId='+service.id+(washKey?'&hizmet='+encodeURIComponent(washKey):'')} className="flex min-h-11 flex-1 items-center justify-center rounded-xl bg-[#FFC507] px-2 text-slate-900">Randevu Al</BookingLink> :
+        <button disabled className="min-h-11 flex-1 rounded-xl bg-th-overlay/5 px-2 text-th-fg-sub">{service.ornek_isletme?'Örnek İşletme':booking.badge || 'Uygun değil'}</button>}
+    </div>
+  </div>
 
   // ── LIST VIEW ──
   if (viewMode === 'list') {
@@ -128,42 +186,46 @@ function ServiceCard({
 
         {/* Content */}
         <div className="p-5 flex flex-col flex-1 min-w-0">
-          <div className="flex items-start justify-between gap-3 mb-2">
+          <div className="flex flex-wrap items-start justify-between gap-3 mb-2">
             <div className="flex items-center gap-2 min-w-0">
               <h3 className="text-base font-display font-bold text-th-fg truncate">
-                {service.name}
+                <Link href={detail}>{service.name}</Link>
               </h3>
               {service.provides_roadside_assistance && (
                 <Truck className="w-3.5 h-3.5 text-green-400 shrink-0" />
               )}
             </div>
-            <span
-              className={cn(
-                'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0',
-                openStatus.isOpen
-                  ? 'bg-green-500/10 text-green-400 border border-green-500/20'
-                  : 'bg-red-500/10 text-red-400 border border-red-500/20'
+            <div className="flex items-center gap-1.5 shrink-0">
+              {booking.badge && (
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-red-500/10 text-red-400 border border-red-500/20">
+                  {booking.badge}
+                </span>
               )}
-            >
-              <span className={cn('w-1.5 h-1.5 rounded-full', openStatus.isOpen ? 'bg-green-500' : 'bg-red-500')} />
-              {openStatus.isOpen ? 'Açık' : 'Kapalı'}
-            </span>
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-medium bg-th-overlay/[0.04] text-th-fg-sub border border-th-border/10">
+                <span className={cn('w-1.5 h-1.5 rounded-full', openStatus.isOpen ? 'bg-green-500' : 'bg-th-fg-muted')} />
+                {openStatus.isOpen ? 'Şu an açık' : 'Mesai dışı'}
+              </span>
+            </div>
           </div>
+          {service.ornek_isletme && (
+            <span className="inline-flex w-fit items-center px-2 py-0.5 mb-2 rounded-full text-[10px] font-semibold bg-th-overlay/[0.05] text-th-fg-sub border border-th-border/20">
+              Örnek İşletme
+            </span>
+          )}
 
-          <div className="flex items-center gap-4 text-sm mb-3">
-            <div className="flex items-center gap-1.5 text-th-fg-sub">
+          <div className="flex flex-wrap items-center gap-4 text-sm mb-3">
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-th-fg-sub">
               <MapPin className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">{service.location || service.address}</span>
+              {distanceText && <span className="shrink-0 text-th-fg">· {distanceText} · {service.driveDuration}</span>}
             </div>
-            {service.rating && (
-              <div className="flex items-center gap-1 shrink-0">
-                <Star className="w-3.5 h-3.5 text-brand-500 fill-brand-500" />
-                <span className="text-sm font-semibold text-th-fg">{service.rating}</span>
-                {service.rating_count && (
-                  <span className="text-xs text-th-fg-muted">({service.rating_count})</span>
-                )}
-              </div>
-            )}
+            <div className="flex items-center gap-1 shrink-0">
+              <Star className="w-3.5 h-3.5 text-brand-500 fill-brand-500" />
+              <span className="text-sm font-semibold text-th-fg">{ratingLabel(service.rating, service.rating_count)}</span>
+              {!!service.rating_count && ratingLabel(service.rating, service.rating_count) !== 'Yeni' && (
+                <span className="text-xs text-th-fg-muted">({service.rating_count})</span>
+              )}
+            </div>
           </div>
 
           {/* Categories */}
@@ -187,19 +249,7 @@ function ServiceCard({
             </div>
           )}
 
-          <div className="flex items-center justify-between mt-auto pt-3 border-t border-th-border/5">
-            {service.phone ? (
-              <a href={`tel:${service.phone}`} className="flex items-center gap-1.5 text-th-fg-sub text-sm hover:text-brand-400 transition-colors">
-                <Phone className="w-3.5 h-3.5" />
-                <span>{service.phone}</span>
-              </a>
-            ) : (
-              <div />
-            )}
-            <button onClick={() => onDetailClick(service)} className="btn-ghost px-4 py-1.5 text-xs">
-              Detay
-            </button>
-          </div>
+          {actions}
         </div>
       </motion.div>
     )
@@ -228,17 +278,15 @@ function ServiceCard({
           </div>
         )}
         {/* Status badge */}
-        <div className="absolute top-2 right-2">
-          <span
-            className={cn(
-              'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold backdrop-blur-md',
-              openStatus.isOpen
-                ? 'bg-green-500/20 text-green-400 border border-green-500/30'
-                : 'bg-red-500/20 text-red-400 border border-red-500/30'
-            )}
-          >
-            <span className={cn('w-1.5 h-1.5 rounded-full', openStatus.isOpen ? 'bg-green-500' : 'bg-red-500')} />
-            {openStatus.isOpen ? 'Açık' : 'Kapalı'}
+        <div className="absolute top-2 right-2 flex flex-col items-end gap-1">
+          {booking.badge && (
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-red-500/20 text-red-400 border border-red-500/30 backdrop-blur-md">
+              {booking.badge}
+            </span>
+          )}
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-th-bg/60 text-th-fg-sub border border-th-border/20 backdrop-blur-md">
+            <span className={cn('w-1.5 h-1.5 rounded-full', openStatus.isOpen ? 'bg-green-500' : 'bg-th-fg-muted')} />
+            {openStatus.isOpen ? 'Şu an açık' : 'Mesai dışı'}
           </span>
         </div>
         {/* Official badge */}
@@ -256,28 +304,32 @@ function ServiceCard({
       <div className="p-4 flex flex-col flex-1">
         <div className="flex items-center gap-1.5 mb-1.5">
           <h3 className="text-sm font-display font-bold text-th-fg truncate">
-            {service.name}
+            <Link href={detail}>{service.name}</Link>
           </h3>
           {service.provides_roadside_assistance && (
             <Truck className="w-3.5 h-3.5 text-green-400 shrink-0" />
           )}
         </div>
+        {service.ornek_isletme && (
+          <span className="inline-flex w-fit items-center px-1.5 py-0.5 mb-1.5 rounded-full text-[9px] font-semibold bg-th-overlay/[0.05] text-th-fg-sub border border-th-border/20">
+            Örnek İşletme
+          </span>
+        )}
 
         <div className="flex items-center gap-1.5 text-th-fg-sub text-xs mb-2">
           <MapPin className="w-3 h-3 shrink-0" />
           <span className="truncate">{service.location || service.address}</span>
+          {distanceText && <span className="shrink-0 text-th-fg">· {distanceText} · {service.driveDuration}</span>}
         </div>
 
         {/* Rating */}
-        {service.rating && (
-          <div className="flex items-center gap-1.5 mb-3">
+        <div className="flex items-center gap-1.5 mb-3">
             <Star className="w-3.5 h-3.5 text-brand-500 fill-brand-500" />
-            <span className="text-xs font-semibold text-th-fg">{service.rating}</span>
-            {service.rating_count && (
+            <span className="text-xs font-semibold text-th-fg">{ratingLabel(service.rating,service.rating_count)}</span>
+            {!!service.rating_count && ratingLabel(service.rating,service.rating_count) !== 'Yeni' && (
               <span className="text-[10px] text-th-fg-muted">({service.rating_count})</span>
             )}
-          </div>
-        )}
+        </div>
 
         {/* Categories */}
         {service.categories.length > 0 && (
@@ -301,20 +353,7 @@ function ServiceCard({
         )}
 
         {/* Footer */}
-        <div className="flex items-center justify-between mt-auto pt-3 border-t border-th-border/5">
-          {service.phone ? (
-            <a href={`tel:${service.phone}`} className="flex items-center gap-1 text-th-fg-sub text-[11px] hover:text-brand-400 transition-colors">
-              <Phone className="w-3 h-3" />
-              <span className="hidden xl:inline">{service.phone}</span>
-              <span className="xl:hidden">Ara</span>
-            </a>
-          ) : (
-            <div />
-          )}
-          <button onClick={() => onDetailClick(service)} className="btn-ghost px-3 py-1.5 text-[11px]">
-            Detay
-          </button>
-        </div>
+        {actions}
       </div>
     </motion.div>
   )
@@ -327,41 +366,36 @@ function ServisAraContent() {
   const [searchQuery, setSearchQuery] = useState(searchParams.get('q') || '')
   const [selectedCategoryType, setSelectedCategoryType] = useState(searchParams.get('tip') || 'car_wash')
   const [selectedCategory, setSelectedCategory] = useState(searchParams.get('kategori') || '')
-  const [selectedCity, setSelectedCity] = useState(() => {
-    const konumParam = searchParams.get('konum')
-    if (!konumParam) return 'Tekirdağ'
-    // Doğrudan şehir listesinde var mı?
-    if (cityList.includes(konumParam)) return konumParam
-    // Normalize ile eşleştir
-    const normalize = (s: string) => s.toLowerCase().replace(/\s+/g, '').replace(/ı/g, 'i').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ş/g, 's').replace(/ç/g, 'c').replace(/ğ/g, 'g')
-    const normalizedParam = normalize(konumParam)
-    const matched = cityList.find((c) => normalize(c) === normalizedParam)
-    if (matched) return matched
-    // İlçe olabilir — tüm şehirlerde ara
-    for (const city of cityList) {
-      const districts = getDistrictsByCity(city)
-      const distMatch = districts.find((d) => normalize(d) === normalizedParam)
-      if (distMatch) return city
+  const nearby = searchParams.get('sirala') === 'yakinlik'
+  const washLink = searchParams.get('tip') === 'car_wash' || !!searchParams.get('hizmet')
+  const initialPlace = useMemo(() => {
+    const place = searchParams.get('konum')
+    if (!place) return washLink || nearby ? {city:'', district:''} : {city:'Tekirdağ',district:'Çorlu'}
+    const key = trSade(place)
+    const city = cityList.find(c => trSade(c) === key)
+    if (city) return {city, district:''}
+    for (const c of cityList) {
+      const district = getDistrictsByCity(c).find(d => trSade(d) === key)
+      if (district) return {city:c,district}
     }
-    return 'Tekirdağ'
-  })
-  const [selectedDistrict, setSelectedDistrict] = useState(() => {
-    const konumParam = searchParams.get('konum')
-    if (!konumParam) return 'Çorlu'
-    const normalize = (s: string) => s.toLowerCase().replace(/\s+/g, '').replace(/ı/g, 'i').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ş/g, 's').replace(/ç/g, 'c').replace(/ğ/g, 'g')
-    const normalizedParam = normalize(konumParam)
-    // İlçe olarak eşleşiyor mu?
-    for (const city of cityList) {
-      const districts = getDistrictsByCity(city)
-      const distMatch = districts.find((d) => normalize(d) === normalizedParam)
-      if (distMatch) return distMatch
-    }
-    return 'Çorlu'
-  })
+    return {city:'',district:''}
+  }, [searchParams,washLink,nearby])
+  const [selectedCity, setSelectedCity] = useState(initialPlace.city)
+  const [selectedDistrict, setSelectedDistrict] = useState(initialPlace.district)
+  const favorite = useServiceFavorites()
+  const request = useRef<AbortController | null>(null)
+  const locationRequest = useRef<symbol | null>(null)
+  const [source, setSource] = useState('')
   const [selectedBrand, setSelectedBrand] = useState('')
   const [showOpenOnly, setShowOpenOnly] = useState(false)
   const [showOfficialOnly, setShowOfficialOnly] = useState(false)
-  const [sortBy, setSortBy] = useState<'rating' | 'reviews'>('rating')
+  const [sortBy, setSortBy] = useState<SortKey>(SORT_PARAMS[searchParams.get('sirala') || ''] || 'rating')
+  // Mobile CarWashServiceList: list narrowed to one wash service, discount sort and "only discounted".
+  const [washKey, setWashKey] = useState(() => { const k = searchParams.get('hizmet') || ''; return SERVICE_LABELS[k] ? k : '' })
+  const [onlyDiscount, setOnlyDiscount] = useState(false)
+  const [discounts, setDiscounts] = useState<Record<number, number>>({})
+  const [userLocation, setUserLocation] = useState<LatLng | null>(null)
+  const [geoState, setGeoState] = useState<'idle' | 'asking' | 'denied'>('idle')
   const [locationDetecting, setLocationDetecting] = useState(false)
   const [locationDetected, setLocationDetected] = useState(false)
 
@@ -408,7 +442,7 @@ function ServisAraContent() {
         if (matchedCity) {
           setSelectedCity(matchedCity)
           const matchedDistrict = matchDistrict(matchedCity, data.district || '')
-          if (matchedDistrict) setSelectedDistrict(matchedDistrict)
+          setSelectedDistrict(matchedDistrict)
           setLocationDetected(true)
         }
       }
@@ -418,6 +452,24 @@ function ServisAraContent() {
       setLocationDetecting(false)
     }
   }, [matchCity, matchDistrict])
+
+  // Precise location opt-in (nearbyservices.tsx konumuAc); IP-city detection above stays as the fallback
+  const requestLocation = useCallback(() => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) return setGeoState('denied')
+    const version = Symbol()
+    locationRequest.current = version
+    setGeoState('asking')
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        if (locationRequest.current !== version) return
+        if (!validPoint(pos.coords)) return setGeoState('denied')
+        setUserLocation({ latitude: pos.coords.latitude, longitude: pos.coords.longitude })
+        setGeoState('idle')
+      },
+      () => { if (locationRequest.current === version) setGeoState('denied') },
+      { enableHighAccuracy: false, timeout: 10000 },
+    )
+  }, [])
 
   // Fetch categories, brands and auto-detect location on mount
   useEffect(() => {
@@ -437,19 +489,46 @@ function ServisAraContent() {
       }
     }
     fetchFilters()
-
-    // Auto-detect location only if user explicitly requests it (button click)
+    fetch('/api/mobil?path=' + encodeURIComponent('service-discounts/active'))
+      .then((r) => r.json())
+      .then((r) => {
+        const map: Record<number, number> = {}
+        for (const row of Array.isArray(r?.data) ? r.data : []) {
+          const d = row.attributes || row, id = Number(d.service?.data?.id ?? d.service?.id), pct = Number(d.discount_value || d.computed_discount_percentage || 0)
+          if (id && pct > (map[id] || 0)) map[id] = pct
+        }
+        setDiscounts(map)
+      })
+      .catch(() => {})
+    let active = true
+    if (nearby) requestLocation()
+    else if (washLink) navigator.permissions?.query({name:'geolocation'}).then(access=>{
+      if (active && access.state === 'granted' && !locationRequest.current) requestLocation()
+    }).catch(()=>{})
+    return () => {
+      active=false
+      locationRequest.current=null
+      request.current?.abort()
+    }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Search function
   const handleSearch = useCallback(async () => {
+    request.current?.abort()
+    const controller = new AbortController()
+    request.current = controller
     setLoading(true)
+    setSelectedService(null)
     setError(null)
     setCurrentPage(1)
     setHasSearched(true)
 
     try {
       const params = new URLSearchParams()
+      const jwt = token()
+      const catalog = selectedCategoryType !== 'car_wash' || selectedCategory || selectedBrand ? ''
+        : nearby ? 'nearby' : washLink && jwt && searchParams.get('sirala') !== 'puan' ? 'wash' : ''
+      if (catalog) params.set('catalog', catalog)
       if (searchQuery.trim()) params.set('q', searchQuery.trim())
       if (selectedCity.trim()) params.set('city', selectedCity.trim())
       if (selectedDistrict.trim()) params.set('district', selectedDistrict.trim())
@@ -463,7 +542,7 @@ function ServisAraContent() {
           .filter((c) => CATEGORY_TYPE_KEY(c.category_type) === selectedCategoryType)
           .map((c) => c.name)
           .filter((n) => n !== 'Tüm Kategoriler' && n !== 'Diğer')
-        if (typeCategories.length > 0) {
+        if (!catalog && typeCategories.length > 0) {
           params.set('categories', typeCategories.join(','))
         }
         // Kategori adları bulunamadıysa (category_type boş veya categories henüz yüklenmemiş)
@@ -471,44 +550,60 @@ function ServisAraContent() {
         params.set('categoryType', selectedCategoryType)
       }
 
-      const res = await fetch(`/api/services/search?${params.toString()}`)
+      const res = await fetch(`/api/services/search?${params.toString()}`,{
+        headers: catalog && jwt ? {Authorization:'Bearer '+jwt} : {},
+        signal:controller.signal,cache:'no-store',
+      })
       const data = await res.json()
-
-      if (!data.success) {
+      if (controller.signal.aborted) return
+      if (!res.ok || !data.success || !Array.isArray(data.data)) {
         throw new Error(data.error || 'Servisler yüklenemedi')
       }
 
-      setServices(data.data || [])
+      setSource(catalog)
+      setServices(data.data)
     } catch (err) {
+      if (controller.signal.aborted) return
       setError(err instanceof Error ? err.message : 'Bir hata oluştu')
       setServices([])
     } finally {
-      setLoading(false)
+      if (!controller.signal.aborted) setLoading(false)
     }
-  }, [searchQuery, selectedCity, selectedDistrict, selectedCategory, selectedCategoryType, selectedBrand, categories])
+  }, [searchQuery, selectedCity, selectedDistrict, selectedCategory, selectedCategoryType, selectedBrand, categories, nearby, washLink, searchParams])
 
   // Auto-search if URL has params
   useEffect(() => {
-    if (searchParams.get('q') || searchParams.get('kategori') || searchParams.get('konum')) {
+    // Like the mobile lists, a link that names the service type, a wash service or a sort opens with results.
+    if (['q', 'kategori', 'konum', 'tip', 'hizmet', 'sirala'].some((k) => searchParams.get(k))) {
       handleSearch()
     }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Filter & sort services client-side
-  const processedServices = services
-    .filter((s) => {
-      if (showOpenOnly) {
-        const status = isServiceOpen(s.working_hours)
-        if (!status.isOpen) return false
-      }
+  // A route arriving after a filter change must never restore an old order.
+  const targets = useMemo(() => services.filter(s => {
+    if (source === 'nearby' && !validPoint(s)) return false
+    if (!washKey) return true
+    if (source === 'wash' && s.availableServiceKeys?.length) return s.availableServiceKeys.includes(washKey)
+    return offersWashKey(s.car_wash_pricing, washKey)
+  }),[services,source,washKey])
+  const roads = useRoadDistances(userLocation, targets)
+  const processedServices = useMemo(() => {
+    const list = targets.map(s => {
+      const route = roads.get(s.id)
+      const air = validPoint(s) ? haversineKm(userLocation,s.latitude,s.longitude) : undefined
+      return { ...s, distance:route?.km ?? air, byRoad:route?.km != null,
+        driveDuration:driveTime(air,route?.minutes), discountPercent:discounts[s.id] || 0 }
+    }).filter(s => {
+      if (onlyDiscount && !s.discountPercent) return false
+      if (showOpenOnly && !s.is_open_24_7 && !isServiceOpen(s.working_hours).isOpen) return false
       if (showOfficialOnly && !s.is_official_service) return false
       return true
     })
-    .sort((a, b) => {
-      if (sortBy === 'rating') return (b.rating || 0) - (a.rating || 0)
-      if (sortBy === 'reviews') return (b.rating_count || 0) - (a.rating_count || 0)
-      return 0
-    })
+    if (sortBy === 'rating' && (source === 'nearby' || source === 'wash'))
+      return list.sort((a,b) => Number(b.rating || 0) - Number(a.rating || 0))
+    return sortServices(list,sortBy)
+  },[targets,roads,userLocation,discounts,onlyDiscount,showOpenOnly,showOfficialOnly,sortBy,source])
+  useEffect(()=>{ setCurrentPage(1) },[onlyDiscount,showOpenOnly,showOfficialOnly,sortBy,washKey])
 
   // Pagination
   const totalPages = Math.ceil(processedServices.length / ITEMS_PER_PAGE)
@@ -539,11 +634,23 @@ function ServisAraContent() {
     setSelectedBrand('')
     setShowOpenOnly(false)
     setShowOfficialOnly(false)
+    setOnlyDiscount(false)
+    setWashKey('')
+    setCurrentPage(1)
+    setSortBy('rating')
+    locationRequest.current=null
+    setGeoState('idle')
+    setUserLocation(null)
+    request.current?.abort()
+    setLoading(false)
+    setHasSearched(false)
+    setError(null)
+    setServices([])
     setLocationDetected(false)
   }
 
   const hasActiveFilters =
-    searchQuery || selectedCategoryType || selectedCategory || selectedCity || selectedDistrict || selectedBrand || showOpenOnly || showOfficialOnly
+    searchQuery || selectedCategoryType || selectedCategory || selectedCity || selectedDistrict || selectedBrand || showOpenOnly || showOfficialOnly || onlyDiscount || washKey || userLocation
 
   return (
     <div className="min-h-screen pt-24 pb-16">
@@ -589,6 +696,7 @@ function ServisAraContent() {
                   onChange={(e) => {
                     setSelectedCategoryType(e.target.value)
                     setSelectedCategory('')
+                    setWashKey('')
                   }}
                   className="input-dark pl-8 pr-7 appearance-none cursor-pointer text-xs"
                 >
@@ -767,6 +875,18 @@ function ServisAraContent() {
                   Sadece Açık
                 </button>
 
+                {washKey && (
+                  <button type="button" onClick={() => setWashKey('')} aria-label={SERVICE_LABELS[washKey] + ' filtresini kaldır'}
+                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium border bg-brand-500/10 border-brand-500/30 text-brand-400">
+                    {SERVICE_LABELS[washKey]} ×
+                  </button>
+                )}
+                <button type="button" onClick={() => setOnlyDiscount(!onlyDiscount)} aria-pressed={onlyDiscount}
+                  className={cn('inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-all border',
+                    onlyDiscount ? 'bg-brand-500/10 border-brand-500/30 text-brand-400' : 'bg-th-overlay/[0.03] border-th-border/[0.06] text-th-fg-sub hover:border-th-border/10')}>
+                  Sadece indirimli
+                </button>
+
                 {/* Official Only Toggle */}
                 <button
                   type="button"
@@ -786,14 +906,38 @@ function ServisAraContent() {
                 <div className="flex items-center gap-1 text-xs text-th-fg-muted">
                   <SlidersHorizontal className="w-3 h-3" />
                   <select
+                    aria-label="Sıralama"
                     value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value as 'rating' | 'reviews')}
+                    onChange={(e) => {
+                      const next = e.target.value as SortKey
+                      setSortBy(next)
+                      if (next === 'distance' && !userLocation) requestLocation()
+                    }}
                     className="bg-transparent border-none text-th-fg-sub text-xs cursor-pointer outline-none"
                   >
                     <option value="rating">Puana Göre</option>
                     <option value="reviews">Yoruma Göre</option>
+                    <option value="distance">Yakınlık</option>
+                    <option value="price">Fiyat</option>
+                    <option value="discount">İndirim</option>
                   </select>
                 </div>
+
+                {/* Precise location opt-in for distance */}
+                <button
+                  type="button"
+                  onClick={()=>{setSortBy('distance');requestLocation()}}
+                  disabled={geoState === 'asking'}
+                  className={cn(
+                    'inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-all border',
+                    userLocation
+                      ? 'bg-brand-500/10 border-brand-500/30 text-brand-400'
+                      : 'bg-th-overlay/[0.03] border-th-border/[0.06] text-th-fg-sub hover:border-th-border/10'
+                  )}
+                >
+                  {geoState === 'asking' ? <Loader2 className="w-3 h-3 animate-spin" /> : <LocateFixed className="w-3 h-3" />}
+                  {userLocation ? 'Konum kullanılıyor' : geoState === 'denied' ? 'Konum izni yok' : 'Konumumu kullan'}
+                </button>
 
                 {/* Clear Filters */}
                 {hasActiveFilters && (
@@ -853,6 +997,8 @@ function ServisAraContent() {
         {/* Results */}
         {!loading && !error && hasSearched && (
           <>
+            {favorite.message && <p role="status" className="mb-3 text-sm">{favorite.message}</p>}
+            {(source === 'nearby' || sortBy === 'distance') && <ServiceMap services={processedServices} origin={userLocation}/>}
             <AnimatedSection delay={0.2}>
               <div className="flex items-center justify-between mb-6">
                 <p className="text-th-fg-sub">
@@ -905,11 +1051,12 @@ function ServisAraContent() {
                 )}
               >
                 {paginatedServices.map((service, index) => {
-                  const openStatus = isServiceOpen(service.working_hours)
+                  const openStatus = service.is_open_24_7 ? {isOpen:true,closingTime:null,nextTime:null} : isServiceOpen(service.working_hours)
 
                   return (
                     <AnimatedSection key={service.id} delay={0.05 + index * 0.03}>
-                      <ServiceCard service={service} openStatus={openStatus} viewMode={viewMode} onDetailClick={setSelectedService} />
+                      <ServiceCard service={service} openStatus={openStatus} viewMode={viewMode} onDetailClick={setSelectedService}
+                        washKey={washKey} favorite={favorite} showWash={selectedCategoryType==='car_wash'}/>
                     </AnimatedSection>
                   )
                 })}
@@ -1009,6 +1156,7 @@ function ServisAraContent() {
       {/* Service Detail Panel */}
       <ServiceDetailPanel
         service={selectedService}
+        washKey={washKey}
         isOpen={!!selectedService}
         onClose={() => setSelectedService(null)}
       />

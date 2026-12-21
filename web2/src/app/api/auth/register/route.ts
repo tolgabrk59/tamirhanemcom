@@ -2,16 +2,31 @@ import { NextRequest, NextResponse } from 'next/server'
 import { rateLimit } from '@/lib/rate-limit'
 import { normalizePhone } from '@/lib/phone'
 import { getActiveLegalVersions } from '@/lib/legal'
+import {
+  buildConsents,
+  cleanReferralCode,
+  cleanUsername,
+  CONSENT_SLUGS,
+  OTP_LENGTH_ERROR,
+  REFERRAL_MIN,
+  registerErrorMessage,
+  registrationEmail,
+  registrationError,
+} from '@/lib/authRules'
 
 const STRAPI_API = (process.env.STRAPI_API_URL || 'https://api.tamirhanem.net/api').trim()
 const STRAPI_TOKEN = process.env.STRAPI_API_TOKEN?.trim()
 
 interface RegisterBody {
+  referralCode?: string | null
   firstName?: string
   lastName?: string
+  username?: string
   email?: string
   phone?: string
   password?: string
+  passwordRepeat?: string
+  birthDate?: string
   code?: string
   consents?: { terms?: boolean; kvkk?: boolean; explicit?: boolean; marketing?: boolean }
 }
@@ -29,12 +44,17 @@ function userHeaders(jwt: string) {
   return { 'Content-Type': 'application/json', Authorization: `Bearer ${jwt}` }
 }
 
-async function deleteUser(id: number) {
-  try {
-    await fetch(`${STRAPI_API}/users/${id}`, { method: 'DELETE', headers: adminHeaders() })
-  } catch (e) {
-    console.error('[register] kullanıcı geri alınamadı', id, e instanceof Error ? e.message : e)
-  }
+async function userExists(filters: string) {
+  const res = await fetch(`${STRAPI_API}/users?${filters}&fields[0]=id`, { headers: adminHeaders() })
+  if (!res.ok) return false
+  const found: unknown = await res.json()
+  return Array.isArray(found) && found.length > 0
+}
+
+/** Strapi kayıtta kullanıcı adını ve e-postayı çapraz karşılaştırır; aynı kural. */
+function identifierTaken(value: string) {
+  const v = encodeURIComponent(value)
+  return userExists(`filters[$or][0][username][$eqi]=${v}&filters[$or][1][email][$eqi]=${v}`)
 }
 
 export async function POST(request: NextRequest) {
@@ -48,29 +68,56 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = (await request.json()) as RegisterBody
+    // A referral code never blocks registration: anything not a clean code is dropped (sent as null on mobile).
+    const typedReferral = typeof body.referralCode === 'string' ? body.referralCode.trim() : ''
+    const referralCode =
+      typedReferral.length >= REFERRAL_MIN && cleanReferralCode(typedReferral) === typedReferral ? typedReferral : null
     const firstName = body.firstName?.trim() ?? ''
     const lastName = body.lastName?.trim() ?? ''
+    const username = cleanUsername(body.username ?? '')
     const rawEmail = body.email?.trim().toLowerCase() ?? ''
     const password = body.password ?? ''
+    const birthDate = body.birthDate?.trim() ?? ''
     const code = body.code?.replace(/\D/g, '') ?? ''
     const phone = normalizePhone(body.phone)
     const consents = body.consents ?? {}
 
-    if (!firstName || !lastName) return fail('Ad ve soyad gerekli.')
+    const invalid = registrationError({
+      firstName,
+      lastName,
+      username,
+      password,
+      passwordRepeat: body.passwordRepeat ?? '',
+      phone: phone ?? '',
+      birthDate,
+      terms: consents.terms === true,
+      kvkk: consents.kvkk === true,
+    })
+    if (invalid || !phone) return fail(invalid || 'Geçerli bir telefon numarası girin')
     if (rawEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)) return fail('Geçerli bir e-posta girin.')
-    if (!phone) return fail('Geçerli bir cep telefonu numarası girin.')
-    if (password.length < 6) return fail('Şifre en az 6 karakter olmalı.')
-    if (code.length !== 6) return fail('6 haneli doğrulama kodunu girin.')
-    if (!consents.terms || !consents.kvkk) {
-      return fail('Kullanıcı Sözleşmesi ve KVKK Aydınlatma Metni onayı zorunludur.')
+    if (code.length !== 6) return fail(OTP_LENGTH_ERROR)
+
+    // Strapi auth/local/register requires an e-mail; like mobile, the placeholder is `${username}@temp.com`.
+    const email = registrationEmail(rawEmail, username)
+
+    // 1) Onay sürümleri: Strapi delil kayıtlarını bu sürümlerle yazar
+    const versions = await getActiveLegalVersions(CONSENT_SLUGS)
+    if (!versions['kullanici-sozlesmesi'] || !versions['kvkk']) {
+      console.error('[register] sözleşme sürümleri alınamadı')
+      return fail('Kayıt tamamlanamadı, lütfen tekrar deneyin.', 503)
     }
 
-    // Hesap kimliği telefondur; e-posta isteğe bağlıdır.
-    // Strapi auth/local/register e-posta ister → girilmediyse telefona bağlı placeholder kullan.
-    const email = rawEmail || `${phone}@sms.tamirhanem.net`
-    const username = rawEmail || phone
+    // 2) Çakışmaları SMS kodu tüketilmeden önce yakala (kod tek kullanımlık)
+    const [phoneTaken, usernameTaken, emailTaken] = await Promise.all([
+      userExists(`filters[phone][$eq]=${encodeURIComponent(phone)}`),
+      identifierTaken(username),
+      rawEmail ? identifierTaken(rawEmail) : false,
+    ])
+    if (phoneTaken) return fail('Bu telefon numarası zaten kayıtlı. Giriş yapmayı deneyin.', 409)
+    if (usernameTaken) return fail('Bu kullanıcı adı zaten kullanılıyor', 409)
+    if (emailTaken) return fail('Bu e-posta adresi zaten kayıtlı', 409)
 
-    // 1) Telefon doğrulama kodunu sunucuda doğrula (istemciye güvenme)
+    // 3) Telefon doğrulama kodunu sunucuda doğrula (istemciye güvenme); Strapi kayıt için makbuz döner
     const otpRes = await fetch(`${STRAPI_API}/otp/verify`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -78,110 +125,66 @@ export async function POST(request: NextRequest) {
     })
     const otpResult = await otpRes.json().catch(() => ({}))
     if (!otpRes.ok || otpResult.success === false) {
-      return fail(otpResult.message || 'Doğrulama kodu hatalı veya süresi dolmuş.')
+      return fail(otpResult.message || 'Doğrulama kodu hatalı')
     }
 
-    // 2) Bu telefon başka bir hesapta kayıtlı mı?
-    const phoneCheck = await fetch(
-      `${STRAPI_API}/users?filters[phone][$eq]=${encodeURIComponent(phone)}&fields[0]=id`,
-      { headers: adminHeaders() }
-    )
-    if (phoneCheck.ok) {
-      const existing: unknown = await phoneCheck.json()
-      if (Array.isArray(existing) && existing.length > 0) {
-        return fail('Bu telefon numarası zaten kayıtlı. Giriş yapmayı deneyin.', 409)
-      }
-    }
-
-    // 3) Hesabı oluştur
+    // 4) Hesabı oluştur; telefon, profil alanları ve onay kayıtları Strapi kayıt ucunda yazılır
+    const fullName = `${firstName} ${lastName}`
     const regRes = await fetch(`${STRAPI_API}/auth/local/register`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, email, password }),
+      headers: {
+        'Content-Type': 'application/json',
+        'User-Agent': request.headers.get('user-agent') || '',
+      },
+      body: JSON.stringify({
+        username,
+        email,
+        password,
+        phone,
+        fullName,
+        name: firstName,
+        surname: lastName,
+        birthDate,
+        ...(referralCode && { referralCode }),
+        phone_verification_token: otpResult.verification_token,
+        consents: buildConsents(versions, consents, new Date().toISOString()),
+      }),
     })
-    const regData = await regRes.json()
-    if (!regRes.ok) {
-      const msg: string = regData?.error?.message || 'Kayıt başarısız'
-      return fail(
-        msg.includes('already taken') ? 'Bu e-posta adresi zaten kayıtlı.' : msg,
-        msg.includes('already taken') ? 409 : 400
-      )
+    const regData = await regRes.json().catch(() => ({}))
+    if (!regRes.ok || !regData.jwt || !regData.user?.id) {
+      const msg = registerErrorMessage(regData?.error?.message)
+      return fail(msg, regRes.status === 400 && msg.includes('zaten') ? 409 : 400)
     }
     const userId: number = regData.user.id
     const userJwt: string = regData.jwt
 
-    // 4) Profil + onay alanlarını yaz; başarısız olursa hesabı geri al
-    const versions = await getActiveLegalVersions([
-      'kullanici-sozlesmesi',
-      'kvkk',
-      'acik-riza',
-      'etk',
-    ])
-    const now = new Date().toISOString()
-    const profileRes = await fetch(`${STRAPI_API}/users/${userId}`, {
-      method: 'PUT',
-      headers: userHeaders(userJwt),
-      body: JSON.stringify({
-        phone,
-        name: firstName,
-        surname: lastName,
-        displayName: `${firstName} ${lastName}`,
-        consent_terms_version: versions['kullanici-sozlesmesi'] ?? null,
-        consent_kvkk_version: versions['kvkk'] ?? null,
-        consent_explicit_accepted: Boolean(consents.explicit),
-        consent_marketing_accepted: Boolean(consents.marketing),
-        consent_last_updated_at: now,
-      }),
-    })
-    if (!profileRes.ok) {
-      console.error('[register] profil yazılamadı', profileRes.status)
-      await deleteUser(userId)
-      return fail('Kayıt tamamlanamadı, lütfen tekrar deneyin.', 500)
-    }
-
-    // 5) Delil kaydı: user-consents (tür + sürüm + IP + zaman)
-    const ip = request.headers.get('cf-connecting-ip')?.trim() || request.headers.get('x-forwarded-for')?.split(',')[0].trim() || null
-    const userAgent = request.headers.get('user-agent')
-    const records: { type: string; version: string | undefined; accepted: boolean }[] = [
-      { type: 'terms', version: versions['kullanici-sozlesmesi'], accepted: true },
-      { type: 'kvkk', version: versions['kvkk'], accepted: true },
-    ]
-    if (consents.explicit) records.push({ type: 'explicit', version: versions['acik-riza'], accepted: true })
-    if (consents.marketing) records.push({ type: 'marketing', version: versions['etk'], accepted: true })
-
-    const results = await Promise.all(
-      records.map(async (r) => {
-        const res = await fetch(`${STRAPI_API}/user-consents`, {
-          method: 'POST',
-          headers: userHeaders(userJwt),
-          body: JSON.stringify({
-            data: {
-              consent_type: r.type,
-              document_version: r.version,
-              accepted: r.accepted,
-              accepted_at: now,
-              ip,
-              user_agent: userAgent,
-              // `user` ilişkisi REST ile kullanıcı JWT'siyle bağlanamıyor (Strapi tarafı). Delil bağlantısı metadata'da.
-              metadata: { source: 'web_register', user_id: userId },
-            },
-          }),
-        })
-        // 200 yetmez: kayıt gerçekten oluştu mu (data.id) diye bak
-        const saved: { data?: { id?: number } } = await res.json().catch(() => ({}))
-        const ok = res.ok && typeof saved.data?.id === 'number'
-        if (!ok) console.error('[register] user-consents yazılamadı', r.type, res.status)
-        return { type: r.type, ok }
+    // 5) Mobildeki gibi profil alanlarını yinele; başarısızlık kaydı geri almaz
+    try {
+      const profileRes = await fetch(`${STRAPI_API}/users/${userId}`, {
+        method: 'PUT',
+        headers: userHeaders(userJwt),
+        body: JSON.stringify({ name: firstName, surname: lastName, fullName, birthDate }),
       })
-    )
-    // Zorunlu sözleşme kayıtları yazılamadıysa hesabı geri al
-    if (results.some((r) => (r.type === 'terms' || r.type === 'kvkk') && !r.ok)) {
-      await deleteUser(userId)
-      return fail('Onay kaydı oluşturulamadı, lütfen tekrar deneyin.', 500)
+      if (!profileRes.ok) console.error('[register] profil yazılamadı', profileRes.status)
+    } catch (e) {
+      console.error('[register] profil yazılamadı', e instanceof Error ? e.message : e)
     }
 
+    // Strapi's register accepts `referralCode` but does not act on it (no handler reads it), so the
+    // referral is linked here, once, with the new user's own token. A failure never undoes the account.
+    let referralApplied: boolean | undefined
+    if (referralCode) {
+      try {
+        const result = await fetch(STRAPI_API+'/referrals/apply', {
+          method:'POST', headers:userHeaders(userJwt), redirect:'error', signal:AbortSignal.timeout(8000),
+          body:JSON.stringify({referral_code:referralCode}),
+        })
+        referralApplied = result.ok && (await result.json()).success === true
+      } catch { referralApplied = false }
+    }
     return NextResponse.json({
       success: true,
+      referralApplied,
       jwt: regData.jwt,
       user: {
         id: userId,

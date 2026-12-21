@@ -185,7 +185,7 @@ export default function GuvenilirlikPage() {
                             <MessageCircle className="w-4 h-4 text-brand-500" />
                             <span className="text-xs font-bold text-brand-500 uppercase">TR Piyasa Yorumu</span>
                           </div>
-                          <p className="text-sm text-th-fg italic leading-relaxed">"{brand.turkishMarketConsensus}"</p>
+                          <p className="text-sm text-th-fg italic leading-relaxed">&quot;{brand.turkishMarketConsensus}&quot;</p>
                         </div>
 
                         {/* Pros & Issues */}
@@ -239,7 +239,7 @@ export default function GuvenilirlikPage() {
                 <h3 className="text-xl font-display font-bold text-th-fg">Bu Puanlar Neye Göre Verildi?</h3>
               </div>
               <p className="text-th-fg-sub text-sm leading-relaxed mb-6">
-                Puanlamalarımız global verilerin (JD Power, Consumer Reports) yanı sıra Türkiye'deki sanayi ustalarının görüşleri, yedek parça bulunabilirliği ve ikinci el piyasasındaki değer koruma oranları harmanlanarak oluşturulmuştur.
+                Puanlamalarımız global verilerin (JD Power, Consumer Reports) yanı sıra Türkiye&apos;deki sanayi ustalarının görüşleri, yedek parça bulunabilirliği ve ikinci el piyasasındaki değer koruma oranları harmanlanarak oluşturulmuştur.
               </p>
               <Link href="/servis-ara" className="text-brand-500 font-semibold text-sm hover:underline inline-flex items-center gap-1">
                 Bakım Maliyetlerini Hesapla

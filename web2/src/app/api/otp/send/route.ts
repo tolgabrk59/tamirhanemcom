@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 
-const STRAPI_API = 'https://api.tamirhanem.com/api'
+const STRAPI_API = (process.env.STRAPI_API_URL||'https://api.tamirhanem.net/api').trim()
 
 export async function POST(request: NextRequest) {
   try {

@@ -23,7 +23,7 @@ const categories = [
     title: 'Genel Bakım',
     description: 'Yağ değişimi, filtreler ve rutin kontroller hakkında her şey.',
     icon: Cog,
-    href: '/arac/genel-bakim',
+    href: '/arac/genel-bakis',
     color: 'text-brand-500',
   },
   {
@@ -37,7 +37,7 @@ const categories = [
     title: 'Mevsimsel Bakım',
     description: 'Aracınızı kışa ve yaza hazırlamak için yapılması gerekenler.',
     icon: Sun,
-    href: '/arac/mevsimsel-bakim',
+    href: '/bakim-takvimi',
     color: 'text-yellow-400',
   },
   {
@@ -51,14 +51,14 @@ const categories = [
     title: 'Sürüş İpuçları',
     description: 'Yakıt tasarrufu ve güvenli sürüş teknikleri.',
     icon: CheckCircle2,
-    href: '/arac/surus-ipuclari',
+    href: '/blog',
     color: 'text-green-400',
   },
   {
     title: 'Kendin Yap (DIY)',
     description: 'Basit tamirler ve bakımları kendiniz nasıl yapabilirsiniz?',
     icon: Wrench,
-    href: '/arac/diy',
+    href: '/arac/workshop-kilavuzlari',
     color: 'text-purple-400',
   },
 ]

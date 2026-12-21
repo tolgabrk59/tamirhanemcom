@@ -141,15 +141,21 @@ function ComparisonResultContent() {
       return
     }
 
+    const controller = new AbortController()
+    const { signal } = controller
+    setLoading(true)
+    setError('')
     async function fetchBoth() {
       try {
         const [res1, res2] = await Promise.all([
           fetch('/api/ai/research', {
+            signal,
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ brand: brand1, model: model1, year: year1 }),
           }),
           fetch('/api/ai/research', {
+            signal,
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ brand: brand2, model: model2, year: year2 }),
@@ -161,6 +167,7 @@ function ComparisonResultContent() {
         }
 
         const [d1, d2] = await Promise.all([res1.json(), res2.json()])
+        if (signal.aborted) return
         setData1(d1)
         setData2(d2)
 
@@ -171,13 +178,14 @@ function ComparisonResultContent() {
           body: JSON.stringify({ brand1, model1, year1, brand2, model2, year2 }),
         }).catch(() => {})
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Veri alınırken sorun oluştu.')
+        if (!signal.aborted) setError(err instanceof Error ? err.message : 'Veri alınırken sorun oluştu.')
       } finally {
-        setLoading(false)
+        if (!signal.aborted) setLoading(false)
       }
     }
 
     fetchBoth()
+    return () => controller.abort()
   }, [brand1, model1, year1, brand2, model2, year2])
 
   if (loading) return <LoadingState car1={car1Name} car2={car2Name} />

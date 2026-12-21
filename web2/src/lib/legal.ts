@@ -1,5 +1,7 @@
 const STRAPI_API = (process.env.STRAPI_API_URL || 'https://api.tamirhanem.com/api').trim()
 
+import { LEGAL_DOCUMENTS } from './profileMenu'
+
 export type LegalSlug =
   | 'kullanici-sozlesmesi'
   | 'kvkk'
@@ -30,6 +32,17 @@ interface StrapiLegalEntry {
   }
 }
 
+/**
+ * Older Strapi records still contain the mobile template `${API_BASE}/legal/<slug>`.
+ * The web shows the document's own page path instead of the raw placeholder.
+ */
+export function resolveLegalPlaceholders(content: string): string {
+  return content.replace(/\$\{API_BASE\}\/legal\/([a-z0-9-]+)/g, (_match, slug: string) => {
+    const known = LEGAL_DOCUMENTS.find((d) => d.slug === slug)
+    return known ? known.href : '/' + slug
+  })
+}
+
 function toDocument(entry: StrapiLegalEntry): LegalDocumentData | null {
   const a = entry.attributes
   if (!a?.slug || !a.version || !a.title || !a.content_md) return null
@@ -39,7 +52,7 @@ function toDocument(entry: StrapiLegalEntry): LegalDocumentData | null {
     version: a.version,
     title: a.title,
     effectiveDate: a.effective_date ?? '',
-    content: a.content_md,
+    content: resolveLegalPlaceholders(a.content_md),
   }
 }
 
@@ -59,6 +72,18 @@ export async function getActiveLegalDocument(slug: LegalSlug): Promise<LegalDocu
   } catch {
     return null
   }
+}
+
+/** Mobil "Yasal Dokümanlar" listesindeki sürüm ve yürürlük satırı için aktif kayıtlar. */
+export async function getActiveLegalMetas(
+  slugs: readonly LegalSlug[]
+): Promise<Record<string, { version: string; effectiveDate: string }>> {
+  const docs = await Promise.all(slugs.map((s) => getActiveLegalDocument(s)))
+  const out: Record<string, { version: string; effectiveDate: string }> = {}
+  docs.forEach((d, i) => {
+    if (d) out[slugs[i]] = { version: d.version, effectiveDate: d.effectiveDate }
+  })
+  return out
 }
 
 /** Kayıt sırasında onaylanan belgelerin slug + sürüm bilgisi (delil için kaydedilir). */

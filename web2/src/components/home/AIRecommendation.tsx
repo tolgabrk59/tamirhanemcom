@@ -561,6 +561,7 @@ export default function AIRecommendation() {
                   className="flex items-center gap-2"
                 >
                   <input
+                    id="home-ai-problem" name="problem"
                     type="text"
                     value={chatInput}
                     onChange={(e) => setChatInput(e.target.value)}

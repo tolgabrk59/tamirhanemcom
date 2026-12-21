@@ -1,0 +1,80 @@
+'use client'
+import {useRef,useState} from 'react'
+import {Star} from 'lucide-react'
+import {api,field} from '@/lib/mobil'
+import {ratingBody} from '@/lib/review-checks'
+
+type Props={owner:boolean;id:number;service:number;user:number;name:string;given?:number;received?:number;allowed:boolean;disabled:boolean;saved:(n:number)=>void}
+const stars=[1,2,3,4,5]
+// Mobile PastAppointments quick tags: sent in front of the comment as "tags. comment".
+export const QUICK_TAGS=['Zamanında','Özenli iş','Güler yüzlü','Temiz alan','Fiyat uygun']
+export const taggedComment=(tags:string[],comment:string)=>[tags.join(', '),comment.trim()].filter(Boolean).join('. ')
+function Score({value,blue=false}:{value:number;blue?:boolean}){
+  return <span className="inline-flex" role="img" aria-label={value+' / 5'} style={{color:blue?'#3B82F6':'#E5B000'}}>
+    {stars.map(n=><Star key={n} size={16} fill={n<=value?'currentColor':'none'}/>)}
+  </span>
+}
+export default function RatingDialog({owner,id,service,user,name,given,received,allowed,disabled,saved}:Props){
+  const dialog=useRef<HTMLDialogElement>(null)
+  const sending=useRef(false)
+  const [busy,setBusy]=useState(false)
+  const [value,rate]=useState(0)
+  const [comment,write]=useState('')
+  const [tags,setTags]=useState<string[]>([])
+  const [off,toggle]=useState(false)
+  const [note,edit]=useState('')
+  const [error,fail]=useState('')
+  const title=owner?'Müşteriyi Değerlendir':'Servisi Değerlendir'
+  const labels=owner?['Sorunlu Müşteri','Zor Müşteri','Normal','İyi Müşteri','Mükemmel Müşteri!']:['Çok Kötü','Kötü','Orta','İyi','Mükemmel!']
+  if(!given&&!received&&!allowed)return null
+  return <div className="w-full space-y-2 text-sm">
+    {owner&&!!received&&<div className="flex items-center gap-2">Aldığınız Puan: <Score value={received}/></div>}
+    {given?<div className="flex flex-wrap items-center gap-2 rounded-xl bg-slate-50 p-3 font-semibold text-slate-700">
+      <Score value={given} blue={owner}/>{owner?'Müşteri Değerlendirildi':'Değerlendirildi'}
+    </div>:allowed&&<>
+      <button type="button" disabled={disabled} aria-haspopup="dialog" className={'flex min-h-11 w-full items-center justify-center gap-2 rounded-xl font-semibold '+(owner?'bg-gradient-to-r from-blue-500 to-blue-600 text-white':'bg-[#FFC507] text-[#353535]')} onClick={()=>dialog.current?.showModal()}>
+        <Star size={16} fill="currentColor"/>{owner?title:'Değerlendir'}
+      </button>
+      <dialog ref={dialog} aria-label={title} className="fixed inset-0 m-auto max-h-[90dvh] w-[92vw] max-w-sm rounded-3xl bg-th-bg p-0 text-th-fg backdrop:bg-slate-900/50"
+        onCancel={e=>{if(busy)e.preventDefault()}} onClick={e=>{if(!busy&&e.target===e.currentTarget)dialog.current?.close()}}
+        onClose={()=>{rate(0);write('');setTags([]);toggle(false);edit('');fail('')}}>
+        <form className="space-y-4 p-5" onSubmit={async e=>{
+          e.preventDefault()
+          if(sending.current||!value||disabled)return
+          sending.current=true;setBusy(true);fail('')
+          try{
+            await api(owner?'customer-reviews':'ratings','POST',ratingBody(owner,id,service,user,value,owner?comment:taggedComment(tags,comment),off,note))
+            dialog.current?.close()
+            saved(value)
+          }catch(e){fail(e instanceof Error?e.message:'Değerlendirme gönderilemedi.')}
+          finally{sending.current=false;setBusy(false)}
+        }}>
+          <header className="text-center"><h2 className="text-lg font-bold">{title}</h2><p>{name}</p></header>
+          <fieldset disabled={busy}>
+            <legend className="sr-only">Puan</legend>
+            <div className="flex justify-center">{stars.map(n=><button type="button" key={n} aria-label={n+' yıldız'} aria-pressed={n===value}
+              onClick={()=>rate(n)} className="grid size-11 place-items-center"><Star size={32} color={n<=value?'#E5B000':'#94A3B8'} fill={n<=value?'#FFC507':'none'}/></button>)}</div>
+            <p className="text-center font-medium" aria-live="polite">{labels[value-1]||'Puan vermek için yıldızlara dokunun'}</p>
+          </fieldset>
+          {!owner&&<div className="flex flex-wrap justify-center gap-2">{QUICK_TAGS.map(t=><button type="button" key={t} disabled={busy} aria-pressed={tags.includes(t)}
+            onClick={()=>setTags(v=>v.includes(t)?v.filter(x=>x!==t):[...v,t])}
+            className={'rounded-full border px-3 py-1 text-xs '+(tags.includes(t)?'border-[#FFD95A] bg-[#FFF4C7] text-[#353535]':'border-th-border/40')}>{t}</button>)}</div>}
+          <div><textarea className={field} aria-label="Yorum" maxLength={500} disabled={busy} value={comment} onChange={e=>write(e.target.value)}
+            placeholder={owner?'Notunuzu yazın (isteğe bağlı)':'Yorumunuzu yazın (isteğe bağlı)'}/><small className="block text-right">{comment.length}/500</small></div>
+          {!owner&&<div className="space-y-2">
+            <label className="flex items-start gap-2"><input type="checkbox" checked={off} disabled={busy} onChange={e=>{toggle(e.target.checked);if(!e.target.checked)edit('')}}/>
+              Servis hizmet sırasında uygulama dışı / nakit ödeme önerdi</label>
+            {off&&<><p className="text-xs">Bu bildirim risk inceleme ekibine iletilir.</p>
+              <textarea aria-label="Ödeme bildirimi ayrıntıları" className={field} maxLength={500} disabled={busy} value={note} onChange={e=>edit(e.target.value)} placeholder="Detayları yazabilirsiniz (isteğe bağlı)"/>
+              <small className="block text-right">{note.length}/500</small></>}
+          </div>}
+          {error&&<p role="alert" className="text-red-600">{error}</p>}
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" disabled={busy} onClick={()=>dialog.current?.close()}>Vazgeç</button>
+            <button type="submit" disabled={!value||busy||disabled} className="min-h-11 rounded-xl bg-[#FFC507] font-bold text-[#353535] disabled:opacity-50">{busy?'Gönderiliyor…':'Gönder'}</button>
+          </div>
+        </form>
+      </dialog>
+    </>}
+  </div>
+}

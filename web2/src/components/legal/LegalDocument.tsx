@@ -4,7 +4,7 @@ import { AlertCircle, ListTree } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import remarkBreaks from 'remark-breaks'
-import { getActiveLegalDocument, type LegalSlug } from '@/lib/legal'
+import { getActiveLegalDocument, resolveLegalPlaceholders, type LegalSlug } from '@/lib/legal'
 import { foldTr } from '@/lib/tr-text'
 
 interface LegalDocumentProps {
@@ -75,7 +75,8 @@ function structure(md: string): { content: string; toc: TocItem[] } {
 /** Strapi'deki aktif yasal belge sürümünü sayfa olarak gösterir (uzun belgelerde içindekiler tablosuyla). */
 export default async function LegalDocument({ slug, icon: Icon }: LegalDocumentProps) {
   const doc = await getActiveLegalDocument(slug)
-  const { content, toc } = doc ? structure(doc.content) : { content: '', toc: [] as TocItem[] }
+  // Pages built before the placeholder fix can be revalidated; resolve again at render time.
+  const { content, toc } = doc ? structure(resolveLegalPlaceholders(doc.content)) : { content: '', toc: [] as TocItem[] }
   const showToc = toc.length >= 4
 
   const Heading = (Tag: 'h2' | 'h3') =>

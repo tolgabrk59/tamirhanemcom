@@ -29,49 +29,49 @@ const categories = [
     name: 'Motor Parçaları',
     icon: Cog,
     parts: ['Yağ Filtresi', 'Hava Filtresi', 'Buji', 'Triger Kayışı', 'V Kayışı', 'Motor Yağı'],
-    href: '/arac/yedek-parca/motor',
+    href: '/arac/ansiklopedi/motor-sistemi',
   },
   {
     name: 'Fren Sistemi',
     icon: Disc,
     parts: ['Balata', 'Disk', 'Kampana', 'Fren Hidroliği', 'ABS Sensörü'],
-    href: '/arac/yedek-parca/fren',
+    href: '/arac/ansiklopedi/fren-sistemi',
   },
   {
     name: 'Süspansiyon',
     icon: Gauge,
     parts: ['Amortisör', 'Helezon Yay', 'Rotil', 'Rot Kolu', 'Viraj Denge Çubuğu'],
-    href: '/arac/yedek-parca/suspansiyon',
+    href: '/arac/ansiklopedi/suspansiyon-sistemi',
   },
   {
     name: 'Elektrik & Aydınlatma',
     icon: Zap,
     parts: ['Akü', 'Alternatör', 'Marş Motoru', 'Far Ampulü', 'Stop Lambası'],
-    href: '/arac/yedek-parca/elektrik',
+    href: '/arac/ansiklopedi/elektrik-sistemi',
   },
   {
     name: 'Soğutma Sistemi',
     icon: Thermometer,
     parts: ['Radyatör', 'Termostat', 'Su Pompası', 'Antifriz', 'Fan Kayışı'],
-    href: '/arac/yedek-parca/sogutma',
+    href: '/arac/ansiklopedi/sogutma-sistemi',
   },
   {
     name: 'Şanzıman & Debriyaj',
     icon: Settings,
     parts: ['Debriyaj Seti', 'Şanzıman Yağı', 'Kardan Mili', 'Diferansiyel'],
-    href: '/arac/yedek-parca/sanziman',
+    href: '/arac/ansiklopedi/iletim-sistemi',
   },
   {
     name: 'Egzoz Sistemi',
     icon: Wind,
     parts: ['Katalitik Konvertör', 'Egzoz Susturucusu', 'Lambda Sensörü', 'Egzoz Borusu'],
-    href: '/arac/yedek-parca/egzoz',
+    href: '/arac/ansiklopedi/egzoz-sistemi',
   },
   {
     name: 'Yakıt Sistemi',
     icon: Fuel,
     parts: ['Yakıt Pompası', 'Yakıt Filtresi', 'Enjektör', 'Yakıt Deposu'],
-    href: '/arac/yedek-parca/yakit',
+    href: '/arac/ansiklopedi/yakit-sistemi',
   },
 ]
 
@@ -119,7 +119,10 @@ export default function YedekParcaPage() {
 
             {/* Search */}
             <div className="max-w-2xl mx-auto">
-              <div className="relative">
+              <form className="relative" role="search" onSubmit={event => {
+                event.preventDefault()
+                document.getElementById('parca-sonuclari')?.focus()
+              }}>
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-th-fg-sub" />
                 <input
                   type="text"
@@ -129,18 +132,18 @@ export default function YedekParcaPage() {
                   aria-label="Parça ara"
                   className="input-dark pl-12 pr-24 text-base py-4"
                 />
-                <button type="button" className="absolute right-2 top-1/2 -translate-y-1/2 btn-gold px-5 py-2.5 text-xs">
+                <button type="submit" className="absolute right-2 top-1/2 -translate-y-1/2 btn-gold px-5 py-2.5 text-xs">
                   <Search className="w-4 h-4" />
                   Ara
                 </button>
-              </div>
+              </form>
             </div>
           </div>
         </AnimatedSection>
       </section>
 
       {/* Categories Grid */}
-      <section className="section-container mb-16">
+      <section id="parca-sonuclari" tabIndex={-1} aria-label="Parça arama sonuçları" className="section-container mb-16 scroll-mt-20">
         <AnimatedSection delay={0.1}>
           <h2 className="text-2xl font-display font-bold text-th-fg mb-8 text-center">
             Kategoriye Göre <span className="text-gold">Keşfet</span>

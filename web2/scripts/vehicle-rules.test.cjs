@@ -1,0 +1,42 @@
+const test=require('node:test')
+const assert=require('node:assert/strict')
+const ts=require('typescript')
+const code=ts.transpileModule(require('fs').readFileSync('src/lib/vehicleRules.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText
+const r={}
+new Function('exports',code)(r)
+const modes={}
+const modeCode=ts.transpileModule(require('fs').readFileSync('src/lib/serviceMode.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText
+new Function('exports',modeCode)(modes)
+test('unavailable configuration uses the mobile car wash default',()=>{
+  const enabled=modes.enabledModes(null)
+  assert.deepEqual(enabled,['car_wash'])
+  assert.equal(modes.selectedMode(enabled,'industrial').type,'car_wash')
+})
+test('only centrally enabled service choices can be restored',()=>{
+  const enabled=modes.enabledModes(['all','roadside','insurance','car_rental'])
+  assert.deepEqual(enabled,['car_wash','industrial'])
+  assert.equal(modes.selectedMode(enabled,'industrial').type,'industrial')
+  assert.equal(modes.selectedMode(enabled,'roadside').type,'car_wash')
+  assert.equal(modes.selectedMode(['industrial'],null).type,'industrial')
+  assert.equal(modes.selectedMode([],null).choice,undefined)
+})
+test('insurance uses the general flow and retains the picker label',()=>{
+  assert.deepEqual(modes.selectedMode(['insurance'],'insurance'),{choice:'insurance',type:'all'})
+  assert.equal(modes.selectedMode(modes.enabledModes([]),null).type,'all')
+})
+test('model years run from this year down to 1985, next year is added from October',()=>{const sep=r.modelYears(new Date(2026,8,30));assert.equal(sep[0],2026);assert.equal(sep[sep.length-1],1985);assert.equal(sep.length,42);const oct=r.modelYears(new Date(2026,9,1));assert.equal(oct[0],2027);assert.equal(oct[oct.length-1],1985);assert.equal(r.modelYears(new Date(2026,11,19))[0],2027);assert.equal(r.modelYears(new Date(2027,0,1))[0],2027)})
+test('plate input rules per plate kind',()=>{assert.equal(r.plateMaxLength(false),12);assert.equal(r.plateMaxLength(true),15);assert.equal(r.platePlaceholder(false),'34 ABC 123');assert.equal(r.platePlaceholder(true),'AB 1234 CD');assert.equal(r.plateCountry(false,'DE'),'TR');assert.equal(r.plateCountry(true,'FR'),'FR');assert.equal(r.plateUpper('34 abc ı i'),'34 ABC I I')})
+test('foreign plate toggle defaults to Germany and returns to Turkey',()=>{assert.deepEqual(r.toggleForeign(false),{isForeign:true,country:'DE'});assert.deepEqual(r.toggleForeign(true),{isForeign:false,country:'TR'})})
+test('country options are labelled like the mobile picker',()=>{assert.deepEqual(r.countryOptions({TR:{name:'T\u00fcrkiye',code:'TR'},DE:{name:'Almanya'},bad:{name:'x'}}),[{label:'T\u00fcrkiye (TR)',value:'TR'},{label:'Almanya (DE)',value:'DE'}]);assert.deepEqual(r.countryOptions(null),[]);assert.equal(r.isCountryCode('DE'),true);assert.equal(r.isCountryCode('de'),false);assert.equal(r.isCountryCode('DEU'),false)})
+test('a wrong plate format blocks only outside car-wash mode',()=>{const bad={valid:false,message:'Ge\u00e7ersiz il kodu'};assert.equal(r.plateFormatError(bad,true),'');assert.equal(r.plateFormatError(bad,false),'Ge\u00e7ersiz il kodu');assert.equal(r.plateFormatError({valid:false},false),'Ge\u00e7ersiz plaka format\u0131');assert.equal(r.plateFormatError({valid:true},false),'');assert.equal(r.plateFormatError(null,false),'');assert.equal(r.plateFormatError(bad,modes.selectedMode(modes.enabledModes(null),null).type==='car_wash'),'')})
+test('add flow: car wash creates directly, otherwise the plate check decides',()=>{assert.deepEqual(r.addDecision({valid:false,message:'x'},true),{action:'create'});assert.deepEqual(r.addDecision({valid:false,message:'x'},false),{action:'reject',message:'x'});assert.deepEqual(r.addDecision({valid:false},false),{action:'reject',message:'Ge\u00e7ersiz plaka format\u0131'});assert.deepEqual(r.addDecision({valid:true,exists:true},false),{action:'claim'});assert.deepEqual(r.addDecision({valid:true},false),{action:'create'});assert.deepEqual(r.addDecision(null,false),{action:'create'})})
+test('step after create',()=>{assert.equal(r.afterCreate(false,true),'success');assert.equal(r.afterCreate(true,true),'success');assert.equal(r.afterCreate(true,false),'registration');assert.equal(r.afterCreate(false,false),'verifyPrompt')})
+test('content preference is asked after the first vehicle, never in car-wash mode',()=>{assert.equal(r.asksPreference(1,false),true);assert.equal(r.asksPreference(2,false),false);assert.equal(r.asksPreference(1,true),false);assert.equal(r.asksPreference(1,modes.selectedMode(modes.enabledModes(null),null).type==='car_wash'),false)})
+test('mileage keeps digits only and zero gets the mobile hint',()=>{assert.equal(r.digitsOnly('12.5a0'),'1250');assert.equal(r.mileageHint('0'),'Ge\u00e7erli km girin');assert.equal(r.mileageHint('000'),'Ge\u00e7erli km girin');assert.equal(r.mileageHint(''),'');assert.equal(r.mileageHint('120000'),'')})
+test('VIN is capitalised and cut at 17 characters',()=>{assert.equal(r.VIN_MAX,17);assert.equal(r.cleanVin('wvwzzz1jzxw0000019'),'WVWZZZ1JZXW000001')})
+test('post-register form reports one field at a time',()=>{const v={brand:'Fiat',model:'Egea',year:2020,plate:'34ABC123',mileage:'5000',fuelType:'Dizel'};assert.equal(r.postRegisterError(v),null);assert.equal(r.postRegisterError({...v,year:''}),'L\u00fctfen marka, model ve y\u0131l se\u00e7in.');assert.equal(r.postRegisterError({...v,plate:'  '}),'L\u00fctfen arac\u0131n\u0131z\u0131n plakas\u0131n\u0131 girin.');assert.equal(r.postRegisterError({...v,mileage:''}),'L\u00fctfen arac\u0131n\u0131z\u0131n kilometresini girin.');assert.equal(r.postRegisterError({...v,fuelType:null}),'L\u00fctfen yak\u0131t t\u00fcr\u00fc se\u00e7in.');assert.equal(r.postRegisterError({...v,mileage:'abc'}),'Kilometre alan\u0131 sadece rakamlardan olu\u015fmal\u0131d\u0131r.');assert.equal(r.postRegisterError({...v,mileage:'0'}),null)})
+test('registration document: image up to 10 MB',()=>{for(const type of ['image/jpeg','image/png','image/webp','image/heic','IMAGE/JPEG'])assert.equal(r.registrationFileError({type,size:10*1024*1024}),null);assert.equal(r.registrationFileError(null),r.TEXT.registrationMissing);assert.equal(r.registrationFileError({type:'application/pdf',size:10}),r.TEXT.registrationType);assert.equal(r.registrationFileError({type:'image/png',size:10*1024*1024+1}),r.TEXT.registrationSize);assert.equal(r.registrationFileError({type:'image/png',size:0}),r.TEXT.registrationSize)})
+test('vehicle photo: JPEG, PNG or WebP up to 10 MB',()=>{for(const type of ['image/jpeg','image/png','image/webp'])assert.equal(r.vehicleImageError({type,size:10*1024*1024}),null);assert.ok(r.vehicleImageError({type:'image/gif',size:5}));assert.ok(r.vehicleImageError({type:'image/png',size:10*1024*1024+1}));assert.ok(r.vehicleImageError(null))})
+test('media url accepts both Strapi shapes',()=>{const o='https://api.example';assert.equal(r.mediaUrl({url:'/uploads/a.jpg'},o),o+'/uploads/a.jpg');assert.equal(r.mediaUrl({data:{attributes:{url:'https://cdn/x.png'}}},o),'https://cdn/x.png');assert.equal(r.mediaUrl(null,o),'');assert.equal(r.mediaUrl({data:null},o),'')})
+test('own duplicate code is shown with the mobile text',()=>{assert.equal(r.serverVehicleError('Bu plaka zaten araclariniz arasinda kayitli.','DUPLICATE_PLATE_OWN','x'),'Bu plaka zaten ara\u00e7lar\u0131n\u0131z aras\u0131nda kay\u0131tl\u0131.');assert.equal(r.serverVehicleError('Ge\u00e7ersiz il kodu',undefined,'x'),'Ge\u00e7ersiz il kodu');assert.equal(r.serverVehicleError('',undefined,'x'),'x')})
+test('dialog texts match the mobile app',()=>{const t=r.TEXT;assert.equal(t.deleteTitle,'Arac\u0131 Sil?');assert.equal(t.deleteBody,'Bu i\u015flem geri al\u0131namaz. Devam etmek istiyor musunuz?');assert.equal(t.fixPlate,'Plakay\u0131 d\u00fczeltiniz');assert.equal(t.plateTakenTitle,'Plaka Zaten Kay\u0131tl\u0131');assert.equal(t.plateTakenBody,'Bu plaka ba\u015fka bir hesapta kay\u0131tl\u0131. Arac\u0131 \u00fczerinize almak i\u00e7in do\u011frulama yapmal\u0131s\u0131n\u0131z.');assert.equal(t.addedBody,'Servis i\u015flemlerine devam etmek i\u00e7in arac\u0131n\u0131z\u0131 do\u011frulaman\u0131z \u00f6nerilir.');assert.match(r.registrationInfo('Fiat Egea'),/^Fiat Egea arac\u0131n\u0131z\u0131n randevu/)})

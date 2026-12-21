@@ -87,7 +87,7 @@ const chargingTypeCards = [
   },
 ]
 
-export default function ŞarjİstasyonlarıPage() {
+export default function SarjIstasyonlariPage() {
   const [stations, setStations] = useState<ChargingStation[]>([])
   const [filteredStations, setFilteredStations] = useState<ChargingStation[]>([])
   const [loading, setLoading] = useState(true)
@@ -335,6 +335,8 @@ export default function ŞarjİstasyonlarıPage() {
               <div className="grid grid-cols-2 gap-3">
                 <button
                   onClick={() => setShowFilters(!showFilters)}
+                  aria-label="Filtreler"
+                  aria-expanded={showFilters}
                   className={cn(
                     'flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-medium transition-all text-sm',
                     showFilters || activeFilterCount > 0
@@ -533,6 +535,8 @@ export default function ŞarjİstasyonlarıPage() {
               <div className="flex rounded-xl border border-th-border/20 p-1">
                 <button
                   onClick={() => setViewMode('grid')}
+                  aria-label="Izgara görünümü"
+                  aria-pressed={viewMode === 'grid'}
                   className={cn(
                     'p-2 rounded-lg transition-all',
                     viewMode === 'grid'
@@ -544,6 +548,8 @@ export default function ŞarjİstasyonlarıPage() {
                 </button>
                 <button
                   onClick={() => setViewMode('list')}
+                  aria-label="Liste görünümü"
+                  aria-pressed={viewMode === 'list'}
                   className={cn(
                     'p-2 rounded-lg transition-all',
                     viewMode === 'list'
@@ -615,6 +621,8 @@ export default function ŞarjİstasyonlarıPage() {
                         e.stopPropagation()
                         toggleFavorite(station.id)
                       }}
+                      aria-label={isFavorite ? `${station.name} favorilerden çıkar` : `${station.name} favorilere ekle`}
+                      aria-pressed={isFavorite}
                       className="absolute top-3 right-3 z-10 p-2 rounded-full bg-th-overlay/20 backdrop-blur-sm transition-all hover:scale-110"
                     >
                       <Heart

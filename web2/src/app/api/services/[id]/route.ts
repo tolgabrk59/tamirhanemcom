@@ -47,7 +47,7 @@ export async function GET(request: Request, props: { params: Promise<{ id: strin
     }
 
     const response = await fetch(
-      `${STRAPI_API_URL}/services/${serviceId}`,
+      `${STRAPI_API_URL}/services/${serviceId}?populate[working_hours][populate]=*&populate[ProfilePicture]=*&populate[gallery]=*&populate[categories]=*&populate[discounts]=*`,
       {
         headers: { Authorization: `Bearer ${STRAPI_TOKEN}` },
         cache: 'no-store',
@@ -62,7 +62,8 @@ export async function GET(request: Request, props: { params: Promise<{ id: strin
     }
 
     const strapiData = await response.json()
-    const data = strapiData.data
+    const raw = strapiData.data
+    const data = raw ? { id: raw.id, ...(raw.attributes || {}), ...Object.fromEntries(Object.entries(raw).filter(([k]) => k !== 'attributes')) } : raw
 
     if (!data) {
       return NextResponse.json(
@@ -111,6 +112,8 @@ export async function GET(request: Request, props: { params: Promise<{ id: strin
         accepts_credit_card: data.accepts_credit_card || false,
         has_valet_service: data.has_valet_service || false,
         accepts_walk_in: data.accepts_walk_in ?? true,
+        available: data.available !== false,
+        ornek_isletme: data.ornek_isletme === true,
       },
     }
 

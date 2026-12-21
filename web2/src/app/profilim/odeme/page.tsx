@@ -50,7 +50,7 @@ export default function OdemePage() {
   if (!user) return null
 
   return (
-    <main className="min-h-screen bg-th-bg pt-20 pb-24 lg:pb-8 lg:pl-16">
+    <div className="min-h-screen bg-th-bg pt-20 pb-24 lg:pb-8 lg:pl-16">
       <div className="max-w-3xl mx-auto px-4 py-6">
 
         {/* Geri */}
@@ -59,6 +59,7 @@ export default function OdemePage() {
           Geri
         </button>
 
+        <a href="/profilim/odeme/gecmis" className="block mb-4 font-semibold underline">Ödeme geçmişi</a>
         {/* Başlık */}
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-3">
@@ -166,6 +167,6 @@ export default function OdemePage() {
           </div>
         </div>
       )}
-    </main>
+    </div>
   )
 }

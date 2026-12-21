@@ -1,11 +1,37 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getRedis } from '@/lib/cache/redis'
-import { sendSMS } from '@/lib/netgsm'
 import { sendEmail } from '@/lib/mailer'
+import { isMobilePhone, phoneDigits } from '@/lib/profileRules'
 
 export const dynamic = 'force-dynamic'
 
 const OTP_TTL = 300 // 5 dakika
+const STRAPI_API = (process.env.STRAPI_API_URL || 'https://api.tamirhanem.net/api').trim()
+
+type VerifyType = 'phone' | 'old_phone' | 'email'
+const isVerifyType = (v: unknown): v is VerifyType => v === 'phone' || v === 'old_phone' || v === 'email'
+
+async function currentUser(jwt: string, userId: number): Promise<{ id: number; phone?: string } | null> {
+  const meRes = await fetch(`${STRAPI_API}/users/me`, {
+    headers: { Authorization: `Bearer ${jwt}` },
+    cache: 'no-store',
+  })
+  if (!meRes.ok) return null
+  const me = await meRes.json()
+  return me.id === userId ? me : null
+}
+
+// Telefon kodları Strapi'nin kendi OTP uçlarından geçer; doğrulama makbuzu profil güncellemesinde kanıt olur
+async function strapiOtp(action: 'send' | 'verify', payload: { phone: string; code?: string }) {
+  const res = await fetch(`${STRAPI_API}/otp/${action}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+    cache: 'no-store',
+  })
+  const data = await res.json().catch(() => ({}))
+  return { ok: res.ok && data?.success !== false, status: res.ok ? 400 : res.status, data }
+}
 
 // Redis yoksa in-memory fallback
 const memStore = new Map<string, { otp: string; exp: number }>()
@@ -14,7 +40,7 @@ function generateOTP(): string {
   return Math.floor(100000 + Math.random() * 900000).toString()
 }
 
-function otpKey(type: 'phone' | 'email', userId: number, value: string): string {
+function otpKey(type: 'email', userId: number, value: string): string {
   return `profile-otp:${type}:${userId}:${value.replace(/[^a-zA-Z0-9]/g, '')}`
 }
 
@@ -38,23 +64,30 @@ export async function POST(request: NextRequest) {
   try {
     const { jwt, userId, type, value } = await request.json()
 
-    if (!jwt || !userId || !type || !value) {
+    if (!jwt || !userId || !type || (!value && type !== 'old_phone')) {
       return NextResponse.json({ success: false, error: 'Eksik parametre' }, { status: 400 })
     }
 
-    if (type !== 'phone' && type !== 'email') {
+    if (!isVerifyType(type)) {
       return NextResponse.json({ success: false, error: 'Geçersiz tip' }, { status: 400 })
     }
 
     // Kullanıcının JWT'si gerçekten kendisine ait mi kontrol et
-    const STRAPI_API = (process.env.STRAPI_API_URL || 'https://api.tamirhanem.net/api').trim()
-    const meRes = await fetch(`${STRAPI_API}/users/me`, {
-      headers: { Authorization: `Bearer ${jwt}` },
-      cache: 'no-store',
-    })
-    if (!meRes.ok) return NextResponse.json({ success: false, error: 'Yetkisiz' }, { status: 401 })
-    const me = await meRes.json()
-    if (me.id !== userId) return NextResponse.json({ success: false, error: 'Yetkisiz' }, { status: 401 })
+    const me = await currentUser(jwt, userId)
+    if (!me) return NextResponse.json({ success: false, error: 'Yetkisiz' }, { status: 401 })
+
+    if (type !== 'email') {
+      const phone = phoneDigits(type === 'old_phone' ? me.phone : value)
+      if (!isMobilePhone(phone)) {
+        return NextResponse.json({ success: false, error: 'Geçersiz telefon numarası' }, { status: 400 })
+      }
+      const sent = await strapiOtp('send', { phone })
+      if (!sent.ok) {
+        const fallback = type === 'old_phone' ? 'Kod gönderilemedi.' : 'Doğrulama kodu gönderilemedi.'
+        return NextResponse.json({ success: false, error: sent.data?.message || fallback }, { status: sent.status })
+      }
+      return NextResponse.json({ success: true, message: 'SMS gönderildi' })
+    }
 
     const otp = generateOTP()
     const redis = getRedis()
@@ -64,18 +97,6 @@ export async function POST(request: NextRequest) {
       await redis.set(key, otp, { ex: OTP_TTL })
     } else {
       memSet(key, otp)
-    }
-
-    if (type === 'phone') {
-      const cleanPhone = value.replace(/\D/g, '')
-      if (!/^[5][0-9]{9}$/.test(cleanPhone)) {
-        return NextResponse.json({ success: false, error: 'Geçersiz telefon numarası' }, { status: 400 })
-      }
-      const sms = await sendSMS(cleanPhone, `TamirHanem dogrulama kodunuz: ${otp}. 5 dakika gecerlidir.`)
-      if (!sms.success) {
-        return NextResponse.json({ success: false, error: sms.message }, { status: 500 })
-      }
-      return NextResponse.json({ success: true, message: 'SMS gönderildi' })
     }
 
     // email
@@ -113,13 +134,32 @@ export async function POST(request: NextRequest) {
   }
 }
 
-// PUT /api/profile/verify  → OTP doğrula ve güncelle
+// PUT /api/profile/verify  → e-posta: OTP doğrula ve güncelle; telefon: Strapi'de doğrula, makbuzu döndür
 export async function PUT(request: NextRequest) {
   try {
     const { jwt, userId, type, value, otp } = await request.json()
 
-    if (!jwt || !userId || !type || !value || !otp) {
+    if (!jwt || !userId || !type || (!value && type !== 'old_phone') || !otp) {
       return NextResponse.json({ success: false, error: 'Eksik parametre' }, { status: 400 })
+    }
+
+    if (!isVerifyType(type)) {
+      return NextResponse.json({ success: false, error: 'Geçersiz tip' }, { status: 400 })
+    }
+
+    if (type !== 'email') {
+      const me = await currentUser(jwt, userId)
+      if (!me) return NextResponse.json({ success: false, error: 'Yetkisiz' }, { status: 401 })
+      const phone = phoneDigits(type === 'old_phone' ? me.phone : value)
+      if (!isMobilePhone(phone) || !/^\d{6}$/.test(String(otp))) {
+        return NextResponse.json({ success: false, error: 'Lütfen 6 haneli kodu girin.' }, { status: 400 })
+      }
+      const verified = await strapiOtp('verify', { phone, code: String(otp) })
+      const verificationToken = verified.data?.verification_token
+      if (!verified.ok || typeof verificationToken !== 'string') {
+        return NextResponse.json({ success: false, error: verified.data?.message || 'Kod doğrulanamadı.' }, { status: verified.status })
+      }
+      return NextResponse.json({ success: true, verificationToken })
     }
 
     const redis = getRedis()
@@ -141,10 +181,7 @@ export async function PUT(request: NextRequest) {
     else memDel(key)
 
     // Strapi'de güncelle
-    const STRAPI_API = (process.env.STRAPI_API_URL || 'https://api.tamirhanem.net/api').trim()
-    const body = type === 'phone'
-      ? { phone: value.replace(/\D/g, '') }
-      : { email: value }
+    const body = { email: value }
 
     const res = await fetch(`${STRAPI_API}/users/${userId}`, {
       method: 'PUT',
@@ -163,7 +200,7 @@ export async function PUT(request: NextRequest) {
       )
     }
 
-    return NextResponse.json({ success: true, message: type === 'phone' ? 'Telefon güncellendi' : 'E-posta güncellendi' })
+    return NextResponse.json({ success: true, message: 'E-posta güncellendi' })
   } catch {
     return NextResponse.json({ success: false, error: 'Sunucu hatası' }, { status: 500 })
   }

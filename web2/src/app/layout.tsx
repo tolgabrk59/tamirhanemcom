@@ -1,3 +1,6 @@
+import { PushSession } from '@/components/BrowserPush'
+import SessionGates from '@/components/SessionGates'
+import MobileTabs from '@/components/layout/MobileTabs'
 import type { Metadata, Viewport } from 'next'
 import { Inter, Plus_Jakarta_Sans } from 'next/font/google'
 import './globals.css'
@@ -25,6 +28,8 @@ const jakarta = Plus_Jakarta_Sans({
 })
 
 export const metadata: Metadata = {
+  manifest: '/manifest.webmanifest',
+  icons: { icon: '/favicon.ico', apple: '/brand-logo.png' },
   title: {
     default: 'TamirHanem | Aracının Bakımı Senin Elinde',
     template: '%s | TamirHanem',
@@ -47,6 +52,7 @@ export const metadata: Metadata = {
     siteName: 'TamirHanem',
     title: 'TamirHanem | Aracının Bakımı Senin Elinde',
     description: 'En yakın ve en güvenilir oto servisleri bul.',
+    images: [{ url: 'https://tamirhanem.com/brand-og.jpg', width: 1024, height: 1024, alt: 'TamirHanem' }],
   },
 }
 
@@ -54,13 +60,16 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
-  themeColor: '#0a0a12',
+  themeColor: '#FAFAFA',
 }
 
 const themeInitScript = `
   try {
     var t = localStorage.getItem('tamirhanem-theme');
-    if (t === 'light') {
+    if (t === 'dark') {
+      document.documentElement.classList.remove('light');
+      document.documentElement.classList.add('dark');
+    } else {
       document.documentElement.classList.remove('dark');
       document.documentElement.classList.add('light');
     }
@@ -75,7 +84,7 @@ export default function RootLayout({
   return (
     <html
       lang="tr"
-      className={`dark ${inter.variable} ${jakarta.variable}`}
+      className={`light ${inter.variable} ${jakarta.variable}`}
       suppressHydrationWarning
     >
       <head>
@@ -87,10 +96,14 @@ export default function RootLayout({
           <IntroModal />
           <Sidebar />
           <Header />
-          <div className="lg:pl-16 lg:pb-14 pt-14 lg:pt-16 min-h-screen flex flex-col">
-            <main className="flex-1">{children}</main>
-            <Footer />
-          </div>
+          <MobileTabs />
+          <PushSession />
+          <SessionGates>
+            <div className="lg:pl-16 lg:pb-16 pb-[calc(4rem+env(safe-area-inset-bottom))] pt-14 lg:pt-16 min-h-screen flex flex-col">
+              <main className="flex-1">{children}</main>
+              <Footer initialYear={new Date().getFullYear()} />
+            </div>
+          </SessionGates>
         </ThemeProvider>
       </body>
     </html>

@@ -1,5 +1,6 @@
 'use client'
 
+import { BookingLink } from '@/components/service-search/BookingAccess'
 import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -21,6 +22,8 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { isServiceOpen } from '@/lib/service-utils'
+import { getServiceBookingInfo, ornekIsletmeMi } from '@/lib/serviceAvailability'
+import { drivingLink } from '@/lib/roadDistance'
 
 interface Service {
   id: number
@@ -40,15 +43,19 @@ interface Service {
   working_hours?: any
   supported_vehicles?: any[]
   supports_all_vehicles?: boolean
+  available?: boolean
+  is_open_24_7?: boolean | null
+  ornek_isletme?: boolean
 }
 
 interface ServiceDetailPanelProps {
   service: Service | null
   isOpen: boolean
+  washKey?: string
   onClose: () => void
 }
 
-export default function ServiceDetailPanel({ service, isOpen, onClose }: ServiceDetailPanelProps) {
+export default function ServiceDetailPanel({ service, isOpen, onClose, washKey }: ServiceDetailPanelProps) {
   const [showAllCategories, setShowAllCategories] = useState(false)
   const [showAllBrands, setShowAllBrands] = useState(false)
 
@@ -81,7 +88,11 @@ export default function ServiceDetailPanel({ service, isOpen, onClose }: Service
 
   if (!service) return null
 
-  const openStatus = isServiceOpen(service.working_hours)
+  const openStatus = service.is_open_24_7 ? {isOpen:true,nextTime:null,closingTime:null} : isServiceOpen(service.working_hours)
+  const booking = getServiceBookingInfo(service)
+  const sample = ornekIsletmeMi(service)
+  const route = drivingLink(service)
+  const selected = washKey ? 'hizmet='+encodeURIComponent(washKey) : ''
   const imageUrl = service.pic
     ? service.pic.startsWith('http')
       ? service.pic
@@ -98,7 +109,7 @@ export default function ServiceDetailPanel({ service, isOpen, onClose }: Service
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.3 }}
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40"
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[70]"
             onClick={onClose}
           />
 
@@ -108,13 +119,14 @@ export default function ServiceDetailPanel({ service, isOpen, onClose }: Service
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-            className="fixed top-0 right-0 h-full w-full max-w-md bg-th-bg border-l border-th-border/[0.06] shadow-2xl z-50 flex flex-col"
+            className="fixed top-0 right-0 h-full w-full max-w-md bg-th-bg border-l border-th-border/[0.06] shadow-2xl z-[71] flex flex-col"
           >
             {/* Header */}
             <div className="shrink-0 border-b border-th-border/[0.06] px-6 py-4 flex items-center justify-between">
               <h2 className="text-lg font-display font-bold text-th-fg">Servis Detayları</h2>
               <button
                 onClick={onClose}
+                aria-label="Servis detaylarını kapat"
                 className="p-2 rounded-lg hover:bg-th-overlay/[0.06] text-th-fg-sub hover:text-th-fg transition-colors"
               >
                 <X className="w-5 h-5" />
@@ -203,14 +215,14 @@ export default function ServiceDetailPanel({ service, isOpen, onClose }: Service
                       <p className="text-th-fg-sub text-sm">
                         {service.address || service.location}
                       </p>
-                      {service.latitude && service.longitude && (
+                      {route && (
                         <a
-                          href={`https://www.google.com/maps?q=${service.latitude},${service.longitude}`}
+                          href={route}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 text-brand-400 text-sm hover:text-brand-300 transition-colors mt-2"
                         >
-                          Haritada Göster
+                          Yol tarifi
                           <ExternalLink className="w-3 h-3" />
                         </a>
                       )}
@@ -386,7 +398,7 @@ export default function ServiceDetailPanel({ service, isOpen, onClose }: Service
             <div className="shrink-0 p-5 border-t border-th-border/[0.06] bg-th-bg space-y-3">
               {/* Detaylı Bilgilendirme Button */}
               <Link
-                href={`/servis-ara/${service.id}`}
+                href={'/servis-ara/'+service.id+(selected ? '?'+selected : '')}
                 className="flex items-center justify-center gap-2 w-full btn-ghost py-4 rounded-xl text-sm font-medium border border-th-border/20 hover:border-brand-500/30 hover:text-brand-500 transition-all"
               >
                 <ExternalLink className="w-5 h-5" />
@@ -394,13 +406,15 @@ export default function ServiceDetailPanel({ service, isOpen, onClose }: Service
               </Link>
               
               {/* Randevu Al Button */}
-              <Link
-                href={`/randevu?servis=${encodeURIComponent(service.name)}&servis_id=${service.id}`}
+              {!sample && booking.bookable ? <BookingLink
+                href={`/randevu?servis=${encodeURIComponent(service.name)}&servis_id=${service.id}`+(selected ? '&'+selected : '')}
                 className="flex items-center justify-center gap-2 w-full btn-gold py-4 rounded-xl text-sm font-bold shadow-glow hover:shadow-glow-lg transition-all hover:scale-[1.02]"
               >
                 <Calendar className="w-5 h-5" />
                 Randevu Al
-              </Link>
+              </BookingLink> : <button disabled className="w-full rounded-xl bg-th-overlay/5 px-3 py-4 font-semibold text-th-fg-sub">
+                {sample ? 'Örnek İşletme' : booking.shortLabel}
+              </button>}
             </div>
           </motion.div>
         </>

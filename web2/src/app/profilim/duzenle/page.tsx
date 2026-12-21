@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, User, Lock, Eye, EyeOff, Save, CheckCircle, XCircle, ShieldCheck, Mail, Phone } from 'lucide-react'
+import { ArrowLeft, User, Lock, Eye, EyeOff, Save, CheckCircle, XCircle, ShieldCheck, Mail, Phone, Camera, Trash2 } from 'lucide-react'
+import { GENDERS, avatarError, isMobilePhone, phoneChanged as phoneDiffers, phoneDigits, profileError } from '@/lib/profileRules'
 
 interface ThUser {
   id: number
@@ -16,6 +17,7 @@ interface ThUser {
   adress?: string
   birthDate?: string
   gender?: string
+  avatar?: string
 }
 
 type ToastType = 'success' | 'error' | 'info'
@@ -25,9 +27,82 @@ const labelCls = 'block text-xs font-semibold text-th-fg-sub uppercase tracking-
 
 type VerifyTarget = { type: 'phone' | 'email'; value: string } | null
 
+type ReauthMethod = 'password' | 'old_phone'
+interface ReauthState {
+  visible: boolean
+  methods: ReauthMethod[]
+  mode: ReauthMethod
+  password: string
+  code: string
+  codeSent: boolean
+  busy: boolean
+  error: string | null
+  last4: string
+}
+const emptyReauth: ReauthState = { visible: false, methods: [], mode: 'old_phone', password: '', code: '', codeSent: false, busy: false, error: null, last4: '' }
+
+function storedUser(): ThUser | null {
+  try {
+    const user = JSON.parse(localStorage.getItem('th_user') || 'null')
+    return user?.id && typeof user.jwt === 'string' && user.jwt.trim() ? user : null
+  } catch { return null }
+}
+
+type Session = { user: ThUser; signal: AbortSignal; generation: number }
+
+function currentUser(session: Session) {
+  const stored = storedUser()
+  return !session.signal.aborted && stored?.id === session.user.id && stored.jwt === session.user.jwt ? stored : null
+}
+
+function updateStoredUser(session: Session, patch: Partial<ThUser>) {
+  const stored = currentUser(session)
+  if (!stored || (patch.id != null && patch.id !== stored.id)) return null
+  const next = { ...stored, ...patch, id: stored.id, jwt: stored.jwt }
+  localStorage.setItem('th_user', JSON.stringify(next))
+  return next
+}
+
 export default function ProfilDuzenlePage() {
   const router = useRouter()
-  const [user, setUser] = useState<ThUser | null>(null)
+  const [session, setSession] = useState<Session | null>(null)
+  const generation = useRef(0)
+
+  useEffect(() => {
+    let controller: AbortController | undefined
+    let previous: ThUser | null | undefined
+    function sync(event?: Event) {
+      if (event?.type === 'storage' && (event as StorageEvent).key && (event as StorageEvent).key !== 'th_user') return
+      const user = event?.type === 'th-logout' ? null : storedUser()
+      if (previous !== undefined && user?.id === previous?.id && user?.jwt === previous?.jwt) return
+      previous = user
+      controller?.abort()
+      if (!user) {
+        setSession(null)
+        router.push('/')
+        return
+      }
+      controller = new AbortController()
+      setSession({ user, signal: controller.signal, generation: ++generation.current })
+    }
+    const events = ['th-auth', 'th-logout', 'storage', 'pageshow']
+    events.forEach(name => window.addEventListener(name, sync))
+    sync()
+    return () => {
+      controller?.abort()
+      events.forEach(name => window.removeEventListener(name, sync))
+    }
+  }, [router])
+
+  return session ? <ProfileEditor key={session.generation} session={session} /> : null
+}
+
+function ProfileEditor({ session }: { session: Session }) {
+  const router = useRouter()
+  const [user, setUser] = useState(session.user)
+  const { signal } = session
+  const active = () => !!currentUser(session)
+  const verification = useRef(0)
   const [saving, setSaving] = useState(false)
   const [loadingProfile, setLoadingProfile] = useState(false)
   const [toast, setToast] = useState<{ message: string; type: ToastType } | null>(null)
@@ -37,6 +112,12 @@ export default function ProfilDuzenlePage() {
   // Orijinal değerler (Strapi'den gelen)
   const originalEmail = useRef('')
   const originalPhone = useRef('')
+  const verifiedPhone = useRef<string | null>(null)
+  const phoneToken = useRef<string | null>(null)
+  const avatarInput = useRef<HTMLInputElement>(null)
+  const [avatar, setAvatar] = useState('')
+  const [avatarBusy, setAvatarBusy] = useState(false)
+  const [reauth, setReauth] = useState<ReauthState>(emptyReauth)
 
   const [form, setForm] = useState({
     firstName: '',
@@ -45,7 +126,7 @@ export default function ProfilDuzenlePage() {
     phone: '',
     adress: '',
     birthDate: '',
-    gender: '',
+    gender: 'Kadın',
   })
 
   const [passwordForm, setPasswordForm] = useState({
@@ -65,30 +146,19 @@ export default function ProfilDuzenlePage() {
   const [otpCountdown, setOtpCountdown] = useState(0)
 
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem('th_user')
-      if (!stored) { router.push('/'); return }
-      const u: ThUser = JSON.parse(stored)
-      setUser(u)
-      fetchFromStrapi(u.jwt)
-    } catch {
-      router.push('/')
-    }
-  }, [router])
-
-  // Countdown timer for OTP resend
-  useEffect(() => {
-    if (otpCountdown <= 0) return
-    const t = setTimeout(() => setOtpCountdown(c => c - 1), 1000)
-    return () => clearTimeout(t)
-  }, [otpCountdown])
-
-  const fetchFromStrapi = async (jwt: string) => {
-    setLoadingProfile(true)
-    try {
-      const res = await fetch(`/api/auth/profile`, { headers: { Authorization: `Bearer ${jwt}` } })
-      const data = await res.json()
-      if (data.success && data.user) {
+    let disposed = false
+    async function load() {
+      if (!currentUser(session)) return
+      setLoadingProfile(true)
+      try {
+        const res = await fetch('/api/auth/profile', {
+          headers: { Authorization: 'Bearer ' + session.user.jwt }, signal: session.signal, cache: 'no-store',
+        })
+        const data = await res.json()
+        if (disposed || !res.ok || !data.success || data.user?.id !== session.user.id) return
+        const updated = updateStoredUser(session, data.user)
+        if (!updated) return
+        setUser(updated)
         const u = data.user
         setForm({
           firstName: u.firstName || '',
@@ -97,58 +167,70 @@ export default function ProfilDuzenlePage() {
           phone: u.phone || '',
           adress: u.adress || '',
           birthDate: u.birthDate || '',
-          gender: u.gender || '',
+          gender: u.gender || 'Kadın',
         })
         originalEmail.current = u.email || ''
         originalPhone.current = u.phone || ''
-        const stored = localStorage.getItem('th_user')
-        if (stored) {
-          localStorage.setItem('th_user', JSON.stringify({ ...JSON.parse(stored), ...u }))
-        }
+        setAvatar(u.avatar || '')
+      } catch {
+        // Keep the current session on transient network errors.
+      } finally {
+        if (!disposed && currentUser(session)) setLoadingProfile(false)
       }
-    } catch {
-      // localStorage verisiyle devam
-    } finally {
-      setLoadingProfile(false)
     }
-  }
+    void load()
+    return () => { disposed = true }
+  }, [session])
+
+  // Countdown timer for OTP resend
+  useEffect(() => {
+    if (otpCountdown <= 0) return
+    const t = setTimeout(() => currentUser(session) && setOtpCountdown(c => c - 1), 1000)
+    return () => clearTimeout(t)
+  }, [otpCountdown, session])
 
   const showToast = (message: string, type: ToastType) => {
     setToast({ message, type })
-    setTimeout(() => setToast(null), 3500)
+    setTimeout(() => active() && setToast(null), 3500)
   }
 
   // OTP Gönder
   const handleSendOtp = async (type: 'phone' | 'email', value: string) => {
-    if (!user) return
+    if (!active()) return
+    const step = verification.current
     setSendingOtp(true)
     try {
       const res = await fetch('/api/profile/verify', {
+        signal,
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ jwt: user.jwt, userId: user.id, type, value }),
       })
       const data = await res.json()
+      if (!active() || step !== verification.current) return
       if (data.success) {
         setOtpSent(true)
         setOtpCountdown(60)
         showToast(type === 'phone' ? 'SMS gönderildi' : 'E-posta gönderildi', 'success')
       } else {
-        showToast(data.error || 'Kod gönderilemedi', 'error')
+        showToast(data.error || (type === 'phone' ? 'Doğrulama kodu gönderilemedi.' : 'Kod gönderilemedi'), 'error')
       }
     } catch {
-      showToast('Kod gönderilemedi', 'error')
+      if (!active() || step !== verification.current) return
+      showToast(type === 'phone' ? 'Doğrulama kodu gönderilemedi. Bağlantınızı kontrol edin.' : 'Kod gönderilemedi', 'error')
     } finally {
-      setSendingOtp(false)
+      if (active() && step === verification.current) setSendingOtp(false)
     }
   }
 
   // OTP Doğrula
   const handleVerifyOtp = async () => {
-    if (!user || !verifyTarget || !otpCode) return
+    if (!active() || !verifyTarget || !otpCode) return
+    const step = verification.current
     setVerifyingOtp(true)
     try {
       const res = await fetch('/api/profile/verify', {
+        signal,
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -160,28 +242,35 @@ export default function ProfilDuzenlePage() {
         }),
       })
       const data = await res.json()
-      if (data.success) {
-        showToast(verifyTarget.type === 'phone' ? 'Telefon doğrulandı ve güncellendi!' : 'E-posta doğrulandı ve güncellendi!', 'success')
+      if (!active() || step !== verification.current) return
+      if (data.success && verifyTarget.type === 'phone') {
+        verifiedPhone.current = phoneDigits(verifyTarget.value)
+        phoneToken.current = typeof data.verificationToken === 'string' ? data.verificationToken : null
+        closeVerifyModal()
+        await saveProfile()
+      } else if (data.success) {
+        showToast('E-posta doğrulandı ve güncellendi!', 'success')
         // localStorage güncelle
-        const field = verifyTarget.type === 'phone' ? 'phone' : 'email'
-        if (verifyTarget.type === 'phone') originalPhone.current = verifyTarget.value
-        else originalEmail.current = verifyTarget.value
-        const stored = localStorage.getItem('th_user')
-        if (stored) {
-          localStorage.setItem('th_user', JSON.stringify({ ...JSON.parse(stored), [field]: verifyTarget.value }))
-        }
+        originalEmail.current = verifyTarget.value
+        const updated = updateStoredUser(session, { email: verifyTarget.value })
+        if (!updated) return
+        setUser(updated)
         closeVerifyModal()
       } else {
-        showToast(data.error || 'Doğrulama başarısız', 'error')
+        showToast(data.error || (verifyTarget.type === 'phone' ? 'Kod doğrulanamadı.' : 'Doğrulama başarısız'), 'error')
       }
     } catch {
-      showToast('Doğrulama başarısız', 'error')
+      if (!active() || step !== verification.current) return
+      showToast(verifyTarget.type === 'phone' ? 'Kod doğrulanamadı. Bağlantınızı kontrol edin.' : 'Doğrulama başarısız', 'error')
     } finally {
-      setVerifyingOtp(false)
+      if (active() && step === verification.current) setVerifyingOtp(false)
     }
   }
 
   const openVerifyModal = (type: 'phone' | 'email', value: string) => {
+    verification.current++
+    setSendingOtp(false)
+    setVerifyingOtp(false)
     setVerifyTarget({ type, value })
     setOtpCode('')
     setOtpSent(false)
@@ -191,6 +280,9 @@ export default function ProfilDuzenlePage() {
   }
 
   const closeVerifyModal = () => {
+    verification.current++
+    setSendingOtp(false)
+    setVerifyingOtp(false)
     setVerifyTarget(null)
     setOtpCode('')
     setOtpSent(false)
@@ -199,67 +291,220 @@ export default function ProfilDuzenlePage() {
 
   const handleProfileSave = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!user) return
+    if (!active()) return
 
-    // Email veya telefon değişmişse doğrulama gerekli
-    const emailChanged = form.email !== originalEmail.current
-    const phoneChanged = form.phone !== originalPhone.current
+    const invalid = profileError({ name: form.firstName, surname: form.lastName, phone: form.phone, birthDate: form.birthDate, gender: form.gender }, originalPhone.current)
+    if (invalid) {
+      setProfileMsg({ message: invalid, type: 'error' })
+      return
+    }
 
-    if (emailChanged) {
+    if (form.email !== originalEmail.current) {
       openVerifyModal('email', form.email)
       return
     }
-    if (phoneChanged) {
-      openVerifyModal('phone', form.phone)
+    // Numara değiştiyse önce yeni numara SMS koduyla doğrulanır, kayıt doğrulamadan sonra yapılır
+    const newPhone = phoneDigits(form.phone)
+    if (newPhone && phoneDiffers(newPhone, originalPhone.current) && verifiedPhone.current !== newPhone) {
+      openVerifyModal('phone', newPhone)
       return
     }
 
-    // Sadece diğer alanlar değiştiyse direkt kaydet
+    await saveProfile()
+  }
+
+  const saveProfile = async (proof: { currentPassword?: string; oldPhoneToken?: string } = {}) => {
+    if (!active()) return
+    const requestUser = user
+    const newPhone = phoneDigits(form.phone)
+    const changingPhone = phoneDiffers(newPhone, originalPhone.current)
+    const phone = changingPhone ? newPhone : originalPhone.current
+    setProfileMsg(null)
     setSaving(true)
     try {
       const res = await fetch('/api/auth/profile', {
+        signal,
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${requestUser.jwt}` },
         body: JSON.stringify({
-          jwt: user.jwt,
           id: user.id,
           name: form.firstName,
           surname: form.lastName,
-          phone: form.phone,
+          phone,
           adress: form.adress,
           birthDate: form.birthDate || null,
           gender: form.gender || null,
+          phoneVerificationToken: changingPhone && verifiedPhone.current === newPhone ? phoneToken.current : undefined,
+          currentPassword: proof.currentPassword,
+          oldPhoneVerificationToken: proof.oldPhoneToken,
         }),
       })
       const data = await res.json().catch(() => ({}))
-      if (data.success === false) {
-        setProfileMsg({ message: 'Profil güncellenemedi', type: 'error' })
+      if (!active()) return
+      if (data.user?.id != null && data.user.id !== user.id) return
+      if (!res.ok && (data.code === 'PHONE_CHANGE_REAUTH_REQUIRED' || data.code === 'PHONE_CHANGE_REAUTH_FAILED')) {
+        const failed = data.code === 'PHONE_CHANGE_REAUTH_FAILED'
+        setReauth(k => {
+          const methods: ReauthMethod[] = Array.isArray(data.methods) && data.methods.length
+            ? data.methods : (k.methods.length ? k.methods : ['old_phone'])
+          return {
+            visible: true,
+            methods,
+            mode: methods.includes(k.mode) ? k.mode : methods[0],
+            password: '',
+            code: '',
+            codeSent: failed ? false : k.codeSent,
+            busy: false,
+            error: failed ? (data.error || 'Doğrulama başarısız.') : null,
+            last4: data.oldPhoneLast4 || phoneDigits(originalPhone.current).slice(-4),
+          }
+        })
+        return
+      }
+      if (!res.ok || data.success === false) {
+        if (data.code === 'PHONE_NOT_VERIFIED') {
+          verifiedPhone.current = null
+          phoneToken.current = null
+        }
+        setReauth(k => ({ ...k, visible: false }))
+        setProfileMsg({ message: data.error || 'Profil güncellenirken bir hata oluştu.', type: 'error' })
       } else {
-        const updated: ThUser = {
-          ...user,
-          firstName: form.firstName,
-          lastName: form.lastName,
-          name: [form.firstName, form.lastName].filter(Boolean).join(' ') || user.name,
-          phone: form.phone,
-          adress: form.adress,
+        const firstName = form.firstName.trim()
+        const lastName = form.lastName.trim()
+        const updated = {
+          firstName,
+          lastName,
+          name: [firstName, lastName].filter(Boolean).join(' ') || requestUser.name,
+          phone,
+          adress: form.adress.trim(),
           birthDate: form.birthDate,
           gender: form.gender,
         }
-        localStorage.setItem('th_user', JSON.stringify(updated))
-        setUser(updated)
-        setProfileMsg({ message: 'Değişiklik Kaydedildi', type: 'success' })
-        setTimeout(() => setProfileMsg(null), 4000)
+        originalPhone.current = phone
+        verifiedPhone.current = null
+        phoneToken.current = null
+        setForm(p => ({ ...p, firstName, lastName, phone, adress: updated.adress || '' }))
+        setReauth(emptyReauth)
+        const merged = updateStoredUser(session, updated)
+        if (!merged) return
+        setUser(merged)
+        setProfileMsg({ message: 'Başarılı! Profil bilgileriniz başarıyla güncellendi.', type: 'success' })
+        setTimeout(() => active() && setProfileMsg(null), 4000)
       }
     } catch {
+      if (!active()) return
+      setReauth(k => ({ ...k, visible: false }))
       setProfileMsg({ message: 'Profil güncellenemedi', type: 'error' })
     } finally {
-      setSaving(false)
+      if (active()) setSaving(false)
+    }
+  }
+
+  // Kayıtlı numara değişirken kimlik doğrulama: mevcut şifre ya da eski numaraya gelen kod
+  const sendOldPhoneCode = async () => {
+    if (!active()) return
+    setReauth(k => ({ ...k, busy: true, error: null }))
+    try {
+      const res = await fetch('/api/profile/verify', {
+        signal,
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ jwt: user.jwt, userId: user.id, type: 'old_phone' }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!active()) return
+      const ok = res.ok && data.success === true
+      setReauth(k => ({ ...k, busy: false, codeSent: ok || k.codeSent, error: ok ? null : (data.error || 'Kod gönderilemedi.') }))
+    } catch {
+      if (!active()) return
+      setReauth(k => ({ ...k, busy: false, error: 'Kod gönderilemedi. Bağlantınızı kontrol edin.' }))
+    }
+  }
+
+  const confirmReauth = async () => {
+    if (!active()) return
+    if (reauth.mode === 'password') {
+      if (!reauth.password) { setReauth(k => ({ ...k, error: 'Lütfen mevcut şifrenizi girin.' })); return }
+      setReauth(k => ({ ...k, busy: true, error: null }))
+      await saveProfile({ currentPassword: reauth.password })
+      if (!active()) return
+      setReauth(k => ({ ...k, busy: false }))
+      return
+    }
+    if (!/^\d{6}$/.test(reauth.code)) { setReauth(k => ({ ...k, error: 'Lütfen 6 haneli kodu girin.' })); return }
+    setReauth(k => ({ ...k, busy: true, error: null }))
+    try {
+      const res = await fetch('/api/profile/verify', {
+        signal,
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ jwt: user.jwt, userId: user.id, type: 'old_phone', otp: reauth.code }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!active()) return
+      if (!res.ok || data.success !== true || typeof data.verificationToken !== 'string') {
+        setReauth(k => ({ ...k, busy: false, error: data.error || 'Kod doğrulanamadı.' }))
+        return
+      }
+      await saveProfile({ oldPhoneToken: data.verificationToken })
+      if (!active()) return
+      setReauth(k => ({ ...k, busy: false }))
+    } catch {
+      if (!active()) return
+      setReauth(k => ({ ...k, busy: false, error: 'Kod doğrulanamadı. Bağlantınızı kontrol edin.' }))
+    }
+  }
+
+  const storeAvatar = (url: string) => {
+    setAvatar(url)
+    updateStoredUser(session, { avatar: url })
+  }
+
+  const handleAvatarUpload = async (file: File | undefined) => {
+    if (avatarInput.current) avatarInput.current.value = ''
+    if (!active() || !file) return
+    const invalid = avatarError(file)
+    if (invalid) { showToast(invalid, 'error'); return }
+    setAvatarBusy(true)
+    try {
+      const body = new FormData()
+      body.append('files', file)
+      const res = await fetch('/api/user/avatar', { signal, method: 'POST', headers: { Authorization: `Bearer ${user.jwt}` }, body })
+      const data = await res.json().catch(() => ({}))
+      if (!active()) return
+      if (!res.ok || data.success !== true) throw new Error(data.error || 'Fotoğraf yüklenemedi')
+      storeAvatar(data.avatar || '')
+      showToast('Profil fotoğrafınız güncellendi!', 'success')
+    } catch (e) {
+      if (!active()) return
+      showToast(`Profil fotoğrafı yüklenirken bir hata oluştu: ${e instanceof Error ? e.message : 'Fotoğraf yüklenemedi'}`, 'error')
+    } finally {
+      if (active()) setAvatarBusy(false)
+    }
+  }
+
+  const handleAvatarRemove = async () => {
+    if (!active()) return
+    if (!window.confirm('Profil fotoğrafınızı kaldırmak istediğinizden emin misiniz?')) return
+    setAvatarBusy(true)
+    try {
+      const res = await fetch('/api/user/avatar', { signal, method: 'DELETE', headers: { Authorization: `Bearer ${user.jwt}` } })
+      const data = await res.json().catch(() => ({}))
+      if (!active()) return
+      if (!res.ok || data.success !== true) throw new Error(data.error || 'Profil fotoğrafı kaldırılamadı')
+      storeAvatar('')
+      showToast('Profil fotoğrafınız kaldırıldı!', 'success')
+    } catch (e) {
+      if (!active()) return
+      showToast(e instanceof Error ? e.message : 'Profil fotoğrafı kaldırılamadı', 'error')
+    } finally {
+      if (active()) setAvatarBusy(false)
     }
   }
 
   const handlePasswordSave = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!user) return
+    if (!active()) return
     if (passwordForm.newPassword !== passwordForm.confirmPassword) {
       setPasswordMsg({ message: 'Yeni şifreler eşleşmiyor', type: 'error' })
       return
@@ -271,6 +516,7 @@ export default function ProfilDuzenlePage() {
     setSaving(true)
     try {
       const res = await fetch('/api/auth/change-password', {
+        signal,
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${user.jwt}` },
         body: JSON.stringify({
@@ -279,29 +525,30 @@ export default function ProfilDuzenlePage() {
         }),
       })
       const data = await res.json().catch(() => ({}))
+      if (!active()) return
       if (!res.ok || data.success === false) {
         setPasswordMsg({ message: data.error || 'Mevcut şifre hatalı', type: 'error' })
       } else {
         setPasswordMsg({ message: 'Değişiklik Kaydedildi', type: 'success' })
-        setTimeout(() => setPasswordMsg(null), 4000)
+        setTimeout(() => active() && setPasswordMsg(null), 4000)
         setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' })
       }
     } catch {
+      if (!active()) return
       setPasswordMsg({ message: 'Şifre değiştirilemedi', type: 'error' })
     } finally {
-      setSaving(false)
+      if (active()) setSaving(false)
     }
   }
-
-  if (!user) return null
 
   const displayName = [form.firstName, form.lastName].filter(Boolean).join(' ') || user.username
   const initial = displayName.charAt(0).toUpperCase()
   const emailChanged = form.email !== originalEmail.current && form.email !== ''
-  const phoneChanged = form.phone !== originalPhone.current && form.phone !== ''
+  const phoneChanged = form.phone !== '' && phoneDiffers(form.phone, originalPhone.current)
+  const reauthCodeStep = reauth.mode === 'old_phone' && !reauth.codeSent
 
   return (
-    <main className="min-h-screen bg-th-bg pt-20 pb-24 lg:pb-8 lg:pl-16 animate-fade-in">
+    <div className="min-h-screen bg-th-bg pt-20 pb-24 lg:pb-8 lg:pl-16 animate-fade-in">
       <div className="max-w-3xl mx-auto px-4 py-6">
 
         {/* Toast (OTP/genel bildirimler için) */}
@@ -327,13 +574,47 @@ export default function ProfilDuzenlePage() {
 
         {/* Profil Kart */}
         <div className="glass-card rounded-2xl p-6 mb-6 flex items-center gap-5">
-          <div className="w-20 h-20 rounded-full bg-brand-500/15 border-2 border-brand-500/40 flex items-center justify-center text-brand-500 font-black text-3xl flex-shrink-0">
-            {loadingProfile ? '…' : initial}
+          <div className="w-20 h-20 rounded-full bg-brand-500/15 border-2 border-brand-500/40 flex items-center justify-center text-brand-500 font-black text-3xl flex-shrink-0 overflow-hidden">
+            {avatar ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={avatar} alt="Profil fotoğrafı" className="w-full h-full object-cover" />
+            ) : loadingProfile ? '…' : initial}
           </div>
-          <div>
+          <div className="min-w-0">
             <h1 className="text-xl font-black text-th-fg">{displayName}</h1>
             {form.email && <p className="text-sm text-th-fg-muted mt-1">{form.email}</p>}
             {form.phone && <p className="text-sm text-th-fg-muted">{form.phone}</p>}
+            <div className="flex flex-wrap items-center gap-2 mt-3">
+              <input
+                ref={avatarInput}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="hidden"
+                aria-label="Profil fotoğrafı seç"
+                onChange={e => handleAvatarUpload(e.target.files?.[0])}
+              />
+              <button
+                type="button"
+                onClick={() => avatarInput.current?.click()}
+                disabled={avatarBusy || loadingProfile}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-brand-500/15 text-brand-500 text-xs font-bold hover:bg-brand-500/25 transition-colors disabled:opacity-50"
+              >
+                <Camera className="w-3.5 h-3.5" />
+                {avatarBusy ? 'İşleniyor...' : avatar ? 'Fotoğrafı Değiştir' : 'Fotoğraf Yükle'}
+              </button>
+              {avatar && (
+                <button
+                  type="button"
+                  onClick={handleAvatarRemove}
+                  disabled={avatarBusy}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-th-border/10 text-th-fg-muted text-xs font-bold hover:text-red-400 hover:border-red-400/30 transition-colors disabled:opacity-50"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  Kaldır
+                </button>
+              )}
+            </div>
+            <p className="text-xs text-th-fg-muted mt-2">JPEG, PNG veya WebP, en fazla 5 MB</p>
           </div>
         </div>
 
@@ -349,14 +630,18 @@ export default function ProfilDuzenlePage() {
             </div>
 
             <form onSubmit={handleProfileSave} className="space-y-4">
+              <div>
+                <label htmlFor="pf-kullanici" className={labelCls}>Kullanıcı Adı</label>
+                <input id="pf-kullanici" type="text" value={user.username || ''} readOnly disabled className={`${inputCls} opacity-60 cursor-not-allowed`} />
+              </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label htmlFor="pf-ad" className={labelCls}>Ad</label>
-                  <input id="pf-ad" autoComplete="given-name" type="text" value={form.firstName} onChange={e => setForm(p => ({ ...p, firstName: e.target.value }))} placeholder="Adınız" disabled={loadingProfile} className={inputCls} />
+                  <input id="pf-ad" autoComplete="given-name" type="text" value={form.firstName} onChange={e => setForm(p => ({ ...p, firstName: e.target.value }))} placeholder="Adınız" required disabled={loadingProfile} className={inputCls} />
                 </div>
                 <div>
                   <label htmlFor="pf-soyad" className={labelCls}>Soyad</label>
-                  <input id="pf-soyad" autoComplete="family-name" type="text" value={form.lastName} onChange={e => setForm(p => ({ ...p, lastName: e.target.value }))} placeholder="Soyadınız" disabled={loadingProfile} className={inputCls} />
+                  <input id="pf-soyad" autoComplete="family-name" type="text" value={form.lastName} onChange={e => setForm(p => ({ ...p, lastName: e.target.value }))} placeholder="Soyadınız" required disabled={loadingProfile} className={inputCls} />
                 </div>
               </div>
 
@@ -405,7 +690,10 @@ export default function ProfilDuzenlePage() {
                   {phoneChanged && (
                     <button
                       type="button"
-                      onClick={() => openVerifyModal('phone', form.phone)}
+                      onClick={() => {
+                        if (!isMobilePhone(form.phone)) { showToast('Lütfen 5XX ile başlayan 10 haneli cep telefonu numaranızı girin.', 'error'); return }
+                        openVerifyModal('phone', phoneDigits(form.phone))
+                      }}
                       className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-500/15 text-amber-400 text-xs font-bold hover:bg-amber-500/25 transition-colors"
                     >
                       <Phone className="w-3 h-3" /> Doğrula
@@ -423,10 +711,7 @@ export default function ProfilDuzenlePage() {
                 <div>
                   <label htmlFor="pf-cinsiyet" className={labelCls}>Cinsiyet</label>
                   <select id="pf-cinsiyet" value={form.gender} onChange={e => setForm(p => ({ ...p, gender: e.target.value }))} disabled={loadingProfile} className={inputCls}>
-                    <option value="">Seçiniz</option>
-                    <option value="Erkek">Erkek</option>
-                    <option value="Kadın">Kadın</option>
-                    <option value="Belirtmek istemiyorum">Belirtmek istemiyorum</option>
+                    {GENDERS.map(g => <option key={g} value={g}>{g}</option>)}
                   </select>
                 </div>
               </div>
@@ -438,11 +723,11 @@ export default function ProfilDuzenlePage() {
 
               <button
                 type="submit"
-                disabled={saving || loadingProfile || emailChanged || phoneChanged}
+                disabled={saving || loadingProfile || emailChanged}
                 className="w-full flex items-center justify-center gap-2 py-3 rounded-full bg-brand-500 hover:bg-brand-600 text-surface-900 font-bold text-sm transition-all duration-200 disabled:opacity-50 shadow-glow-sm hover:-translate-y-0.5"
               >
                 <Save className="w-4 h-4" />
-                {saving ? 'Kaydediliyor...' : (emailChanged || phoneChanged) ? 'Önce e-posta / telefonu doğrulayın' : 'Değişiklikleri Kaydet'}
+                {saving ? 'Kaydediliyor...' : emailChanged ? 'Önce e-postayı doğrulayın' : 'Değişiklikleri Kaydet'}
               </button>
 
               {profileMsg && (
@@ -519,11 +804,11 @@ export default function ProfilDuzenlePage() {
               </div>
               <div>
                 <h3 className="text-base font-bold text-th-fg">
-                  {verifyTarget.type === 'phone' ? 'Telefon Doğrulama' : 'E-Posta Doğrulama'}
+                  {verifyTarget.type === 'phone' ? 'Yeni Numaranızı Doğrulayın' : 'E-Posta Doğrulama'}
                 </h3>
                 <p className="text-xs text-th-fg-muted">
                   {verifyTarget.type === 'phone'
-                    ? `${verifyTarget.value} numarasına SMS gönderildi`
+                    ? `${verifyTarget.value} numarasına gönderdiğimiz 6 haneli kodu girin.`
                     : `${verifyTarget.value} adresine e-posta gönderildi`}
                 </p>
               </div>
@@ -551,7 +836,7 @@ export default function ProfilDuzenlePage() {
               disabled={verifyingOtp || otpCode.length < 6}
               className="w-full py-3 rounded-full bg-brand-500 hover:bg-brand-600 text-surface-900 font-bold text-sm mb-3 disabled:opacity-50 transition-all duration-200"
             >
-              {verifyingOtp ? 'Doğrulanıyor...' : 'Doğrula'}
+              {verifyingOtp ? 'Doğrulanıyor...' : verifyTarget.type === 'phone' ? 'Doğrula ve Kaydet' : 'Doğrula'}
             </button>
 
             <div className="flex items-center justify-between">
@@ -573,6 +858,101 @@ export default function ProfilDuzenlePage() {
           </div>
         </div>
       )}
-    </main>
+
+      {/* Numara değişikliği kimlik doğrulama */}
+      {reauth.visible && (
+        <div role="dialog" aria-modal="true" aria-label="Kimliğinizi Doğrulayın" className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" onKeyDown={e => { if (e.key === 'Escape' && !reauth.busy) setReauth(k => ({ ...k, visible: false, password: '', code: '', error: null })) }}>
+          <div className="glass-card rounded-2xl w-full max-w-sm p-6 shadow-card">
+            <div className="flex items-center gap-3 mb-5">
+              <div className="w-10 h-10 rounded-full bg-brand-500/15 flex items-center justify-center flex-shrink-0">
+                <ShieldCheck className="w-5 h-5 text-brand-500" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-th-fg">Kimliğinizi Doğrulayın</h3>
+                <p className="text-xs text-th-fg-muted">
+                  {reauth.mode === 'password'
+                    ? 'Hesabınızın güvenliği için numaranızı değiştirmeden önce mevcut şifrenizi girin.'
+                    : reauth.codeSent
+                      ? `Kayıtlı numaranıza (•••${reauth.last4}) gönderdiğimiz 6 haneli kodu girin.`
+                      : `Hesabınızın güvenliği için kayıtlı numaranıza (•••${reauth.last4}) bir doğrulama kodu göndereceğiz.`}
+                </p>
+              </div>
+            </div>
+
+            {reauth.mode === 'password' ? (
+              <div className="mb-4">
+                <label htmlFor="pf-reauth-sifre" className={labelCls}>Mevcut Şifre</label>
+                <input
+                  id="pf-reauth-sifre"
+                  autoComplete="current-password"
+                  type="password"
+                  value={reauth.password}
+                  onChange={e => setReauth(k => ({ ...k, password: e.target.value, error: null }))}
+                  placeholder="Mevcut şifreniz"
+                  disabled={reauth.busy}
+                  className={inputCls}
+                  autoFocus
+                />
+              </div>
+            ) : reauth.codeSent ? (
+              <div className="mb-4">
+                <label htmlFor="pf-reauth-kod" className={labelCls}>Doğrulama Kodu</label>
+                <input
+                  id="pf-reauth-kod"
+                  autoComplete="one-time-code"
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  value={reauth.code}
+                  onChange={e => setReauth(k => ({ ...k, code: e.target.value.replace(/\D/g, '').slice(0, 6), error: null }))}
+                  placeholder="• • • • • •"
+                  maxLength={6}
+                  disabled={reauth.busy}
+                  className={`${inputCls} text-center text-xl font-bold tracking-[0.5em]`}
+                  autoFocus
+                />
+              </div>
+            ) : null}
+
+            {reauth.error && <p role="alert" className="text-xs text-red-400 text-center mb-3">{reauth.error}</p>}
+
+            <button
+              onClick={reauthCodeStep ? sendOldPhoneCode : confirmReauth}
+              disabled={reauth.busy}
+              className="w-full py-3 rounded-full bg-brand-500 hover:bg-brand-600 text-surface-900 font-bold text-sm mb-3 disabled:opacity-50 transition-all duration-200"
+            >
+              {reauth.busy ? 'Lütfen bekleyin...' : reauthCodeStep ? 'Kod Gönder' : 'Doğrula ve Kaydet'}
+            </button>
+
+            <div className="flex items-center justify-between">
+              {reauth.methods.length > 1 ? (
+                <button
+                  onClick={() => setReauth(k => ({ ...k, mode: k.mode === 'password' ? 'old_phone' : 'password', error: null }))}
+                  disabled={reauth.busy}
+                  className="text-xs text-brand-500 hover:text-brand-400 disabled:opacity-40 transition-colors"
+                >
+                  {reauth.mode === 'password' ? 'Eski numarama kod gönder' : 'Şifremle doğrula'}
+                </button>
+              ) : reauth.mode === 'old_phone' && reauth.codeSent ? (
+                <button onClick={sendOldPhoneCode} disabled={reauth.busy} className="text-xs text-brand-500 hover:text-brand-400 disabled:opacity-40 transition-colors">
+                  Kodu tekrar gönder
+                </button>
+              ) : <span />}
+              <button
+                onClick={() => setReauth(k => ({ ...k, visible: false, password: '', code: '', error: null }))}
+                disabled={reauth.busy}
+                className="text-xs text-th-fg-muted hover:text-th-fg disabled:opacity-40 transition-colors"
+              >
+                Vazgeç
+              </button>
+            </div>
+
+            {reauth.mode === 'old_phone' && !reauth.methods.includes('password') && (
+              <p className="text-xs text-th-fg-muted text-center mt-3">Eski numaranıza erişiminiz yoksa destek ekibimizle iletişime geçin.</p>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
   )
 }

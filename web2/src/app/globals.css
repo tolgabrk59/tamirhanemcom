@@ -586,3 +586,55 @@ main > section:first-child h1 { line-height: 1.18 !important; padding-bottom: 0.
 /* Tek sütunlu (sütun şablonu verilmemiş) ızgaralar: içerik genişliği sütunu ekran dışına taşırmasın.
    (İçinde yatay kaydırmalı satır bulunan ızgara öğeleri aksi halde otomatik sütunu genişletir.) */
 :where(.grid:not([class*=" grid-cols-"]):not([class^="grid-cols-"]):not([class*="grid-flow"]):not([class*="grid-rows"])) { grid-template-columns: minmax(0, 1fr); }
+
+/* Owner and account panels: give the function-first pages the site's type and control language */
+@layer components {
+  [data-owner-panel] h2,
+  [data-account-panel] h2 {
+    @apply font-display text-lg font-bold text-th-fg;
+  }
+  [data-owner-panel] h3,
+  [data-account-panel] h3 {
+    @apply font-display text-base font-bold text-th-fg;
+  }
+  [data-owner-panel] label,
+  [data-account-panel] label {
+    @apply text-sm font-medium text-th-fg-sub;
+  }
+  [data-owner-panel] label > select,
+  [data-owner-panel] label > input,
+  [data-owner-panel] label > textarea,
+  [data-account-panel] label > select,
+  [data-account-panel] label > input,
+  [data-account-panel] label > textarea {
+    @apply mt-1;
+  }
+  [data-owner-panel] p,
+  [data-account-panel] p {
+    @apply text-sm text-th-fg;
+  }
+  [data-owner-panel] a:not([class]),
+  [data-account-panel] a:not([class]) {
+    @apply font-semibold text-th-fg underline decoration-[#FFC507] underline-offset-4 hover:text-brand-950 dark:hover:text-gold;
+  }
+  [data-owner-panel] button.underline,
+  [data-owner-panel] button:not([class]),
+  [data-account-panel] button.underline,
+  [data-account-panel] button:not([class]) {
+    @apply font-semibold text-brand-950 dark:text-gold no-underline;
+  }
+}
+
+/* Tailwind utilities outrank @layer components; body copy in the panels uses muted text instead of opacity */
+[data-owner-panel] .opacity-70,
+[data-account-panel] .opacity-70 {
+  opacity: 1;
+  color: rgb(var(--th-fg-sub));
+}
+[data-account-panel] .opacity-60 {
+  opacity: 1;
+  color: rgb(var(--th-fg-muted));
+}
+body:has(dialog[data-notification-panel][open], dialog[data-favorites-panel][open], #wash-results, [data-home-guide][open]) [data-loyalty-bubble] {
+  visibility: hidden;
+}

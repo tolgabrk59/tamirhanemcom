@@ -496,7 +496,7 @@ export default function TireSelectionPage() {
             <p className="text-th-fg-sub mb-8 max-w-xl mx-auto">
               Yakınındaki servisleri bulun ve lastik fiyatlarını karşılaştırın.
             </p>
-            <Link href="/fiyat-hesapla?service=Lastik%20Değişimi" className="btn-gold px-8 py-4 text-sm inline-flex items-center gap-2">
+            <Link href="/teklif-al" className="btn-gold px-8 py-4 text-sm inline-flex items-center gap-2">
               Ücretsiz Fiyat Teklifi Al
               <ChevronRight className="w-4 h-4" />
             </Link>

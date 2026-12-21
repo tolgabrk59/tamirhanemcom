@@ -1,65 +1,60 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getJwtFromRequest } from '@/lib/auth'
+import { flat, offerDetails, pastOfferTime, type OfferDetails } from '@/lib/pastOffer'
 
-const STRAPI_API = (process.env.STRAPI_API_URL || 'https://api.tamirhanem.net/api').trim()
+const base = (process.env.STRAPI_API_URL || 'https://api.tamirhanem.net/api').trim().replace(/\/$/, '')
+const headers = {'Cache-Control':'private, no-store'}
+const order = (item: { details?: OfferDetails; createdAt: string; updatedAt: string }) =>
+  Date.parse(item.details?.completedAt || (item.details?.slot && item.details.matched) || item.updatedAt || item.createdAt) || 0
 
-// GET /api/user/offers?jwt=X
-// Kullanıcının gönderdiği teklif taleplerini getirir (teklifler collection)
 export async function GET(request: NextRequest) {
+  const jwt = getJwtFromRequest(request)
+  const fail = (status: number) => NextResponse.json({success:false,error:'Teklifler alınamadı.'},{status,headers})
+  if (!jwt) return fail(401)
+  const get = (path:string) => fetch(base + path, {
+    headers:{Authorization:'Bearer ' + jwt}, cache:'no-store', redirect:'error', signal:AbortSignal.timeout(10000),
+  })
   try {
-    const jwt = getJwtFromRequest(request)
-
-    if (!jwt) {
-      return NextResponse.json({ success: false, error: 'jwt gerekli' }, { status: 400 })
-    }
-
-    const endpoint =
-      `${STRAPI_API}/teklifler?` +
-      `populate[service]=name,location` +
-      `&populate[category]=name` +
-      `&populate[vehicle]=brand,model,plate` +
-      `&sort=createdAt:desc`
-
-    const res = await fetch(endpoint, {
-      headers: { Authorization: `Bearer ${jwt}` },
-    })
-
-    if (!res.ok) {
-      return NextResponse.json({ success: false, error: 'Teklifler alınamadı' }, { status: res.status })
-    }
-
-    const raw = await res.json()
-
-    const data = (raw.data || []).map((item: {
-      id: number
-      attributes: Record<string, unknown>
-    }) => {
-      const a = item.attributes || {}
-      const service = (a.service as { data?: { id?: number; attributes?: Record<string, unknown> } } | null)?.data
-      const category = (a.category as { data?: { id?: number; attributes?: Record<string, unknown> } } | null)?.data
-      const vehicle = (a.vehicle as { data?: { id?: number; attributes?: Record<string, unknown> } } | null)?.data
-
-      return {
-        id: item.id,
-        city: String(a.city || ''),
-        district: String(a.district || ''),
-        scope: String(a.scope || 'all'),
-        status: String(a.status || 'bekliyor'),
-        notes: String(a.notes || ''),
-        createdAt: String(a.createdAt || ''),
-        serviceName: String(service?.attributes?.name || ''),
-        serviceLocation: String(service?.attributes?.location || ''),
-        serviceId: service?.id || null,
-        categoryName: String(category?.attributes?.name || ''),
-        vehicleInfo: vehicle
-          ? `${vehicle.attributes?.brand || ''} ${vehicle.attributes?.model || ''}`.trim()
-          : '',
-        vehiclePlate: String(vehicle?.attributes?.plate || ''),
+    const me = await get('/users/me')
+    if (!me.ok) return fail(me.status)
+    const {id} = await me.json()
+    if (!Number.isSafeInteger(id) || id < 1) return fail(401)
+    const data = []
+    const history = request.nextUrl?.searchParams.get('gecmis') === '1'
+    // Preserve web requests where the collection exists. Expo PastOffers uses appointments.
+    const [legacy, visits] = await Promise.all([
+      history ? null : get('/teklifler?filters[user][id][$eq]=' + id + '&populate=user,service,category,vehicle&sort=createdAt:desc'),
+      get('/appointments'),
+    ])
+    if (!visits.ok) return fail(visits.status)
+    if (legacy && !legacy.ok && legacy.status !== 404) return fail(legacy.status)
+    for (const response of [legacy, visits]) {
+      if (!response?.ok) continue
+      const body = await response.json()
+      const rows = Array.isArray(body) ? body : body.data
+      if (!Array.isArray(rows)) return fail(502)
+      for (const raw of rows) {
+        const a = flat(raw)
+        if (Number(flat(a.user).id ?? a.user) !== id) continue
+        const mobile = response === visits
+        if (mobile && (a.hidden_by_user || a.archived_by_user || !Number(a.offerPrice) ||
+          !Number.isFinite(Number(a.offerPrice)) || a.status !== 'Onaylandı' || !(pastOfferTime(a.matchedDate) < Date.now()))) continue
+        const service = flat(a.service), vehicle = flat(a.vehicle)
+        const details = mobile ? offerDetails(a) : undefined
+        data.push({
+          details, pastnote: mobile && typeof a.pastnote === 'string' ? a.pastnote : undefined,
+          id:a.id, city:String(a.city || service.location || ''), district:String(a.district || ''),
+          scope:mobile ? 'single' : a.scope || 'all', status:mobile ? 'approved' : a.status || 'bekliyor',
+          notes:String(a.notes || a.note || ''), createdAt:String(a.createdAt || ''), updatedAt:String(a.updatedAt || ''),
+          serviceName:String(service.name || ''), serviceLocation:String(service.location || ''),
+          serviceId:service.id || null, categoryName:String(flat(a.category).name || ''),
+          vehicleInfo:[details?.vehicle?.brand || vehicle.brand,details?.vehicle?.model || vehicle.model].filter(Boolean).join(' '),
+          vehiclePlate:details?.vehicle?.plate || String(vehicle.plate || ''),
+          offerPrice:mobile ? Number(a.offerPrice) : undefined,
+        })
       }
-    })
-
-    return NextResponse.json({ success: true, data })
-  } catch {
-    return NextResponse.json({ success: false, error: 'Sunucu hatası' }, { status: 500 })
-  }
+    }
+    if (history) data.sort((a,b) => order(b) - order(a))
+    return NextResponse.json({success:true,data},{headers})
+  } catch { return fail(502) }
 }

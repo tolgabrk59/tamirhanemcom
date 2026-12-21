@@ -96,9 +96,11 @@ export default function AracPage() {
     { id: 'artieksi', label: 'Artıları / Eksileri' },
   ]
 
+  // The details panel is already visible on load; "İncele" brings it into view on small screens.
   const handleInspect = () => {
     setShowDetails(true)
     setActiveTab('genel')
+    document.getElementById('arac-inceleme')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
   return (
@@ -230,6 +232,7 @@ export default function AracPage() {
 
       {/* Vehicle Info Section */}
       {showDetails && (
+        <div id="arac-inceleme" className="scroll-mt-24 contents">
         <section className="section-container">
           <AnimatedSection delay={0.2}>
             <div className="glass-card p-6 md:p-8">
@@ -397,6 +400,7 @@ export default function AracPage() {
             </div>
           </AnimatedSection>
         </section>
+        </div>
       )}
     </div>
   )

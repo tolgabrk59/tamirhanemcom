@@ -2,9 +2,10 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Menu, X, ChevronRight, ChevronDown, Sun, Moon, Car, BookOpen, Building2, Bell, Phone, LogIn, UserPlus, UserCircle, Heart, Tag, LogOut, Wallet } from 'lucide-react'
+import { Menu, X, ChevronRight, ChevronDown, Sun, Moon, Car, BookOpen, Building2, Phone, LogIn, UserPlus, UserCircle, Heart, Tag, LogOut, Wallet, Store, LayoutDashboard, CalendarDays, Coins, Settings, Globe } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useTheme } from '@/components/providers/ThemeProvider'
@@ -89,9 +90,20 @@ const MEGA_MENUS: MegaMenuDef[] = [
 ]
 
 const SCROLL_THRESHOLD = 20
+const BUSINESS_LINKS: { href: string; label: string; Icon: LucideIcon }[] = [
+  { href: '/isletmem', label: 'İşletme Paneli', Icon: LayoutDashboard },
+  { href: '/profilim/randevular', label: 'Randevular', Icon: CalendarDays },
+  { href: '/isletmem?bolum=kazanc', label: 'Kazanç', Icon: Coins },
+  { href: '/isletmem?bolum=ayarlar', label: 'İşletme Ayarları', Icon: Settings },
+]
+
 
 // ─── Component ──────────────────────────────────
+import { useAccount } from '@/lib/mobil'
+import NotificationBell from './NotificationBell'
+
 export default function Header() {
+  const { account: businessAccount } = useAccount()
   const pathname = usePathname()
   const { theme, toggleTheme } = useTheme()
   const [isScrolled, setIsScrolled] = useState(false)
@@ -102,17 +114,21 @@ export default function Header() {
 
   // ─── Oturum / Bildirim ───────────────────────
   const [thUser, setThUser] = useState<ThUser | null>(null)
-  const [notifCount, setNotifCount] = useState(0)
+  const [offerCount, setOfferCount] = useState(0)
   const [walletBalance, setWalletBalance] = useState<number | null>(null)
   const [profileOpen, setProfileOpen] = useState(false)
   const profileRef = useRef<HTMLDivElement>(null)
+  const [bizOpen, setBizOpen] = useState(false)
+  const bizRef = useRef<HTMLDivElement>(null)
 
   // ─── Login Modal ──────────────────────────────
   const [loginModalOpen, setLoginModalOpen] = useState(false)
   const [loginModalTab, setLoginModalTab] = useState<'login' | 'register'>('login')
+  const [loginModalEmail, setLoginModalEmail] = useState('')
+  const [introRegistration, setIntroRegistration] = useState(false)
 
-  const openLogin = () => { setLoginModalTab('login'); setLoginModalOpen(true) }
-  const openRegister = () => { setLoginModalTab('register'); setLoginModalOpen(true) }
+  const openLogin = () => { setIntroRegistration(false); setLoginModalTab('login'); setLoginModalEmail(''); setLoginModalOpen(true) }
+  const openRegister = () => { setIntroRegistration(false); setLoginModalTab('register'); setLoginModalEmail(''); setLoginModalOpen(true) }
 
   const handleModalLogin = (user: ThUser) => {
     setThUser(user)
@@ -121,8 +137,11 @@ export default function Header() {
   // Global event listener — Sidebar ve diğer bileşenler tetikleyebilir
   useEffect(() => {
     const onOpen = (e: Event) => {
-      const tab = (e as CustomEvent<{ tab?: 'login' | 'register' }>).detail?.tab
+      const detail = (e as CustomEvent<{ tab?: 'login' | 'register'; email?: string; intro?:boolean }>).detail
+      const tab = detail?.tab
+      setIntroRegistration(tab==='register' && detail?.intro===true)
       setLoginModalTab(tab === 'register' ? 'register' : 'login')
+      setLoginModalEmail(typeof detail?.email === 'string' ? detail.email : '')
       setLoginModalOpen(true)
     }
     window.addEventListener('open-login-modal', onOpen)
@@ -130,38 +149,54 @@ export default function Header() {
   }, [])
 
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem('th_user')
-      if (stored) setThUser(JSON.parse(stored))
-    } catch {}
+    function sync() {
+      try { setThUser(JSON.parse(localStorage.getItem('th_user') || 'null')) }
+      catch { setThUser(null) }
+      setProfileOpen(false)
+    }
+    function onStorage(event: StorageEvent) {
+      if (!event.key || event.key === 'th_user') sync()
+    }
+    sync()
+    window.addEventListener('th-auth', sync)
+    window.addEventListener('storage', onStorage)
+    return () => {
+      window.removeEventListener('th-auth', sync)
+      window.removeEventListener('storage', onStorage)
+    }
   }, [])
 
-  // Bildirimleri çek (her 60 saniyede bir)
+  // The web offers shortcut has its own counter.
   useEffect(() => {
-    if (!thUser) return
+    setOfferCount(0)
+    if (!thUser?.jwt) return
+    let active = true
     const fetch_ = async () => {
       try {
-        const res = await fetch(`/api/user/notifications`, { headers: { Authorization: `Bearer ${thUser.jwt}` } })
+        const res = await fetch('/api/user/notifications', { headers: { Authorization: `Bearer ${thUser.jwt}` }, cache: 'no-store' })
         const data = await res.json()
-        if (data.success) setNotifCount(data.count || 0)
+        if (active && data.success) setOfferCount(data.count || 0)
       } catch {}
     }
     fetch_()
     const timer = setInterval(fetch_, 60_000)
-    return () => clearInterval(timer)
+    return () => { active = false; clearInterval(timer) }
   }, [thUser])
 
   // Cüzdan bakiyesini çek
   useEffect(() => {
-    if (!thUser) { setWalletBalance(null); return }
+    setWalletBalance(null)
+    if (!thUser) return
+    let active = true
     const fetchWallet = async () => {
       try {
         const res = await fetch(`/api/user/wallet`, { headers: { Authorization: `Bearer ${thUser.jwt}` } })
         const data = await res.json()
-        if (data.success) setWalletBalance(data.data?.balance ?? 0)
+        if (active && data.success) setWalletBalance(data.data?.balance ?? 0)
       } catch {}
     }
     fetchWallet()
+    return () => { active = false }
   }, [thUser])
 
   // Profil dropdown dışına tıklanınca kapat
@@ -170,15 +205,18 @@ export default function Header() {
       if (profileRef.current && !profileRef.current.contains(e.target as Node)) {
         setProfileOpen(false)
       }
+      if (bizRef.current && !bizRef.current.contains(e.target as Node)) {
+        setBizOpen(false)
+      }
     }
     document.addEventListener('mousedown', handler)
     return () => document.removeEventListener('mousedown', handler)
   }, [])
 
   const handleLogout = () => {
-    localStorage.removeItem('th_user')
+    localStorage.removeItem('th_user'); window.dispatchEvent(new Event('th-auth'))
     setThUser(null)
-    setNotifCount(0)
+    setOfferCount(0)
     setProfileOpen(false)
   }
 
@@ -244,11 +282,12 @@ export default function Header() {
               className="relative z-10 flex items-center gap-2 group"
             >
               <motion.span
-                className="text-gold font-display text-xl font-extrabold tracking-tight"
+                className="inline-flex items-center gap-2"
                 whileHover={{ scale: 1.02 }}
                 transition={{ type: 'spring', stiffness: 400, damping: 25 }}
               >
-                TamirHanem
+                <Image src="/brand-logo.png" alt="TamirHanem" width={42} height={42} className="h-10 w-10 object-contain" priority />
+                <span className="text-gold font-display text-xl font-extrabold tracking-tight">TamirHanem</span>
               </motion.span>
             </Link>
 
@@ -408,7 +447,65 @@ export default function Header() {
               <div className="w-px h-5 bg-th-border/[0.08] mx-1" />
 
               {thUser ? (
-                <>
+                <>                  {/* İşletme menüsü */}
+                  {businessAccount?.service && (
+                    <div ref={bizRef} className="relative">
+                      <button
+                        type="button"
+                        onClick={() => setBizOpen(prev => !prev)}
+                        aria-haspopup="menu"
+                        aria-expanded={bizOpen}
+                        className={cn(
+                          'flex items-center gap-1.5 px-3 h-10 rounded-xl text-sm font-semibold transition-all duration-300',
+                          'border border-gold/40 bg-gold/10 text-brand-950 hover:bg-gold/20',
+                          theme === 'dark' ? 'text-gold' : '',
+                          bizOpen && 'ring-2 ring-gold/40'
+                        )}
+                      >
+                        <Store className="w-4 h-4" />
+                        İşletmem
+                        <ChevronDown className={cn('w-3 h-3 transition-transform duration-200', bizOpen && 'rotate-180')} />
+                      </button>
+                      <AnimatePresence>
+                        {bizOpen && (
+                          <motion.div
+                            role="menu"
+                            initial={{ opacity: 0, y: 8 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: 8 }}
+                            transition={{ duration: 0.18 }}
+                            className="absolute top-full right-0 pt-2 z-50 w-56"
+                          >
+                            <div className="bg-th-bg/95 backdrop-blur-xl rounded-xl border border-th-border/[0.08] shadow-2xl shadow-black/20 overflow-hidden py-1">
+                              {BUSINESS_LINKS.map(({ href, label, Icon }) => (
+                                <Link
+                                  key={href + label}
+                                  href={href}
+                                  role="menuitem"
+                                  onClick={() => setBizOpen(false)}
+                                  className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-th-fg-sub hover:text-th-fg hover:bg-th-overlay/5 transition-colors"
+                                >
+                                  <Icon className="w-4 h-4" />
+                                  {label}
+                                </Link>
+                              ))}
+                              <div className="mx-3 my-1 border-t border-th-border/[0.06]" />
+                              <Link
+                                href="/"
+                                role="menuitem"
+                                onClick={() => setBizOpen(false)}
+                                className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-th-fg-sub hover:text-th-fg hover:bg-th-overlay/5 transition-colors"
+                              >
+                                <Globe className="w-4 h-4" />
+                                Normal Site
+                              </Link>
+                            </div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+                  )}
+
                   {/* Cüzdan Bakiyesi */}
                   {walletBalance !== null && (
                     <Link
@@ -424,18 +521,7 @@ export default function Header() {
                   )}
 
                   {/* Bildirim Zili */}
-                  <Link
-                    href="/profilim/teklifler"
-                    className="relative w-10 h-10 rounded-xl flex items-center justify-center border border-th-border/10 hover:border-brand-500/30 bg-th-overlay/[0.04] hover:bg-th-overlay/[0.08] text-th-fg-sub hover:text-brand-500 transition-all duration-300"
-                    aria-label="Bildirimler"
-                  >
-                    <Bell className="w-[18px] h-[18px]" />
-                    {notifCount > 0 && (
-                      <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">
-                        {notifCount > 9 ? '9+' : notifCount}
-                      </span>
-                    )}
-                  </Link>
+                  <NotificationBell account={businessAccount} />
 
                   {/* Profil Dropdown */}
                   <div ref={profileRef} className="relative">
@@ -451,12 +537,12 @@ export default function Header() {
                     >
                       {/* Avatar daire */}
                       <div className="w-9 h-9 rounded-full bg-gold/10 border-2 border-gold/30 flex items-center justify-center text-gold font-bold text-sm flex-shrink-0">
-                        {(thUser.name || thUser.username).charAt(0).toUpperCase()}
+                        {(thUser.name || thUser.username || '?').charAt(0).toUpperCase()}
                       </div>
                       {/* İsim + Rol */}
                       <div className="flex flex-col items-start leading-tight">
                         <span className="text-sm font-bold text-th-fg max-w-[100px] truncate">{thUser.name || thUser.username}</span>
-                        <span className="text-[11px] text-th-fg-muted">Müşteri</span>
+                        <span className="text-[11px] text-th-fg-muted">{businessAccount?.service ? 'İşletme' : 'Müşteri'}</span>
                       </div>
                       <ChevronDown className={cn('w-3 h-3 text-th-fg-sub transition-transform duration-200', profileOpen && 'rotate-180')} />
                     </button>
@@ -494,9 +580,9 @@ export default function Header() {
                             >
                               <Tag className="w-4 h-4" />
                               Tekliflerim
-                              {notifCount > 0 && (
+                              {offerCount > 0 && (
                                 <span className="ml-auto w-4 h-4 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">
-                                  {notifCount > 9 ? '9+' : notifCount}
+                                  {offerCount > 9 ? '9+' : offerCount}
                                 </span>
                               )}
                             </Link>
@@ -548,6 +634,8 @@ export default function Header() {
         onClose={() => setLoginModalOpen(false)}
         onLogin={handleModalLogin}
         defaultTab={loginModalTab}
+        introRegistration={introRegistration}
+        defaultEmail={loginModalEmail}
       />
     </>
   )

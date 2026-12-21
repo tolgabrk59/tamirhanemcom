@@ -86,59 +86,68 @@ function ComparisonSelector({
 
   // Fetch models
   useEffect(() => {
+    setModels([])
     if (!selectedBrand) {
-      setModels([])
+      setLoadingModels(false)
       return
     }
+    const controller = new AbortController()
+    const { signal } = controller
     setLoadingModels(true)
     async function fetchModels() {
       try {
-        const res = await fetch(`/api/models?brand=${encodeURIComponent(selectedBrand)}&vehicleType=otomobil`)
+        const res = await fetch(`/api/models?brand=${encodeURIComponent(selectedBrand)}&vehicleType=otomobil`, {signal})
         if (res.ok) {
           const result = await res.json()
-          setModels(result.data || [])
+          if (!signal.aborted) setModels(result.data || [])
         }
       } catch (error) {
-        console.error('Error fetching models:', error)
+        if (!signal.aborted) console.error('Error fetching models:', error)
       } finally {
-        setLoadingModels(false)
+        if (!signal.aborted) setLoadingModels(false)
       }
     }
     fetchModels()
+    return () => controller.abort()
   }, [selectedBrand])
 
   // Fetch packages
   useEffect(() => {
-    if (!selectedBrand || !selectedModel) {
-      setPackages([])
-      return
-    }
+    setPackages([])
+    if (!selectedBrand || !selectedModel) return
+    const controller = new AbortController()
+    const { signal } = controller
     async function fetchPackages() {
       try {
-        const res = await fetch(`/api/packages?brand=${encodeURIComponent(selectedBrand)}&model=${encodeURIComponent(selectedModel)}`)
+        const res = await fetch(`/api/packages?brand=${encodeURIComponent(selectedBrand)}&model=${encodeURIComponent(selectedModel)}`, {signal})
         if (res.ok) {
           const result = await res.json()
-          setPackages(result.data || [])
+          if (!signal.aborted) setPackages(result.data || [])
         }
       } catch (error) {
-        console.error('Error fetching packages:', error)
+        if (!signal.aborted) console.error('Error fetching packages:', error)
       }
     }
     fetchPackages()
+    return () => controller.abort()
   }, [selectedBrand, selectedModel])
 
   // Validate vehicle (debounced)
   useEffect(() => {
     if (!selectedBrand || !selectedModel || !selectedYear) {
       setValidationResult(null)
+      setIsValidating(false)
       return
     }
 
+    const controller = new AbortController()
+    const { signal } = controller
     setIsValidating(true)
     const timer = setTimeout(async () => {
       try {
         const modelToValidate = selectedPackage || selectedModel
         const res = await fetch('/api/ai/validate-vehicle', {
+          signal,
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -150,17 +159,21 @@ function ComparisonSelector({
 
         if (res.ok) {
           const result = await res.json()
-          setValidationResult(result)
+          if (!signal.aborted) setValidationResult(result)
         }
       } catch (error) {
+        if (signal.aborted) return
         console.error('Validation error:', error)
         setValidationResult(null)
       } finally {
-        setIsValidating(false)
+        if (!signal.aborted) setIsValidating(false)
       }
     }, 500)
 
-    return () => clearTimeout(timer)
+    return () => {
+      clearTimeout(timer)
+      controller.abort()
+    }
   }, [selectedBrand, selectedModel, selectedPackage, selectedYear])
 
   // Notify parent

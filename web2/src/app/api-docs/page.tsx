@@ -118,14 +118,24 @@ const features = [
 export default function ApiDocsPage() {
   const [copiedPath, setCopiedPath] = useState<string | null>(null)
 
-  const copyToClipboard = (path: string) => {
-    navigator.clipboard
-      ?.writeText(path)
-      .then(() => {
-        setCopiedPath(path)
-        setTimeout(() => setCopiedPath(null), 2000)
-      })
-      .catch(() => {})
+  const copyToClipboard = async (path: string) => {
+    let copied = false
+    try {
+      await navigator.clipboard.writeText(path)
+      copied = true
+    } catch {
+      const field = document.createElement('textarea')
+      field.value = path
+      field.style.position = 'fixed'
+      field.style.opacity = '0'
+      document.body.appendChild(field)
+      field.select()
+      try { copied = document.execCommand('copy') } catch { copied = false }
+      field.remove()
+    }
+    if (!copied) return
+    setCopiedPath(path)
+    setTimeout(() => setCopiedPath(null), 2000)
   }
 
   const groupedEndpoints = endpoints.reduce<Record<string, Endpoint[]>>(

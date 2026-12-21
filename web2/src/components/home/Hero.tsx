@@ -467,6 +467,7 @@ export default function Hero() {
                     <Search className="w-5 h-5 text-th-fg-sub shrink-0" />
                   )}
                   <input
+                    id="home-service-search" name="serviceSearch"
                     ref={searchInputRef}
                     type="text"
                     placeholder="Servis ara... (örn: motor bakım, fren, klima)"
@@ -483,6 +484,7 @@ export default function Hero() {
                 <div ref={locationWrapperRef} className="flex items-center gap-3 px-4 sm:border-l sm:border-th-border/[0.06]">
                   <MapPin className="w-5 h-5 text-th-fg-sub shrink-0" />
                   <input
+                    id="home-location-search" name="locationSearch"
                     type="text"
                     placeholder="Şehir veya ilçe"
                     value={locationQuery}
@@ -649,7 +651,8 @@ export default function Hero() {
                 <button
                   key={cat.label}
                   type="button"
-                  onClick={() => cat.active && handleCategoryClick(cat.label)}
+                  disabled={!cat.active}
+                  onClick={() => handleCategoryClick(cat.label)}
                   onMouseEnter={() => setHoveredCategory(cat.label)}
                   onMouseLeave={() => setHoveredCategory(null)}
                   className={cn(

@@ -2,17 +2,24 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Home, Search, CalendarDays, Wrench, Bot, Zap, Bell, Tag,
-  ChevronDown, User, X, Menu, Sun, Moon, Car, BookOpen, Building2, Phone,
+  ChevronDown, User, X, Menu, Sun, Moon, Car, BookOpen, Building2, Phone, Store, LayoutDashboard, Coins, Settings, Globe,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useTheme } from '@/components/providers/ThemeProvider'
 
 // ─── Tipler ──────────────────────────────────────
+const BUSINESS_LINKS: { href: string; label: string; Icon: LucideIcon }[] = [
+  { href: '/isletmem', label: 'İşletme Paneli', Icon: LayoutDashboard },
+  { href: '/profilim/randevular', label: 'Randevular', Icon: CalendarDays },
+  { href: '/isletmem?bolum=kazanc', label: 'Kazanç', Icon: Coins },
+  { href: '/isletmem?bolum=ayarlar', label: 'İşletme Ayarları', Icon: Settings },
+]
 interface NavLink {
   href: string
   label: string
@@ -51,6 +58,7 @@ const megaMenus: Record<string, MegaMenuDef> = {
     columns: [{
       title: 'Hizmetler',
       items: [
+        { href: '/hizmet-sec', label: 'Hizmet seç' },
         { href: '/oto-yikama', label: 'Oto Yıkama' },
         { href: '/oto-sanayi', label: 'Oto Sanayi' },
         { href: '/oto-kiralama', label: 'Oto Kiralama' },
@@ -69,6 +77,7 @@ const megaMenus: Record<string, MegaMenuDef> = {
           { href: '/arac-degeri', label: 'Araç Değeri Hesapla' },
           { href: '/arac/bakim-tavsiyeleri', label: 'Bakım Tavsiyeleri' },
           { href: '/arac/ansiklopedi', label: 'Araç Ansiklopedisi' },
+          { href: '/arac/yedek-parca', label: 'Parça Kütüphanesi' },
           { href: '/arac/lastik-secimi', label: 'Lastik Seçimi' },
           { href: '/arac/ariza-lambalari', label: 'Arıza Lambaları' },
         ],
@@ -80,6 +89,8 @@ const megaMenus: Record<string, MegaMenuDef> = {
           { href: '/kronik-sorunlar', label: 'Kronik Sorunlar' },
           { href: '/obd', label: 'OBD-II Kodları' },
           { href: '/bakim-planlama', label: 'Bakım Planlama' },
+          { href: '/arac/plaka-kayit', label: 'Plakamı Kaydet' },
+          { href: '/arac/park-mesaj', label: 'Hatalı Park Bildirimi' },
         ],
       },
     ],
@@ -118,7 +129,11 @@ const simpleLinks: NavLink[] = [
 ]
 
 // ─── Component ──────────────────────────────────
+import { useAccount } from '@/lib/mobil'
+import NotificationBell from './NotificationBell'
+
 export default function Sidebar() {
+  const { account: businessAccount } = useAccount()
   const pathname = usePathname()
   const { theme, toggleTheme } = useTheme()
   const [isMobileOpen, setIsMobileOpen] = useState(false)
@@ -156,13 +171,12 @@ export default function Sidebar() {
       <div className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-brand-500 shadow-lg">
         <div className="flex items-center justify-between h-14 px-4">
           <Link href="/" onClick={(e) => handleNavClick(e, '/')} className="flex items-center">
-            <span className="text-2xl font-extrabold tracking-tight font-display">
-              <span className="text-brand-950">tamirhane</span>
-              <span className="text-brand-950">m</span>
-            </span>
+            <Image src="/brand-logo.png" alt="TamirHanem" width={40} height={40} className="h-10 w-10 object-contain" priority />
+            <span className="text-2xl font-extrabold tracking-tight font-display text-brand-950">tamirhanem</span>
           </Link>
 
           <div className="flex items-center gap-2">
+            {businessAccount && <NotificationBell account={businessAccount} compact />}
             <button
               type="button"
               onClick={toggleTheme}
@@ -207,6 +221,34 @@ export default function Sidebar() {
       >
         <div className="flex flex-col h-full py-4 px-2">
           <nav className="flex-1 space-y-1">
+          {businessAccount?.service && (
+            <div className="mb-3 rounded-2xl bg-brand-950/90 p-3 shadow-lg">
+              <div className="flex items-center gap-2 px-1 pb-2 text-[11px] font-bold uppercase tracking-wider text-brand-300">
+                <Store className="w-4 h-4" />
+                İşletmem
+              </div>
+              {BUSINESS_LINKS.map(({ href, label, Icon }) => (
+                <Link
+                  key={href + label}
+                  href={href}
+                  onClick={() => setIsMobileOpen(false)}
+                  className="flex items-center gap-3 px-2 py-2 rounded-xl text-sm font-semibold text-brand-50 hover:bg-brand-600/50 transition-colors"
+                >
+                  <Icon className="w-4 h-4 shrink-0 text-brand-300" />
+                  {label}
+                </Link>
+              ))}
+              <div className="my-2 border-t border-brand-700/60" />
+              <Link
+                href="/"
+                onClick={() => setIsMobileOpen(false)}
+                className="flex items-center gap-3 px-2 py-2 rounded-xl text-sm font-semibold text-brand-100 hover:bg-brand-600/50 transition-colors"
+              >
+                <Globe className="w-4 h-4 shrink-0 text-brand-300" />
+                Normal Site
+              </Link>
+            </div>
+          )}
             {navLinks.map((link) => {
               const Icon = link.icon
               const active = isActive(link.href)
@@ -342,10 +384,10 @@ export default function Sidebar() {
       <aside className="hidden lg:flex fixed top-0 left-0 bottom-0 w-16 z-40 flex-col items-center justify-between py-4 bg-brand-500 shadow-lg">
         <div className="flex flex-col items-center gap-2" />
 
-        <div className="flex flex-col items-center justify-center mb-32 gap-16">
+        <div className="flex flex-col items-center justify-center mb-[min(8rem,9vh)] gap-[min(4rem,6vh)]">
           <Link href="/" className="flex flex-col items-center ml-2">
             <span
-              className="text-[#454545] text-3xl text-center font-accent"
+              className="text-[#454545] text-[min(1.875rem,3.5vh)] leading-none whitespace-nowrap text-center font-accent"
               style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
             >
               &ldquo;her araç kıymetlidir&rdquo;
@@ -353,7 +395,7 @@ export default function Sidebar() {
           </Link>
           <Link href="/" className="flex flex-col items-center">
             <span
-              className="font-extrabold text-6xl tracking-tight text-[#454545] text-center"
+              className="font-extrabold text-[min(3.75rem,6.8vh)] leading-none whitespace-nowrap tracking-tight text-[#454545] text-center"
               style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
             >
               tamirhanem
@@ -365,7 +407,7 @@ export default function Sidebar() {
       {/* ═══════════════════════════════════════════
           DESKTOP: Bottom Navigation Bar (Hizmetler)
          ═══════════════════════════════════════════ */}
-      <nav className="hidden lg:flex fixed bottom-0 left-16 right-0 h-14 bg-brand-500 z-40 items-center justify-between px-2 shadow-[0_-2px_10px_rgba(0,0,0,0.1)]" style={{ overflowX: 'clip', overflowY: 'visible' }}>
+       {!/^\/(oto-yikama|servis-ara|randevu|profilim|isletmem|firsatlar|ai\/sohbet)(\/|$)/.test(pathname)&&<nav className="hidden lg:flex fixed bottom-0 left-16 right-0 h-14 bg-brand-500 z-40 items-center justify-between px-2 shadow-[0_-2px_10px_rgba(0,0,0,0.1)]" style={{ overflowX: 'clip', overflowY: 'visible' }}>
         <div className="flex items-center gap-0.5 flex-1 min-w-0">
           {navLinks.map((link) => {
             const Icon = link.icon
@@ -529,7 +571,7 @@ export default function Sidebar() {
               <div className="absolute top-1/2 -right-1.5 -translate-y-1/2 w-3 h-3 bg-brand-950 rotate-45" />
             </div>
           </div>
-        </div>      </nav>
+        </div>      </nav>}
     </>
   )
 }

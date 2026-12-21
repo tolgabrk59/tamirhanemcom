@@ -77,7 +77,7 @@ const infoCards = [
     title: 'Bakım Maliyetleri',
     desc: 'Yıllık ortalama bakım masrafları ve parça fiyatları hakkında bilgi edinin.',
     icon: DollarSign,
-    link: '/fiyat-hesapla',
+    link: '/teklif-al',
     color: 'text-brand-500',
   },
   {

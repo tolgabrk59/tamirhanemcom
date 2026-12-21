@@ -4,13 +4,12 @@ import { useState } from 'react'
 import Link from 'next/link'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import { includesTr } from '@/lib/tr-text'
+import { HELP_FAQ, HELP_QUESTION_COUNT } from '@/lib/helpFaq'
 import {
   HelpCircle,
-  Rocket,
   Wrench,
   Settings,
   BookOpen,
-  Building2,
   Lock,
   ChevronRight,
   Search,
@@ -20,95 +19,26 @@ import {
   ArrowRight,
 } from 'lucide-react'
 
-const helpCategories = [
-  {
-    title: 'Başlarken',
-    icon: Rocket,
-    color: 'text-emerald-400',
-    bg: 'bg-emerald-500/10',
-    border: 'border-emerald-500/20',
-    items: [
-      { title: "TamirHanem'e Hoş Geldiniz", link: '/sss' },
-      { title: 'Nasıl Servis Bulurum?', link: '/servis-ara' },
-      { title: 'Randevu Nasıl Alırım?', link: '/randevu' },
-    ],
-  },
-  {
-    title: 'Araç Sorunları',
-    icon: Wrench,
-    color: 'text-blue-400',
-    bg: 'bg-blue-500/10',
-    border: 'border-blue-500/20',
-    items: [
-      { title: 'OBD Kodu Sorgulama', link: '/obd' },
-      { title: 'Araç Analizi', link: '/arac' },
-    ],
-  },
-  {
-    title: 'Araç Bakımı',
-    icon: Settings,
-    color: 'text-purple-400',
-    bg: 'bg-purple-500/10',
-    border: 'border-purple-500/20',
-    items: [
-      { title: 'Bakım Rehberi', link: '/arac' },
-      { title: 'Servis Arama', link: '/servis-ara' },
-    ],
-  },
-  {
-    title: 'Araç Bilgisi',
-    icon: BookOpen,
-    color: 'text-amber-400',
-    bg: 'bg-amber-500/10',
-    border: 'border-amber-500/20',
-    items: [
-      { title: 'OBD Kodları Ansiklopedisi', link: '/obd' },
-      { title: 'Blog Yazıları', link: '/blog' },
-    ],
-  },
-  {
-    title: 'Servisler İçin',
-    icon: Building2,
-    color: 'text-cyan-400',
-    bg: 'bg-cyan-500/10',
-    border: 'border-cyan-500/20',
-    items: [
-      {
-        title: 'Servis Kaydı Nasıl Yapılır?',
-        link: 'https://app.tamirhanem.com/register.html',
-      },
-      { title: 'İşletme Paneli', link: 'https://app.tamirhanem.com' },
-    ],
-  },
-  {
-    title: 'Hesap & Güvenlik',
-    icon: Lock,
-    color: 'text-rose-400',
-    bg: 'bg-rose-500/10',
-    border: 'border-rose-500/20',
-    items: [
-      { title: 'Gizlilik Politikası', link: '/gizlilik' },
-      { title: 'Kullanım Şartları', link: '/kullanim-sartlari' },
-      { title: 'İletişim', link: '/iletisim' },
-    ],
-  },
-]
-
 const quickActions = [
   { label: 'SSS', href: '/sss', icon: HelpCircle },
   { label: 'İletişim', href: '/iletisim', icon: MessageSquare },
   { label: 'Servis Bul', href: '/servis-ara', icon: MapPin },
   { label: 'Hakkımızda', href: '/kurumsal', icon: Info },
+  { label: 'OBD Kodu Sorgulama', href: '/obd', icon: Wrench },
+  { label: 'Araç Analizi', href: '/arac', icon: Settings },
+  { label: 'Blog Yazıları', href: '/blog', icon: BookOpen },
+  { label: 'Gizlilik Politikası', href: '/gizlilik', icon: Lock },
 ]
 
 export default function YardimPage() {
   const [query, setQuery] = useState('')
-  const visibleCategories = helpCategories
-    .map((c) => ({
-      ...c,
-      items: includesTr(c.title, query) ? c.items : c.items.filter((i) => includesTr(i.title, query)),
-    }))
-    .filter((c) => c.items.length > 0)
+  const [openCategory, setOpenCategory] = useState<string | null>(null)
+  const [openQuestion, setOpenQuestion] = useState<string | null>(null)
+  const searching = query.trim().length > 0
+  const visibleCategories = HELP_FAQ.map((c) => ({
+    ...c,
+    items: includesTr(c.title, query) ? c.items : c.items.filter((i) => includesTr(i.q, query) || includesTr(i.a, query)),
+  })).filter((c) => c.items.length > 0)
 
   return (
     <div className="min-h-screen pt-24 pb-16">
@@ -121,15 +51,21 @@ export default function YardimPage() {
             <div className="inline-flex items-center gap-2 bg-brand-500/10 border border-brand-500/20 px-4 py-2 rounded-full mb-6">
               <HelpCircle className="w-4 h-4 text-brand-500" />
               <span className="text-sm font-semibold text-brand-500">
-                Destek Merkezi
+                Oto yıkama rehberi ve SSS
               </span>
             </div>
             <h1 className="text-3xl md:text-4xl font-display font-extrabold mb-3">
               Yardım <span className="text-brand-500">Merkezi</span>
             </h1>
-            <p className="text-th-fg-sub text-lg max-w-2xl mx-auto mb-8">
-              TamirHanem&apos;i nasıl kullanacağınızı öğrenin
+            <p className="text-th-fg text-xl font-bold mb-1">Oto Yıkama Yardım Merkezi</p>
+            <p className="text-th-fg-sub text-lg max-w-2xl mx-auto mb-6">
+              Randevu, ödeme, hizmetler ve daha fazlası hakkında sıkça sorulan sorular
             </p>
+            <div className="flex justify-center gap-8 mb-8 text-sm">
+              <div><div className="text-xl font-extrabold text-th-fg">{HELP_QUESTION_COUNT}</div><div className="text-th-fg-sub">Soru</div></div>
+              <div><div className="text-xl font-extrabold text-th-fg">{HELP_FAQ.length}</div><div className="text-th-fg-sub">Kategori</div></div>
+              <div><div className="text-xl font-extrabold text-th-fg">Yazılı</div><div className="text-th-fg-sub">Destek</div></div>
+            </div>
 
             {/* Search Box */}
             <div className="max-w-xl mx-auto">
@@ -149,41 +85,46 @@ export default function YardimPage() {
         </AnimatedSection>
       </section>
 
-      {/* Help Categories */}
+      {/* Questions */}
       <section className="section-container mb-16">
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {visibleCategories.map((category, idx) => {
-            const Icon = category.icon
+        <h2 className="text-xl font-display font-extrabold text-th-fg mb-6">Sıkça Sorulan Sorular</h2>
+        <div className="space-y-4 max-w-3xl mx-auto">
+          {visibleCategories.map((category) => {
+            const open = searching || openCategory === category.id
             return (
-              <AnimatedSection key={category.title} delay={idx * 0.08}>
-                <div className="glass-card p-6 hover:-translate-y-1 hover:shadow-glow-sm transition-all duration-300 h-full">
-                  <div className="flex items-center gap-3 mb-4">
-                    <div
-                      className={`w-10 h-10 rounded-xl ${category.bg} border ${category.border} flex items-center justify-center`}
-                    >
-                      <Icon className={`w-5 h-5 ${category.color}`} />
-                    </div>
-                    <h2 className="text-lg font-display font-bold text-th-fg">
-                      {category.title}
-                    </h2>
-                  </div>
-                  <ul className="space-y-2.5">
-                    {category.items.map((item) => (
-                      <li key={item.title}>
-                        <Link
-                          href={item.link}
-                          className="flex items-center text-th-fg-sub hover:text-brand-500 transition-colors group text-sm"
-                        >
-                          <ChevronRight className="w-4 h-4 mr-2 text-brand-500/50 group-hover:text-brand-500" />
-                          <span className="group-hover:underline">
-                            {item.title}
-                          </span>
-                        </Link>
-                      </li>
-                    ))}
+              <div key={category.id} className="glass-card p-2">
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  onClick={() => setOpenCategory(open ? null : category.id)}
+                  className="flex w-full items-center gap-3 p-4 text-left"
+                >
+                  <span className="flex-1 text-lg font-display font-bold text-th-fg">{category.title}</span>
+                  <span className="rounded-full bg-brand-500/10 px-2.5 py-0.5 text-xs font-bold text-brand-500">{category.items.length}</span>
+                  <ChevronRight className={`w-5 h-5 text-th-fg-muted transition-transform ${open ? 'rotate-90' : ''}`} />
+                </button>
+                {open && (
+                  <ul className="px-2 pb-2">
+                    {category.items.map((item) => {
+                      const shown = openQuestion === item.q
+                      return (
+                        <li key={item.q} className="border-t border-th-border/[0.08]">
+                          <button
+                            type="button"
+                            aria-expanded={shown}
+                            onClick={() => setOpenQuestion(shown ? null : item.q)}
+                            className="flex w-full items-center justify-between gap-3 p-3 text-left text-sm font-semibold text-th-fg hover:text-brand-500"
+                          >
+                            {item.q}
+                            <ChevronRight className={`w-4 h-4 flex-shrink-0 text-th-fg-muted transition-transform ${shown ? 'rotate-90' : ''}`} />
+                          </button>
+                          {shown && <p className="px-3 pb-4 text-sm text-th-fg-sub whitespace-pre-line">{item.a}</p>}
+                        </li>
+                      )
+                    })}
                   </ul>
-                </div>
-              </AnimatedSection>
+                )}
+              </div>
             )
           })}
         </div>
@@ -192,6 +133,27 @@ export default function YardimPage() {
             Aramanızla eşleşen konu bulunamadı. Sorunuzu bize iletebilirsiniz.
           </p>
         )}
+      </section>
+
+      {/* Contact CTA */}
+      <section className="section-container mb-16">
+        <AnimatedSection>
+          <div className="glass-card p-8 md:p-12 text-center border-brand-500/20">
+            <h2 className="text-2xl font-display font-extrabold text-th-fg mb-4">
+              Aradığınızı bulamadınız mı?
+            </h2>
+            <p className="text-th-fg-sub mb-6">
+              Bize Ulaşın sayfasından destek ekibimize mesaj gönderebilirsiniz.
+            </p>
+            <Link
+              href="/profilim/destek"
+              className="inline-flex items-center gap-2 bg-brand-500 text-th-bg px-8 py-3 rounded-xl font-bold hover:bg-brand-600 transition-colors"
+            >
+              Bize Ulaşın
+              <ArrowRight className="w-5 h-5" />
+            </Link>
+          </div>
+        </AnimatedSection>
       </section>
 
       {/* Quick Actions */}
@@ -219,27 +181,6 @@ export default function YardimPage() {
             )
           })}
         </div>
-      </section>
-
-      {/* Contact CTA */}
-      <section className="section-container">
-        <AnimatedSection>
-          <div className="glass-card p-8 md:p-12 text-center border-brand-500/20">
-            <h2 className="text-2xl font-display font-extrabold text-th-fg mb-4">
-              Yardıma mı ihtiyacınız var?
-            </h2>
-            <p className="text-th-fg-sub mb-6">
-              Ekibimiz sorularınızı yanıtlamak için hazır
-            </p>
-            <Link
-              href="/iletisim"
-              className="inline-flex items-center gap-2 bg-brand-500 text-th-bg px-8 py-3 rounded-xl font-bold hover:bg-brand-600 transition-colors"
-            >
-              Bize Ulaşın
-              <ArrowRight className="w-5 h-5" />
-            </Link>
-          </div>
-        </AnimatedSection>
       </section>
     </div>
   )

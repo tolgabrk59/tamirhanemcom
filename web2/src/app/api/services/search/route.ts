@@ -1,10 +1,13 @@
 import { NextResponse } from 'next/server'
 import { cachedFetch } from '@/lib/cache/cache-manager'
 import { CACHE_KEYS, buildKey } from '@/lib/cache/keys'
+import { matchesQuery, activeWashKeys } from '@/lib/discovery'
+import { SERVICE_LABELS } from '@/lib/washCatalog'
+import { getJwtFromRequest } from '@/lib/auth'
 
 export const dynamic = 'force-dynamic'
 
-const STRAPI_API = (process.env.STRAPI_API_URL || 'https://api.tamirhanem.com/api').trim()
+const STRAPI_API = (process.env.STRAPI_API_URL || 'https://api.tamirhanem.net/api').trim()
 const STRAPI_TOKEN = process.env.STRAPI_API_TOKEN
 
 function normalizeTurkish(str: string): string {
@@ -77,6 +80,16 @@ interface StrapiCampaignEntry {
 }
 
 interface StrapiServiceAttributes {
+  service_type?: string
+  available_service_keys?: string[]
+  district?: string
+  neighborhood?: string
+  city?: string
+  is_open_24_7?:boolean
+  is_insured?:boolean
+  yalniz_cuzdan?: boolean
+  available?: boolean | null
+  ornek_isletme?: boolean | null
   name?: string
   location?: string
   description?: string
@@ -120,6 +133,8 @@ interface StrapiServiceAttributes {
 interface StrapiServiceEntry {
   id: number
   attributes?: StrapiServiceAttributes
+  available?: boolean | null
+  ornek_isletme?: boolean | null
   name?: string
   location?: string
   description?: string
@@ -207,6 +222,18 @@ function getCampaignEntries(attr: StrapiServiceAttributes): StrapiCampaignEntry[
   return camps.data || []
 }
 
+function supportedBrands(input: unknown) {
+  const brands = Array.isArray(input) ? input : (input as { brands?: unknown[] } | null)?.brands
+  if (!Array.isArray(brands)) return []
+  return [...new Set(brands.map(v => typeof v === 'string' ? v : v?.brand ?? v?.name)
+    .filter((name): name is string => typeof name === 'string' && !!name.trim()))]
+}
+
+const amenities = {
+  has_parking:'Otopark', has_wifi:'Wi-Fi', has_tea_coffee:'Çay-kahve', accepts_credit_card:'Kredi kartı',
+  has_waiting_room:'Bekleme salonu', has_ac:'Klima', has_toilet:'WC', has_tv:'TV',
+}
+
 // categoryType → anahtar kelime eşleştirme (Strapi'de category_type boş olduğunda fallback)
 const CATEGORY_TYPE_KEYWORDS: Record<string, string[]> = {
   car_wash: ['yikama', 'yıkama', 'cila', 'kaplama', 'detay', 'temizlik', 'pasta', 'seramik', 'boya koruma', 'wash'],
@@ -229,50 +256,60 @@ export async function GET(request: Request) {
 
     // Tüm servisleri Redis'ten veya Strapi'den çek (filtreleme sonra yapılır)
     const cacheKey = buildKey(CACHE_KEYS.services, 'all')
-    const allServices = await cachedFetch(cacheKey, async () => {
-      const url = `${STRAPI_API}/services?populate[0]=ProfilePicture&populate[1]=categories&populate[2]=supported_vehicles&populate[3]=working_hours.monday&populate[4]=working_hours.tuesday&populate[5]=working_hours.wednesday&populate[6]=working_hours.thursday&populate[7]=working_hours.friday&populate[8]=working_hours.saturday&populate[9]=working_hours.sunday&populate[10]=campaigns&populate[11]=campaigns.campaign_image&pagination[pageSize]=100&sort=rating:desc`
+    const wash = searchParams.get('wash') === '1'
+    const catalog = !wash && categoryType === 'car_wash' ? searchParams.get('catalog') : null
+    const nearby = catalog === 'nearby'
+    const vehicleType = wash ? searchParams.get('vehicleType') : null
+    if (vehicleType !== null && !['otomobil','suv','minibus','pickup'].includes(vehicleType))
+      return NextResponse.json({success:false,error:'Geçersiz araç türü.'}, {status:400})
+    const mobileList = catalog === 'wash' || !!vehicleType
+    const jwt = getJwtFromRequest(request)
+    const loadServices = async () => {
+      const url = mobileList ? STRAPI_API + '/services/car-wash' + (vehicleType ? '?vehicleType='+vehicleType : '')
+        : `${STRAPI_API}/services?populate[0]=ProfilePicture&populate[1]=categories&populate[2]=supported_vehicles&populate[3]=working_hours.monday&populate[4]=working_hours.tuesday&populate[5]=working_hours.wednesday&populate[6]=working_hours.thursday&populate[7]=working_hours.friday&populate[8]=working_hours.saturday&populate[9]=working_hours.sunday&populate[10]=campaigns&populate[11]=campaigns.campaign_image&pagination[pageSize]=100` +
+          (nearby ? '&filters[categories][id][$eq]=3142' : '&sort=rating:desc')
 
       const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-      if (STRAPI_TOKEN) {
+      if (mobileList || nearby) {
+        if (jwt) headers.Authorization = 'Bearer ' + jwt
+      } else if (STRAPI_TOKEN) {
         headers['Authorization'] = 'Bearer ' + STRAPI_TOKEN
       }
 
-      const response = await fetch(url, { cache: 'no-store', headers })
+      const response = await fetch(url, { cache: 'no-store', headers, redirect:'error', signal:AbortSignal.timeout(15000) })
       if (!response.ok) {
         throw new Error('Strapi API erişim hatası')
       }
 
       const json: { data?: StrapiServiceEntry[] } = await response.json()
-      return (json.data || []) as StrapiServiceEntry[]
-    }, CACHE_KEYS.services)
+      if (!Array.isArray(json.data)) throw Error('Servis listesi geçersiz')
+      return json.data
+    }
+    // Booking must reflect price changes made through either client.
+    const allServices = wash || nearby || mobileList ? await loadServices() : await cachedFetch(cacheKey, loadServices, CACHE_KEYS.services)
 
     let services: StrapiServiceEntry[] = [...allServices]
 
     services = services.filter((service: StrapiServiceEntry) => {
       const attr: StrapiServiceAttributes = service.attributes || service
+      if (mobileList && (attr.available === false || (attr.service_type && attr.service_type !== 'car_wash'))) return false
 
+      if(wash&&!attr.car_wash_pricing&&!attr.Car_wash_pricing&&!attr.carWashPricing)return false
       // Text search (q parameter)
       if (q) {
-        const normalizedQ = normalizeTurkish(q)
-        const nameMatch = normalizeTurkish(attr.name || '').includes(normalizedQ)
-        const locationMatch = normalizeTurkish(attr.location || '').includes(normalizedQ)
-        const descMatch = normalizeTurkish(attr.description || '').includes(normalizedQ)
-        const catMatch = getCategoryEntries(attr).some((c: StrapiCategoryEntry) =>
-          normalizeTurkish(c.attributes?.name || c.name || '').includes(normalizedQ)
-        )
-        if (!nameMatch && !locationMatch && !descMatch && !catMatch) return false
+        const texts = [attr.name, attr.address, attr.location, attr.description, ...getCategoryEntries(attr).map((c: StrapiCategoryEntry) => c.attributes?.name || c.name || '')]
+        const keys = mobileList && Array.isArray(attr.available_service_keys) && attr.available_service_keys.length
+          ? attr.available_service_keys.filter(key=>typeof key==='string' && Object.hasOwn(SERVICE_LABELS,key))
+          : activeWashKeys(attr.car_wash_pricing || attr.carWashPricing || attr.Car_wash_pricing)
+        const offered = keys
+          .map((key): [string, string] => [key, SERVICE_LABELS[key] || key.replace(/_/g, ' ')])
+        if (!matchesQuery(q, texts, offered)) return false
       }
 
       // Location filter
-      if (city && attr.location !== city) {
-        if (!normalizeTurkish(attr.location || '').includes(normalizeTurkish(city))) {
-          return false
-        }
-      }
-
-      if (district && !normalizeTurkish(attr.location || '').includes(normalizeTurkish(district))) {
-        return false
-      }
+      const location = normalizeTurkish([attr.location,attr.city,attr.district,attr.address].filter(Boolean).join(' '))
+      if (city && !location.includes(normalizeTurkish(city))) return false
+      if (district && !location.includes(normalizeTurkish(district))) return false
 
       // Category filter - tek kategori adı
       if (category) {
@@ -296,7 +333,7 @@ export async function GET(request: Request) {
       }
 
       // categoryType filter - client tarafında kategori adları bulunamadığında fallback
-      if (categoryType && !category && !categoriesParam) {
+      if (!mobileList && !nearby && categoryType && !category && !categoriesParam) {
         const keywords = CATEGORY_TYPE_KEYWORDS[categoryType]
         if (keywords) {
           const cats = getCategoryEntries(attr)
@@ -332,7 +369,7 @@ export async function GET(request: Request) {
       return {
         id: service.id,
         name: attrs.name || '',
-        location: attrs.location || '',
+        location: attrs.location || attrs.district || attrs.address || '',
         rating: attrs.rating || null,
         rating_count: attrs.rating_count || attrs.ratingCount || null,
         latitude: attrs.latitude ? parseFloat(attrs.latitude) : null,
@@ -342,9 +379,19 @@ export async function GET(request: Request) {
         is_official_service: attrs.is_official_service || attrs.isOfficialService || false,
         provides_roadside_assistance: attrs.provides_roadside_assistance || attrs.providesRoadsideAssistance || false,
         categories: categoryNames,
+        categoryIds: getCategoryEntries(attrs).map(c=>c.id ?? c.data?.id).filter(id=>Number.isSafeInteger(id)),
+        availableServiceKeys: Array.isArray(attrs.available_service_keys) ? attrs.available_service_keys : undefined,
+        amenities: Object.entries(amenities).filter(([key]) => attrs[key as keyof StrapiServiceAttributes] === true).slice(0,4).map(([,label]) => label),
+        supports_all_vehicles: attrs.supports_all_vehicles === true,
+        supported_vehicles: supportedBrands(attrs.supported_vehicles ?? attrs.supportedVehicles),
         description: attrs.description || '',
         address: attrs.address || attrs.location || '',
         working_hours: attrs.working_hours || attrs.workingHours || null,
+        is_open_24_7:attrs.is_open_24_7,
+        is_insured:attrs.is_insured===true,
+        yalniz_cuzdan: attrs.yalniz_cuzdan === true,
+        available: attrs.available !== false,
+        ornek_isletme: attrs.ornek_isletme === true,
         car_wash_pricing: attrs.car_wash_pricing || attrs.carWashPricing || attrs.Car_wash_pricing || null,
         discount: typeof attrs.discount === 'number' ? attrs.discount : (typeof attrs.discount_percentage === 'number' ? attrs.discount_percentage : (typeof attrs.discountPercentage === 'number' ? attrs.discountPercentage : null)),
         has_discount: attrs.has_discount || attrs.hasDiscount || false,
@@ -370,7 +417,7 @@ export async function GET(request: Request) {
       success: true,
       data: formattedServices,
       count: formattedServices.length,
-    })
+    }, wash || nearby || mobileList ? { headers: { 'Cache-Control': 'private, no-store' } } : undefined)
   } catch (error: unknown) {
     console.error('Strapi API Error:', error)
     return NextResponse.json(

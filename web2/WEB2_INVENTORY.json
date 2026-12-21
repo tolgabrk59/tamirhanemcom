@@ -1,0 +1,7701 @@
+{
+  "summary": {
+    "screens": 84,
+    "actions": 746,
+    "requests": 382
+  },
+  "routes": [
+    "src/app/acik-riza/page.tsx",
+    "src/app/ai/ariza-tespit/page.tsx",
+    "src/app/ai/sohbet/page.tsx",
+    "src/app/api-docs/page.tsx",
+    "src/app/arac/2-el-parca/page.tsx",
+    "src/app/arac/analiz/page.tsx",
+    "src/app/arac/ansiklopedi/page.tsx",
+    "src/app/arac/ansiklopedi/[system]/page.tsx",
+    "src/app/arac/ariza-lambalari/page.tsx",
+    "src/app/arac/bakim-tavsiyeleri/page.tsx",
+    "src/app/arac/genel-bakis/page.tsx",
+    "src/app/arac/lastik-secimi/page.tsx",
+    "src/app/arac/page.tsx",
+    "src/app/arac/park-mesaj/page.tsx",
+    "src/app/arac/plaka-kayit/page.tsx",
+    "src/app/arac/videolar/page.tsx",
+    "src/app/arac/workshop-kilavuzlari/page.tsx",
+    "src/app/arac/yedek-parca/page.tsx",
+    "src/app/arac-degeri/page.tsx",
+    "src/app/ariza-bul/page.tsx",
+    "src/app/ariza-rehberi/page.tsx",
+    "src/app/asistan/page.tsx",
+    "src/app/bakim-planlama/page.tsx",
+    "src/app/bakim-takvimi/page.tsx",
+    "src/app/belirtiler/page.tsx",
+    "src/app/blog/page.tsx",
+    "src/app/cerez-politikasi/page.tsx",
+    "src/app/etk/page.tsx",
+    "src/app/firsatlar/kampanya/[id]/page.tsx",
+    "src/app/firsatlar/page.tsx",
+    "src/app/geri-cagrima/page.tsx",
+    "src/app/gizlilik/page.tsx",
+    "src/app/guvenilirlik/page.tsx",
+    "src/app/hata-bildir/page.tsx",
+    "src/app/hesap-silme/page.tsx",
+    "src/app/iletisim/page.tsx",
+    "src/app/incelemeler/page.tsx",
+    "src/app/incelemeler/[id]/page.tsx",
+    "src/app/iptal-iade/page.tsx",
+    "src/app/isletmem/page.tsx",
+    "src/app/isletmem/sorular/page.tsx",
+    "src/app/karsilastirma/olustur/page.tsx",
+    "src/app/karsilastirma/page.tsx",
+    "src/app/karsilastirma/sonuc/page.tsx",
+    "src/app/kronik-sorunlar/page.tsx",
+    "src/app/kullanim-sartlari/page.tsx",
+    "src/app/kurumsal/page.tsx",
+    "src/app/kvkk/page.tsx",
+    "src/app/lastikler/page.tsx",
+    "src/app/mesafeli-satis-sozlesmesi/page.tsx",
+    "src/app/obd/page.tsx",
+    "src/app/obd/[code]/page.tsx",
+    "src/app/on-bilgilendirme-formu/page.tsx",
+    "src/app/oto-kiralama/page.tsx",
+    "src/app/oto-sanayi/page.tsx",
+    "src/app/oto-sigorta/page.tsx",
+    "src/app/oto-yikama/page.tsx",
+    "src/app/page.tsx",
+    "src/app/profilim/araclar/page.tsx",
+    "src/app/profilim/bildirimler/page.tsx",
+    "src/app/profilim/cuzdanim/page.tsx",
+    "src/app/profilim/degerlendirmeler/page.tsx",
+    "src/app/profilim/destek/page.tsx",
+    "src/app/profilim/duzenle/page.tsx",
+    "src/app/profilim/engellenenler/page.tsx",
+    "src/app/profilim/favoriler/page.tsx",
+    "src/app/profilim/gizlilik/page.tsx",
+    "src/app/profilim/odeme/gecmis/page.tsx",
+    "src/app/profilim/odeme/page.tsx",
+    "src/app/profilim/page.tsx",
+    "src/app/profilim/randevular/page.tsx",
+    "src/app/profilim/sorular/page.tsx",
+    "src/app/profilim/teklifler/page.tsx",
+    "src/app/profilim/tercihler/page.tsx",
+    "src/app/randevu/page.tsx",
+    "src/app/ref/[code]/page.tsx",
+    "src/app/sarj-istasyonlari/page.tsx",
+    "src/app/servis-ara/page.tsx",
+    "src/app/servis-ara/[id]/page.tsx",
+    "src/app/sifremi-unuttum/page.tsx",
+    "src/app/sss/page.tsx",
+    "src/app/teklif-al/page.tsx",
+    "src/app/teslimat-kosullari/page.tsx",
+    "src/app/yardim/page.tsx"
+  ],
+  "keys": [
+    "account",
+    "admin",
+    "ai",
+    "apiUrl",
+    "app-config",
+    "appointment-note",
+    "appointments",
+    "appointments-odeme-durumu",
+    "arac-dataveri",
+    "arac-degeri",
+    "arac-plakalar",
+    "assistant",
+    "auth",
+    "base",
+    "bolge-bekleme",
+    "brands",
+    "browser-push",
+    "business-",
+    "business-reviews",
+    "business-settlements",
+    "campaigns",
+    "categories",
+    "comparisons",
+    "content-manager",
+    "customer-profile",
+    "endpoint",
+    "favorites",
+    "geocode",
+    "geolocation",
+    "geri-cagirmalar",
+    "hizmet-bekleme",
+    "home",
+    "icerik-bildirimleri",
+    "kronik-sorunlar",
+    "kullanici-engelleri",
+    "legal",
+    "legal-consent",
+    "legal-documents",
+    "mobil",
+    "models",
+    "notifications",
+    "obd-codes",
+    "offers",
+    "otp",
+    "owner",
+    "packages",
+    "park-mesaj",
+    "park-mesajlari",
+    "path",
+    "payment",
+    "plaka-kayit",
+    "platform-loyalty",
+    "privacy-profile",
+    "profile",
+    "questions",
+    "randevu-talebi",
+    "referrals",
+    "saat-kapatmalari",
+    "sarj-istasyonlari",
+    "sarj-istasyonu-arama",
+    "service-discounts",
+    "service-flags",
+    "service-user-wash-counts",
+    "services",
+    "servis-islem-gecikmeleri",
+    "support-conversations",
+    "technicians",
+    "teklif-gonder",
+    "teklifler",
+    "tire-researches",
+    "upload",
+    "url",
+    "user",
+    "user-consents",
+    "users",
+    "users-customers",
+    "vehicle-analyses",
+    "vehicle-comparisons",
+    "vehicle-validations",
+    "vehicles",
+    "wallets",
+    "wash-home-campaigns",
+    "web-guest-booking"
+  ],
+  "files": [
+    {
+      "path": "src/app/acik-riza/page.tsx",
+      "route": true,
+      "events": [],
+      "calls": []
+    },
+    {
+      "path": "src/app/ai/ariza-tespit/page.tsx",
+      "route": true,
+      "events": [
+        [
+          225,
+          "onSubmit",
+          "{handleSendOtp}"
+        ],
+        [
+          309,
+          "onSubmit",
+          "{handleVerifyOtp}"
+        ],
+        [
+          353,
+          "onClick",
+          "{() => { setStep('phone') setOtpCode('') setError('') }}"
+        ],
+        [
+          366,
+          "onClick",
+          "{handleResendOtp}"
+        ],
+        [
+          399,
+          "onClick",
+          "{() => { sessionStorage.removeItem('verifiedPhone') localStorage.removeItem('userPhone') setPhoneNumber('') se"
+        ],
+        [
+          438,
+          "href",
+          "\"/servis-ara\""
+        ],
+        [
+          445,
+          "href",
+          "\"/randevu\""
+        ]
+      ],
+      "calls": [
+        [
+          59,
+          "POST",
+          "fetch",
+          "'/api/otp/send'"
+        ],
+        [
+          93,
+          "POST",
+          "fetch",
+          "'/api/otp/verify'"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/ai/sohbet/page.tsx",
+      "route": true,
+      "events": [
+        [
+          113,
+          "onClick",
+          "{() => onSearchService(data.recommended_category)}"
+        ],
+        [
+          293,
+          "onClick",
+          "{() => setActiveTab(tab.key)}"
+        ],
+        [
+          331,
+          "onClick",
+          "{() => handleQuickIssue(issue.id)}"
+        ],
+        [
+          393,
+          "onClick",
+          "{() => setChatMessages([])}"
+        ],
+        [
+          406,
+          "onClick",
+          "{() => setShowVehicleInfo((p) => !p)}"
+        ],
+        [
+          568,
+          "onSubmit",
+          "{(e) => { e.preventDefault(); handleChatSend() }}"
+        ],
+        [
+          615,
+          "href",
+          "\"/servis-ara\""
+        ]
+      ],
+      "calls": [
+        [
+          158,
+          "GET",
+          "fetch",
+          "'/api/brands?vehicleType=otomobil'"
+        ],
+        [
+          170,
+          "GET",
+          "fetch",
+          "`/api/models?brand=${encodeURIComponent(vBrand)}&vehicleType=otomobil`"
+        ],
+        [
+          207,
+          "POST",
+          "fetch",
+          "'/api/ai/recommend'"
+        ],
+        [
+          233,
+          "POST",
+          "fetch",
+          "'/api/ai/recommend'"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/ai/analyses/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          129,
+          "?",
+          "fetch",
+          "`${STRAPI_URL}/vehicle-analyses?pagination[pageSize]=100&sort=updatedAt:desc&populate=*`"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/ai/research/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          148,
+          "?",
+          "fetch",
+          "`${STRAPI_URL}/vehicle-analyses?${filters}`"
+        ],
+        [
+          202,
+          "POST",
+          "fetch",
+          "`${STRAPI_URL}/vehicle-analyses`"
+        ],
+        [
+          221,
+          "PUT",
+          "fetch",
+          "`${STRAPI_URL}/vehicle-analyses/${id}`"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/ai/tire-research/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          42,
+          "?",
+          "fetch",
+          "`${STRAPI_URL}/tire-researches?${filters}`"
+        ],
+        [
+          83,
+          "POST",
+          "fetch",
+          "`${STRAPI_URL}/tire-researches`"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/ai/validate-vehicle/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          30,
+          "?",
+          "fetch",
+          "url"
+        ],
+        [
+          65,
+          "POST",
+          "fetch",
+          "`${STRAPI_URL}/vehicle-validations`"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/assistant/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          22,
+          "POST",
+          "fetch",
+          "base + '/assistant/chat'"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/auth/availability/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          18,
+          "?",
+          "fetch",
+          "`${STRAPI_API}/auth/check-${type}?value=${encodeURIComponent(value)}`"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/auth/change-password/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          16,
+          "POST",
+          "fetch",
+          "`${STRAPI_API}/auth/change-password`"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/auth/create-profile/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          51,
+          "POST",
+          "fetch",
+          "STRAPI_API + '/users-customers'"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/auth/login/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          20,
+          "POST",
+          "fetch",
+          "`${STRAPI_API}/auth/local`"
+        ],
+        [
+          38,
+          "?",
+          "fetch",
+          "`${STRAPI_API}/users/me`"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/auth/otp/send/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          23,
+          "POST",
+          "fetch",
+          "`${STRAPI_API}/otp/send`"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/auth/profile/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          18,
+          "?",
+          "fetch",
+          "`${STRAPI_API}/users/me?populate=avatar`"
+        ],
+        [
+          71,
+          "PUT",
+          "fetch",
+          "`${STRAPI_API}/users/${encodeURIComponent(String(id))}`"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/auth/recovery/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          26,
+          "POST",
+          "fetch",
+          "base+'/password-recovery/'+action"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/auth/referral/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          14,
+          "?",
+          "fetch",
+          "base+'/referrals/validate/'+code"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/auth/register/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          48,
+          "?",
+          "fetch",
+          "`${STRAPI_API}/users?${filters}&fields[0]=id`"
+        ],
+        [
+          121,
+          "POST",
+          "fetch",
+          "`${STRAPI_API}/otp/verify`"
+        ],
+        [
+          133,
+          "POST",
+          "fetch",
+          "`${STRAPI_API}/auth/local/register`"
+        ],
+        [
+          163,
+          "PUT",
+          "fetch",
+          "`${STRAPI_API}/users/${userId}`"
+        ],
+        [
+          178,
+          "POST",
+          "fetch",
+          "STRAPI_API+'/referrals/apply'"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/auth/social/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          19,
+          "POST",
+          "fetch",
+          "base+'/'+provider+'-auth/'+action"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/campaigns/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          14,
+          "?",
+          "fetch",
+          "base + '/campaigns?' + CAMPAIGN_POPULATE + '&sort=createdAt:desc' + (tip === 'all' ? '' : '&filters[service_ty"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/campaigns/wash-services/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          10,
+          "?",
+          "fetch",
+          "base + '/wash-home-campaigns/services-with-campaigns'"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/campaigns/[id]/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          13,
+          "?",
+          "fetch",
+          "base + '/campaigns/' + id + '?' + CAMPAIGN_POPULATE"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/categories/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          26,
+          "?",
+          "fetch",
+          "`${STRAPI_API}/categories?pagination[limit]=100&populate[0]=services`"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/comparisons/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          32,
+          "POST",
+          "fetch",
+          "`${STRAPI_BASE}/admin/login`"
+        ],
+        [
+          94,
+          "?",
+          "fetch",
+          "`${STRAPI_URL}/vehicle-comparisons?sort=createdAt:desc&pagination[pageSize]=100&fields[0]=brand1&fields[1]=mod"
+        ],
+        [
+          127,
+          "?",
+          "fetch",
+          "`${STRAPI_BASE}/content-manager/collection-types/api::vehicle-comparison.vehicle-comparison?sort=createdAt:des"
+        ],
+        [
+          215,
+          "POST",
+          "fetch",
+          "`${STRAPI_BASE}/content-manager/collection-types/api::vehicle-comparison.vehicle-comparison`"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/ev-chargers/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          10,
+          "POST",
+          "fetch",
+          "`${STRAPI_API_URL}/sarj-istasyonu-arama`"
+        ],
+        [
+          42,
+          "POST",
+          "fetch",
+          "'https://google.serper.dev/places'"
+        ],
+        [
+          97,
+          "POST",
+          "fetch",
+          "`${STRAPI_API_URL}/sarj-istasyonlari`"
+        ],
+        [
+          269,
+          "?",
+          "fetch",
+          "`${STRAPI_API_URL}/sarj-istasyonlari?populate=*&pagination[limit]=100`"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/favorites/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          22,
+          "?",
+          "fetch",
+          "`${STRAPI_API}/favorites?filters%5Bservice%5D%5Bid%5D%5B%24eq%5D=${serviceId}`"
+        ],
+        [
+          58,
+          "POST",
+          "fetch",
+          "`${STRAPI_API}/favorites`"
+        ],
+        [
+          102,
+          "DELETE",
+          "fetch",
+          "`${STRAPI_API}/favorites/${id}`"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/geocode/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          10,
+          "?",
+          "fetch",
+          "url"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/geolocation/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          19,
+          "?",
+          "fetch",
+          "apiUrl"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/geri-cagirmalar/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          19,
+          "?",
+          "fetch",
+          "'https://api.nhtsa.gov/'+path+'?'+query"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/home/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          204,
+          "?",
+          "fetch",
+          "base + '/' + path"
+        ],
+        [
+          224,
+          "POST",
+          "fetch",
+          "`${base}/wash-home-campaigns/${id}/click`"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/mobil/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          28,
+          "?",
+          "fetch",
+          "url"
+        ],
+        [
+          46,
+          "?",
+          "fetch",
+          "base+'/'+path+(query?'?'+query:'')"
+        ],
+        [
+          68,
+          "?",
+          "fetch",
+          "base+'/'+target"
+        ],
+        [
+          75,
+          "?",
+          "fetch",
+          "base+'/customer-profile/'+customerId+'?serviceId='+serviceId"
+        ],
+        [
+          90,
+          "?",
+          "fetch",
+          "base+'/customer-profile/batch?ids='+ids+'&serviceId='+serviceId"
+        ],
+        [
+          114,
+          "?",
+          "fetch",
+          "base+'/'+route"
+        ],
+        [
+          126,
+          "?",
+          "fetch",
+          "base+'/bolge-bekleme/durum?il='+encodeURIComponent(il)"
+        ],
+        [
+          131,
+          "?",
+          "fetch",
+          "base+'/users/me?populate=services'"
+        ],
+        [
+          139,
+          "?",
+          "fetch",
+          "base+'/ratings?filters[service][id][$eq]='+serviceId+'&'+filters+'&sort=id:desc&pagination[pageSize]=100'"
+        ],
+        [
+          155,
+          "POST",
+          "fetch",
+          "base+'/upload'"
+        ],
+        [
+          158,
+          "?",
+          "fetch",
+          "base + '/' + (path.startsWith('customer-reviews/batch/') ? 'customer-reviews/batch?ids='+path.split('/')[2] : "
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/notifications/whatsapp/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          52,
+          "POST",
+          "fetch",
+          "`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/otp/send/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          36,
+          "POST",
+          "fetch",
+          "`${STRAPI_API}/web-guest-booking/send-otp`"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/otp/verify-and-register/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          34,
+          "POST",
+          "fetch",
+          "`${STRAPI_API}/web-guest-booking/verify-and-register`"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/park-mesaj/check-plaka/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          31,
+          "?",
+          "fetch",
+          "`${STRAPI_API}/arac-plakalar?filters[plaka][$eq]=${plaka}&filters[is_active][$eq]=true`"
+        ],
+        [
+          59,
+          "?",
+          "fetch",
+          "`${STRAPI_API}/vehicles?filters[plate][$contains]=${plaka}&populate=user`"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/park-mesaj/send/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          22,
+          "?",
+          "fetch",
+          "`${STRAPI_API}/arac-plakalar?filters[plaka][$eq]=${plaka}&filters[is_active][$eq]=true`"
+        ],
+        [
+          41,
+          "?",
+          "fetch",
+          "`${STRAPI_API}/vehicles?filters[plate][$contains]=${plaka}&populate=user`"
+        ],
+        [
+          67,
+          "?",
+          "fetch",
+          "`${STRAPI_API}/users-customers/${userId}`"
+        ],
+        [
+          128,
+          "POST",
+          "fetch",
+          "`${STRAPI_API}/park-mesajlari`"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/payment/status/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          27,
+          "?",
+          "fetch",
+          "base + (key === 'id' ? '/payment/pending/' : '/appointments/') + value"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/plaka-kayit/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          31,
+          "?",
+          "fetch",
+          "`${STRAPI_API}/vehicles?filters[plate][$contains]=${plaka}&populate=user`"
+        ],
+        [
+          59,
+          "?",
+          "fetch",
+          "`${STRAPI_API}/users?filters[phone]=${phone}`"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/profile/verify/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          15,
+          "?",
+          "fetch",
+          "`${STRAPI_API}/users/me`"
+        ],
+        [
+          26,
+          "POST",
+          "fetch",
+          "`${STRAPI_API}/otp/${action}`"
+        ],
+        [
+          186,
+          "PUT",
+          "fetch",
+          "`${STRAPI_API}/users/${userId}`"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/questions/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          28,
+          "?",
+          "fetch",
+          "`${STRAPI_API}/questions/my-questions`"
+        ],
+        [
+          54,
+          "POST",
+          "fetch",
+          "`${STRAPI_API}/questions/ask`"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/randevu-talebi/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          39,
+          "?",
+          "fetch",
+          "STRAPI_API + '/users/me'"
+        ],
+        [
+          50,
+          "?",
+          "fetch",
+          "`${STRAPI_API}/categories?filters[name][$eq]=${encodeURIComponent(category)}`"
+        ],
+        [
+          77,
+          "?",
+          "fetch",
+          "`${STRAPI_API}/vehicles?filters[user][id][$eq]=${userId}${selected ? '&filters[id][$eq]=' + selected : '&filte"
+        ],
+        [
+          93,
+          "POST",
+          "fetch",
+          "`${STRAPI_API}/vehicles`"
+        ],
+        [
+          124,
+          "?",
+          "fetch",
+          "STRAPI_API + '/' + path"
+        ],
+        [
+          262,
+          "POST",
+          "fetch",
+          "STRAPI_API + (card ? '/payment/initialize-card' : '/appointments')"
+        ],
+        [
+          296,
+          "POST",
+          "fetch",
+          "`${STRAPI_API}/appointments`"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/services/search/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          248,
+          "?",
+          "fetch",
+          "url"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/services/summary/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          52,
+          "?",
+          "fetch",
+          "`${STRAPI_API_URL}/services`"
+        ],
+        [
+          86,
+          "?",
+          "fetch",
+          "url"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/services/[id]/appointments/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          11,
+          "?",
+          "fetch",
+          "base + '/saat-kapatmalari/servis/' + id"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/services/[id]/reviews/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          22,
+          "?",
+          "fetch",
+          "url"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/services/[id]/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          49,
+          "?",
+          "fetch",
+          "`${STRAPI_API_URL}/services/${serviceId}?populate[working_hours][populate]=*&populate[ProfilePicture]=*&popula"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/teklif-gonder/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          26,
+          "?",
+          "fetch",
+          "`${STRAPI_API}/users/me`"
+        ],
+        [
+          57,
+          "POST",
+          "fetch",
+          "`${STRAPI_API}/teklifler`"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/user/appointments/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          46,
+          "?",
+          "fetch",
+          "endpoint"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/user/avatar/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          13,
+          "?",
+          "fetch",
+          "`${STRAPI_API}/users/me`"
+        ],
+        [
+          23,
+          "PUT",
+          "fetch",
+          "`${STRAPI_API}/users/${userId}`"
+        ],
+        [
+          50,
+          "POST",
+          "fetch",
+          "`${STRAPI_API}/upload`"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/user/check-phone/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          74,
+          "?",
+          "fetch",
+          "`${STRAPI_API}/users-customers?filters[phone][$contains]=${encodeURIComponent(last10)}&populate=*`"
+        ],
+        [
+          99,
+          "?",
+          "fetch",
+          "`${STRAPI_API}/users-customers?filters[phone][$eq]=${encodeURIComponent(altPhone)}&populate=*`"
+        ],
+        [
+          135,
+          "?",
+          "fetch",
+          "`${STRAPI_API}/vehicles?filters[user][id][$eq]=${userId}&filters[brand][$ne]=BELIRLENECEK`"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/user/export/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          12,
+          "?",
+          "fetch",
+          "base + path"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/user/favorites/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          15,
+          "?",
+          "fetch",
+          "`${STRAPI_API}/favorites?populate[service][populate]=ProfilePicture&sort=createdAt:desc`"
+        ],
+        [
+          70,
+          "DELETE",
+          "fetch",
+          "`${STRAPI_API}/favorites/${id}`"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/user/likes/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          26,
+          "?",
+          "fetch",
+          "base + path"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/user/notifications/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          18,
+          "?",
+          "fetch",
+          "`${STRAPI_API}/users/me`"
+        ],
+        [
+          30,
+          "?",
+          "fetch",
+          "`${STRAPI_API}/appointments?filters[user][id][$eq]=${userId}&filters[isOfferRequest][$eq]=true&filters[offerSt"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/user/notifications-full/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          18,
+          "?",
+          "fetch",
+          "STRAPI_API + '/notifications'"
+        ],
+        [
+          19,
+          "?",
+          "fetch",
+          "STRAPI_API + '/users/me'"
+        ],
+        [
+          20,
+          "?",
+          "fetch",
+          "STRAPI_API + '/notifications/preferences'"
+        ],
+        [
+          55,
+          "DELETE",
+          "fetch",
+          "STRAPI_API+'/notifications/'+(remove?id:'mark-as-read')"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/user/offers/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          27,
+          "?",
+          "fetch",
+          "base + path"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/user/ratings/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          15,
+          "?",
+          "fetch",
+          "STRAPI_API+'/users/me'"
+        ],
+        [
+          25,
+          "?",
+          "fetch",
+          "url"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/user/stats/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          17,
+          "?",
+          "fetch",
+          "`${STRAPI_API}/appointments?sort=createdAt:desc`"
+        ],
+        [
+          18,
+          "?",
+          "fetch",
+          "`${STRAPI_API}/wallets/me`"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/user/telafi/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          41,
+          "?",
+          "fetch",
+          "base + '/users/me'"
+        ],
+        [
+          42,
+          "?",
+          "fetch",
+          "base + QUERY + (originId ? '&includeArchived=true' : '')"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/user/transactions/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          20,
+          "?",
+          "fetch",
+          "STRAPI_API+'/transactions?pagination[page]='+page+'&pagination[pageSize]='+pageSize+'&sort=createdAt:desc'"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/user/vehicles/catalog/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          21,
+          "?",
+          "fetch",
+          "`${STRAPI_API}/arac-dataveri/${path}`"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/user/vehicles/countries/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          11,
+          "?",
+          "fetch",
+          "`${STRAPI_API}/vehicles/supported-countries`"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/user/vehicles/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          21,
+          "?",
+          "fetch",
+          "`${STRAPI_API}/vehicles/check-plate?plate=${encodeURIComponent(check)}&countryCode=${countryCode}`"
+        ],
+        [
+          41,
+          "?",
+          "fetch",
+          "`${STRAPI_API}/vehicles?populate=*`"
+        ],
+        [
+          86,
+          "POST",
+          "fetch",
+          "`${STRAPI_API}/vehicles`"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/user/vehicles/[id]/image/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          27,
+          "?",
+          "fetch",
+          "`${STRAPI_API}/vehicles/${params.id}`"
+        ],
+        [
+          35,
+          "POST",
+          "fetch",
+          "`${STRAPI_API}/upload`"
+        ],
+        [
+          44,
+          "PUT",
+          "fetch",
+          "`${STRAPI_API}/vehicles/${params.id}`"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/user/vehicles/[id]/registration/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          28,
+          "POST",
+          "fetch",
+          "`${STRAPI_API}/vehicles/${params.id}/upload-registration`"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/user/vehicles/[id]/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          22,
+          "PUT",
+          "fetch",
+          "`${STRAPI_API}/vehicles/${params.id}`"
+        ],
+        [
+          49,
+          "DELETE",
+          "fetch",
+          "`${STRAPI_API}/vehicles/${params.id}`"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api/user/wallet/route.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          15,
+          "?",
+          "fetch",
+          "`${STRAPI_API}/wallets/me`"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/api-docs/page.tsx",
+      "route": true,
+      "events": [
+        [
+          214,
+          "onClick",
+          "{() => copyToClipboard('/api/openapi.json')}"
+        ],
+        [
+          273,
+          "onClick",
+          "{() => copyToClipboard(ep.path)}"
+        ],
+        [
+          305,
+          "href",
+          "\"mailto:dev@tamirhanem.com\""
+        ]
+      ],
+      "calls": []
+    },
+    {
+      "path": "src/app/arac/2-el-parca/page.tsx",
+      "route": true,
+      "events": [
+        [
+          22,
+          "href",
+          "\"/\""
+        ]
+      ],
+      "calls": []
+    },
+    {
+      "path": "src/app/arac/analiz/page.tsx",
+      "route": true,
+      "events": [
+        [
+          71,
+          "href",
+          "\"/arac/genel-bakis\""
+        ],
+        [
+          200,
+          "onClick",
+          "{() => setExpanded(expanded === idx ? null : idx)}"
+        ],
+        [
+          290,
+          "href",
+          "\"/arac/genel-bakis\""
+        ]
+      ],
+      "calls": [
+        [
+          251,
+          "POST",
+          "fetch",
+          "'/api/ai/research'"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/arac/ansiklopedi/page.tsx",
+      "route": true,
+      "events": [
+        [
+          229,
+          "href",
+          "{`/arac/ansiklopedi/${result.system.slug}`}"
+        ],
+        [
+          230,
+          "onClick",
+          "{() => setShowResults(false)}"
+        ],
+        [
+          302,
+          "onClick",
+          "{() => setExpandedSystem(isExpanded ? null : system.id)}"
+        ],
+        [
+          340,
+          "href",
+          "{`/arac/ansiklopedi/${activeSystem.slug}`}"
+        ],
+        [
+          410,
+          "href",
+          "\"/servis-ara\""
+        ]
+      ],
+      "calls": []
+    },
+    {
+      "path": "src/app/arac/ansiklopedi/[system]/page.tsx",
+      "route": true,
+      "events": [
+        [
+          143,
+          "href",
+          "\"/arac/ansiklopedi\""
+        ],
+        [
+          178,
+          "href",
+          "\"/\""
+        ],
+        [
+          180,
+          "href",
+          "\"/arac/ansiklopedi\""
+        ],
+        [
+          288,
+          "href",
+          "\"/servis-ara\""
+        ],
+        [
+          295,
+          "href",
+          "\"/arac/ansiklopedi\""
+        ]
+      ],
+      "calls": []
+    },
+    {
+      "path": "src/app/arac/ariza-lambalari/page.tsx",
+      "route": true,
+      "events": [
+        [
+          134,
+          "onClick",
+          "{() => setSelectedCategory(null)}"
+        ],
+        [
+          145,
+          "onClick",
+          "{() => setSelectedCategory(key)}"
+        ],
+        [
+          239,
+          "href",
+          "\"/randevu\""
+        ],
+        [
+          243,
+          "href",
+          "\"/obd\""
+        ]
+      ],
+      "calls": []
+    },
+    {
+      "path": "src/app/arac/bakim-tavsiyeleri/page.tsx",
+      "route": true,
+      "events": [
+        [
+          152,
+          "href",
+          "{category.href}"
+        ],
+        [
+          177,
+          "href",
+          "\"/blog\""
+        ]
+      ],
+      "calls": []
+    },
+    {
+      "path": "src/app/arac/error.tsx",
+      "route": false,
+      "events": [
+        [
+          30,
+          "onClick",
+          "{reset}"
+        ]
+      ],
+      "calls": []
+    },
+    {
+      "path": "src/app/arac/genel-bakis/page.tsx",
+      "route": true,
+      "events": [
+        [
+          360,
+          "href",
+          "{canSubmit ? `/arac/analiz?brand=${encodeURIComponent(selectedBrand)}&model=${encodeURIComponent(selectedPacka"
+        ],
+        [
+          363,
+          "onClick",
+          "{(e) => { if (!canSubmit) e.preventDefault() }}"
+        ],
+        [
+          390,
+          "onClick",
+          "{() => { setSelectedBrand(b.value) setSelectedModel('') setSelectedPackage('') window.scrollTo({ top: 0, behav"
+        ],
+        [
+          422,
+          "href",
+          "{card.link}"
+        ]
+      ],
+      "calls": [
+        [
+          132,
+          "GET",
+          "fetch",
+          "'/api/brands?vehicleType=otomobil'"
+        ],
+        [
+          151,
+          "GET",
+          "fetch",
+          "`/api/models?brand=${encodeURIComponent(selectedBrand)}&vehicleType=otomobil`"
+        ],
+        [
+          170,
+          "GET",
+          "fetch",
+          "`/api/packages?brand=${encodeURIComponent(selectedBrand)}&model=${encodeURIComponent(selectedModel)}`"
+        ],
+        [
+          192,
+          "POST",
+          "fetch",
+          "'/api/ai/validate-vehicle'"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/arac/lastik-secimi/page.tsx",
+      "route": true,
+      "events": [
+        [
+          248,
+          "onClick",
+          "{() => { setSelectedSeason(season.id); setTireData(null) }}"
+        ],
+        [
+          264,
+          "onClick",
+          "{searchTireInfo}"
+        ],
+        [
+          499,
+          "href",
+          "\"/teklif-al\""
+        ]
+      ],
+      "calls": [
+        [
+          101,
+          "GET",
+          "fetch",
+          "'/api/brands?vehicleType=otomobil'"
+        ],
+        [
+          113,
+          "GET",
+          "fetch",
+          "`/api/models?brand=${encodeURIComponent(selectedBrand)}&vehicleType=otomobil`"
+        ],
+        [
+          126,
+          "GET",
+          "fetch",
+          "`/api/packages?brand=${encodeURIComponent(selectedBrand)}&model=${encodeURIComponent(selectedModel)}`"
+        ],
+        [
+          152,
+          "POST",
+          "fetch",
+          "'/api/ai/tire-research'"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/arac/page.tsx",
+      "route": true,
+      "events": [
+        [
+          177,
+          "onClick",
+          "{handleInspect}"
+        ],
+        [
+          254,
+          "onClick",
+          "{() => setActiveTab(tab.id)}"
+        ]
+      ],
+      "calls": []
+    },
+    {
+      "path": "src/app/arac/park-mesaj/page.tsx",
+      "route": true,
+      "events": [
+        [
+          139,
+          "href",
+          "\"/arac/plaka-kayit\""
+        ],
+        [
+          162,
+          "onSubmit",
+          "{handleCheckPlaka}"
+        ],
+        [
+          189,
+          "href",
+          "\"/arac/plaka-kayit\""
+        ],
+        [
+          250,
+          "onSubmit",
+          "{handleSendMessage}"
+        ],
+        [
+          275,
+          "onClick",
+          "{() => { setStep('plaka'); setError(null); setRegistered(false) }}"
+        ],
+        [
+          305,
+          "onClick",
+          "{() => setMesaj(msg)}"
+        ],
+        [
+          381,
+          "onClick",
+          "{resetForm}"
+        ],
+        [
+          430,
+          "href",
+          "\"/arac/plaka-kayit\""
+        ]
+      ],
+      "calls": [
+        [
+          32,
+          "GET",
+          "fetch",
+          "`/api/park-mesaj/check-plaka?plaka=${encodeURIComponent(normalized)}`"
+        ],
+        [
+          61,
+          "POST",
+          "fetch",
+          "'/api/park-mesaj/send'"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/arac/plaka-kayit/page.tsx",
+      "route": true,
+      "events": [
+        [
+          119,
+          "onClick",
+          "{() => { setSubmitted(false) setPlaka('') setTelefon('') setIsim('') setOnay(false) setError(null) }}"
+        ],
+        [
+          133,
+          "onSubmit",
+          "{handleSubmit}"
+        ],
+        [
+          282,
+          "href",
+          "\"/arac/park-mesaj\""
+        ]
+      ],
+      "calls": [
+        [
+          27,
+          "POST",
+          "fetch",
+          "'/api/plaka-kayit'"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/arac/videolar/page.tsx",
+      "route": true,
+      "events": [
+        [
+          200,
+          "onClick",
+          "{() => setSelectedCategory(null)}"
+        ],
+        [
+          213,
+          "onClick",
+          "{() => setSelectedCategory(cat.id)}"
+        ],
+        [
+          264,
+          "onClick",
+          "{() => setPlayingVideo(video.youtubeId)}"
+        ],
+        [
+          334,
+          "href",
+          "\"/servis-ara\""
+        ]
+      ],
+      "calls": []
+    },
+    {
+      "path": "src/app/arac/workshop-kilavuzlari/page.tsx",
+      "route": true,
+      "events": [
+        [
+          22,
+          "href",
+          "\"/\""
+        ]
+      ],
+      "calls": []
+    },
+    {
+      "path": "src/app/arac/yedek-parca/page.tsx",
+      "route": true,
+      "events": [
+        [
+          122,
+          "onSubmit",
+          "{event => { event.preventDefault() document.getElementById('parca-sonuclari')?.focus() }}"
+        ],
+        [
+          163,
+          "href",
+          "{category.href}"
+        ],
+        [
+          338,
+          "href",
+          "\"/iletisim\""
+        ],
+        [
+          343,
+          "href",
+          "\"/servis-ara\""
+        ]
+      ],
+      "calls": []
+    },
+    {
+      "path": "src/app/arac-degeri/page.tsx",
+      "route": true,
+      "events": [
+        [
+          282,
+          "onClick",
+          "{handleCalculate}"
+        ],
+        [
+          393,
+          "href",
+          "{result.arabamUrl}"
+        ],
+        [
+          437,
+          "href",
+          "\"/servis-ara\""
+        ],
+        [
+          468,
+          "href",
+          "\"https://www.arabam.com/arabam-kac-para\""
+        ],
+        [
+          495,
+          "href",
+          "\"/servis-ara\""
+        ],
+        [
+          500,
+          "href",
+          "\"/randevu\""
+        ]
+      ],
+      "calls": [
+        [
+          65,
+          "GET",
+          "fetch",
+          "'/api/brands?vehicleType=otomobil'"
+        ],
+        [
+          87,
+          "GET",
+          "fetch",
+          "`/api/models?brand=${encodeURIComponent(selectedBrand)}&vehicleType=otomobil`"
+        ],
+        [
+          119,
+          "GET",
+          "fetch",
+          "`/api/arac-degeri?${params}`"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/ariza-bul/page.tsx",
+      "route": true,
+      "events": [
+        [
+          129,
+          "href",
+          "\"/\""
+        ],
+        [
+          181,
+          "href",
+          "{`/obd?q=${code}`}"
+        ],
+        [
+          232,
+          "href",
+          "{`/arac?brand=${brand}`}"
+        ],
+        [
+          268,
+          "href",
+          "{`/obd?q=${obdSearch}`}"
+        ],
+        [
+          280,
+          "href",
+          "{`/obd?q=${obd.code}`}"
+        ],
+        [
+          302,
+          "href",
+          "\"/servis-ara\""
+        ]
+      ],
+      "calls": []
+    },
+    {
+      "path": "src/app/ariza-rehberi/page.tsx",
+      "route": true,
+      "events": [
+        [
+          162,
+          "href",
+          "\"/ariza-bul\""
+        ],
+        [
+          179,
+          "href",
+          "\"/ariza-bul\""
+        ],
+        [
+          213,
+          "href",
+          "\"/ariza-bul\""
+        ],
+        [
+          239,
+          "href",
+          "\"/ariza-bul\""
+        ],
+        [
+          263,
+          "href",
+          "\"/ariza-bul\""
+        ],
+        [
+          282,
+          "href",
+          "\"/ariza-bul\""
+        ],
+        [
+          302,
+          "href",
+          "\"/arac/yedek-parca\""
+        ],
+        [
+          312,
+          "href",
+          "\"/arac/yedek-parca\""
+        ],
+        [
+          337,
+          "href",
+          "\"/servis-ara\""
+        ],
+        [
+          352,
+          "href",
+          "{link.href}"
+        ],
+        [
+          369,
+          "href",
+          "{link.href}"
+        ],
+        [
+          385,
+          "href",
+          "\"/obd\""
+        ],
+        [
+          394,
+          "href",
+          "\"/ariza-bul\""
+        ]
+      ],
+      "calls": []
+    },
+    {
+      "path": "src/app/asistan/page.tsx",
+      "route": true,
+      "events": [
+        [
+          214,
+          "onClick",
+          "{() => void quick(q.message)}"
+        ],
+        [
+          226,
+          "onClick",
+          "{() => setMedia(media.filter((_, n) => n !== i))}"
+        ],
+        [
+          248,
+          "onClick",
+          "{() => picker.current?.click()}"
+        ],
+        [
+          267,
+          "onClick",
+          "{() => void send()}"
+        ],
+        [
+          279,
+          "onClick",
+          "{() => { setShowLogin(false); login() }}"
+        ],
+        [
+          280,
+          "onClick",
+          "{() => setShowLogin(false)}"
+        ],
+        [
+          292,
+          "onClick",
+          "{() => consentAnswer.current?.(false)}"
+        ],
+        [
+          293,
+          "onClick",
+          "{() => consentAnswer.current?.(true)}"
+        ]
+      ],
+      "calls": [
+        [
+          103,
+          "GET",
+          "api",
+          "'/api/auth/profile'"
+        ],
+        [
+          150,
+          "POST",
+          "api",
+          "'/api/assistant'"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/bakim-planlama/page.tsx",
+      "route": true,
+      "events": [
+        [
+          251,
+          "onClick",
+          "{handleCreatePlan}"
+        ],
+        [
+          378,
+          "href",
+          "\"/randevu\""
+        ],
+        [
+          497,
+          "href",
+          "\"/servis-ara\""
+        ],
+        [
+          504,
+          "href",
+          "\"/randevu\""
+        ]
+      ],
+      "calls": []
+    },
+    {
+      "path": "src/app/bakim-takvimi/page.tsx",
+      "route": true,
+      "events": [
+        [
+          224,
+          "href",
+          "\"/servis-ara\""
+        ],
+        [
+          303,
+          "onSubmit",
+          "{(event) => { event.preventDefault() window.dispatchEvent(new CustomEvent('open-login-modal', { detail: { tab:"
+        ],
+        [
+          333,
+          "href",
+          "\"/servis-ara\""
+        ]
+      ],
+      "calls": []
+    },
+    {
+      "path": "src/app/belirtiler/page.tsx",
+      "route": true,
+      "events": [
+        [
+          119,
+          "onClick",
+          "{() => { setSelectedCategory(selectedCategory === cat.id ? null : cat.id) setSearchQuery('') }}"
+        ],
+        [
+          162,
+          "href",
+          "{symptom.link}"
+        ],
+        [
+          204,
+          "href",
+          "\"/arac\""
+        ]
+      ],
+      "calls": []
+    },
+    {
+      "path": "src/app/blog/page.tsx",
+      "route": true,
+      "events": [
+        [
+          126,
+          "onClick",
+          "{() => setSelectedCategory(cat)}"
+        ]
+      ],
+      "calls": []
+    },
+    {
+      "path": "src/app/cerez-politikasi/page.tsx",
+      "route": true,
+      "events": [],
+      "calls": []
+    },
+    {
+      "path": "src/app/error.tsx",
+      "route": false,
+      "events": [
+        [
+          31,
+          "onClick",
+          "{reset}"
+        ]
+      ],
+      "calls": []
+    },
+    {
+      "path": "src/app/etk/page.tsx",
+      "route": true,
+      "events": [],
+      "calls": []
+    },
+    {
+      "path": "src/app/firsatlar/AllDiscounts.tsx",
+      "route": false,
+      "events": [
+        [
+          113,
+          "href",
+          "{'/randevu?serviceId=' + service.id + '&campaign=' + c.id}"
+        ],
+        [
+          113,
+          "onClick",
+          "{() => track(c.id)}"
+        ],
+        [
+          124,
+          "onClick",
+          "{login}"
+        ],
+        [
+          130,
+          "onClick",
+          "{() => setInfo(info === c.id ? null : c.id)}"
+        ],
+        [
+          174,
+          "onClick",
+          "{() => setType(c.id)}"
+        ],
+        [
+          181,
+          "onClick",
+          "{() => setRange(r.id)}"
+        ],
+        [
+          209,
+          "onClick",
+          "{() => { setType('all') setRange('all') }}"
+        ],
+        [
+          221,
+          "href",
+          "{'/servis-ara/' + s.id}"
+        ],
+        [
+          239,
+          "onClick",
+          "{() => toggle(s)}"
+        ]
+      ],
+      "calls": [
+        [
+          53,
+          "GET",
+          "api",
+          "'/api/campaigns/wash-services'"
+        ],
+        [
+          90,
+          "GET",
+          "api",
+          "'service-user-wash-counts/my-status/' + service.id"
+        ],
+        [
+          94,
+          "POST",
+          "api",
+          "'wash-home-campaigns/' + id + '/click'"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/firsatlar/CampaignList.tsx",
+      "route": false,
+      "events": [
+        [
+          48,
+          "onClick",
+          "{() => setChip(c.id)}"
+        ],
+        [
+          66,
+          "href",
+          "{'/firsatlar/kampanya/' + c.id}"
+        ]
+      ],
+      "calls": [
+        [
+          30,
+          "GET",
+          "api",
+          "'/api/campaigns?tip=' + SERVICE_TYPE"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/firsatlar/kampanya/[id]/page.tsx",
+      "route": true,
+      "events": [
+        [
+          42,
+          "href",
+          "\"/firsatlar\""
+        ],
+        [
+          85,
+          "href",
+          "\"/firsatlar\""
+        ],
+        [
+          90,
+          "onClick",
+          "{share}"
+        ],
+        [
+          133,
+          "href",
+          "{'/servis-ara/' + service.id}"
+        ],
+        [
+          146,
+          "onClick",
+          "{book}"
+        ]
+      ],
+      "calls": [
+        [
+          27,
+          "GET",
+          "api",
+          "'/api/campaigns/' + id"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/firsatlar/page.tsx",
+      "route": true,
+      "events": [
+        [
+          55,
+          "href",
+          "\"/randevu?hediye=1\""
+        ],
+        [
+          65,
+          "onClick",
+          "{login}"
+        ],
+        [
+          82,
+          "href",
+          "{c.service?.id ? '/servis-ara/' + c.service.id : '/servis-ara?tip=car_wash'}"
+        ]
+      ],
+      "calls": [
+        [
+          20,
+          "GET",
+          "api",
+          "'service-user-wash-counts/my-loyalty-progress'"
+        ],
+        [
+          23,
+          "GET",
+          "api",
+          "'service-user-wash-counts/my-all-service-stats'"
+        ],
+        [
+          34,
+          "GET",
+          "api",
+          "'service-discounts/active'"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/geri-cagrima/page.tsx",
+      "route": true,
+      "events": [
+        [
+          130,
+          "onClick",
+          "{()=>setRetry(v=>v+1)}"
+        ],
+        [
+          183,
+          "onClick",
+          "{handleSearch}"
+        ],
+        [
+          240,
+          "onClick",
+          "{() => setExpandedId(expandedId === item.id ? null : item.id)}"
+        ],
+        [
+          368,
+          "href",
+          "\"/servis-ara\""
+        ]
+      ],
+      "calls": [
+        [
+          50,
+          "?",
+          "fetch",
+          "'/api/geri-cagirmalar?' + params"
+        ],
+        [
+          71,
+          "GET",
+          "fetch",
+          "'/api/geri-cagirmalar?' + params"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/gizlilik/page.tsx",
+      "route": true,
+      "events": [],
+      "calls": []
+    },
+    {
+      "path": "src/app/global-error.tsx",
+      "route": false,
+      "events": [
+        [
+          43,
+          "onClick",
+          "{reset}"
+        ]
+      ],
+      "calls": []
+    },
+    {
+      "path": "src/app/guvenilirlik/page.tsx",
+      "route": true,
+      "events": [
+        [
+          142,
+          "onClick",
+          "{() => setExpandedBrand(isExpanded ? null : brand.brand)}"
+        ],
+        [
+          244,
+          "href",
+          "\"/servis-ara\""
+        ]
+      ],
+      "calls": []
+    },
+    {
+      "path": "src/app/hata-bildir/page.tsx",
+      "route": true,
+      "events": [
+        [
+          106,
+          "href",
+          "\"/\""
+        ],
+        [
+          125,
+          "href",
+          "\"/\""
+        ],
+        [
+          152,
+          "onSubmit",
+          "{handleSubmit}"
+        ],
+        [
+          216,
+          "onClick",
+          "{() => setFormData({ ...formData, feedbackPreference: 'none', email: '', phone: '', }) }"
+        ],
+        [
+          246,
+          "onClick",
+          "{() => setFormData({ ...formData, feedbackPreference: 'email', phone: '', }) }"
+        ],
+        [
+          284,
+          "onClick",
+          "{() => setFormData({ ...formData, feedbackPreference: 'phone', email: '', }) }"
+        ]
+      ],
+      "calls": [
+        [
+          56,
+          "POST",
+          "fetch",
+          "'https://api.tamirhanem.net/api/bug-reports'"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/hesap-silme/page.tsx",
+      "route": true,
+      "events": [],
+      "calls": []
+    },
+    {
+      "path": "src/app/iletisim/page.tsx",
+      "route": true,
+      "events": [
+        [
+          145,
+          "href",
+          "\"/\""
+        ],
+        [
+          191,
+          "onSubmit",
+          "{handleSubmit}"
+        ],
+        [
+          335,
+          "href",
+          "\"mailto:reklam@tamirhanem.com\""
+        ],
+        [
+          364,
+          "href",
+          "{info.href}"
+        ],
+        [
+          394,
+          "href",
+          "{link.href}"
+        ]
+      ],
+      "calls": [
+        [
+          106,
+          "POST",
+          "fetch",
+          "'https://api.tamirhanem.net/api/contact-messages'"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/incelemeler/page.tsx",
+      "route": true,
+      "events": [
+        [
+          107,
+          "href",
+          "\"/arac/genel-bakis\""
+        ],
+        [
+          127,
+          "onClick",
+          "{onRetry}"
+        ],
+        [
+          279,
+          "href",
+          "{analysisUrl}"
+        ],
+        [
+          396,
+          "onClick",
+          "{() => setVisibleCount((n) => n + PAGE_SIZE)}"
+        ],
+        [
+          430,
+          "href",
+          "\"/arac/genel-bakis\""
+        ],
+        [
+          437,
+          "href",
+          "\"/servis-ara\""
+        ]
+      ],
+      "calls": [
+        [
+          149,
+          "GET",
+          "fetch",
+          "'/api/ai/analyses'"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/incelemeler/[id]/page.tsx",
+      "route": true,
+      "events": [
+        [
+          76,
+          "href",
+          "\"/incelemeler\""
+        ],
+        [
+          83,
+          "href",
+          "\"/arac/genel-bakis\""
+        ]
+      ],
+      "calls": [
+        [
+          25,
+          "GET",
+          "fetch",
+          "STRAPI_URL"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/iptal-iade/page.tsx",
+      "route": true,
+      "events": [],
+      "calls": []
+    },
+    {
+      "path": "src/app/isletmem/BusinessRecords.tsx",
+      "route": false,
+      "events": [
+        [
+          71,
+          "onClick",
+          "{() => block(Number(r.user?.data?.id))}"
+        ],
+        [
+          105,
+          "onClick",
+          "{()=>showPayment(true)}"
+        ],
+        [
+          106,
+          "href",
+          "{'/profilim/randevular?appointmentId='+visit.id}"
+        ],
+        [
+          109,
+          "onClick",
+          "{()=>expand(v=>!v)}"
+        ]
+      ],
+      "calls": [
+        [
+          24,
+          "POST",
+          "api",
+          "'kullanici-engelleri'"
+        ],
+        [
+          45,
+          "GET",
+          "api",
+          "'business-' + kind + '/' + id + '/' + page"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/isletmem/EarningsPending.tsx",
+      "route": false,
+      "events": [
+        [
+          139,
+          "onClick",
+          "{() => act(row, 'complete')}"
+        ],
+        [
+          142,
+          "onClick",
+          "{() => act(row, 'remind')}"
+        ],
+        [
+          146,
+          "onClick",
+          "{() => showPayment(row)}"
+        ],
+        [
+          147,
+          "href",
+          "{'/profilim/randevular?appointmentId=' + row.id}"
+        ]
+      ],
+      "calls": [
+        [
+          50,
+          "GET",
+          "api",
+          "'/api/user/appointments?serviceId=' + id"
+        ],
+        [
+          74,
+          "POST",
+          "api",
+          "'appointments/' + row.id + '/' + (kind === 'complete' ? 'confirm-completion' : 'send-reminder')"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/isletmem/page.tsx",
+      "route": true,
+      "events": [
+        [
+          128,
+          "onClick",
+          "{login}"
+        ],
+        [
+          145,
+          "onClick",
+          "{() => { history.replaceState(null,'','?bolum='+k) }}"
+        ],
+        [
+          221,
+          "href",
+          "\"/profilim\""
+        ],
+        [
+          224,
+          "href",
+          "\"/profilim/randevular#gecmis\""
+        ],
+        [
+          227,
+          "href",
+          "\"/isletmem/sorular\""
+        ],
+        [
+          230,
+          "href",
+          "\"/yardim\""
+        ]
+      ],
+      "calls": [
+        [
+          27,
+          "GET",
+          "api",
+          "'app-config'"
+        ],
+        [
+          48,
+          "GET",
+          "api",
+          "'services/'+s.id"
+        ],
+        [
+          49,
+          "GET",
+          "api",
+          "'technicians?service='+s.id"
+        ],
+        [
+          50,
+          "GET",
+          "api",
+          "'technicians/atamalar?service='+s.id"
+        ],
+        [
+          51,
+          "GET",
+          "api",
+          "'saat-kapatmalari/benim?service='+s.id"
+        ],
+        [
+          52,
+          "GET",
+          "api",
+          "'/api/user/appointments?history=1&serviceId='+s.id"
+        ],
+        [
+          65,
+          "GET",
+          "api",
+          "'business-settlements/'+s.id+'/'+page"
+        ],
+        [
+          71,
+          "GET",
+          "api",
+          "'business-reviews/'+s.id+'/1'"
+        ],
+        [
+          72,
+          "GET",
+          "api",
+          "'questions/service-questions'"
+        ],
+        [
+          95,
+          "?",
+          "api",
+          "path.startsWith('saat-kapatmalari') ? path+'?service='+s.id : path"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/isletmem/PanelClosedHours.tsx",
+      "route": false,
+      "events": [
+        [
+          50,
+          "onSubmit",
+          "{(e) => { e.preventDefault() if (!baslangic || !bitis) return onClose({ tarih, baslangic, bitis, aciklama: aci"
+        ],
+        [
+          91,
+          "onClick",
+          "{() => { setStart(clock(range.open)) setEnd(clock(range.close)) }}"
+        ],
+        [
+          113,
+          "onClick",
+          "{() => onOpen(b.id)}"
+        ]
+      ],
+      "calls": []
+    },
+    {
+      "path": "src/app/isletmem/PanelDashboard.tsx",
+      "route": false,
+      "events": [
+        [
+          85,
+          "href",
+          "{warningLinks[w.step]}"
+        ],
+        [
+          95,
+          "onClick",
+          "{refresh}"
+        ],
+        [
+          104,
+          "href",
+          "\"/profilim/randevular\""
+        ],
+        [
+          105,
+          "href",
+          "\"/profilim/randevular\""
+        ],
+        [
+          115,
+          "href",
+          "{settings + 'kapali'}"
+        ],
+        [
+          120,
+          "href",
+          "{settings + 'kapali'}"
+        ],
+        [
+          138,
+          "href",
+          "{'/profilim/randevular?appointmentId=' + a.id}"
+        ],
+        [
+          165,
+          "href",
+          "\"/profilim/randevular\""
+        ],
+        [
+          170,
+          "href",
+          "\"/isletmem?bolum=kazanc\""
+        ],
+        [
+          190,
+          "href",
+          "{settings + 'yorumlar'}"
+        ],
+        [
+          220,
+          "href",
+          "{href}"
+        ],
+        [
+          230,
+          "href",
+          "{settings + 'personel'}"
+        ],
+        [
+          236,
+          "href",
+          "{'/servis-ara/' + service.id}"
+        ]
+      ],
+      "calls": []
+    },
+    {
+      "path": "src/app/isletmem/PanelExtras.tsx",
+      "route": false,
+      "events": [
+        [
+          35,
+          "onClick",
+          "{() => dialog.current?.close()}"
+        ],
+        [
+          113,
+          "onClick",
+          "{() => { hide(true); try { localStorage.setItem(key, '1') } catch { /* Session only. */ } }}"
+        ],
+        [
+          137,
+          "onClick",
+          "{() => history.pushState(null, '', '?bolum=ayarlar#imkanlar')}"
+        ]
+      ],
+      "calls": [
+        [
+          82,
+          "POST",
+          "fetch",
+          "'/api/mobil?path=story-upload'"
+        ],
+        [
+          89,
+          "GET",
+          "api",
+          "path"
+        ],
+        [
+          94,
+          "PUT",
+          "api",
+          "path"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/isletmem/PanelSetup.tsx",
+      "route": false,
+      "events": [
+        [
+          74,
+          "onClick",
+          "{() => history.pushState(null, '', '?bolum=ayarlar#' + sections[a.key as keyof typeof sections])}"
+        ],
+        [
+          81,
+          "onSubmit",
+          "{(e) => { e.preventDefault() const f = new FormData(e.currentTarget) const latitude = Number(f.get('latitude')"
+        ],
+        [
+          97,
+          "onClick",
+          "{(e) => locate(e.currentTarget.form!)}"
+        ]
+      ],
+      "calls": [
+        [
+          35,
+          "POST",
+          "fetch",
+          "'/api/mobil?path=story-upload'"
+        ],
+        [
+          39,
+          "PUT",
+          "api",
+          "'services/' + service.id"
+        ],
+        [
+          88,
+          "PUT",
+          "api",
+          "'services/' + service.id"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/isletmem/PanelStaff.tsx",
+      "route": false,
+      "events": [
+        [
+          41,
+          "onClick",
+          "{() => edit(editing?.id === p.id ? null : p)}"
+        ],
+        [
+          47,
+          "onClick",
+          "{() => { if (confirm(deleteWarning(p.name))) onSave('technicians/' + p.id, 'DELETE') }}"
+        ],
+        [
+          58,
+          "onSubmit",
+          "{(e) => { e.preventDefault() onSave('technicians/' + p.id, 'PUT', { data: staffPayload(read(e.currentTarget)) "
+        ],
+        [
+          74,
+          "onSubmit",
+          "{(e) => { e.preventDefault() onSave('technicians', 'POST', { data: staffPayload(read(e.currentTarget), service"
+        ]
+      ],
+      "calls": []
+    },
+    {
+      "path": "src/app/isletmem/Settings.tsx",
+      "route": false,
+      "events": [
+        [
+          133,
+          "onSubmit",
+          "{async (e: FormEvent<HTMLFormElement>) => { e.preventDefault() try { await submit(new FormData(e.currentTarget"
+        ],
+        [
+          159,
+          "onSubmit",
+          "{async e => { e.preventDefault(); const f = new FormData(e.currentTarget); const image = f.get('story_file'); "
+        ],
+        [
+          165,
+          "onClick",
+          "{()=>setStory(v=>({...v,bg:'bg_'+(i+1)}))}"
+        ],
+        [
+          165,
+          "onClick",
+          "{()=>edit(null)}"
+        ],
+        [
+          191,
+          "onClick",
+          "{() => { if (!navigator.geolocation) return notice('Tarayıcınız konum desteklemiyor.') navigator.geolocation.g"
+        ],
+        [
+          277,
+          "onClick",
+          "{() => save({ ProfilePicture: null }, path, 'PUT', 'Profil fotoğrafınızı kaldırmak istediğinizden emin misiniz"
+        ],
+        [
+          289,
+          "onClick",
+          "{() => save( { gallery: mediaList(data.gallery).filter((g) => g.id !== m.id).map((g) => g.id) }, path, 'PUT', "
+        ],
+        [
+          361,
+          "onClick",
+          "{() => { try { save({ car_wash_pricing: pricingForAll(data.car_wash_pricing, k, vehicleTypes) }, path, 'PUT', "
+        ],
+        [
+          376,
+          "onClick",
+          "{() => save({ car_wash_pricing: pricingWithout(data.car_wash_pricing, k) }, path, 'PUT', '\"' + v + '\" hizmetin"
+        ],
+        [
+          454,
+          "onClick",
+          "{() => {edit({...c,campaign_type:CAMPAIGN_TYPES.some(([k])=>k===c.campaign_type)?c.campaign_type:'vip_package'"
+        ],
+        [
+          457,
+          "onClick",
+          "{() => save({}, offers + '/' + c.id + '/toggle-active', 'PATCH')}"
+        ],
+        [
+          461,
+          "onClick",
+          "{() => save({}, offers + '/' + c.id, 'DELETE')}"
+        ],
+        [
+          466,
+          "onClick",
+          "{()=>{const dates=defaultCampaignDates();edit({id:0,title:'',is_active:true,campaign_type:kind,discount_type:'"
+        ]
+      ],
+      "calls": [
+        [
+          53,
+          "GET",
+          "fetch",
+          "'/api/categories'"
+        ],
+        [
+          60,
+          "GET",
+          "api",
+          "path"
+        ],
+        [
+          63,
+          "GET",
+          "api",
+          "offers"
+        ],
+        [
+          76,
+          "?",
+          "api",
+          "url"
+        ],
+        [
+          91,
+          "POST",
+          "fetch",
+          "'/api/mobil?path=story-upload'"
+        ],
+        [
+          231,
+          "?",
+          "fetch",
+          "'/api/geocode?q=' + encodeURIComponent(location)"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/isletmem/sorular/page.tsx",
+      "route": true,
+      "events": [],
+      "calls": []
+    },
+    {
+      "path": "src/app/karsilastirma/olustur/page.tsx",
+      "route": true,
+      "events": [
+        [
+          403,
+          "href",
+          "{comparisonUrl}"
+        ],
+        [
+          410,
+          "onClick",
+          "{(e) => { if (!bothValid) e.preventDefault() }}"
+        ]
+      ],
+      "calls": [
+        [
+          73,
+          "GET",
+          "fetch",
+          "'/api/brands?vehicleType=otomobil'"
+        ],
+        [
+          96,
+          "GET",
+          "fetch",
+          "`/api/models?brand=${encodeURIComponent(selectedBrand)}&vehicleType=otomobil`"
+        ],
+        [
+          118,
+          "GET",
+          "fetch",
+          "`/api/packages?brand=${encodeURIComponent(selectedBrand)}&model=${encodeURIComponent(selectedModel)}`"
+        ],
+        [
+          141,
+          "POST",
+          "fetch",
+          "'/api/ai/validate-vehicle'"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/karsilastirma/page.tsx",
+      "route": true,
+      "events": [
+        [
+          144,
+          "href",
+          "\"/karsilastirma/olustur\""
+        ],
+        [
+          208,
+          "href",
+          "{buildComparisonUrl(comp)}"
+        ],
+        [
+          279,
+          "href",
+          "\"/karsilastirma/olustur\""
+        ],
+        [
+          303,
+          "href",
+          "\"/karsilastirma/olustur\""
+        ]
+      ],
+      "calls": [
+        [
+          82,
+          "GET",
+          "fetch",
+          "'/api/comparisons'"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/karsilastirma/sonuc/page.tsx",
+      "route": true,
+      "events": [
+        [
+          66,
+          "href",
+          "\"/karsilastirma/olustur\""
+        ],
+        [
+          193,
+          "href",
+          "\"/karsilastirma/olustur\""
+        ],
+        [
+          522,
+          "href",
+          "\"/karsilastirma/olustur\""
+        ]
+      ],
+      "calls": [
+        [
+          147,
+          "POST",
+          "fetch",
+          "'/api/ai/research'"
+        ],
+        [
+          152,
+          "POST",
+          "fetch",
+          "'/api/ai/research'"
+        ],
+        [
+          168,
+          "POST",
+          "fetch",
+          "'/api/comparisons'"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/kronik-sorunlar/page.tsx",
+      "route": true,
+      "events": [
+        [
+          257,
+          "onClick",
+          "{handleSearch}"
+        ],
+        [
+          285,
+          "onClick",
+          "{handleSearch}"
+        ],
+        [
+          426,
+          "onClick",
+          "{() => { setSelectedBrand(brand.name) setSelectedModel('') setSelectedYear('') setSearchQuery('') }}"
+        ],
+        [
+          465,
+          "href",
+          "{link.href}"
+        ],
+        [
+          482,
+          "href",
+          "{link.href}"
+        ],
+        [
+          499,
+          "href",
+          "{link.href}"
+        ]
+      ],
+      "calls": [
+        [
+          90,
+          "GET",
+          "fetch",
+          "'/api/brands?vehicleType=otomobil'"
+        ],
+        [
+          109,
+          "GET",
+          "fetch",
+          "`/api/models?brand=${encodeURIComponent(selectedBrand)}`"
+        ],
+        [
+          131,
+          "GET",
+          "fetch",
+          "`/api/kronik-sorunlar?${params.toString()}`"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/kullanim-sartlari/page.tsx",
+      "route": true,
+      "events": [],
+      "calls": []
+    },
+    {
+      "path": "src/app/kurumsal/page.tsx",
+      "route": true,
+      "events": [
+        [
+          358,
+          "href",
+          "\"/servis-ara\""
+        ],
+        [
+          365,
+          "href",
+          "\"/iletisim\""
+        ]
+      ],
+      "calls": []
+    },
+    {
+      "path": "src/app/kvkk/page.tsx",
+      "route": true,
+      "events": [],
+      "calls": []
+    },
+    {
+      "path": "src/app/lastikler/page.tsx",
+      "route": true,
+      "events": [
+        [
+          176,
+          "href",
+          "\"/servis-ara\""
+        ]
+      ],
+      "calls": []
+    },
+    {
+      "path": "src/app/mesafeli-satis-sozlesmesi/page.tsx",
+      "route": true,
+      "events": [],
+      "calls": []
+    },
+    {
+      "path": "src/app/not-found.tsx",
+      "route": false,
+      "events": [
+        [
+          22,
+          "href",
+          "\"/\""
+        ]
+      ],
+      "calls": []
+    },
+    {
+      "path": "src/app/obd/page.tsx",
+      "route": true,
+      "events": [
+        [
+          108,
+          "onClick",
+          "{handleSearch}"
+        ],
+        [
+          132,
+          "onClick",
+          "{() => handleCodeClick(item.code)}"
+        ],
+        [
+          259,
+          "onClick",
+          "{() => handleCodeClick(code)}"
+        ]
+      ],
+      "calls": []
+    },
+    {
+      "path": "src/app/obd/[code]/page.tsx",
+      "route": true,
+      "events": [
+        [
+          217,
+          "href",
+          "\"/obd\""
+        ],
+        [
+          224,
+          "href",
+          "\"/\""
+        ],
+        [
+          249,
+          "href",
+          "\"/\""
+        ],
+        [
+          253,
+          "href",
+          "\"/obd\""
+        ],
+        [
+          399,
+          "href",
+          "\"/ai/ariza-tespit\""
+        ],
+        [
+          412,
+          "href",
+          "\"/servis-ara\""
+        ],
+        [
+          425,
+          "href",
+          "\"/obd\""
+        ]
+      ],
+      "calls": [
+        [
+          86,
+          "?",
+          "fetch",
+          "`${STRAPI_API}/obd-codes?filters[code][$eq]=${code}&pagination[limit]=1`"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/on-bilgilendirme-formu/page.tsx",
+      "route": true,
+      "events": [],
+      "calls": []
+    },
+    {
+      "path": "src/app/oto-kiralama/page.tsx",
+      "route": true,
+      "events": [
+        [
+          161,
+          "href",
+          "{`/servis-ara?tip=car_rental${selectedCity ? `&konum=${encodeURIComponent(selectedCity)}` : ''}`}"
+        ],
+        [
+          280,
+          "href",
+          "\"/servis-ara?tip=car_rental\""
+        ]
+      ],
+      "calls": []
+    },
+    {
+      "path": "src/app/oto-sanayi/page.tsx",
+      "route": true,
+      "events": [
+        [
+          162,
+          "href",
+          "{`/servis-ara?tip=industrial${selectedCity ? `&konum=${encodeURIComponent(selectedCity)}` : ''}${searchQuery ?"
+        ],
+        [
+          292,
+          "href",
+          "\"/servis-ara?tip=industrial\""
+        ]
+      ],
+      "calls": []
+    },
+    {
+      "path": "src/app/oto-sigorta/page.tsx",
+      "route": true,
+      "events": [
+        [
+          138,
+          "href",
+          "\"/servis-ara?tip=insurance\""
+        ],
+        [
+          258,
+          "onClick",
+          "{() => setOpenFaq(openFaq === index ? null : index)}"
+        ],
+        [
+          301,
+          "href",
+          "\"/servis-ara?tip=insurance\""
+        ]
+      ],
+      "calls": []
+    },
+    {
+      "path": "src/app/oto-yikama/HomeCards.tsx",
+      "route": false,
+      "events": [
+        [
+          43,
+          "onClick",
+          "{onClose}"
+        ],
+        [
+          49,
+          "onClick",
+          "{(e) => e.stopPropagation()}"
+        ],
+        [
+          53,
+          "onClick",
+          "{onClose}"
+        ],
+        [
+          73,
+          "onClick",
+          "{() => open('login')}"
+        ],
+        [
+          74,
+          "onClick",
+          "{() => open('register')}"
+        ],
+        [
+          118,
+          "href",
+          "{`/profilim/randevular?appointmentId=${apt.id}`}"
+        ],
+        [
+          163,
+          "href",
+          "\"/profilim/randevular\""
+        ],
+        [
+          201,
+          "href",
+          "{`/randevu?hizmet=${encodeURIComponent(card.services[0] || 'dis_yikama')}`}"
+        ],
+        [
+          274,
+          "href",
+          "{item.href}"
+        ],
+        [
+          274,
+          "onClick",
+          "{() => onChange('')}"
+        ],
+        [
+          327,
+          "onClick",
+          "{() => setOpen(true)}"
+        ],
+        [
+          334,
+          "onClick",
+          "{dismiss}"
+        ],
+        [
+          368,
+          "href",
+          "{loyalty.hasReward ? '/randevu?hediye=1' : '/randevu'}"
+        ],
+        [
+          439,
+          "onClick",
+          "{press}"
+        ],
+        [
+          444,
+          "onClick",
+          "{data.code ? share : press}"
+        ],
+        [
+          452,
+          "onClick",
+          "{copy}"
+        ],
+        [
+          458,
+          "onClick",
+          "{press}"
+        ],
+        [
+          472,
+          "onClick",
+          "{close}"
+        ],
+        [
+          473,
+          "onClick",
+          "{() => { close(); login() }}"
+        ],
+        [
+          481,
+          "onClick",
+          "{copy}"
+        ],
+        [
+          498,
+          "onClick",
+          "{share}"
+        ],
+        [
+          524,
+          "onClick",
+          "{onRetry}"
+        ]
+      ],
+      "calls": [
+        [
+          88,
+          "GET",
+          "api",
+          "'/api/home?kind=appointments'"
+        ],
+        [
+          177,
+          "GET",
+          "api",
+          "'/api/home?kind=weather'"
+        ],
+        [
+          250,
+          "GET",
+          "api",
+          "'/api/home?kind=search'"
+        ],
+        [
+          251,
+          "GET",
+          "api",
+          "'/api/home?kind=rounds'"
+        ],
+        [
+          388,
+          "GET",
+          "api",
+          "'referrals/my-code'"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/oto-yikama/HomeFeed.tsx",
+      "route": false,
+      "events": [
+        [
+          30,
+          "href",
+          "{href}"
+        ],
+        [
+          86,
+          "href",
+          "{campaignLink(serviceId, campaign.id)}"
+        ],
+        [
+          87,
+          "onClick",
+          "{() => void api('/api/home?kind=click&id=' + campaign.id, 'POST').catch(() => {})}"
+        ],
+        [
+          131,
+          "onClick",
+          "{() => press(round.type, round.subtitle)}"
+        ],
+        [
+          166,
+          "href",
+          "{`/servis-ara?tip=car_wash&hizmet=${c.key}`}"
+        ],
+        [
+          198,
+          "href",
+          "\"/firsatlar\""
+        ],
+        [
+          202,
+          "href",
+          "{`/servis-ara/${item.id}`}"
+        ],
+        [
+          226,
+          "onClick",
+          "{() => show(item)}"
+        ],
+        [
+          240,
+          "onClick",
+          "{close}"
+        ],
+        [
+          264,
+          "href",
+          "{`/servis-ara/${service.id}`}"
+        ],
+        [
+          287,
+          "href",
+          "{href}"
+        ],
+        [
+          303,
+          "href",
+          "{`/servis-ara/${s.id}`}"
+        ],
+        [
+          315,
+          "href",
+          "\"/servis-ara?tip=car_wash\""
+        ],
+        [
+          327,
+          "href",
+          "\"/servis-ara?tip=car_wash\""
+        ],
+        [
+          372,
+          "href",
+          "{`/servis-ara/${review.serviceId}`}"
+        ]
+      ],
+      "calls": [
+        [
+          87,
+          "POST",
+          "api",
+          "'/api/home?kind=click&id=' + campaign.id"
+        ],
+        [
+          117,
+          "GET",
+          "api",
+          "'/api/home?kind=round&type=' + type"
+        ],
+        [
+          188,
+          "GET",
+          "api",
+          "'service-user-wash-counts/my-status/' + item.id"
+        ],
+        [
+          340,
+          "GET",
+          "api",
+          "'/api/home?kind=reviews'"
+        ],
+        [
+          395,
+          "GET",
+          "api",
+          "'/api/home?kind=tips'"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/oto-yikama/MobileExtras.tsx",
+      "route": false,
+      "events": [
+        [
+          52,
+          "onClick",
+          "{()=>run(async()=>{ const r=await api('bolge-bekleme','POST',{il:city,ilce:district.trim()}) if(!r.ok)throw Er"
+        ],
+        [
+          58,
+          "href",
+          "\"/profilim/tercihler\""
+        ],
+        [
+          64,
+          "onClick",
+          "{()=>run(async()=>{ const result=await api('hizmet-bekleme','POST',{hizmetTuru:id}) if(!result.ok)throw Error("
+        ],
+        [
+          72,
+          "onClick",
+          "{()=>{notice('');refresh(n=>n+1)}}"
+        ]
+      ],
+      "calls": [
+        [
+          20,
+          "GET",
+          "api",
+          "'service-flags'"
+        ],
+        [
+          21,
+          "GET",
+          "api",
+          "'hizmet-bekleme'"
+        ],
+        [
+          28,
+          "GET",
+          "api",
+          "'bolge-bekleme/durum?il='+encodeURIComponent(city)"
+        ],
+        [
+          53,
+          "POST",
+          "api",
+          "'bolge-bekleme'"
+        ],
+        [
+          65,
+          "POST",
+          "api",
+          "'hizmet-bekleme'"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/oto-yikama/page.tsx",
+      "route": true,
+      "events": [
+        [
+          151,
+          "href",
+          "\"/randevu\""
+        ],
+        [
+          152,
+          "href",
+          "\"/firsatlar\""
+        ],
+        [
+          155,
+          "href",
+          "\"/profilim/araclar\""
+        ],
+        [
+          156,
+          "href",
+          "\"/profilim/favoriler\""
+        ],
+        [
+          157,
+          "href",
+          "\"/profilim/bildirimler\""
+        ],
+        [
+          188,
+          "href",
+          "{`/servis-ara?tip=car_wash&q=${encodeURIComponent(query.trim())}${selectedCity ? `&konum=${encodeURIComponent("
+        ],
+        [
+          215,
+          "href",
+          "\"/servis-ara?tip=car_wash&sirala=puan\""
+        ],
+        [
+          218,
+          "href",
+          "\"/servis-ara?tip=car_wash&sirala=yakinlik\""
+        ],
+        [
+          220,
+          "onClick",
+          "{() => locate(true)}"
+        ],
+        [
+          293,
+          "href",
+          "\"/servis-ara?tip=car_wash\""
+        ]
+      ],
+      "calls": [
+        [
+          59,
+          "GET",
+          "api",
+          "path"
+        ],
+        [
+          63,
+          "GET",
+          "api",
+          "'/api/home?kind=services'"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/page.tsx",
+      "route": true,
+      "events": [],
+      "calls": []
+    },
+    {
+      "path": "src/app/profilim/araclar/page.tsx",
+      "route": true,
+      "events": [
+        [
+          523,
+          "onClick",
+          "{() => router.back()}"
+        ],
+        [
+          541,
+          "onClick",
+          "{openAddModal}"
+        ],
+        [
+          583,
+          "onClick",
+          "{() => openEditModal(v)}"
+        ],
+        [
+          591,
+          "onClick",
+          "{() => setDeleting(v)}"
+        ],
+        [
+          623,
+          "onClick",
+          "{() => openRegistration({ id: v.id, name: `${v.make} ${v.model}`, temporary: false })}"
+        ],
+        [
+          645,
+          "onClick",
+          "{e => { if (e.target === e.currentTarget) closeModal() }}"
+        ],
+        [
+          652,
+          "onClick",
+          "{closeModal}"
+        ],
+        [
+          680,
+          "onClick",
+          "{() => imageInput.current?.click()}"
+        ],
+        [
+          696,
+          "onClick",
+          "{() => { setImageFile(null); setImagePreview('') }}"
+        ],
+        [
+          864,
+          "onClick",
+          "{() => setForm(prev => ({ ...prev, fuelType: f }))}"
+        ],
+        [
+          876,
+          "onClick",
+          "{closeModal}"
+        ],
+        [
+          877,
+          "onClick",
+          "{handleSubmit}"
+        ],
+        [
+          890,
+          "onClick",
+          "{() => setDeleting(null)}"
+        ],
+        [
+          891,
+          "onClick",
+          "{confirmDelete}"
+        ],
+        [
+          903,
+          "onClick",
+          "{() => setAdded(null)}"
+        ],
+        [
+          917,
+          "onClick",
+          "{() => setVerifyPrompt(null)}"
+        ],
+        [
+          918,
+          "onClick",
+          "{() => { const target = verifyPrompt; setVerifyPrompt(null); openRegistration(target) }}"
+        ],
+        [
+          930,
+          "onClick",
+          "{() => setPlateTaken(false)}"
+        ],
+        [
+          931,
+          "onClick",
+          "{() => { setPlateTaken(false); createVehicle(true) }}"
+        ],
+        [
+          947,
+          "onClick",
+          "{closeRegistration}"
+        ],
+        [
+          955,
+          "onClick",
+          "{closeRegistration}"
+        ],
+        [
+          970,
+          "onClick",
+          "{() => { setRegistrationFile(null); setRegistrationPreview('') }}"
+        ],
+        [
+          990,
+          "onClick",
+          "{closeRegistration}"
+        ],
+        [
+          991,
+          "onClick",
+          "{uploadRegistration}"
+        ]
+      ],
+      "calls": [
+        [
+          146,
+          "?",
+          "fetch",
+          "`/api/user/vehicles`"
+        ],
+        [
+          208,
+          "GET",
+          "fetch",
+          "'/api/user/vehicles/catalog'"
+        ],
+        [
+          212,
+          "GET",
+          "fetch",
+          "'/api/user/vehicles/countries'"
+        ],
+        [
+          228,
+          "?",
+          "fetch",
+          "`/api/user/vehicles/catalog?brand=${encodeURIComponent(form.make)}`"
+        ],
+        [
+          246,
+          "?",
+          "fetch",
+          "`/api/user/vehicles/catalog?${params}`"
+        ],
+        [
+          299,
+          "?",
+          "fetch",
+          "`/api/user/vehicles?check=${encodeURIComponent(plate)}&countryCode=${country}`"
+        ],
+        [
+          335,
+          "POST",
+          "fetch",
+          "`/api/user/vehicles/${id}/image`"
+        ],
+        [
+          361,
+          "POST",
+          "fetch",
+          "`/api/user/vehicles`"
+        ],
+        [
+          410,
+          "PUT",
+          "fetch",
+          "`/api/user/vehicles/${editingId}`"
+        ],
+        [
+          433,
+          "DELETE",
+          "fetch",
+          "`/api/user/vehicles/${id}`"
+        ],
+        [
+          487,
+          "POST",
+          "fetch",
+          "`/api/user/vehicles/${registration.id}/registration`"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/profilim/bildirimler/page.tsx",
+      "route": true,
+      "events": [
+        [
+          221,
+          "onClick",
+          "{() => router.back()}"
+        ],
+        [
+          240,
+          "onClick",
+          "{()=>router.push(\"/profilim/tercihler\")}"
+        ],
+        [
+          249,
+          "onClick",
+          "{markAllRead}"
+        ],
+        [
+          257,
+          "onClick",
+          "{clearAll}"
+        ],
+        [
+          270,
+          "onClick",
+          "{()=>{pick([]);selectMode(false);refreshBadge();loadNotifications(user)}}"
+        ],
+        [
+          271,
+          "onClick",
+          "{()=>{pick([]);selectMode(!selecting)}}"
+        ],
+        [
+          273,
+          "onClick",
+          "{()=>pick(selected.length===filtered.length?[]:filtered.map(n=>n.id))}"
+        ],
+        [
+          275,
+          "onClick",
+          "{()=>update(selected)}"
+        ],
+        [
+          276,
+          "onClick",
+          "{()=>update(selected,true)}"
+        ],
+        [
+          285,
+          "onClick",
+          "{() => {pick([]);setActiveFilter(f.key)}}"
+        ],
+        [
+          354,
+          "onClick",
+          "{()=>open(notif)}"
+        ],
+        [
+          361,
+          "onClick",
+          "{()=>open(notif)}"
+        ],
+        [
+          368,
+          "onClick",
+          "{() => update([notif.id])}"
+        ],
+        [
+          377,
+          "onClick",
+          "{() => update([notif.id],true)}"
+        ]
+      ],
+      "calls": [
+        [
+          119,
+          "?",
+          "fetch",
+          "`/api/user/notifications-full`"
+        ],
+        [
+          180,
+          "DELETE",
+          "fetch",
+          "'/api/user/notifications-full'"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/profilim/cuzdanim/page.tsx",
+      "route": true,
+      "events": [],
+      "calls": []
+    },
+    {
+      "path": "src/app/profilim/cuzdanim/WalletView.tsx",
+      "route": false,
+      "events": [
+        [
+          100,
+          "onClick",
+          "{()=>router.back()}"
+        ],
+        [
+          102,
+          "onClick",
+          "{()=>{next(1);refresh(n=>n+1)}}"
+        ],
+        [
+          105,
+          "href",
+          "{historyOnly?'/profilim/cuzdanim':'/profilim/odeme/gecmis'}"
+        ],
+        [
+          106,
+          "href",
+          "\"/profilim/odeme\""
+        ],
+        [
+          108,
+          "onClick",
+          "{()=>refresh(n=>n+1)}"
+        ],
+        [
+          121,
+          "href",
+          "{'/profilim/randevular?appointmentId='+right.id}"
+        ],
+        [
+          129,
+          "onClick",
+          "{()=>choose(key)}"
+        ],
+        [
+          147,
+          "href",
+          "{'/profilim/randevular?appointmentId='+appointmentId}"
+        ],
+        [
+          151,
+          "onClick",
+          "{()=>next(n=>n+1)}"
+        ]
+      ],
+      "calls": [
+        [
+          43,
+          "GET",
+          "api",
+          "'app-config'"
+        ],
+        [
+          51,
+          "GET",
+          "api",
+          "'/api/user/wallet'"
+        ],
+        [
+          52,
+          "GET",
+          "api",
+          "'/api/user/transactions?page='+page+'&pageSize='+(historyOnly?100:50)"
+        ],
+        [
+          53,
+          "GET",
+          "api",
+          "'/api/user/telafi'"
+        ],
+        [
+          85,
+          "GET",
+          "api",
+          "'/api/user/telafi'"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/profilim/degerlendirmeler/page.tsx",
+      "route": true,
+      "events": [
+        [
+          118,
+          "onClick",
+          "{() => router.back()}"
+        ],
+        [
+          132,
+          "onClick",
+          "{() => void load()}"
+        ],
+        [
+          141,
+          "onClick",
+          "{() => void load()}"
+        ],
+        [
+          188,
+          "onClick",
+          "{() => setTab('ratings')}"
+        ],
+        [
+          197,
+          "onClick",
+          "{() => setTab('likes')}"
+        ],
+        [
+          253,
+          "onClick",
+          "{() => setExpanded(isExp ? null : r.id)}"
+        ]
+      ],
+      "calls": [
+        [
+          85,
+          "GET",
+          "api",
+          "'/api/user/likes?kind=ratings'"
+        ],
+        [
+          89,
+          "GET",
+          "api",
+          "'/api/user/likes?kind=likes'"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/profilim/destek/page.tsx",
+      "route": true,
+      "events": [
+        [
+          192,
+          "onClick",
+          "{startNew}"
+        ],
+        [
+          211,
+          "onClick",
+          "{() => selectCategory(c)}"
+        ],
+        [
+          240,
+          "onClick",
+          "{startNew}"
+        ],
+        [
+          250,
+          "onClick",
+          "{() => selectConversation(c)}"
+        ],
+        [
+          265,
+          "onClick",
+          "{() => askRemove(c.id)}"
+        ],
+        [
+          305,
+          "onSubmit",
+          "{(e) => { e.preventDefault() void send() }}"
+        ]
+      ],
+      "calls": [
+        [
+          50,
+          "GET",
+          "api",
+          "'support-conversations/my'"
+        ],
+        [
+          60,
+          "GET",
+          "api",
+          "'support-conversations/category/' + id"
+        ],
+        [
+          72,
+          "GET",
+          "api",
+          "'support-conversations/' + id"
+        ],
+        [
+          76,
+          "PUT",
+          "api",
+          "'support-conversations/' + id + '/read'"
+        ],
+        [
+          130,
+          "DELETE",
+          "api",
+          "'support-conversations/' + id"
+        ],
+        [
+          168,
+          "POST",
+          "api",
+          "'support-conversations/' + conversation.id + '/message'"
+        ],
+        [
+          174,
+          "POST",
+          "api",
+          "'support-conversations/start'"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/profilim/duzenle/page.tsx",
+      "route": true,
+      "events": [
+        [
+          486,
+          "onClick",
+          "{() => router.back()}"
+        ],
+        [
+          516,
+          "onClick",
+          "{() => avatarInput.current?.click()}"
+        ],
+        [
+          526,
+          "onClick",
+          "{handleAvatarRemove}"
+        ],
+        [
+          550,
+          "onSubmit",
+          "{handleProfileSave}"
+        ],
+        [
+          583,
+          "onClick",
+          "{() => openVerifyModal('email', form.email)}"
+        ],
+        [
+          611,
+          "onClick",
+          "{() => { if (!isMobilePhone(form.phone)) { showToast('Lütfen 5XX ile başlayan 10 haneli cep telefonu numaranız"
+        ],
+        [
+          671,
+          "onSubmit",
+          "{handlePasswordSave}"
+        ],
+        [
+          689,
+          "onClick",
+          "{() => setShowPasswords(p => ({ ...p, [key]: !p[key] }))}"
+        ],
+        [
+          753,
+          "onClick",
+          "{handleVerifyOtp}"
+        ],
+        [
+          762,
+          "onClick",
+          "{() => { if (otpCountdown === 0) { handleSendOtp(verifyTarget.type, verifyTarget.value) } }}"
+        ],
+        [
+          772,
+          "onClick",
+          "{closeVerifyModal}"
+        ],
+        [
+          838,
+          "onClick",
+          "{reauthCodeStep ? sendOldPhoneCode : confirmReauth}"
+        ],
+        [
+          848,
+          "onClick",
+          "{() => setReauth(k => ({ ...k, mode: k.mode === 'password' ? 'old_phone' : 'password', error: null }))}"
+        ],
+        [
+          855,
+          "onClick",
+          "{sendOldPhoneCode}"
+        ],
+        [
+          860,
+          "onClick",
+          "{() => setReauth(k => ({ ...k, visible: false, password: '', code: '', error: null }))}"
+        ]
+      ],
+      "calls": [
+        [
+          111,
+          "?",
+          "fetch",
+          "`/api/auth/profile`"
+        ],
+        [
+          149,
+          "POST",
+          "fetch",
+          "'/api/profile/verify'"
+        ],
+        [
+          174,
+          "PUT",
+          "fetch",
+          "'/api/profile/verify'"
+        ],
+        [
+          258,
+          "PUT",
+          "fetch",
+          "'/api/auth/profile'"
+        ],
+        [
+          338,
+          "POST",
+          "fetch",
+          "'/api/profile/verify'"
+        ],
+        [
+          363,
+          "PUT",
+          "fetch",
+          "'/api/profile/verify'"
+        ],
+        [
+          395,
+          "POST",
+          "fetch",
+          "'/api/user/avatar'"
+        ],
+        [
+          412,
+          "DELETE",
+          "fetch",
+          "'/api/user/avatar'"
+        ],
+        [
+          437,
+          "PUT",
+          "fetch",
+          "'/api/auth/change-password'"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/profilim/engellenenler/page.tsx",
+      "route": true,
+      "events": [
+        [
+          39,
+          "onClick",
+          "{async () => { if (!confirm(r.ad + ' için engel kaldırılsın mı?')) return setBusy(true); setError('') try { aw"
+        ]
+      ],
+      "calls": [
+        [
+          13,
+          "GET",
+          "api",
+          "'kullanici-engelleri'"
+        ],
+        [
+          42,
+          "DELETE",
+          "api",
+          "'kullanici-engelleri/' + r.kullaniciId"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/profilim/favoriler/page.tsx",
+      "route": true,
+      "events": [
+        [
+          131,
+          "onClick",
+          "{() => router.back()}"
+        ],
+        [
+          196,
+          "onClick",
+          "{()=>router.push('/servis-ara/'+f.serviceId)}"
+        ],
+        [
+          205,
+          "onClick",
+          "{() => removeFavorite(f.id)}"
+        ]
+      ],
+      "calls": [
+        [
+          62,
+          "?",
+          "fetch",
+          "`/api/user/favorites`"
+        ],
+        [
+          102,
+          "DELETE",
+          "fetch",
+          "`/api/user/favorites?id=${id}`"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/profilim/gizlilik/page.tsx",
+      "route": true,
+      "events": [
+        [
+          232,
+          "href",
+          "\"/profilim/engellenenler\""
+        ],
+        [
+          253,
+          "onClick",
+          "{download}"
+        ],
+        [
+          260,
+          "href",
+          "\"/profilim#yasal\""
+        ],
+        [
+          267,
+          "onClick",
+          "{() => show({ title: 'KVKK Başvuru', message: KVKK_CONTACT })}"
+        ],
+        [
+          275,
+          "href",
+          "\"/kvkk\""
+        ],
+        [
+          276,
+          "href",
+          "\"/hesap-silme\""
+        ],
+        [
+          282,
+          "onClick",
+          "{askDelete}"
+        ]
+      ],
+      "calls": [
+        [
+          78,
+          "GET",
+          "api",
+          "'privacy-profile'"
+        ],
+        [
+          87,
+          "GET",
+          "api",
+          "'user-consents'"
+        ],
+        [
+          118,
+          "POST",
+          "api",
+          "'user-consents'"
+        ],
+        [
+          140,
+          "GET",
+          "api",
+          "'/api/user/export'"
+        ],
+        [
+          170,
+          "DELETE",
+          "api",
+          "'users/delete-account'"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/profilim/odeme/gecmis/page.tsx",
+      "route": true,
+      "events": [],
+      "calls": []
+    },
+    {
+      "path": "src/app/profilim/odeme/page.tsx",
+      "route": true,
+      "events": [
+        [
+          57,
+          "onClick",
+          "{() => router.back()}"
+        ],
+        [
+          62,
+          "href",
+          "\"/profilim/odeme/gecmis\""
+        ],
+        [
+          72,
+          "onClick",
+          "{() => setShowInfo(true)}"
+        ],
+        [
+          98,
+          "onClick",
+          "{() => setShowInfo(true)}"
+        ],
+        [
+          125,
+          "onClick",
+          "{() => setDefault(card.id)}"
+        ],
+        [
+          130,
+          "onClick",
+          "{() => removeCard(card.id)}"
+        ],
+        [
+          157,
+          "onClick",
+          "{e => { if (e.target === e.currentTarget) setShowInfo(false) }}"
+        ],
+        [
+          164,
+          "onClick",
+          "{() => setShowInfo(false)}"
+        ]
+      ],
+      "calls": []
+    },
+    {
+      "path": "src/app/profilim/page.tsx",
+      "route": true,
+      "events": [
+        [
+          213,
+          "onClick",
+          "{() => openLogin('login')}"
+        ],
+        [
+          214,
+          "onClick",
+          "{() => openLogin('register')}"
+        ],
+        [
+          250,
+          "onClick",
+          "{() => setLegalOpen(v => !v)}"
+        ],
+        [
+          260,
+          "href",
+          "{doc.href}"
+        ],
+        [
+          286,
+          "onClick",
+          "{askLogin}"
+        ],
+        [
+          287,
+          "href",
+          "{item.href}"
+        ],
+        [
+          295,
+          "onClick",
+          "{askLogout}"
+        ]
+      ],
+      "calls": [
+        [
+          46,
+          "GET",
+          "fetch",
+          "'/api/mobil?path=app-config'"
+        ],
+        [
+          57,
+          "GET",
+          "fetch",
+          "'/api/legal/versions'"
+        ],
+        [
+          69,
+          "?",
+          "fetch",
+          "`/api/user/stats`"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/profilim/randevular/AppointmentList.tsx",
+      "route": false,
+      "events": [
+        [
+          303,
+          "onClick",
+          "{login}"
+        ],
+        [
+          426,
+          "onClick",
+          "{() => act(key, title, body)}"
+        ],
+        [
+          439,
+          "onClick",
+          "{() => setDetailId(a.id)}"
+        ],
+        [
+          472,
+          "onClick",
+          "{() => a.primary && act('matchDate', 'Randevuyu Onayla · ' + slotLabel(a.primary), datePayload(a.primary,false"
+        ],
+        [
+          535,
+          "onSubmit",
+          "{(e) => { e.preventDefault() act('update-progress', 'İşleme başla', { newStatus: 'İşlem Başladı', estimatedDur"
+        ],
+        [
+          571,
+          "onSubmit",
+          "{(e) => { e.preventDefault() const f = new FormData(e.currentTarget), key = String(f.get('reason')), reason = "
+        ],
+        [
+          604,
+          "onClick",
+          "{() => { const contacted = confirm('Müşteri ile iletişime geçildi mi?') act('no-show', 'Kullanıcı gelmedi', { "
+        ],
+        [
+          636,
+          "href",
+          "{'/randevu?serviceId=' + a.serviceId + '&telafi=' + a.id}"
+        ],
+        [
+          640,
+          "href",
+          "{'/randevu?telafi=' + a.id}"
+        ],
+        [
+          668,
+          "onSubmit",
+          "{(e) => { e.preventDefault() const f = new FormData(e.currentTarget), description = String(f.get('description'"
+        ],
+        [
+          701,
+          "onSubmit",
+          "{(e) => { e.preventDefault() const f = new FormData(e.currentTarget), key = String(f.get('cancelReasonKey')), "
+        ],
+        [
+          742,
+          "href",
+          "\"/iptal-iade\""
+        ],
+        [
+          762,
+          "onSubmit",
+          "{async (e) => { e.preventDefault() const note = String(new FormData(e.currentTarget).get('note') || '').trim()"
+        ],
+        [
+          789,
+          "href",
+          "{'/randevu?serviceId=' + a.serviceId + (a.serviceKeys?.length ? '&hizmet=' + encodeURIComponent(a.serviceKeys."
+        ],
+        [
+          790,
+          "onClick",
+          "{(e) => { if (!confirm('Yeniden Randevu\\n' + (a.serviceName || 'Oto Yıkama'))) e.preventDefault() }}"
+        ],
+        [
+          804,
+          "onClick",
+          "{() => window.dispatchEvent(new Event(appointmentRefresh))}"
+        ],
+        [
+          826,
+          "href",
+          "\"/randevu\""
+        ],
+        [
+          832,
+          "onClick",
+          "{() => select(x)}"
+        ],
+        [
+          842,
+          "onClick",
+          "{() => setPast(f.key)}"
+        ],
+        [
+          899,
+          "onClick",
+          "{event => { if (event.target === event.currentTarget) close() }}"
+        ],
+        [
+          902,
+          "onClick",
+          "{close}"
+        ],
+        [
+          932,
+          "onClick",
+          "{()=>onSelect(slot,false,i)}"
+        ],
+        [
+          936,
+          "onSubmit",
+          "{event=>{ event.preventDefault() if (!proposalTimes(date,visit.duration,hours).includes(time)) { setTime('') w"
+        ]
+      ],
+      "calls": [
+        [
+          107,
+          "GET",
+          "api",
+          "'services/' + businessId"
+        ],
+        [
+          121,
+          "GET",
+          "api",
+          "'/api/user/appointments?history=1'+(owner?'&serviceId='+owner.id:'')"
+        ],
+        [
+          145,
+          "GET",
+          "api",
+          "'/api/user/ratings'"
+        ],
+        [
+          152,
+          "GET",
+          "api",
+          "'technicians?service='+owner.id"
+        ],
+        [
+          152,
+          "GET",
+          "api",
+          "'technicians/atamalar?service='+owner.id"
+        ],
+        [
+          258,
+          "PUT",
+          "api",
+          "'appointments/' + row.id + '/update-progress'"
+        ],
+        [
+          259,
+          "POST",
+          "api",
+          "'servis-islem-gecikmeleri'"
+        ],
+        [
+          363,
+          "?",
+          "api",
+          "path"
+        ],
+        [
+          377,
+          "?",
+          "api",
+          "path"
+        ],
+        [
+          408,
+          "POST",
+          "api",
+          "'saat-kapatmalari?service=' + owner.id"
+        ],
+        [
+          768,
+          "PUT",
+          "api",
+          "'appointment-note/' + a.id"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/profilim/randevular/CustomerTrust.tsx",
+      "route": false,
+      "events": [
+        [
+          43,
+          "onClick",
+          "{show}"
+        ],
+        [
+          48,
+          "onClick",
+          "{e=>{if(e.target===e.currentTarget)dialog.current?.close()}}"
+        ],
+        [
+          51,
+          "onClick",
+          "{()=>dialog.current?.close()}"
+        ],
+        [
+          65,
+          "onClick",
+          "{show}"
+        ],
+        [
+          70,
+          "onClick",
+          "{()=>dialog.current?.close()}"
+        ]
+      ],
+      "calls": [
+        [
+          36,
+          "GET",
+          "api",
+          "'customer-profile/detail/'+service+'/'+p.userId"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/profilim/randevular/page.tsx",
+      "route": true,
+      "events": [],
+      "calls": []
+    },
+    {
+      "path": "src/app/profilim/randevular/PaymentStatus.tsx",
+      "route": false,
+      "events": [
+        [
+          92,
+          "onClick",
+          "{() => setOpen(true)}"
+        ],
+        [
+          108,
+          "onClick",
+          "{() => setOpen(true)}"
+        ],
+        [
+          122,
+          "onClick",
+          "{() => setOpen(true)}"
+        ],
+        [
+          128,
+          "onClick",
+          "{() => setOpen(true)}"
+        ],
+        [
+          265,
+          "href",
+          "{'tel:' + (phone.startsWith('0') || phone.startsWith('+') ? phone : '0' + phone)}"
+        ],
+        [
+          292,
+          "onClick",
+          "{onClose}"
+        ],
+        [
+          293,
+          "onClick",
+          "{(e) => e.stopPropagation()}"
+        ],
+        [
+          300,
+          "onClick",
+          "{onClose}"
+        ],
+        [
+          306,
+          "onClick",
+          "{() => void refresh()}"
+        ],
+        [
+          402,
+          "onClick",
+          "{onClose}"
+        ]
+      ],
+      "calls": [
+        [
+          25,
+          "GET",
+          "api",
+          "'appointments-odeme-durumu?ids=' + clean.join(',') + (role ? '&rol=' + role : '')"
+        ],
+        [
+          43,
+          "GET",
+          "api",
+          "'appointments/' + id + '/odeme-durumu' + (role ? '?rol=' + role : '')"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/profilim/randevular/RatingDialog.tsx",
+      "route": false,
+      "events": [
+        [
+          35,
+          "onClick",
+          "{()=>dialog.current?.showModal()}"
+        ],
+        [
+          39,
+          "onClick",
+          "{e=>{if(!busy&&e.target===e.currentTarget)dialog.current?.close()}}"
+        ],
+        [
+          41,
+          "onSubmit",
+          "{async e=>{ e.preventDefault() if(sending.current||!value||disabled)return sending.current=true;setBusy(true);"
+        ],
+        [
+          56,
+          "onClick",
+          "{()=>rate(n)}"
+        ],
+        [
+          60,
+          "onClick",
+          "{()=>setTags(v=>v.includes(t)?v.filter(x=>x!==t):[...v,t])}"
+        ],
+        [
+          73,
+          "onClick",
+          "{()=>dialog.current?.close()}"
+        ]
+      ],
+      "calls": [
+        [
+          46,
+          "POST",
+          "api",
+          "owner?'customer-reviews':'ratings'"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/profilim/sorular/page.tsx",
+      "route": true,
+      "events": [],
+      "calls": []
+    },
+    {
+      "path": "src/app/profilim/teklifler/page.tsx",
+      "route": true,
+      "events": [
+        [
+          72,
+          "onClick",
+          "{() => router.back()}"
+        ],
+        [
+          101,
+          "onClick",
+          "{() => router.push('/teklif-al')}"
+        ],
+        [
+          115,
+          "onClick",
+          "{() => setDetail(t)}"
+        ],
+        [
+          178,
+          "onClick",
+          "{e => { if (e.target === e.currentTarget) setDetail(null) }}"
+        ],
+        [
+          185,
+          "onClick",
+          "{() => setDetail(null)}"
+        ]
+      ],
+      "calls": [
+        [
+          55,
+          "?",
+          "fetch",
+          "`/api/user/offers`"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/profilim/tercihler/page.tsx",
+      "route": true,
+      "events": [
+        [
+          143,
+          "onClick",
+          "{() => setOpen({ ...open, [c.id]: !open[c.id] })}"
+        ],
+        [
+          159,
+          "onClick",
+          "{() => setOpen({ ...open, [c.id]: !open[c.id] })}"
+        ]
+      ],
+      "calls": [
+        [
+          37,
+          "GET",
+          "api",
+          "PATH"
+        ],
+        [
+          62,
+          "PUT",
+          "api",
+          "PATH"
+        ],
+        [
+          88,
+          "PUT",
+          "fetch",
+          "'/api/mobil?path=' + encodeURIComponent(PATH)"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/randevu/CardPayment.tsx",
+      "route": false,
+      "events": [
+        [
+          96,
+          "href",
+          "\"/mesafeli-satis-sozlesmesi\""
+        ],
+        [
+          96,
+          "href",
+          "\"/iptal-iade\""
+        ],
+        [
+          97,
+          "href",
+          "{phase.link}"
+        ],
+        [
+          98,
+          "onClick",
+          "{() => { markBankOpened(userId, id); opened.current = true; setBankOpened(true) }}"
+        ],
+        [
+          106,
+          "onClick",
+          "{check}"
+        ],
+        [
+          107,
+          "onClick",
+          "{onBack}"
+        ],
+        [
+          108,
+          "onClick",
+          "{onBack}"
+        ],
+        [
+          109,
+          "href",
+          "\"/profilim/randevular\""
+        ],
+        [
+          110,
+          "href",
+          "\"/profilim/odeme/gecmis\""
+        ],
+        [
+          111,
+          "href",
+          "\"/oto-yikama\""
+        ]
+      ],
+      "calls": [
+        [
+          26,
+          "GET",
+          "api",
+          "'/api/payment/status?id=' + id"
+        ],
+        [
+          59,
+          "GET",
+          "api",
+          "'/api/payment/status?appointment=' + appointment"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/randevu/page.tsx",
+      "route": true,
+      "events": [
+        [
+          1089,
+          "onClick",
+          "{() => rebook ? window.location.assign('/randevu') : window.location.reload()}"
+        ],
+        [
+          1101,
+          "href",
+          "\"https://tamirhanem.com/kayit\""
+        ],
+        [
+          1124,
+          "href",
+          "\"/profilim/randevular\""
+        ],
+        [
+          1125,
+          "onClick",
+          "{() => window.location.reload()}"
+        ],
+        [
+          1133,
+          "href",
+          "\"/firsatlar\""
+        ],
+        [
+          1134,
+          "href",
+          "\"/randevu\""
+        ],
+        [
+          1255,
+          "onClick",
+          "{()=>window.dispatchEvent(new CustomEvent('open-login-modal'))}"
+        ],
+        [
+          1273,
+          "href",
+          "\"/kvkk\""
+        ],
+        [
+          1291,
+          "onClick",
+          "{handleSendOTP}"
+        ],
+        [
+          1359,
+          "onClick",
+          "{handleVerifyOTP}"
+        ],
+        [
+          1378,
+          "onClick",
+          "{() => { goToStep('phone'); setSubmitStatus('idle') }}"
+        ],
+        [
+          1385,
+          "onClick",
+          "{handleSendOTP}"
+        ],
+        [
+          1460,
+          "onClick",
+          "{() => { setIsGuestMode(false) goToStep('form-vehicle') }}"
+        ],
+        [
+          1470,
+          "onClick",
+          "{() => { setIsGuestMode(true) goToStep('form-vehicle') }}"
+        ],
+        [
+          1518,
+          "onClick",
+          "{() => handleSelectUserVehicle(String(v.id))}"
+        ],
+        [
+          1544,
+          "onClick",
+          "{() => handleSelectUserVehicle(selectedVehicleId === 'new' ? '' : 'new')}"
+        ],
+        [
+          1579,
+          "onClick",
+          "{() => setVehicleType('otomobil')}"
+        ],
+        [
+          1592,
+          "onClick",
+          "{() => setVehicleType('motorsiklet')}"
+        ],
+        [
+          1620,
+          "onClick",
+          "{() => setVehicleBodyType(bt.key)}"
+        ],
+        [
+          1708,
+          "onClick",
+          "{() => { setPickingServices(!!incoming && !incoming.single) goToStep('form-service') }}"
+        ],
+        [
+          1757,
+          "href",
+          "{'/randevu?serviceId=' + businessParam}"
+        ],
+        [
+          1832,
+          "onClick",
+          "{() => setSelectedCategories((prev) => prev.filter((c) => c !== catName))}"
+        ],
+        [
+          1915,
+          "onClick",
+          "{() => setSelectedService(isSelected ? '' : String(srv.id))}"
+        ],
+        [
+          1988,
+          "onClick",
+          "{() => { setIsGuestMode(false) goToStep('membership') }}"
+        ],
+        [
+          2041,
+          "onClick",
+          "{() => { if (incoming && !incoming.single && !pickingServices) return setPickingServices(true) if (!locked) re"
+        ],
+        [
+          2051,
+          "onClick",
+          "{() => { if (pickingServices) return setPickingServices(false) goToStep('form-confirm') }}"
+        ],
+        [
+          2230,
+          "href",
+          "{'/randevu?serviceId='+selectedService+'&telafi='+activeRight.id+'&secim=1'}"
+        ],
+        [
+          2244,
+          "onClick",
+          "{()=>setExtras(extras.filter((_,n)=>n!==i))}"
+        ],
+        [
+          2248,
+          "onClick",
+          "{addExtra}"
+        ],
+        [
+          2253,
+          "href",
+          "{'/randevu?serviceId=' + businessParam}"
+        ],
+        [
+          2257,
+          "onClick",
+          "{()=>pay(m)}"
+        ],
+        [
+          2270,
+          "onClick",
+          "{() => goToStep('form-service')}"
+        ],
+        [
+          2275,
+          "onClick",
+          "{handleSubmit}"
+        ]
+      ],
+      "calls": [
+        [
+          357,
+          "GET",
+          "api",
+          "'app-config'"
+        ],
+        [
+          358,
+          "GET",
+          "api",
+          "'wash-home-campaigns/grouped'"
+        ],
+        [
+          367,
+          "GET",
+          "api",
+          "'/api/user/appointments?status=Beklemede'"
+        ],
+        [
+          368,
+          "GET",
+          "api",
+          "'platform-loyalty/eligible-services'"
+        ],
+        [
+          390,
+          "GET",
+          "api",
+          "'service-user-wash-counts/my-status/'+selectedService"
+        ],
+        [
+          394,
+          "GET",
+          "api",
+          "'/api/user/appointments'"
+        ],
+        [
+          445,
+          "GET",
+          "fetch",
+          "'/api/services/' + wantedService"
+        ],
+        [
+          461,
+          "GET",
+          "api",
+          "'account'"
+        ],
+        [
+          461,
+          "GET",
+          "api",
+          "'/api/user/vehicles'"
+        ],
+        [
+          485,
+          "GET",
+          "api",
+          "'/api/user/wallet'"
+        ],
+        [
+          490,
+          "GET",
+          "api",
+          "'saat-kapatmalari/servis/'+selectedService"
+        ],
+        [
+          516,
+          "GET",
+          "fetch",
+          "'/api/categories'"
+        ],
+        [
+          535,
+          "GET",
+          "fetch",
+          "`/api/brands?vehicleType=${vehicleType}`"
+        ],
+        [
+          557,
+          "GET",
+          "fetch",
+          "`/api/models?brand=${encodeURIComponent(brand)}&vehicleType=${vehicleType}`"
+        ],
+        [
+          606,
+          "GET",
+          "fetch",
+          "`/api/services/search?${params.toString()}`"
+        ],
+        [
+          637,
+          "POST",
+          "fetch",
+          "'/api/otp/send'"
+        ],
+        [
+          672,
+          "POST",
+          "fetch",
+          "'/api/otp/verify-and-register'"
+        ],
+        [
+          706,
+          "?",
+          "fetch",
+          "`/api/user/vehicles?userId=${verifyData.user.id}`"
+        ],
+        [
+          780,
+          "GET",
+          "api",
+          "'/api/user/telafi?id=' + rebook"
+        ],
+        [
+          810,
+          "GET",
+          "api",
+          "'services/' + fixedId"
+        ],
+        [
+          836,
+          "GET",
+          "api",
+          "'/api/user/telafi'"
+        ],
+        [
+          846,
+          "GET",
+          "api",
+          "'/api/user/telafi?id='+rebook+'&serviceId='+selectedService+'&vehicleId='+selectedVehicleId+'&keys='+encodeURI"
+        ],
+        [
+          910,
+          "POST",
+          "fetch",
+          "'/api/randevu-talebi'"
+        ],
+        [
+          947,
+          "POST",
+          "fetch",
+          "'/api/notifications/whatsapp'"
+        ],
+        [
+          962,
+          "POST",
+          "fetch",
+          "'/api/auth/create-profile'"
+        ],
+        [
+          985,
+          "POST",
+          "fetch",
+          "'/api/notifications/sms'"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/randevu/TelafiReminder.tsx",
+      "route": false,
+      "events": [
+        [
+          106,
+          "onClick",
+          "{defer}"
+        ],
+        [
+          113,
+          "onClick",
+          "{(e) => e.stopPropagation()}"
+        ],
+        [
+          119,
+          "onClick",
+          "{defer}"
+        ],
+        [
+          217,
+          "href",
+          "{sameHref}"
+        ],
+        [
+          218,
+          "onClick",
+          "{close}"
+        ],
+        [
+          225,
+          "href",
+          "{'/randevu?telafi=' + right.id}"
+        ],
+        [
+          226,
+          "onClick",
+          "{close}"
+        ],
+        [
+          234,
+          "onClick",
+          "{defer}"
+        ]
+      ],
+      "calls": [
+        [
+          53,
+          "GET",
+          "api",
+          "'/api/user/telafi'"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/ref/[code]/page.tsx",
+      "route": true,
+      "events": [],
+      "calls": []
+    },
+    {
+      "path": "src/app/sarj-istasyonlari/page.tsx",
+      "route": true,
+      "events": [
+        [
+          337,
+          "onClick",
+          "{() => setShowFilters(!showFilters)}"
+        ],
+        [
+          357,
+          "onClick",
+          "{fetchStations}"
+        ],
+        [
+          381,
+          "onClick",
+          "{() => setChargingType(type.value)}"
+        ],
+        [
+          404,
+          "onClick",
+          "{() => setConnectorFilter(key as ConnectorFilter)}"
+        ],
+        [
+          467,
+          "onClick",
+          "{clearFilters}"
+        ],
+        [
+          527,
+          "onClick",
+          "{openAllInMaps}"
+        ],
+        [
+          537,
+          "onClick",
+          "{() => setViewMode('grid')}"
+        ],
+        [
+          550,
+          "onClick",
+          "{() => setViewMode('list')}"
+        ],
+        [
+          620,
+          "onClick",
+          "{(e) => { e.stopPropagation() toggleFavorite(station.id) }}"
+        ],
+        [
+          735,
+          "href",
+          "{`tel:${station.phone}`}"
+        ],
+        [
+          753,
+          "onClick",
+          "{() => openInMaps(station)}"
+        ],
+        [
+          774,
+          "onClick",
+          "{() => setCurrentPage((p) => Math.max(1, p - 1))}"
+        ],
+        [
+          784,
+          "onClick",
+          "{() => setCurrentPage(page)}"
+        ],
+        [
+          797,
+          "onClick",
+          "{() => setCurrentPage((p) => Math.min(totalPages, p + 1))}"
+        ],
+        [
+          828,
+          "onClick",
+          "{clearFilters}"
+        ],
+        [
+          853,
+          "onClick",
+          "{() => { if (item.connectorOverride) { setConnectorFilter(item.connectorOverride) } setChargingType(item.type)"
+        ]
+      ],
+      "calls": [
+        [
+          181,
+          "GET",
+          "fetch",
+          "url"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/servis-ara/page.tsx",
+      "route": true,
+      "events": [
+        [
+          193,
+          "onClick",
+          "{() => setShowAllCats(true)}"
+        ],
+        [
+          205,
+          "href",
+          "{`tel:${service.phone}`}"
+        ],
+        [
+          212,
+          "onClick",
+          "{() => onDetailClick(service)}"
+        ],
+        [
+          310,
+          "onClick",
+          "{() => setShowAllCats(true)}"
+        ],
+        [
+          323,
+          "href",
+          "{`tel:${service.phone}`}"
+        ],
+        [
+          331,
+          "onClick",
+          "{() => onDetailClick(service)}"
+        ],
+        [
+          622,
+          "onSubmit",
+          "{handleSubmit}"
+        ],
+        [
+          769,
+          "onClick",
+          "{() => { setSelectedCity('') setSelectedDistrict('') setLocationDetected(false) }}"
+        ],
+        [
+          784,
+          "onClick",
+          "{detectLocation}"
+        ],
+        [
+          805,
+          "onClick",
+          "{() => setShowOpenOnly(!showOpenOnly)}"
+        ],
+        [
+          823,
+          "onClick",
+          "{() => setWashKey('')}"
+        ],
+        [
+          828,
+          "onClick",
+          "{() => setOnlyDiscount(!onlyDiscount)}"
+        ],
+        [
+          837,
+          "onClick",
+          "{() => setShowOfficialOnly(!showOfficialOnly)}"
+        ],
+        [
+          872,
+          "onClick",
+          "{requestLocation}"
+        ],
+        [
+          889,
+          "onClick",
+          "{clearFilters}"
+        ],
+        [
+          933,
+          "onClick",
+          "{handleSearch}"
+        ],
+        [
+          952,
+          "onClick",
+          "{() => setViewMode('grid')}"
+        ],
+        [
+          965,
+          "onClick",
+          "{() => setViewMode('list')}"
+        ],
+        [
+          1026,
+          "onClick",
+          "{() => setCurrentPage((p) => Math.max(1, p - 1))}"
+        ],
+        [
+          1048,
+          "onClick",
+          "{() => setCurrentPage(page)}"
+        ],
+        [
+          1066,
+          "onClick",
+          "{() => setCurrentPage((p) => Math.min(totalPages, p + 1))}"
+        ]
+      ],
+      "calls": [
+        [
+          427,
+          "GET",
+          "fetch",
+          "'/api/geolocation'"
+        ],
+        [
+          465,
+          "GET",
+          "fetch",
+          "'/api/categories'"
+        ],
+        [
+          466,
+          "GET",
+          "fetch",
+          "'/api/brands?vehicleType=otomobil'"
+        ],
+        [
+          478,
+          "GET",
+          "fetch",
+          "'/api/mobil?path=' + encodeURIComponent('service-discounts/active')"
+        ],
+        [
+          524,
+          "GET",
+          "fetch",
+          "`/api/services/search?${params.toString()}`"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/servis-ara/[id]/page.tsx",
+      "route": true,
+      "events": [
+        [
+          375,
+          "onClick",
+          "{() => router.back()}"
+        ],
+        [
+          421,
+          "href",
+          "\"/oto-yikama\""
+        ],
+        [
+          423,
+          "href",
+          "\"/servis-ara\""
+        ],
+        [
+          466,
+          "onClick",
+          "{() => void shareService()}"
+        ],
+        [
+          503,
+          "href",
+          "{`/randevu?servis=${encodeURIComponent(attrs.name)}&serviceId=${service.id}`}"
+        ],
+        [
+          507,
+          "onClick",
+          "{openQuestionModal}"
+        ],
+        [
+          508,
+          "href",
+          "{`/teklif-al?servis_id=${service.id}&servis_adi=${encodeURIComponent(attrs.name || '')}`}"
+        ],
+        [
+          510,
+          "onClick",
+          "{handleFavoriteClick}"
+        ],
+        [
+          523,
+          "onClick",
+          "{() => void shareService()}"
+        ],
+        [
+          575,
+          "onClick",
+          "{() => openCampaign(c)}"
+        ],
+        [
+          672,
+          "href",
+          "{url}"
+        ],
+        [
+          685,
+          "onClick",
+          "{() => setActiveTab(tab)}"
+        ],
+        [
+          820,
+          "href",
+          "{`tel:${attrs.phone}`}"
+        ],
+        [
+          821,
+          "href",
+          "{`https://www.google.com/maps?q=${attrs.latitude},${attrs.longitude}`}"
+        ],
+        [
+          883,
+          "onClick",
+          "{() => setCalendarDate(d => new Date(d.getFullYear(), d.getMonth() - 1, 1))}"
+        ],
+        [
+          894,
+          "onClick",
+          "{() => setCalendarDate(d => new Date(d.getFullYear(), d.getMonth() + 1, 1))}"
+        ],
+        [
+          934,
+          "onClick",
+          "{() => !isPast && setSelectedCalDay(isSelected ? null : dateStr)}"
+        ],
+        [
+          993,
+          "onClick",
+          "{() => { if (!clickable) return router.push(`/randevu?date=${selectedCalDay}&time=${slot}&serviceId=${params.i"
+        ],
+        [
+          1034,
+          "onClick",
+          "{() => { setShowLoginModal(false); setLoginError(null) }}"
+        ],
+        [
+          1036,
+          "onClick",
+          "{() => { setShowLoginModal(false); setLoginError(null) }}"
+        ],
+        [
+          1048,
+          "onSubmit",
+          "{handleLogin}"
+        ],
+        [
+          1072,
+          "onClick",
+          "{() => setShowPassword(v => !v)}"
+        ],
+        [
+          1099,
+          "onClick",
+          "{() => window.dispatchEvent(new CustomEvent('open-login-modal', { detail: { tab: 'register' } }))}"
+        ],
+        [
+          1108,
+          "onClick",
+          "{() => setShowQuestionModal(false)}"
+        ],
+        [
+          1110,
+          "onClick",
+          "{() => setShowQuestionModal(false)}"
+        ],
+        [
+          1119,
+          "href",
+          "\"/profilim/sorular\""
+        ],
+        [
+          1122,
+          "onSubmit",
+          "{handleAskQuestion}"
+        ]
+      ],
+      "calls": [
+        [
+          79,
+          "?",
+          "fetch",
+          "`/api/services/${params.id}/reviews` + suffix"
+        ],
+        [
+          103,
+          "GET",
+          "fetch",
+          "`/api/services/${params.id}`"
+        ],
+        [
+          122,
+          "POST",
+          "fetch",
+          "'/api/services/summary'"
+        ],
+        [
+          162,
+          "GET",
+          "fetch",
+          "`/api/services/${params.id}/appointments`"
+        ],
+        [
+          181,
+          "GET",
+          "api",
+          "'wash-home-campaigns/grouped'"
+        ],
+        [
+          191,
+          "GET",
+          "api",
+          "'service-user-wash-counts/my-all-service-stats'"
+        ],
+        [
+          206,
+          "?",
+          "fetch",
+          "`/api/favorites?serviceId=${params.id}`"
+        ],
+        [
+          231,
+          "DELETE",
+          "fetch",
+          "`/api/favorites?id=${favoriteId}`"
+        ],
+        [
+          247,
+          "POST",
+          "fetch",
+          "'/api/favorites'"
+        ],
+        [
+          281,
+          "POST",
+          "api",
+          "'questions/ask'"
+        ],
+        [
+          299,
+          "POST",
+          "api",
+          "`wash-home-campaigns/${campaign.id}/click`"
+        ],
+        [
+          308,
+          "POST",
+          "fetch",
+          "'/api/auth/login'"
+        ],
+        [
+          334,
+          "POST",
+          "fetch",
+          "'/api/favorites'"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/sifremi-unuttum/page.tsx",
+      "route": true,
+      "events": [
+        [
+          25,
+          "onClick",
+          "{()=>setVisible(v=>!v)}"
+        ],
+        [
+          120,
+          "onClick",
+          "{back}"
+        ],
+        [
+          127,
+          "onSubmit",
+          "{e=>{e.preventDefault();sendCode(false)}}"
+        ],
+        [
+          139,
+          "onSubmit",
+          "{e=>{e.preventDefault();checkCode()}}"
+        ],
+        [
+          145,
+          "onClick",
+          "{()=>sendCode(true)}"
+        ],
+        [
+          151,
+          "onSubmit",
+          "{e=>{e.preventDefault();changePassword()}}"
+        ],
+        [
+          167,
+          "onClick",
+          "{login}"
+        ]
+      ],
+      "calls": [
+        [
+          65,
+          "POST",
+          "fetch",
+          "'/api/auth/recovery'"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/sss/page.tsx",
+      "route": true,
+      "events": [
+        [
+          132,
+          "onClick",
+          "{() => { setSelectedCategory(cat.id) setOpenIndex(null) }}"
+        ],
+        [
+          155,
+          "onClick",
+          "{() => setOpenIndex(openIndex === index ? null : index) }"
+        ],
+        [
+          192,
+          "href",
+          "\"/iletisim\""
+        ]
+      ],
+      "calls": []
+    },
+    {
+      "path": "src/app/teklif-al/page.tsx",
+      "route": true,
+      "events": [
+        [
+          181,
+          "onClick",
+          "{() => router.back()}"
+        ],
+        [
+          184,
+          "href",
+          "\"/\""
+        ],
+        [
+          201,
+          "onClick",
+          "{() => router.back()}"
+        ],
+        [
+          225,
+          "onSubmit",
+          "{handleSubmit}"
+        ],
+        [
+          248,
+          "onClick",
+          "{() => setSelectedVehicleId(v.id)}"
+        ],
+        [
+          370,
+          "onClick",
+          "{() => setScope('single')}"
+        ],
+        [
+          385,
+          "onClick",
+          "{() => setScope('all')}"
+        ],
+        [
+          431,
+          "onClick",
+          "{() => { setSelectedServiceId(s.id); setSelectedServiceName(s.name) }}"
+        ]
+      ],
+      "calls": [
+        [
+          65,
+          "?",
+          "fetch",
+          "`/api/user/vehicles`"
+        ],
+        [
+          80,
+          "GET",
+          "fetch",
+          "'/api/categories?limit=50'"
+        ],
+        [
+          107,
+          "GET",
+          "fetch",
+          "`/api/services/search?${params.toString()}`"
+        ],
+        [
+          139,
+          "POST",
+          "fetch",
+          "'/api/teklif-gonder'"
+        ]
+      ]
+    },
+    {
+      "path": "src/app/teslimat-kosullari/page.tsx",
+      "route": true,
+      "events": [],
+      "calls": []
+    },
+    {
+      "path": "src/app/yardim/page.tsx",
+      "route": true,
+      "events": [
+        [
+          99,
+          "onClick",
+          "{() => setOpenCategory(open ? null : category.id)}"
+        ],
+        [
+          115,
+          "onClick",
+          "{() => setOpenQuestion(shown ? null : item.q)}"
+        ],
+        [
+          149,
+          "href",
+          "\"/profilim/destek\""
+        ],
+        [
+          172,
+          "href",
+          "{action.href}"
+        ]
+      ],
+      "calls": []
+    },
+    {
+      "path": "src/components/account/AccountPage.tsx",
+      "route": false,
+      "events": [
+        [
+          34,
+          "onClick",
+          "{goBack}"
+        ]
+      ],
+      "calls": []
+    },
+    {
+      "path": "src/components/BrowserPush.tsx",
+      "route": false,
+      "events": [
+        [
+          117,
+          "onClick",
+          "{toggle}"
+        ],
+        [
+          119,
+          "onClick",
+          "{()=>{setMessage('');setRetry(v=>v+1)}}"
+        ]
+      ],
+      "calls": [
+        [
+          36,
+          "POST",
+          "api",
+          "'browser-push/remove'"
+        ],
+        [
+          70,
+          "GET",
+          "api",
+          "'browser-push/key'"
+        ],
+        [
+          87,
+          "POST",
+          "api",
+          "'browser-push/remove'"
+        ],
+        [
+          105,
+          "POST",
+          "api",
+          "'browser-push/subscribe'"
+        ]
+      ]
+    },
+    {
+      "path": "src/components/home/AIRecommendation.tsx",
+      "route": false,
+      "events": [
+        [
+          112,
+          "onClick",
+          "{() => onSearchService(data.recommended_category)}"
+        ],
+        [
+          287,
+          "onClick",
+          "{() => setActiveTab(tab.key)}"
+        ],
+        [
+          323,
+          "onClick",
+          "{() => handleQuickIssue(issue.id)}"
+        ],
+        [
+          385,
+          "onClick",
+          "{() => setChatMessages([])}"
+        ],
+        [
+          398,
+          "onClick",
+          "{() => setShowVehicleInfo((p) => !p)}"
+        ],
+        [
+          560,
+          "onSubmit",
+          "{(e) => { e.preventDefault(); handleChatSend() }}"
+        ]
+      ],
+      "calls": [
+        [
+          157,
+          "GET",
+          "fetch",
+          "'/api/brands?vehicleType=otomobil'"
+        ],
+        [
+          169,
+          "GET",
+          "fetch",
+          "`/api/models?brand=${encodeURIComponent(vBrand)}&vehicleType=otomobil`"
+        ],
+        [
+          206,
+          "POST",
+          "fetch",
+          "'/api/ai/recommend'"
+        ],
+        [
+          232,
+          "POST",
+          "fetch",
+          "'/api/ai/recommend'"
+        ]
+      ]
+    },
+    {
+      "path": "src/components/home/Benefits.tsx",
+      "route": false,
+      "events": [
+        [
+          95,
+          "onClick",
+          "{onCta}"
+        ],
+        [
+          99,
+          "href",
+          "{ctaHref ?? '/'}"
+        ],
+        [
+          164,
+          "onClick",
+          "{openRegisterModal}"
+        ],
+        [
+          171,
+          "href",
+          "{PROVIDER_APPLY_HREF}"
+        ]
+      ],
+      "calls": []
+    },
+    {
+      "path": "src/components/home/Categories.tsx",
+      "route": false,
+      "events": [
+        [
+          197,
+          "href",
+          "{buildHref(category)}"
+        ],
+        [
+          242,
+          "href",
+          "\"/servis-ara\""
+        ],
+        [
+          250,
+          "onClick",
+          "{() => setShowAll((prev) => !prev)}"
+        ]
+      ],
+      "calls": [
+        [
+          111,
+          "GET",
+          "fetch",
+          "'/api/categories'"
+        ]
+      ]
+    },
+    {
+      "path": "src/components/home/CommonProblems.tsx",
+      "route": false,
+      "events": [
+        [
+          43,
+          "onClick",
+          "{() => setActiveBrand(brand)}"
+        ],
+        [
+          68,
+          "href",
+          "\"/ariza-bul\""
+        ],
+        [
+          147,
+          "href",
+          "{`/ariza-bul?brand=${problem.brand}&problem=${encodeURIComponent(problem.title)}`}"
+        ]
+      ],
+      "calls": []
+    },
+    {
+      "path": "src/components/home/CTA.tsx",
+      "route": false,
+      "events": [
+        [
+          47,
+          "href",
+          "\"/servis-ara\""
+        ],
+        [
+          55,
+          "href",
+          "\"/randevu\""
+        ]
+      ],
+      "calls": []
+    },
+    {
+      "path": "src/components/home/Hero.tsx",
+      "route": false,
+      "events": [
+        [
+          458,
+          "onSubmit",
+          "{handleSearch}"
+        ],
+        [
+          533,
+          "onClick",
+          "{() => handleSelectService(srv.name)}"
+        ],
+        [
+          572,
+          "onClick",
+          "{() => handleSelectCategory(cat)}"
+        ],
+        [
+          619,
+          "onClick",
+          "{() => handleSelectLocation(item)}"
+        ],
+        [
+          653,
+          "onClick",
+          "{() => handleCategoryClick(cat.label)}"
+        ]
+      ],
+      "calls": [
+        [
+          125,
+          "GET",
+          "fetch",
+          "'/api/categories'"
+        ],
+        [
+          224,
+          "GET",
+          "fetch",
+          "`/api/services/search?q=${encodeURIComponent(query)}`"
+        ]
+      ]
+    },
+    {
+      "path": "src/components/home/ObdInfo.tsx",
+      "route": false,
+      "events": [
+        [
+          81,
+          "href",
+          "\"/obd\""
+        ],
+        [
+          102,
+          "href",
+          "{`/obd/${item.code.toLowerCase()}`}"
+        ]
+      ],
+      "calls": []
+    },
+    {
+      "path": "src/components/home/VehicleGuide.tsx",
+      "route": false,
+      "events": [
+        [
+          81,
+          "href",
+          "{card.href}"
+        ]
+      ],
+      "calls": []
+    },
+    {
+      "path": "src/components/layout/Footer.tsx",
+      "route": false,
+      "events": [
+        [
+          125,
+          "href",
+          "\"/\""
+        ],
+        [
+          144,
+          "href",
+          "{social.href}"
+        ],
+        [
+          186,
+          "href",
+          "\"mailto:info@tamirhanem.com\""
+        ],
+        [
+          195,
+          "href",
+          "\"tel:+905446207275\""
+        ],
+        [
+          235,
+          "href",
+          "{link.href}"
+        ]
+      ],
+      "calls": []
+    },
+    {
+      "path": "src/components/layout/Header.tsx",
+      "route": false,
+      "events": [
+        [
+          278,
+          "href",
+          "\"/\""
+        ],
+        [
+          279,
+          "onClick",
+          "{(e) => handleNavClick(e, '/')}"
+        ],
+        [
+          298,
+          "href",
+          "{SIMPLE_LINKS[0].href}"
+        ],
+        [
+          371,
+          "href",
+          "{item.href}"
+        ],
+        [
+          372,
+          "onClick",
+          "{() => setActiveMenu(null)}"
+        ],
+        [
+          401,
+          "href",
+          "{link.href}"
+        ],
+        [
+          421,
+          "onClick",
+          "{toggleTheme}"
+        ],
+        [
+          452,
+          "onClick",
+          "{() => setBizOpen(prev => !prev)}"
+        ],
+        [
+          480,
+          "href",
+          "{href}"
+        ],
+        [
+          482,
+          "onClick",
+          "{() => setBizOpen(false)}"
+        ],
+        [
+          491,
+          "href",
+          "\"/\""
+        ],
+        [
+          493,
+          "onClick",
+          "{() => setBizOpen(false)}"
+        ],
+        [
+          509,
+          "href",
+          "\"/profilim/cuzdanim\""
+        ],
+        [
+          522,
+          "href",
+          "\"/profilim/bildirimler\""
+        ],
+        [
+          538,
+          "onClick",
+          "{() => setProfileOpen(prev => !prev)}"
+        ],
+        [
+          569,
+          "href",
+          "\"/profilim\""
+        ],
+        [
+          570,
+          "onClick",
+          "{() => setProfileOpen(false)}"
+        ],
+        [
+          577,
+          "href",
+          "\"/profilim/favoriler\""
+        ],
+        [
+          578,
+          "onClick",
+          "{() => setProfileOpen(false)}"
+        ],
+        [
+          585,
+          "href",
+          "\"/profilim/teklifler\""
+        ],
+        [
+          586,
+          "onClick",
+          "{() => setProfileOpen(false)}"
+        ],
+        [
+          599,
+          "onClick",
+          "{handleLogout}"
+        ],
+        [
+          615,
+          "onClick",
+          "{openLogin}"
+        ],
+        [
+          627,
+          "onClick",
+          "{openRegister}"
+        ]
+      ],
+      "calls": [
+        [
+          174,
+          "?",
+          "fetch",
+          "`/api/user/notifications`"
+        ],
+        [
+          191,
+          "?",
+          "fetch",
+          "`/api/user/wallet`"
+        ]
+      ]
+    },
+    {
+      "path": "src/components/layout/MobileTabs.tsx",
+      "route": false,
+      "events": [
+        [
+          89,
+          "href",
+          "{url}"
+        ],
+        [
+          91,
+          "onClick",
+          "{(e) => { if (owner && (i === 0 || i === 3 || i === 4)) { e.preventDefault() location.assign(url) return } // "
+        ]
+      ],
+      "calls": [
+        [
+          30,
+          "GET",
+          "api",
+          "'/api/user/appointments' + (account.service ? '?serviceId=' + account.service.id : '')"
+        ]
+      ]
+    },
+    {
+      "path": "src/components/layout/Sidebar.tsx",
+      "route": false,
+      "events": [
+        [
+          172,
+          "href",
+          "\"/\""
+        ],
+        [
+          172,
+          "onClick",
+          "{(e) => handleNavClick(e, '/')}"
+        ],
+        [
+          181,
+          "href",
+          "\"/profilim/bildirimler\""
+        ],
+        [
+          188,
+          "onClick",
+          "{toggleTheme}"
+        ],
+        [
+          197,
+          "onClick",
+          "{() => setIsMobileOpen((p) => !p)}"
+        ],
+        [
+          216,
+          "onClick",
+          "{() => setIsMobileOpen(false)}"
+        ],
+        [
+          239,
+          "href",
+          "{href}"
+        ],
+        [
+          240,
+          "onClick",
+          "{() => setIsMobileOpen(false)}"
+        ],
+        [
+          249,
+          "href",
+          "\"/\""
+        ],
+        [
+          250,
+          "onClick",
+          "{() => setIsMobileOpen(false)}"
+        ],
+        [
+          264,
+          "href",
+          "{link.href}"
+        ],
+        [
+          265,
+          "onClick",
+          "{(e) => { handleNavClick(e, link.href); setIsMobileOpen(false) }}"
+        ],
+        [
+          288,
+          "onClick",
+          "{() => setOpenMobileSubmenu(isOpen ? null : key)}"
+        ],
+        [
+          319,
+          "href",
+          "{item.href}"
+        ],
+        [
+          320,
+          "onClick",
+          "{() => { setIsMobileOpen(false); setOpenMobileSubmenu(null) }}"
+        ],
+        [
+          351,
+          "href",
+          "{link.href}"
+        ],
+        [
+          352,
+          "onClick",
+          "{() => setIsMobileOpen(false)}"
+        ],
+        [
+          370,
+          "onClick",
+          "{() => window.dispatchEvent(new CustomEvent('open-login-modal', { detail: { tab: 'login' } }))}"
+        ],
+        [
+          378,
+          "onClick",
+          "{() => window.dispatchEvent(new CustomEvent('open-login-modal', { detail: { tab: 'register' } }))}"
+        ],
+        [
+          394,
+          "href",
+          "\"/\""
+        ],
+        [
+          402,
+          "href",
+          "\"/\""
+        ],
+        [
+          424,
+          "href",
+          "{link.href}"
+        ],
+        [
+          425,
+          "onClick",
+          "{(e) => handleNavClick(e, link.href)}"
+        ],
+        [
+          500,
+          "href",
+          "{item.href}"
+        ],
+        [
+          527,
+          "href",
+          "\"https://wa.me/905446207275\""
+        ],
+        [
+          541,
+          "href",
+          "\"/arac/park-mesaj\""
+        ],
+        [
+          551,
+          "href",
+          "\"/hata-bildir\""
+        ],
+        [
+          565,
+          "href",
+          "\"/ai/sohbet\""
+        ]
+      ],
+      "calls": []
+    },
+    {
+      "path": "src/components/legal/LegalDocument.tsx",
+      "route": false,
+      "events": [
+        [
+          118,
+          "href",
+          "{`#${it.id}`}"
+        ],
+        [
+          133,
+          "href",
+          "{`#${it.id}`}"
+        ]
+      ],
+      "calls": []
+    },
+    {
+      "path": "src/components/ReportReview.tsx",
+      "route": false,
+      "events": [
+        [
+          33,
+          "onSubmit",
+          "{async event => { event.preventDefault() if (busy) return const sebep = new FormData(event.currentTarget).get("
+        ],
+        [
+          55,
+          "onClick",
+          "{block}"
+        ]
+      ],
+      "calls": [
+        [
+          23,
+          "POST",
+          "api",
+          "'kullanici-engelleri'"
+        ],
+        [
+          39,
+          "POST",
+          "api",
+          "'icerik-bildirimleri'"
+        ]
+      ]
+    },
+    {
+      "path": "src/components/service-search/ServiceDetailPanel.tsx",
+      "route": false,
+      "events": [
+        [
+          102,
+          "onClick",
+          "{onClose}"
+        ],
+        [
+          117,
+          "onClick",
+          "{onClose}"
+        ],
+        [
+          208,
+          "href",
+          "{`https://www.google.com/maps?q=${service.latitude},${service.longitude}`}"
+        ],
+        [
+          231,
+          "href",
+          "{`tel:${service.phone}`}"
+        ],
+        [
+          259,
+          "onClick",
+          "{() => setShowAllCategories(!showAllCategories)}"
+        ],
+        [
+          323,
+          "onClick",
+          "{() => setShowAllBrands(!showAllBrands)}"
+        ],
+        [
+          389,
+          "href",
+          "{`/servis-ara/${service.id}`}"
+        ],
+        [
+          398,
+          "href",
+          "{`/randevu?servis=${encodeURIComponent(service.name)}&servis_id=${service.id}`}"
+        ]
+      ],
+      "calls": []
+    },
+    {
+      "path": "src/components/SessionGates.tsx",
+      "route": false,
+      "events": [
+        [
+          128,
+          "onClick",
+          "{() => setExpired(false)}"
+        ],
+        [
+          159,
+          "href",
+          "{PAGES[p.slug]}"
+        ],
+        [
+          180,
+          "onClick",
+          "{accept}"
+        ],
+        [
+          185,
+          "onClick",
+          "{decline}"
+        ]
+      ],
+      "calls": [
+        [
+          37,
+          "GET",
+          "api",
+          "'legal-consent/status'"
+        ],
+        [
+          95,
+          "POST",
+          "api",
+          "'legal-consent/accept'"
+        ]
+      ]
+    },
+    {
+      "path": "src/components/shared/AppAlert.tsx",
+      "route": false,
+      "events": [
+        [
+          48,
+          "onClick",
+          "{() => { onClose() b.onPress?.() }}"
+        ]
+      ],
+      "calls": []
+    },
+    {
+      "path": "src/components/shared/HScroll.tsx",
+      "route": false,
+      "events": [
+        [
+          70,
+          "onClick",
+          "{() => scrollBy(-1)}"
+        ],
+        [
+          80,
+          "onClick",
+          "{() => scrollBy(1)}"
+        ]
+      ],
+      "calls": []
+    },
+    {
+      "path": "src/components/shared/IntroModal.tsx",
+      "route": false,
+      "events": [
+        [
+          378,
+          "onClick",
+          "{close}"
+        ],
+        [
+          398,
+          "onClick",
+          "{close}"
+        ],
+        [
+          431,
+          "onClick",
+          "{() => goTo(idx)}"
+        ],
+        [
+          449,
+          "onClick",
+          "{prev}"
+        ],
+        [
+          458,
+          "onClick",
+          "{next}"
+        ],
+        [
+          473,
+          "onClick",
+          "{() => { close() window.dispatchEvent(new CustomEvent('open-login-modal', { detail: { tab: 'login' } })) }}"
+        ]
+      ],
+      "calls": []
+    },
+    {
+      "path": "src/components/shared/LoginModal.tsx",
+      "route": false,
+      "events": [
+        [
+          424,
+          "onClick",
+          "{choice ? undefined : onClose}"
+        ],
+        [
+          438,
+          "onClick",
+          "{onClose}"
+        ],
+        [
+          452,
+          "onClick",
+          "{() => finishLogin(choice.user, choice.previous, {account: choice.account, id: service.id})}"
+        ],
+        [
+          470,
+          "onClick",
+          "{() => closeWelcome(true)}"
+        ],
+        [
+          473,
+          "onClick",
+          "{() => closeWelcome(false)}"
+        ],
+        [
+          492,
+          "onClick",
+          "{() => switchTab('login')}"
+        ],
+        [
+          505,
+          "onClick",
+          "{() => switchTab('register')}"
+        ],
+        [
+          533,
+          "onSubmit",
+          "{v => socialLogin({ ...socialPending, ...v })}"
+        ],
+        [
+          545,
+          "onSubmit",
+          "{handleLogin}"
+        ],
+        [
+          582,
+          "onClick",
+          "{() => setShowPass(p => !p)}"
+        ],
+        [
+          605,
+          "onClick",
+          "{()=>window.location.assign(\"/sifremi-unuttum\")}"
+        ],
+        [
+          643,
+          "onClick",
+          "{() => switchTab('register')}"
+        ],
+        [
+          668,
+          "onClick",
+          "{() => setRegRole('owner')}"
+        ],
+        [
+          679,
+          "onClick",
+          "{() => setRegRole('provider')}"
+        ],
+        [
+          699,
+          "href",
+          "\"https://app.tamirhanem.com/register.html\""
+        ],
+        [
+          702,
+          "onClick",
+          "{onClose}"
+        ],
+        [
+          707,
+          "onClick",
+          "{() => setRegRole(null)}"
+        ],
+        [
+          715,
+          "onSubmit",
+          "{handleRegisterForm}"
+        ],
+        [
+          716,
+          "onClick",
+          "{() => setRegRole(null)}"
+        ],
+        [
+          801,
+          "onClick",
+          "{() => setShowRegPass(p => !p)}"
+        ],
+        [
+          823,
+          "href",
+          "\"/kullanim-sartlari\""
+        ],
+        [
+          824,
+          "href",
+          "\"/gizlilik\""
+        ],
+        [
+          825,
+          "href",
+          "\"/mesafeli-satis-sozlesmesi\""
+        ],
+        [
+          826,
+          "href",
+          "\"/iptal-iade\""
+        ],
+        [
+          832,
+          "href",
+          "\"/kvkk\""
+        ],
+        [
+          838,
+          "href",
+          "\"/acik-riza\""
+        ],
+        [
+          844,
+          "href",
+          "\"/etk\""
+        ],
+        [
+          871,
+          "onClick",
+          "{() => { setRegStep('form'); setError(null) }}"
+        ],
+        [
+          882,
+          "onClick",
+          "{() => switchTab('login')}"
+        ]
+      ],
+      "calls": [
+        [
+          78,
+          "GET",
+          "api",
+          "'account'"
+        ],
+        [
+          152,
+          "?",
+          "fetch",
+          "'/api/auth/referral?code=' + encodeURIComponent(code)"
+        ],
+        [
+          219,
+          "POST",
+          "fetch",
+          "'/api/auth/social'"
+        ],
+        [
+          243,
+          "POST",
+          "fetch",
+          "'/api/auth/login'"
+        ],
+        [
+          282,
+          "POST",
+          "fetch",
+          "'/api/auth/otp/send'"
+        ],
+        [
+          314,
+          "?",
+          "fetch",
+          "'/api/auth/availability?type=username&value=' + encodeURIComponent(regUsername)"
+        ],
+        [
+          342,
+          "POST",
+          "fetch",
+          "'/api/auth/register'"
+        ]
+      ]
+    },
+    {
+      "path": "src/components/shared/OtpStep.tsx",
+      "route": false,
+      "events": [
+        [
+          58,
+          "onClick",
+          "{onConfirm}"
+        ],
+        [
+          62,
+          "onClick",
+          "{onResend}"
+        ]
+      ],
+      "calls": []
+    },
+    {
+      "path": "src/components/shared/Questions.tsx",
+      "route": false,
+      "events": [
+        [
+          17,
+          "onClick",
+          "{login}"
+        ],
+        [
+          117,
+          "onClick",
+          "{() => void load()}"
+        ],
+        [
+          118,
+          "onClick",
+          "{() => open(null)}"
+        ],
+        [
+          123,
+          "onClick",
+          "{()=>setFilter(key)}"
+        ],
+        [
+          140,
+          "onClick",
+          "{()=>open(q)}"
+        ],
+        [
+          144,
+          "onSubmit",
+          "{e=>{e.preventDefault();void send()}}"
+        ],
+        [
+          149,
+          "onClick",
+          "{()=>{choose(item);lookup(item.name)}}"
+        ],
+        [
+          160,
+          "onClick",
+          "{()=>dialog.current?.close()}"
+        ]
+      ],
+      "calls": [
+        [
+          52,
+          "GET",
+          "api",
+          "owner ? 'questions/service-questions' : 'questions/my-questions'"
+        ],
+        [
+          53,
+          "GET",
+          "api",
+          "'questions/wash-services'"
+        ],
+        [
+          96,
+          "PUT",
+          "api",
+          "'questions/' + target.id + '/answer'"
+        ],
+        [
+          97,
+          "POST",
+          "api",
+          "'questions/ask'"
+        ]
+      ]
+    },
+    {
+      "path": "src/components/shared/SocialLogin.tsx",
+      "route": false,
+      "events": [
+        [
+          14,
+          "onClick",
+          "{()=>{try{w().FB?.login(r=>{if(r.authResponse?.accessToken)callback.current({provider:'facebook',accessToken:r"
+        ]
+      ],
+      "calls": []
+    },
+    {
+      "path": "src/components/shared/SocialRegistration.tsx",
+      "route": false,
+      "events": [
+        [
+          73,
+          "onClick",
+          "{()=>{setStep('form');setLocalError(null)}}"
+        ],
+        [
+          95,
+          "href",
+          "\"/kullanim-sartlari\""
+        ],
+        [
+          96,
+          "href",
+          "\"/kvkk\""
+        ],
+        [
+          97,
+          "href",
+          "\"/acik-riza\""
+        ],
+        [
+          98,
+          "href",
+          "\"/etk\""
+        ],
+        [
+          101,
+          "onClick",
+          "{proceed}"
+        ],
+        [
+          102,
+          "onClick",
+          "{onCancel}"
+        ]
+      ],
+      "calls": [
+        [
+          14,
+          "?",
+          "fetch",
+          "'/api/auth/availability?type='+type+'&value='+encodeURIComponent(value)"
+        ],
+        [
+          51,
+          "POST",
+          "fetch",
+          "'/api/auth/otp/send'"
+        ]
+      ]
+    },
+    {
+      "path": "src/components/ui/Button.tsx",
+      "route": false,
+      "events": [
+        [
+          84,
+          "href",
+          "{href}"
+        ]
+      ],
+      "calls": []
+    },
+    {
+      "path": "src/lib/cache/vehicle-data.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          37,
+          "?",
+          "fetch",
+          "url"
+        ],
+        [
+          133,
+          "?",
+          "fetch",
+          "STRAPI_URL+'/arac-dataveri/'+path"
+        ]
+      ]
+    },
+    {
+      "path": "src/lib/legal.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          65,
+          "?",
+          "fetch",
+          "`${STRAPI_API}/legal-documents?${query}`"
+        ]
+      ]
+    },
+    {
+      "path": "src/lib/mobil.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          19,
+          "?",
+          "fetch",
+          "'/api/mobil?path=account'"
+        ],
+        [
+          27,
+          "?",
+          "fetch",
+          "path.startsWith('/api/') ? path : '/api/mobil?path=' + encodeURIComponent(path.split('?')[0]) + (path.includes"
+        ],
+        [
+          74,
+          "GET",
+          "api",
+          "'account'"
+        ]
+      ]
+    },
+    {
+      "path": "src/lib/netgsm.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          43,
+          "GET",
+          "fetch",
+          "`${NETGSM_OTP_URL}?${params.toString()}`"
+        ]
+      ]
+    },
+    {
+      "path": "src/lib/notification-badge.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          24,
+          "?",
+          "fetch",
+          "'/api/user/notifications-full'"
+        ]
+      ]
+    },
+    {
+      "path": "src/lib/pricing/arabam-scraper.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          210,
+          "?",
+          "fetch",
+          "url"
+        ]
+      ]
+    },
+    {
+      "path": "src/lib/strapi-admin.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          25,
+          "POST",
+          "fetch",
+          "`${STRAPI_BASE}/admin/login`"
+        ],
+        [
+          56,
+          "?",
+          "fetch",
+          "`${STRAPI_BASE}${path}`"
+        ],
+        [
+          70,
+          "?",
+          "fetch",
+          "`${STRAPI_BASE}${path}`"
+        ]
+      ]
+    },
+    {
+      "path": "src/lib/strapi.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          24,
+          "?",
+          "fetch",
+          "url.toString()"
+        ]
+      ]
+    },
+    {
+      "path": "src/lib/zai.ts",
+      "route": false,
+      "events": [],
+      "calls": [
+        [
+          50,
+          "POST",
+          "fetch",
+          "ZAI_URL"
+        ]
+      ]
+    }
+  ]
+}

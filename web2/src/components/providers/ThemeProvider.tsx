@@ -10,23 +10,18 @@ interface ThemeContextType {
 }
 
 const ThemeContext = createContext<ThemeContextType>({
-  theme: 'dark',
+  theme: 'light',
   toggleTheme: () => {},
 })
 
 export const useTheme = () => useContext(ThemeContext)
 
 export default function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<Theme>('dark')
+  const [theme, setTheme] = useState<Theme>('light')
 
   useEffect(() => {
-    const stored = localStorage.getItem('tamirhanem-theme') as Theme | null
-    if (stored && stored !== theme) {
-      setTheme(stored)
-      document.documentElement.classList.toggle('light', stored === 'light')
-      document.documentElement.classList.toggle('dark', stored === 'dark')
-    }
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+    setTheme(document.documentElement.classList.contains('dark') ? 'dark' : 'light')
+  }, [])
 
   const toggleTheme = () => {
     const next = theme === 'dark' ? 'light' : 'dark'

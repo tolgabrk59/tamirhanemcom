@@ -77,8 +77,8 @@ const troubleshootingParts = [
 const sidebarLinks = {
   yolaGeriDon: [
     { label: 'Yakınımda oto tamir bul', href: '/servis-ara' },
-    { label: 'Soru sor', href: '/soru-sor' },
-    { label: 'Ücretsiz tamir tahminleri', href: '/fiyat-hesapla' },
+    { label: 'Soru sor', href: '/ai/sohbet' },
+    { label: 'Ücretsiz tamir tahminleri', href: '/teklif-al' },
     { label: 'Araç bakım tavsiyeleri', href: '/arac/bakim-tavsiyeleri' },
   ],
   aracArastir: [
