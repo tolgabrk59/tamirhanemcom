@@ -7,7 +7,9 @@
     // Enable Node.js API
     "nodejs_compat",
     // Allow to fetch URLs in your app
-    "global_fetch_strictly_public"
+    "global_fetch_strictly_public",
+    // API routes pass redirect: 'error' to fetch() so Strapi redirects are never followed
+    "fetch_redirect_error"
   ],
   "assets": {
     "directory": ".open-next/assets",
