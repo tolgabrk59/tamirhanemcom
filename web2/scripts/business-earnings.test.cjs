@@ -70,7 +70,8 @@ test('a cancelled row keeps its servis_payi but earns nothing and shows nothing'
  const items=r.earningItems(r.parseEarningsSummary(DOC,11))
  assert.deepEqual(r.rowEarnings(rows,items).get(4),{})
  assert.deepEqual(r.settlementStatus(rows[3],undefined),{label:'Ödeme yok',paid:false,tone:'gray',meta:'Randevu iptal ya da iade edildi; bu randevudan hakediş doğmadı'})
- assert.deepEqual(r.settlementStatus(rows[5],undefined),{label:'Ödeme yok',paid:false,tone:'gray',meta:null})
+ // A refused appointment with no share: HAKEDIS.md §3.2 gives every row without an item its note (it had none before).
+ assert.deepEqual(r.settlementStatus(rows[5],undefined),{label:'Ödeme yok',paid:false,tone:'gray',meta:'Randevu iptal ya da iade edildi; bu randevudan hakediş doğmadı'})
  // "Platform Payı": 30 + 10 of the two earned rows; the cancelled 5 and the unlisted 75 stay out.
  assert.equal(r.earnedCommission(r.visibleSettlements(rows),items),40)
  assert.equal(r.earnedCommission(rows,new Map()),0)
@@ -156,6 +157,69 @@ test('E23-11/16 settlement texts: transfer dates, the text without a date and th
  assert.equal(meta({kanal:'platform_iban',asama:'fatura_bekliyor'}),"Kredi ödemesi: platforma 300,00 ₺ (KDV dahil) ayrı fatura kesin; ödeme IBAN'ınıza yapılır")
 })
 test('scenario labels',()=>assert.equal(r.SCENARIO_LABELS.iptal_telafi_suresi_doldu,'Telafi hakkı yandı'))
+// Live 2026-12-24: #581, #580, #576, #575, #574 (iptal_24plus, share 0) and #550 (tamamlandi, share 0) had no note.
+const VOID_NOTE='Randevu iptal ya da iade edildi; bu randevudan hakediş doğmadı',PLAIN_NOTE='Bu randevudan hakediş doğmadı'
+test('HAKEDIS §3.2 every row without an item says why; only a cancelled, refunded or refused appointment is called one',()=>{
+ const note=row=>{const s=r.settlementStatus({id:9,...row},undefined);assert.deepEqual([s.label,s.paid,s.tone],['Ödeme yok',false,'gray']);return s.meta}
+ assert.equal(note({senaryo:'iptal_24plus',durum:'iptal',servis_payi:0}),VOID_NOTE,'#581')
+ assert.equal(note({senaryo:'tamamlandi',durum:'hesaplandi',servis_payi:0}),PLAIN_NOTE,'#550')
+ for(const senaryo of ['iptal_24plus','iptal_6_24s','iptal_3_6s','iptal_3_24s','iptal_3s_alti','iptal_free_rebooking','iptal_telafi_suresi_doldu','iade_kart','iade_cuzdan','reddedildi'])
+  for(const servis_payi of [0,'0.00',null,undefined])assert.equal(note({senaryo,durum:'hesaplandi',servis_payi}),VOID_NOTE,senaryo+' '+servis_payi)
+ // A finished or missed appointment that earned nothing was not cancelled.
+ for(const senaryo of ['tamamlandi','gelmedi','',undefined,'yeni_senaryo','iptal','iade','reddedildi_degil'])
+  for(const servis_payi of [0,'0.00','',null,undefined,-5,'abc'])assert.equal(note({senaryo,durum:'hesaplandi',servis_payi}),PLAIN_NOTE,senaryo+' '+servis_payi)
+ assert.equal(note({senaryo:'tamamlandi',durum:'iptal',servis_payi:0}),VOID_NOTE,'durum iptal')
+ for(const servis_payi of [225,'225.00',0.01])assert.equal(note({senaryo:'tamamlandi',durum:'hesaplandi',servis_payi}),VOID_NOTE,'a share that was written and earned nothing: '+servis_payi)
+ // The other two reasons and the view without a summary keep their texts.
+ assert.equal(r.settlementStatus({id:9,senaryo:'iptal_24plus',servis_payi:0},undefined,'elsewhere').meta,'Bu randevunun hakedişi aynı randevunun diğer kaydında gösteriliyor')
+ assert.equal(r.settlementStatus({id:9,senaryo:'iptal_24plus',servis_payi:0},undefined,'unknown').meta,'Hakediş özeti yenilenemedi; bu kaydın ödeme durumu şu an bilinmiyor')
+ assert.deepEqual(r.fallbackStatus({id:9,senaryo:'iptal_24plus',durum:'iptal',servis_payi:0}),{label:'İptal',paid:false,tone:'gray',meta:null})
+ assert.deepEqual(r.fallbackStatus({id:9,senaryo:'tamamlandi',durum:'hesaplandi',servis_payi:0}),{label:'Ödeme yok',paid:false,tone:'gray',meta:null})
+})
+test('the strip of a card never prints a raw code: every visible scenario of the schema has a label, an unlisted one is "Diğer işlem"',()=>{
+ assert.equal(typeof r.scenarioLabel,'function')
+ assert.deepEqual(['iade_kart','iade_cuzdan','iptal_free_rebooking'].map(r.scenarioLabel),['Karta iade','Krediye iade','İptal (ücretsiz telafi)'])
+ // randevu-hesaplasma schema.json, senaryo enum without the hidden free_rebook_* rows.
+ const ENUM=['tamamlandi','iptal_24plus','iptal_6_24s','iptal_3_6s','iptal_3_24s','iptal_3s_alti','iptal_free_rebooking','iptal_telafi_suresi_doldu','gelmedi','reddedildi','iade_cuzdan','iade_kart']
+ for(const code of ENUM){
+  assert.equal(r.scenarioLabel(code),r.SCENARIO_LABELS[code],code)
+  assert.doesNotMatch(r.scenarioLabel(code),/_|^Diğer işlem$/,code)
+ }
+ for(const empty of ['',undefined,null])assert.equal(r.scenarioLabel(empty),'Tamamlandı')
+ for(const code of ['yeni_senaryo','IADE_KART','iade_kart ','constructor','toString','__proto__','hasOwnProperty','0'])assert.equal(r.scenarioLabel(code),'Diğer işlem',code)
+})
+test('the filter of a card comes from what the card shows: paid, nothing, waiting; a row that is not judged has no filter',()=>{
+ const row=(patch={})=>({id:9,senaryo:'tamamlandi',durum:'hesaplandi',servis_payi:300,visit:{id:9},...patch})
+ const group=(patch,earning)=>{const view=r.settlementView(row(patch),earning);return [r.settlementGroup(row(patch),view,earning),view.share,view.status.label]}
+ // An item that is not paid waits, whatever its amount: "Randevu sürüyor" with 0 TL is not a row without a payment.
+ assert.deepEqual(group({},{item:item({sinif:'beklenen',kanal:null,tutar:0})}),['bekleyen',0,'Randevu sürüyor'])
+ assert.deepEqual(group({},{item:item({sinif:'askida',kanal:null,tutar:0})}),['bekleyen',0,'Telafi hakkı açık'])
+ assert.deepEqual(group({servis_payi:0},{item:item({tutar:0})}),['bekleyen',0,'Aktarım sırada'])
+ // With the summary: the amount is the item's, never the row's.
+ assert.deepEqual(group({},{item:item({sinif:'odendi',tutar:255})}),['odenen',255,'Aktarıldı'])
+ assert.deepEqual(group({},{item:item({sinif:'odendi',kanal:'platform_iban',tutar:255})}),['odenen',255,"IBAN'a ödendi"])
+ assert.deepEqual(group({},{item:item({tutar:45})}),['bekleyen',45,'Aktarım sırada'])
+ assert.deepEqual(group({},{item:item({asama:'itiraz_suresi',tutar:45})}),['bekleyen',45,'İtiraz süresi'])
+ assert.deepEqual(group({},{item:item({kanal:'platform_iban',tutar:45})}),['bekleyen',45,'Ödeme bekliyor'])
+ assert.deepEqual(group({},{item:item({sinif:'beklenen',kanal:null,tutar:270})}),['bekleyen',270,'Randevu sürüyor'])
+ assert.deepEqual(group({},{item:item({sinif:'askida',kanal:null,tutar:225})}),['bekleyen',225,'Telafi hakkı açık'])
+ assert.deepEqual(group({},{}),['yok',0,'Ödeme yok'])
+ assert.deepEqual(group({durum:'iptal',senaryo:'iptal_24plus'},{}),['yok',0,'Ödeme yok'])
+ assert.deepEqual(group({},{why:'elsewhere'}),['yok',0,'Ödeme yok'])
+ assert.deepEqual(group({},{why:'unknown'}),[null,0,'Durum güncellenemedi'])
+ // The status of the card and the status behind its filter are one object's worth: the same call gives both.
+ const earning={item:item({asama:'itiraz_suresi'})}
+ assert.deepEqual(r.settlementView(row(),earning).status,r.settlementStatus(row(),earning.item,earning.why))
+ // Without the summary (earning null): the old view of the row, as on mobile.
+ assert.deepEqual(r.settlementView(row(),null).status,r.fallbackStatus(row()))
+ assert.deepEqual(group({durum:'servise_odendi',servis_payi:255},null),['odenen',255,"IBAN'a ödendi"])
+ assert.deepEqual(group({sgate_released_at:'2026-12-18T12:00:00+03:00',servis_payi:'255.00'},null),['odenen',255,'Aktarıldı'])
+ assert.deepEqual(group({servis_payi:45,tamamlandi_at:'2020-01-01T00:00:00Z'},null),['bekleyen',45,'Aktarım sırada'])
+ assert.deepEqual(group({servis_payi:0},null),['yok',0,'Ödeme yok'])
+ assert.deepEqual(group({servis_payi:-3},null),['yok',0,'Ödeme yok'])
+ // The cancelled row keeps its written share on its old card (mobile), but it is never waiting.
+ assert.deepEqual(group({durum:'iptal',servis_payi:777},null),['yok',777,'İptal'])
+})
 const apt=(patch)=>({status:'Onaylandı',price:300,paymentMethod:'card',appointmentDate:'2026-12-21',timeSlot:'10:00-10:30',...patch})
 test('expected earning and bands',()=>{
  const far=r.calcEarnings(apt(),now);assert.deepEqual([far.expected,far.platform,far.minimum,far.percent,far.level],[270,30,0,0,'yok'])

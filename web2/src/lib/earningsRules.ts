@@ -25,10 +25,20 @@ export const SCENARIO_LABELS: Record<string, string> = {
   iptal_6_24s: 'Geç iptal (6–24 saat)',
   iptal_3_6s: 'Geç iptal (3–6 saat)',
   iptal_3s_alti: 'İptal (<3 saat)',
+  iptal_free_rebooking: 'İptal (ücretsiz telafi)',
   iptal_telafi_suresi_doldu: 'Telafi hakkı yandı',
   gelmedi: 'Müşteri Gelmedi',
   reddedildi: 'Reddedildi',
+  iade_kart: 'Karta iade',
+  iade_cuzdan: 'Krediye iade',
 }
+/** The strip of a history card. No code: a finished appointment. A code without a label is never printed as it is. */
+export function scenarioLabel(code?: string | null) {
+  if (!code) return 'Tamamlandı'
+  return Object.prototype.hasOwnProperty.call(SCENARIO_LABELS, code) ? SCENARIO_LABELS[code] : 'Diğer işlem'
+}
+/** The scenarios that end an appointment without the work: cancelled, refunded or refused (senaryo enum of randevu-hesaplasma). */
+const VOIDED = /^(iptal_|iade_)|^reddedildi$/
 
 /**
  * One row of the history list. With the server's summary its amounts describe that row only and are never added up
@@ -212,8 +222,11 @@ export function settlementStatus(row: Settlement, item?: EarningItem, why?: RowE
     return { label: 'Durum güncellenemedi', paid: false, tone: 'gray', meta: 'Hakediş özeti yenilenemedi; bu kaydın ödeme durumu şu an bilinmiyor' }
   if (!item && why === 'elsewhere')
     return { label: 'Ödeme yok', paid: false, tone: 'gray', meta: 'Bu randevunun hakedişi aynı randevunun diğer kaydında gösteriliyor' }
-  if (!item)
-    return { label: 'Ödeme yok', paid: false, tone: 'gray', meta: Number(row.servis_payi) > 0 ? 'Randevu iptal ya da iade edildi; bu randevudan hakediş doğmadı' : null }
+  if (!item) {
+    // §3.2 gives every row without an item its note. A finished or missed appointment that earned nothing was not cancelled.
+    const voided = Number(row.servis_payi) > 0 || row.durum === 'iptal' || VOIDED.test(row.senaryo || '')
+    return { label: 'Ödeme yok', paid: false, tone: 'gray', meta: voided ? 'Randevu iptal ya da iade edildi; bu randevudan hakediş doğmadı' : 'Bu randevudan hakediş doğmadı' }
+  }
   if (item.sinif === 'beklenen') return { label: 'Randevu sürüyor', paid: false, tone: 'sky', meta: 'İş tamamlanınca hakedişinize eklenir' }
   if (item.sinif === 'askida') return { label: 'Telafi hakkı açık', paid: false, tone: 'gray', meta: 'Müşterinin telafi hakkı sürüyor; sonuca göre belli olacak' }
   const iban = item.kanal === 'platform_iban'
@@ -231,6 +244,29 @@ export function settlementStatus(row: Settlement, item?: EarningItem, why?: RowE
   if (item.asama === 'itiraz_suresi')
     return { label: 'İtiraz süresi', paid: false, tone: 'sky', meta: item.tarih ? `Aktarım ${when(new Date(Date.parse(item.tarih) + 86400000).toISOString())} sonrası` : 'İtiraz süresi bitince NomuPay hesabınıza aktarılacak' }
   return { label: 'Aktarım sırada', paid: false, tone: 'amber', meta: 'NomuPay hesabınıza aktarılacak' }
+}
+
+/**
+ * What a history card shows of its row: the badge and the one amount. The filters of the list read the same answer.
+ * earning null: no summary, so the row as it is (the old view, as on mobile).
+ */
+export function settlementView(row: Settlement, earning: RowEarning | null) {
+  const status = earning ? settlementStatus(row, earning.item, earning.why) : fallbackStatus(row)
+  // With a summary the amount is the item's and a row without one shows none, whatever it holds.
+  const share = earning ? earning.item ? earning.item.tutar : 0 : Math.max(0, rowAmount(row.servis_payi))
+  return { status, share }
+}
+export type SettlementGroup = 'bekleyen' | 'odenen' | 'yok'
+/**
+ * The filter a card is listed under, from what the card shows. null: the row is not judged ('unknown'), so it is under no filter.
+ * An item that is not paid waits, whatever its amount: "Randevu sürüyor" with 0 TL is not a row without a payment.
+ * A cancelled row never waits: without a summary its old card still shows the share that was written.
+ */
+export function settlementGroup(row: Settlement, view: ReturnType<typeof settlementView>, earning: RowEarning | null): SettlementGroup | null {
+  if (view.status.paid) return 'odenen'
+  if (earning?.why === 'unknown') return null
+  if (earning?.item) return 'bekleyen'
+  return view.share <= 0 || row.durum === 'iptal' ? 'yok' : 'bekleyen'
 }
 
 export type PendingAppointment = {

@@ -5,7 +5,7 @@ import { flushSync } from 'react-dom'
 import { api, token } from '@/lib/mobil'
 import {
   CANCEL_BANDS, CARD_REFUND_TEXT, COMPLETION_STATES, appointmentSteps, completionDeadline, completionRules, isLeadGen, money, rate,
-  refundState, remainingText, stepState, stepTime, stripBadge, stripText, stripTone, stripVisible, matchesPaymentRole,
+  refundState, remainingText, stepState, stepTime, stripBadge, stripText, stripTone, stripVisible, matchesPaymentRole, ownerHasNoPayment,
   type CancelPreview, type PaymentAppointment, type PaymentStatus, type PaymentStep,
 } from '@/lib/paymentStatus'
 
@@ -333,7 +333,9 @@ export function PaymentDialog({ a, role, onClose, band = '' }: { a: PaymentCard;
     }
   }, [])
   const field = data?.odemeAraci === 'saha'
-  const heroAmount = customer ? data?.tutarlar?.odenen : data?.kesinti ? data.kesinti.servisPayi : data?.tutarlar?.servisPayi
+  // "Bu randevudan ödeme yok": the estimate the answer still carries is not shown above that title.
+  const unpaid = !customer && !!data && ownerHasNoPayment(data)
+  const heroAmount = customer ? data?.tutarlar?.odenen : unpaid ? null : data?.kesinti ? data.kesinti.servisPayi : data?.tutarlar?.servisPayi
   const heroLabel = customer ? 'Ödenen' : data?.kesinti ? 'Kesinti payınız' : data?.tutarlar?.ozelFiyat ? 'Platformdan alacağınız' : 'Hakedişiniz'
   const autoDone = (() => {
     if (customer || !a.completedByService || a.completedByUser || a.status === 'Tamamlandı') return null
@@ -439,7 +441,7 @@ export function PaymentDialog({ a, role, onClose, band = '' }: { a: PaymentCard;
               {data.geriSayim && <Countdown target={data.geriSayim.hedef} label={data.geriSayim.etiket} />}
             </div>
             {data.adimlar.length > 0 && <Section title="ÖDEMENİN YOLU"><Steps steps={data.adimlar} /></Section>}
-            {(data.tutarlar?.servisPayi != null || data.kesinti) && <Section title="DÖKÜM"><Breakdown d={data} /></Section>}
+            {!unpaid && (data.tutarlar?.servisPayi != null || data.kesinti) && <Section title="DÖKÜM"><Breakdown d={data} /></Section>}
             {!!a.createdAt && <Section title="RANDEVUNUN ADIMLARI"><Steps steps={appointmentSteps(a)} /></Section>}
             <Section title="MÜŞTERİ VE ARAÇ"><CustomerCard a={a} /></Section>
             {COMPLETION_STATES.includes(a.status) && (

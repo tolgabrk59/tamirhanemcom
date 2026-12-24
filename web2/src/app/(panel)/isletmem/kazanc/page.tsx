@@ -42,16 +42,20 @@ async function readSettlements(id: number, live: () => boolean) {
  * HAKEDIS.md §2: every amount of the screen. Any failure (network, timeout, 4xx incl. 401/403, 5xx, another shape) ends
  * in one state, "no summary", as in mobile OdemeTakibi.tsx fetchOzet (423-432): the screen then shows the old sums over
  * the rows, without a notice.
+ * The time limit is above the proxy's own (15 s): the rows of a round wait for this answer, so it must always come.
  */
 async function readSummary(id: number): Promise<EarningsSummary> {
-  const summary = parseEarningsSummary((await api('business-earnings/' + id)).data, id)
+  const summary = parseEarningsSummary((await api('business-earnings/' + id, 'GET', undefined, undefined, AbortSignal.timeout(20_000))).data, id)
   if (!summary) throw Error('Hakediş özeti doğrulanamadı.')
   return summary
 }
 
-/** One read: done when `on` and again with every revision; the old answer stays meanwhile. rows is null until this business has an answer. */
+/**
+ * One read: done when `on` and again with every revision; the old answer stays meanwhile. rows is null until this business has an answer.
+ * done and failed tell how the last finished round ended; unlike error they are not cleared when the next round starts.
+ */
 function useList<T>(read: (id: number, live: () => boolean) => Promise<T>, id: number, on: boolean, revision: number) {
-  const [answer, setAnswer] = useState<{ id: number; rows: T; at: number } | null>(null)
+  const [state, setState] = useState<{ id: number; answer: { rows: T; at: number } | null; done: number; failed: boolean } | null>(null)
   const [error, setError] = useState('')
   const request = useRef(0)
   useEffect(() => {
@@ -60,17 +64,22 @@ function useList<T>(read: (id: number, live: () => boolean) => Promise<T>, id: n
     let active = true
     const live = () => active && current === request.current
     setError('')
-    read(id, live).then(rows => { if (live()) setAnswer({ id, rows, at: revision }) }, e => { if (live()) setError(e.message) })
+    read(id, live).then(rows => { if (live()) setState({ id, answer: { rows, at: revision }, done: revision, failed: false }) }, e => {
+      if (!live()) return
+      setError(e.message)
+      setState(old => ({ id, answer: old?.id === id ? old.answer : null, done: revision, failed: true }))
+    })
     return () => { active = false }
   }, [read, id, on, revision])
   /** An answer that was asked for before the change is dropped. */
   const change = useCallback((update: (rows: T) => T) => {
     request.current++
-    setAnswer(old => old && { ...old, rows: update(old.rows) })
+    setState(old => old?.answer ? { ...old, answer: { ...old.answer, rows: update(old.answer.rows) } } : old)
   }, [])
   // Another business's answer is never shown as this one's.
   // at: the revision the answer was read in, so two lists can tell which of them is older.
-  return { rows: answer?.id === id ? answer.rows : null, at: answer?.id === id ? answer.at : -1, error, change }
+  const mine = state?.id === id ? state : null
+  return { rows: mine?.answer ? mine.answer.rows : null, at: mine?.answer ? mine.answer.at : -1, done: mine ? mine.done : -1, failed: !!mine?.failed, error, change }
 }
 
 export default function Earnings() {
@@ -113,16 +122,23 @@ export default function Earnings() {
 
   const on = mode === 'enabled'
   const pending = useList(readPending, id, on, revision)
-  const records = useList(readSettlements, id, on, revision)
+  const read = useList(readSettlements, id, on, revision)
   const summary = useList(readSummary, id, on, revision)
   const items = useMemo(() => summary.rows && earningItems(summary.rows), [summary.rows])
   // A failed reread keeps the summary that was read before, and says so.
   const stale = summary.rows && summary.error ? 'Hakediş özeti yenilenemedi; son okunan tutarlar gösteriliyor.' : ''
   // No summary was ever read and the last try failed: the rows are the source, as on mobile (sunucuOzet null). No notice.
-  const fallback = !summary.rows && !!summary.error
+  // It stays so while the next try is on its way: the lists are not taken down for a reread.
+  const fallback = !summary.rows && summary.failed
   const settled = !!summary.rows || fallback
-  // The rows were read after the summary: a row the old summary has no item for may be new, so it is not judged.
-  const behind = !!summary.rows && records.at > summary.at
+  // The rows on the screen. Rows that answered before their round's summary wait for it behind the rows of the round before:
+  // nothing is judged by a summary that may be older than the row, and no card leaves the screen for the wait.
+  const kept = useRef<{ id: number; rows: Settlement[]; at: number } | null>(null)
+  // The first rows of a business wait too once there is a summary to judge them with; without one nothing is shown yet anyway.
+  if (read.rows && (read.at <= summary.done || (kept.current?.id !== id && !summary.rows))) kept.current = { id, rows: read.rows, at: read.at }
+  const records = { rows: kept.current?.id === id ? kept.current.rows : null, error: read.error }
+  // The summary of the rows' round failed: a row the summary read before has no item for may be new, so it is not judged.
+  const behind = !!summary.rows && !!records.rows && kept.current!.at > summary.at
   // Only completes the settlement cards; without it they show their own copy of the visit.
   const history = useList(readVisits, id, on, revision)
   const visits = useMemo(() => new Map((history.rows ?? []).map(visit => [visit.id, visit])), [history.rows])

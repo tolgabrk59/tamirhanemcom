@@ -61,4 +61,60 @@ test('appointment steps',()=>{const s=r.appointmentSteps(apt({createdAt:'2026-12
 test('completion rules highlight the current case',()=>{assert.deepEqual(r.completionRules({}).map(x=>x.now),[false,false,true]);assert.deepEqual(r.completionRules({completedByService:true}).map(x=>x.now),[false,true,false]);assert.deepEqual(r.completionRules({completedByService:true,completedByUser:true}).map(x=>x.now),[true,false,false]);assert.equal(r.completionRules({received:'x'})[2].time,'Teslimden 24 saat sonra');assert.equal(r.completionRules({})[2].time,'Araç hazırdan 48 saat sonra')})
 test('commission rate text',()=>{assert.equal(r.rate(),'10');assert.equal(r.rate(12),'12');assert.equal(r.rate(12.5),'12,5')})
 test('automatic business reports',()=>{const t=Date.parse('2026-12-19T14:00:00+03:00');assert.equal(r.delayReportAt(apt()),t+30*60000);assert.equal(r.delayReportAt(apt({status:'İşlem Başladı'})),null);assert.equal(r.delayReportAt(apt({completedByService:true})),null);assert.equal(r.delayReportAt(apt({appointmentDate:''})),null);const s='2026-12-19T14:05:00+03:00';assert.equal(r.autoReadyAt(apt({status:'İşlem Başladı',started:s,estimated:30})),Date.parse(s)+30*60000);assert.equal(r.autoReadyAt(apt({status:'İşlem Başladı',started:s})),null);assert.equal(r.autoReadyAt(apt({started:s,estimated:30})),null)})
+// Live 2026-12-24, business role. #587: kapandi, kesinti null, tutarlar.servisPayi 225, kesin false. #584: kapandi, servisPayi 9, kesin true.
+// odemeDurumu.js 299-326: the server says "nothing is paid" with its stage; tutarlar still carries the estimate.
+const owner=(p)=>st({rol:'servis',odemeAraci:'kart',kanal:'nomupay',asama:'kapandi',baslik:'Bu randevudan ödeme yok',aciklama:'Müşteri ücretsiz iptal süresinde iptal etti.',
+  tutarlar:{liste:250,kampanya:0,odenen:250,platformPayi:25,platformOrani:10,servisPayi:225,kesin:false},kesinti:null,...p})
+test('the business view shows no amount for an appointment that pays nothing: stage and cut share decide, never "kesin"',()=>{
+  assert.equal(typeof r.ownerHasNoPayment,'function')
+  assert.equal(r.ownerHasNoPayment(owner()),true,'#587')
+  assert.equal(r.ownerHasNoPayment(owner({tutarlar:{liste:10,kampanya:0,odenen:10,platformPayi:1,servisPayi:9,kesin:true}})),true,'#584: kesin is not a sign of a payment')
+  for(const asama of ['kapandi','iade_baslatildi','iade_tamamlandi','telafi_kok']){
+    for(const kesinti of [null,undefined,{toplam:0,servisPayi:0,platformPayi:0},{toplam:30,servisPayi:0,platformPayi:30},{toplam:30,servisPayi:'x',platformPayi:0}])
+      assert.equal(r.ownerHasNoPayment(owner({asama,kesinti})),true,asama+' '+JSON.stringify(kesinti))
+    assert.equal(r.ownerHasNoPayment(owner({asama,tutarlar:null})),true,asama+' without amounts')
+    // #579 (225) and #572 (67,50): a cut share is a payment, whatever the stage.
+    for(const servisPayi of [225,67.5,0.01])assert.equal(r.ownerHasNoPayment(owner({asama,kesinti:{toplam:300,servisPayi,platformPayi:75}})),false,asama+' '+servisPayi)
+    assert.equal(r.ownerHasNoPayment(owner({asama,rol:'musteri'})),false,'the customer view is never changed: '+asama)
+  }
+  for(const asama of ['telafi_bekliyor','aktarim_bekliyor','fatura_bekliyor','aktarildi','odendi','odeme_bekliyor','itiraz_suresi','durduruldu','onay_bekliyor','is_suruyor','saha','yeni_asama','','KAPANDI'])
+    assert.equal(r.ownerHasNoPayment(owner({asama})),false,asama)
+})
+// The window itself, with the small React of the unit tests: what is on the screen for each of the live answers.
+test('"Ödeme durumu" window: no amount, channel or DÖKÜM beside "Bu randevudan ödeme yok"; a cut share, a transfer and the customer view stay',async()=>{
+  const {appPath}=require('./_paths.cjs')
+  const React=require('react')
+  const answers=new Map(),asked=[]
+  const renderer=require('./_render.cjs').createRenderer({stubs:{'@/lib/mobil':{token:()=>'fixture',api:async path=>{asked.push(path);return {data:answers.get(Number(path.match(/^appointments\/(\d+)\//)[1]))}}}}})
+  const {PaymentDialog}=renderer.load(appPath('profilim/randevular/PaymentStatus.tsx'))
+  const show=async(id,data,role)=>{
+    answers.set(id,data)
+    renderer.set(React.createElement(PaymentDialog,{key:id+String(role),a:{id,status:'İptal',paymentMethod:'card',commission:25,price:250,customerName:'Ali'},role,onClose(){}}))
+    await renderer.settle()
+    return renderer.text().replace(/\u00a0/g,' ')
+  }
+  for(const [id,patch] of [[587,{}],[584,{tutarlar:{liste:10,kampanya:0,odenen:10,platformPayi:1,platformOrani:10,servisPayi:9,kesin:true}}],
+    [601,{asama:'iade_baslatildi',baslik:'İade başlatıldı'}],[602,{asama:'iade_tamamlandi',baslik:'İade tamamlandı'}],[603,{asama:'telafi_kok',baslik:'Telafi randevusuna taşındı'}]]){
+    for(const role of ['servis',undefined]){
+      const text=await show(id,owner(patch),role)
+      assert.match(text,/^Ödeme DurumuRandevu #\d+×/,id+' title')
+      assert.ok(text.includes(owner(patch).baslik+'Müşteri ücretsiz iptal süresinde iptal etti.'),id+': the title and the note stay: '+text)
+      assert.doesNotMatch(text,/Hakedişiniz|Kesinti payınız|Platformdan alacağınız|NomuPay hesabına|Platformdan IBAN'a|DÖKÜM|Net hakediş|Platform komisyonu|Tahmini|225,00|9,00 ₺|₺/,id+': '+text)
+      assert.match(text,/MÜŞTERİ VE ARAÇMüşteriAli/,id+': the rest of the window stays')
+    }
+  }
+  // #579: cancelled late, the business keeps its cut. Unchanged.
+  const cut=await show(579,owner({asama:'aktarim_bekliyor',baslik:'Kesinti payınız 225,00 ₺',aciklama:'NomuPay hesabınıza aktarılacak.',kesinti:{toplam:300,servisPayi:225,platformPayi:75}}),'servis')
+  assert.match(cut,/Kesinti payınız225,00 ₺NomuPay hesabınaKesinti payınız 225,00 ₺NomuPay hesabınıza aktarılacak\.DÖKÜMMüşterinin ödediği250,00 ₺Kesinti300,00 ₺Platform payı \(%25\)−75,00 ₺Size kalan225,00 ₺/)
+  // A cut share with the stage "kapandi" is still a payment.
+  assert.match(await show(572,owner({kesinti:{toplam:90,servisPayi:67.5,platformPayi:22.5}}),'servis'),/Kesinti payınız67,50 ₺NomuPay hesabına.*DÖKÜM.*Size kalan67,50 ₺/)
+  // A finished and transferred appointment, and an open rebooking right: unchanged.
+  assert.match(await show(588,owner({asama:'aktarildi',baslik:'NomuPay hesabınıza aktarıldı',tutarlar:{liste:250,kampanya:0,odenen:250,platformPayi:25,platformOrani:10,servisPayi:225,kesin:true}}),'servis'),
+    /Hakedişiniz225,00 ₺NomuPay hesabınaNomuPay hesabınıza aktarıldı.*DÖKÜMHizmet bedeli250,00 ₺Platform komisyonu \(%10\)−25,00 ₺Net hakediş225,00 ₺/)
+  assert.match(await show(590,owner({asama:'telafi_bekliyor',baslik:'Müşterinin telafi hakkı sürüyor'}),'servis'),/Hakedişiniz225,00 ₺NomuPay hesabınaMüşterinin telafi hakkı sürüyor.*DÖKÜM.*Net hakediş225,00 ₺Tahmini/)
+  // The customer: "kapandi" means the payment is complete.
+  const customer=await show(587,st({odemeAraci:'kart',asama:'kapandi',baslik:'Ödeme tamamlandı',aciklama:'300,00 ₺ kartınızdan ödendi ve işletmeye aktarıldı.'}),'musteri')
+  assert.match(customer,/^Ödeme ve İadeRandevu #587×Ödenen300,00 ₺KartÖdeme tamamlandı300,00 ₺ kartınızdan ödendi ve işletmeye aktarıldı\.Kapat$/)
+  assert.ok(asked.every(path=>/^appointments\/\d+\/odeme-durumu\?rol=(servis|musteri)$/.test(path)),JSON.stringify(asked))
+})
 test('preload ids',()=>{const rows=[{id:1,status:'Onaylandı'},{id:2,status:'İptal'},{id:3,status:'Kullanıcı Gelmedi'},{id:4,status:'Tamamlandı'}];assert.deepEqual(r.primeIds(rows,false),[1,4]);assert.deepEqual(r.primeIds(rows,true),[1,2,3,4]);assert.equal(r.primeIds(Array.from({length:60},(_, i)=>({id:i+1,status:'Onaylandı'})),true).length,40)})

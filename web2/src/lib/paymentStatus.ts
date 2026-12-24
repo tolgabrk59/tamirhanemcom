@@ -26,6 +26,16 @@ export function matchesPaymentRole(value:unknown,role:PaymentStatus['rol']):valu
     typeof data.baslik==='string' && Array.isArray(data.adimlar) &&
     data.adimlar.every(step=>step && typeof step==='object' && typeof step.label==='string' && typeof step.key==='string')
 }
+/** Stages the server gives the business when the appointment pays nothing (odemeDurumu.js: cancelled, refunded, moved to a rebooking). */
+const NO_PAYMENT_STAGES = ['kapandi', 'iade_baslatildi', 'iade_tamamlandi', 'telafi_kok']
+/**
+ * Business view: nothing is paid for this appointment, so no amount, channel or breakdown belongs beside its title.
+ * tutarlar still carries the estimate then, and tutarlar.kesin says nothing about it. A cut share is a payment.
+ * The customer view is never this case: there 'kapandi' is a completed payment.
+ */
+export function ownerHasNoPayment(d: Pick<PaymentStatus, 'rol' | 'asama' | 'kesinti'>) {
+  return d.rol === 'servis' && NO_PAYMENT_STAGES.includes(d.asama) && !(Number(d.kesinti?.servisPayi) > 0)
+}
 export type PaymentAppointment = {
   id: number; status: string; appointmentDate?: string; timeSlot?: string; price?: number; paymentMethod?: string | null
   commission?: number; guaranteed?: boolean; deposit?: number; createdAt?: string; updatedAt?: string

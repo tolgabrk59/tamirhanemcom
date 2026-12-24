@@ -31,16 +31,20 @@ const campaign = (patch = {}) => ({
   leaves it to the server here; pages(renderer) gives components for addresses below /isletmem.
 */
 async function open(url, { services = [12], records = {}, campaigns = [], confirm = () => true, strict = false, stubs: extra = {}, answer, fetch: reply, pages } = {}) {
-  const calls = [], moves = [], asked = [], locks = []
+  const calls = [], moves = [], asked = [], locks = [], signals = []
   const db = { services: Object.fromEntries(services.map(id => [id, record(id, records[id])])), campaigns: copy(campaigns), blocks: [], staff: [{ id: 8, name: 'Ali' }], fail: null, uploads: 500 }
   const tab = { pages: [new URL(url, 'https://example.org')], at: 0 }
   const nav = { get url() { return tab.pages[tab.at] } }
   const list = services.map(id => ({ id, name: 'Oto ' + id, service_type: db.services[id].service_type }))
   let account = { id: 14, services: list, service: list[0] }
-  async function api(target, method = 'GET', body) {
+  async function api(target, method = 'GET', body, jwt, signal) {
     calls.push({ target, method, body: copy(body) })
+    signals.push([target, signal])
     const call = method + ' ' + target
-    for (const lock of locks) if (lock.test.test(call)) await lock.wait
+    // Like fetch: a held request ends with the signal's reason when the signal aborts.
+    const aborted = new Promise((_, fail) => signal?.addEventListener('abort', () => fail(signal.reason)))
+    aborted.catch(() => {})
+    for (const lock of locks) if (lock.test.test(call)) await Promise.race([lock.wait, aborted])
     if (db.fail?.test(call)) throw Error('Sunucu hatası')
     const given = await answer?.({ target, method, body, db })
     if (given !== undefined) return copy(given)
@@ -83,6 +87,8 @@ async function open(url, { services = [12], records = {}, campaigns = [], confir
     globals: {
       history: { get length() { return tab.pages.length } },
       get FormData() { return r.FormData }, File: FakeFile, structuredClone,
+      // AbortSignal.timeout on the test's clock, so a test can let a time limit pass.
+      AbortSignal: { any: list => AbortSignal.any(list), timeout: ms => { const stop = new AbortController(); setTimeout(() => stop.abort(new DOMException('The operation timed out.', 'TimeoutError')), ms)?.unref?.(); return stop.signal } },
       window: { get location() { return nav.url }, addEventListener() {}, removeEventListener() {} }, document, navigator: { geolocation: { getCurrentPosition: done => done({ coords: { latitude: 41.5, longitude: 28.5 } }) } },
       confirm: question => { asked.push(question); return confirm(question) },
       fetch: async (target, options) => {
@@ -115,6 +121,8 @@ async function open(url, { services = [12], records = {}, campaigns = [], confir
     get address() { return nav.url.pathname + nav.url.search },
     get writes() { return calls.filter(call => call.method !== 'GET' && !call.target.includes('story-upload')).map(({ target, method, body }) => [method, target, body]) },
     reads: name => calls.filter(call => call.method === 'GET' && call.target.startsWith(name)).length,
+    /** The signal the last request to name was sent with. */
+    signal: name => signals.filter(([target]) => target.startsWith(name)).at(-1)?.[1],
     status: () => r.text(r.find(node => node.props.role === 'status')[0]),
     hold(test) { let free; locks.push({ test, wait: new Promise(done => { free = done }) }); return async () => { locks.length = 0; free(); await r.settle() } },
     async back() { r.find(node => node.props['aria-label'] === 'Geri')[0].props.onClick(); await r.settle() },
