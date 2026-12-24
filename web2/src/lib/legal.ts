@@ -2,6 +2,15 @@ const STRAPI_API = (process.env.STRAPI_API_URL || 'https://api.tamirhanem.com/ap
 
 import { LEGAL_DOCUMENTS } from './profileMenu'
 
+class LegalFetchError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'LegalFetchError'
+  }
+}
+
+const isBuildPhase = () => process.env.NEXT_PHASE === 'phase-production-build'
+
 export type LegalSlug =
   | 'kullanici-sozlesmesi'
   | 'kvkk'
@@ -56,29 +65,60 @@ function toDocument(entry: StrapiLegalEntry): LegalDocumentData | null {
   }
 }
 
-/** Strapi "Legal Document" koleksiyonundan bir belgenin aktif (en son) sürümünü getirir. */
-export async function getActiveLegalDocument(slug: LegalSlug): Promise<LegalDocumentData | null> {
+/**
+ * Strapi "Legal Document" koleksiyonundan bir belgenin aktif (en son) sürümünü getirir.
+ * İstek hatası (ağ, !res.ok) fırlatılır; başarılı yanıtta kayıt yok/eksikse null döner.
+ */
+async function fetchActiveLegalDocument(slug: LegalSlug): Promise<LegalDocumentData | null> {
   const query =
     `filters[slug][$eq]=${slug}&filters[is_active][$eq]=true` +
     '&sort=effective_date:desc&sort=id:desc&pagination[pageSize]=1'
+  const url = `${STRAPI_API}/legal-documents?${query}`
+  let res: Response
   try {
-    const res = await fetch(`${STRAPI_API}/legal-documents?${query}`, {
-      next: { revalidate: 300 },
-    })
-    if (!res.ok) return null
-    const json: { data?: StrapiLegalEntry[] } = await res.json()
-    const first = json.data?.[0]
-    return first ? toDocument(first) : null
+    res = await fetch(url, { next: { revalidate: 300 } })
+  } catch (err) {
+    throw new LegalFetchError(`legal-documents fetch failed (${slug}): ${String(err)}`)
+  }
+  if (!res.ok) {
+    throw new LegalFetchError(`legal-documents ${res.status} (${slug})`)
+  }
+  let json: { data?: StrapiLegalEntry[] }
+  try {
+    json = await res.json()
   } catch {
-    return null
+    throw new LegalFetchError(`legal-documents invalid JSON (${slug})`)
+  }
+  const first = json.data?.[0]
+  return first ? toDocument(first) : null
+}
+
+/**
+ * ISR sayfaları için: Strapi hatasında çalışma zamanında fırlatır, böylece Next.js
+ * yenileme sırasında son başarılı sayfayı korur. Build sırasında Strapi kapalıysa
+ * build'i kırmamak için null döner.
+ */
+export async function getActiveLegalDocument(slug: LegalSlug): Promise<LegalDocumentData | null> {
+  try {
+    return await fetchActiveLegalDocument(slug)
+  } catch (err) {
+    if (isBuildPhase()) return null
+    throw err
   }
 }
 
-/** Mobil "Yasal Dokümanlar" listesindeki sürüm ve yürürlük satırı için aktif kayıtlar. */
+async function fetchActiveLegalDocuments(
+  slugs: readonly LegalSlug[]
+): Promise<(LegalDocumentData | null)[]> {
+  const results = await Promise.allSettled(slugs.map((s) => fetchActiveLegalDocument(s)))
+  return results.map((r) => (r.status === 'fulfilled' ? r.value : null))
+}
+
+/** Mobil "Yasal Dokümanlar" listesindeki sürüm ve yürürlük satırı için aktif kayıtlar. Tek belge hatası diğerlerini düşürmez. */
 export async function getActiveLegalMetas(
   slugs: readonly LegalSlug[]
 ): Promise<Record<string, { version: string; effectiveDate: string }>> {
-  const docs = await Promise.all(slugs.map((s) => getActiveLegalDocument(s)))
+  const docs = await fetchActiveLegalDocuments(slugs)
   const out: Record<string, { version: string; effectiveDate: string }> = {}
   docs.forEach((d, i) => {
     if (d) out[slugs[i]] = { version: d.version, effectiveDate: d.effectiveDate }
@@ -86,11 +126,11 @@ export async function getActiveLegalMetas(
   return out
 }
 
-/** Kayıt sırasında onaylanan belgelerin slug + sürüm bilgisi (delil için kaydedilir). */
+/** Kayıt sırasında onaylanan belgelerin slug + sürüm bilgisi (delil için kaydedilir). Hatalı belge eksik kalır; çağıran kontrol eder. */
 export async function getActiveLegalVersions(
   slugs: readonly LegalSlug[]
 ): Promise<Record<string, string>> {
-  const docs = await Promise.all(slugs.map((s) => getActiveLegalDocument(s)))
+  const docs = await fetchActiveLegalDocuments(slugs)
   const out: Record<string, string> = {}
   docs.forEach((d, i) => {
     if (d) out[slugs[i]] = d.version

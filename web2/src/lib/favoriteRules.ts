@@ -28,8 +28,9 @@ export const pointValid = (latitude: number, longitude: number) =>
 
 export function favoritesForMode(rows: Favorite[], mode?: ServiceMode) {
   if (!mode) return []
-  return rows.filter(f => mode === 'all' || f.serviceType === 'all' || f.serviceType === mode ||
+  const matched = rows.filter(f => mode === 'all' || f.serviceType === 'all' || f.serviceType === mode ||
     (mode === 'car_wash' && f.categoryIds.includes(3142)))
+  return matched
 }
 
 export function favoriteView(rows: Favorite[], query: string, sort: FavoriteSort, origin: LatLng | null, roads: Map<number, number>) {

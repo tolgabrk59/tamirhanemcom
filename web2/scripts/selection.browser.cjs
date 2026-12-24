@@ -13,11 +13,14 @@ module.exports=async function runSelection(browser,origin,width,state){
   const context=await browser.newContext({viewport:{width,height:width===390?844:910},timezoneId:'Europe/Istanbul',serviceWorkers:'block'})
   const page=await context.newPage()
   const errors=state.errors,calls=[],writes=[],members={71:new Set(['insurance']),72:new Set()}
-  const scopes=[]
+  const scopes=[],findings=[]
   const actions=process.argv.includes('--visit-actions')
   const cancellations=process.argv.includes('--cancellations')
   const earnings=process.argv.includes('--earnings')
   let paymentMode='error',settlements=0,releaseConfig
+  // HAKEDIS.md §2: the earnings summary of the fixture business. summaryFault: a status code, or 'shape' for a reply in another shape.
+  let summaryFault=0
+  const summaryReads=[],panelDelays=[]
   const simulated=[]
   const paymentReads=[]
   const configGate=new Promise(resolve=>{releaseConfig=resolve})
@@ -32,6 +35,7 @@ module.exports=async function runSelection(browser,origin,width,state){
   let configUnavailable=false
   let regionUnavailable=false
   let types=['car_wash'],failList=false,refusePost=false,blockRead,release,deny=false,hideArea=false,owner=false
+  let accountHold=null,releaseAccount=()=>{}
   page.setDefaultTimeout(9000)
   page.on('pageerror',e=>errors.push(e.message))
   page.on('console',m=>{if(m.type()==='error'&&/TypeError|#418/.test(m.text()))errors.push(m.text().slice(0,100))})
@@ -56,14 +60,27 @@ module.exports=async function runSelection(browser,origin,width,state){
         return reply({features:{paymentMode}})
       }
       if(path==='/api/users/me')return reply({id,services:[shop]})
+      if(path==='/api/randevu-hesaplasmalari/ozet'){
+        summaryReads.push([id,q.get('servisId'),q.get('kalemler')])
+        if(typeof summaryFault==='number'&&summaryFault)return reply({error:{message:'Deneme hatası'}},summaryFault)
+        return reply({data:{servisId:11,hesaplandi:new Date().toISOString(),
+          kazanilan:{bugun:0,hafta:300,ay:300,yil:300,toplam:300,adet:2},
+          bekleyen:{toplam:summaryFault==='shape'?'45,00':45,adet:1,nomupay:45,iban:0,incelemede:0},
+          odenen:{toplam:255,adet:1},beklenen:{toplam:0,adet:0},askida:{adet:0},
+          kalemler:[
+            {randevuId:6,sinif:'odendi',tutar:255,kanal:'platform_iban',asama:'odendi',tarih:'2025-01-01T08:00:00.000Z',odemeTarihi:'2025-01-02T09:00:00.000Z'},
+            {randevuId:7,sinif:'bekleyen',tutar:45,kanal:'nomupay',asama:'aktarim_bekliyor',tarih:'2025-01-01T08:00:00.000Z',odemeTarihi:null}]}})
+      }
       if(path==='/api/randevu-hesaplasmalari'){
         settlements++
         assert.equal(q.get('filters[servis][id][$eq]'),'11')
         const record={id:100,servis:{id:11},durum:'servise_odendi',odenen_tutar:300,komisyon_orani:15,platform_komisyonu:45,servis_payi:255,
           randevu:{data:{id:6,attributes:{status:'Tamamlandı',paymentMethod:'card'}}}}
         return reply({data:[record,{...record,id:101,servis:{id:33}},{...record,id:102,senaryo:'free_rebook_transfer'},
-          {...record,id:103,randevu:null,odenen_tutar:200,kullanici_iade:140,servis_payi:45,platform_komisyonu:15,komisyon_orani:25,durum:'bekliyor'},
-          {...record,id:104,randevu:null,odenen_tutar:100,kullanici_iade:100,servis_payi:0,platform_komisyonu:0,durum:'iptal'}]})
+          {...record,id:103,randevu:{data:{id:7,attributes:{status:'Tamamlandı',paymentMethod:'card'}}},odenen_tutar:200,kullanici_iade:140,servis_payi:45,platform_komisyonu:15,komisyon_orani:25,durum:'bekliyor'},
+          {...record,id:104,randevu:null,odenen_tutar:100,kullanici_iade:100,servis_payi:0,platform_komisyonu:0,durum:'iptal'},
+          // Cancelled after a card payment: servis_payi stays written, the summary lists no item for appointment 8.
+          {...record,id:105,randevu:{data:{id:8,attributes:{status:'İptal',paymentMethod:'card'}}},senaryo:'iptal_24plus',odenen_tutar:854,kullanici_iade:854,servis_payi:777,platform_komisyonu:77,durum:'iptal'}]})
       }
       if(path==='/api/appointments'){
         const visit={id:1,service:shop,user:{id:71},status:'Onaylandı',paymentMethod:'card',payment_status:'paid',
@@ -134,8 +151,8 @@ module.exports=async function runSelection(browser,origin,width,state){
       errors.push('Unexpected POST '+path)
       return reply({},405)
     }
-    if(path==='/api/configs' && configUnavailable)return reply({},503)
-    if(path==='/api/configs')return reply({data:[{attributes:{feature_flags:{service_types:Object.fromEntries(types.map(key=>[key,{enabled:true}]))}}}]})
+    if(path==='/api/remote-configs' && configUnavailable)return reply({},503)
+    if(path==='/api/remote-configs')return reply({data:[{attributes:{feature_flags:{service_types:Object.fromEntries(types.map(key=>[key,{enabled:true}]))}}}]})
     if(path==='/api/app-config')return reply({features:{paymentMode:'lead_gen'}})
     if(path==='/api/legal-documents'&&!id&&q.get('filters[is_active][$eq]')==='true'){
       const slug=q.get('filters[slug][$eq]')
@@ -180,6 +197,10 @@ module.exports=async function runSelection(browser,origin,width,state){
     if(location.pathname!=='/')localStorage.setItem('tamirhanem-intro-seen','1')
     for(const id of ['guest',71,72]) localStorage.setItem('th-home-tour-'+id,'done')
     navigator.permissions.query=async()=>({state:'denied'})
+    if(sessionStorage.getItem('watch-grid')){
+      window.gridSeen=false
+      new MutationObserver(()=>{if(document.querySelector('[aria-label="Hizmetlerimiz"]'))window.gridSeen=true}).observe(document,{childList:true,subtree:true})
+    }
   })
   await context.route('**/*',async r=>{
     const req=r.request(),u=new URL(req.url()),p=u.pathname,path=u.searchParams.get('path'),kind=u.searchParams.get('kind')
@@ -195,7 +216,12 @@ module.exports=async function runSelection(browser,origin,width,state){
       simulated.push([path,id,req.postDataJSON()])
       return r.fulfill({json:{success:true,appointment:{id:2,status:'Araç Hazır',serviceCompletionConfirmed:simulated.length===2}}})
     }
-    if(earnings && p==='/api/mobil' && path?.startsWith('business-settlements/') && req.method()==='GET')return r.continue()
+    if(earnings && p==='/api/mobil' && /^business-(settlements|earnings)\//.test(path||'') && req.method()==='GET')return r.continue()
+    // The panel reports its overdue visits on its own (the fixture visits are in the past); answered here, never sent on.
+    if(earnings && req.method()==='POST' && p==='/api/mobil' && path==='servis-islem-gecikmeleri'){
+      panelDelays.push([id,req.postDataJSON()])
+      return r.fulfill({json:{ok:true}})
+    }
     if(progress && p==='/api/mobil' && /^appointments\/1\/(update-progress|vehicle-received|confirm-completion|report-issue|extend-duration)$/.test(path))return r.continue()
     if(progress && p==='/api/mobil' && path==='servis-islem-gecikmeleri' && req.method()==='POST')return r.continue()
     if(actions && p==='/api/mobil' && /^appointments\/1\/(matchDate|accept|reject)$/.test(path))return r.continue()
@@ -204,9 +230,9 @@ module.exports=async function runSelection(browser,origin,width,state){
       ||(p==='/api/mobil'&&['app-config','service-flags','hizmet-bekleme','bolge-bekleme','bolge-bekleme/durum'].includes(path)))return r.continue()
     if(req.method()!=='GET'){errors.push([req.method(),p,path]);return r.abort()}
     const json=json=>r.fulfill({json})
-    if(path==='account')return json({id,services:owner?[shop]:[],service:owner?shop:null})
+    if(path==='account'){if(accountHold)await accountHold;return json({id,services:owner?[shop]:[],service:owner?shop:null})}
     if(path==='legal-consent/status')return json({data:{documents:[]}})
-    if(path==='services/11')return json({data:process.argv.includes('--timer-retry')
+    if(path==='services/11')return json({data:process.argv.includes('--timer-retry')||earnings
       ?{...shop,phone:'5550100',latitude:38,longitude:27,ProfilePicture:{url:'/fixture.png'}}:shop})
     if(kind==='services')return json({data:[{...shop,district:'Konak',reviewCount:1}]})
     if(kind==='weather')return json({data:null})
@@ -219,9 +245,19 @@ module.exports=async function runSelection(browser,origin,width,state){
   const region=page.getByRole('region',{name:'Bölge bekleme listesi'})
   const results=page.getByRole('region',{name:'Hizmet arama sonuçları'})
   const popup=name=>page.getByRole('dialog',{name,exact:true})
+  // From lg the appointment list is two columns (PD): the deep link selects the row and the pane is the detail, no dialog.
+  const visitDetail=()=>width>=1024?page.locator('#appointment-1'):popup('Randevu detayı #1')
+  const closeDetail=async el=>{if(width<1024)await tap('Kapat',el)}
   const btn=(name,el=page)=>el.getByRole('button',{name,exact:true})
   const tap=(name,el)=>btn(name,el).click()
   const shot=async name=>{await pause(300);await page.screenshot({path:out+'/'+name+'-'+width+'.png'})}
+  /** The light screen, then the same screen in the dark theme. */
+  const shots=async name=>{
+    await shot(name)
+    const theme=await page.evaluate(()=>{const root=document.documentElement,before=root.className;root.classList.remove('light');root.classList.add('dark');return before})
+    await shot(name+'-koyu')
+    await page.evaluate(before=>{document.documentElement.className=before},theme)
+  }
   const login=async user=>page.evaluate(user=>{
     if(user)localStorage.setItem('th_user',JSON.stringify(user))
     else localStorage.removeItem('th_user')
@@ -229,10 +265,44 @@ module.exports=async function runSelection(browser,origin,width,state){
   },user)
   const stored=id=>page.evaluate(id=>localStorage.getItem('th-service-type-'+id),id)
   const close=async name=>{await tap('Kapat',popup(name));await popup(name).waitFor({state:'hidden'})}
+  // Dedicated mode pages (lib/serviceMode servicePages); the landing is verified by its own h1 and title
+  // (root layout appends " | TamirHanem"), never by the URL alone. /servis-ara variants use the search page heading.
+  const PAGES={
+    '/oto-sanayi':['Oto Sanayi Rehberi','Oto Sanayi Rehberi | Tamirhanem | TamirHanem'],
+    '/oto-sigorta':['Araç Sigortanızı Karşılaştırın','Oto Sigorta Rehberi | Tamirhanem | TamirHanem'],
+    '/oto-kiralama':['Güvenilir Araç Kiralama','Oto Kiralama | Tamirhanem | TamirHanem'],
+  }
+  const landed=async target=>{
+    const [heading,title]=PAGES[target]||['Servis Ara','Servis Ara | Tamirhanem | TamirHanem']
+    await page.getByRole('heading',{level:1,name:heading,exact:true}).waitFor({timeout:30000})
+    assert.equal(await page.title(),title,target+': document title of the mode\'s own page')
+    assert.equal(await page.getByRole('heading',{level:1,name:'Profesyonel Oto Yıkama'}).count(),0,target+': not the wash home')
+  }
+  // The category filter of /servis-ara; "tip=all" opens the unfiltered list with a blank "Ana Kategori".
+  // With "all" off and a single open mode the blank option is left out, so the select is found by its mode options too.
+  const categoryFilter=()=>page.locator(['option:text-is("Ana Kategori")',...['car_wash','industrial','roadside','car_rental','insurance'].map(key=>`option[value="${key}"]`)].map(option=>`select:has(${option})`).join(',')).first()
+  // The select's value is the client state initialised by the URL; the server HTML carries the default
+  // type until hydration. The read waits for the URL's type to settle and still fails if it never does.
+  const categoryValue=(expected,key)=>page.waitForFunction(({expected,key})=>{
+    const select=[...document.querySelectorAll('select')].find(s=>key && key !== 'all'
+      ?[...s.options].some(o=>o.value===key)
+      :[...s.options].some(o=>o.value===''&&o.textContent.trim()==='Ana Kategori'))
+    return !!select&&select.value===expected
+  },{expected,key},{timeout:15000}).then(()=>true,()=>false)
   const openResult=async name=>{
     await go()
     await search.fill('motor')
     await results.getByRole('link',{name}).click()
+  }
+  // D5: an owner who opens /hizmet-sec lands on /isletmem and never sees the service cards.
+  const ownerRedirect=async()=>{
+    await page.goto(origin+'/yardim')
+    await page.evaluate(()=>sessionStorage.setItem('watch-grid','1'))
+    await page.goto(origin+'/hizmet-sec')
+    await page.waitForURL(origin+'/isletmem')
+    await page.getByRole('heading',{name:shop.name,exact:true}).waitFor()
+    assert.equal(await page.evaluate(()=>window.gridSeen),false,'the owner never sees the service cards')
+    await page.evaluate(()=>sessionStorage.removeItem('watch-grid'))
   }
   async function roleLinks(){
     await login(userA)
@@ -246,25 +316,31 @@ module.exports=async function runSelection(browser,origin,width,state){
     owner=true
     await login(userB)
     await page.waitForURL(origin+'/isletmem')
-    await openResult(/Motor dış servis/)
-    await page.waitForURL(origin+'/profilim/randevular')
+    // An owner has no service grid or search: /hizmet-sec leads to the business panel. The appointment scope
+    // and the closed-out external booking are read on the owner's own list.
+    await ownerRedirect()
+    await page.goto(origin+'/profilim/randevular')
+    if(width>=1024)await page.locator('#appointment-row-1').click()
     await page.locator('#appointment-1').waitFor()
     assert.deepEqual(scopes.at(-1),[72,'11'])
     assert.equal(await page.locator('#appointment-4').count(),0)
     assert.equal(await page.locator('dialog[open]').count(),0)
     assert.doesNotMatch(await page.locator('main').innerText(),/Harici servis/)
-    await openResult(/Motor bakım/)
-    await popup('Randevu detayı #1').waitFor()
+    await page.goto(origin+'/profilim/randevular?appointmentId=1')
+    // From lg the list is two columns (PD): the link selects the row and its pane shows the visit, once.
+    if(width>=1024){
+      await page.locator('#appointment-1').waitFor()
+      assert.equal(await page.locator('article[id^="appointment-"]').count(),1)
+      assert.equal(await page.locator('dialog[open]').count(),0)
+    }else await visitDetail().waitFor()
     await shot('owner-appointment')
     for(const flags of [['car_wash'],['industrial','all']]){
       types=flags
-      await openResult(/Motor temizliği/)
-      await page.waitForURL(origin+'/isletmem')
-      await page.getByRole('heading',{name:shop.name,exact:true}).waitFor()
+      await ownerRedirect()
     }
     assert.deepEqual(writes,[])
     assert.deepEqual(errors,[])
-    console.log(width,'PASS customer appointment, owner scope, excluded external appointment, customer and owner campaign links, no writes')
+    console.log(width,'PASS customer appointment, owner scope, excluded external appointment, customer campaign link, owner redirect from /hizmet-sec, no writes')
   }
   try{
     if(cancellations){
@@ -330,7 +406,7 @@ module.exports=async function runSelection(browser,origin,width,state){
       for(const used of [false,true]){
         visitFlags={...lateCancel,free_rebook_used:used}
         await page.goto(origin+'/profilim/randevular?appointmentId=1')
-        const detail=page.getByRole('dialog').filter({hasText:'Randevu detayı #1'})
+        const detail=visitDetail()
         await detail.getByText('İptal',{exact:true}).waitFor()
         const link=detail.getByRole('link',{name:'Ücretsiz Yeniden Randevu Al'})
         if(used)assert.equal(await link.count(),0)
@@ -347,9 +423,10 @@ module.exports=async function runSelection(browser,origin,width,state){
     }
     if(earnings){
       owner=true
-      await page.addInitScript(user=>{if(location.pathname==='/isletmem')localStorage.setItem('th_user',JSON.stringify(user))},userB)
-      await page.goto(origin+'/isletmem?bolum=kazanc')
-      const pending=page.getByRole('heading',{name:'Bekleyen Hakediş'})
+      await page.addInitScript(user=>{if(location.pathname==='/isletmem/kazanc')localStorage.setItem('th_user',JSON.stringify(user))},userB)
+      await page.goto(origin+'/isletmem/kazanc')
+      const pending=page.getByRole('tablist',{name:'Kazanç bölümleri'})
+      const openTab=name=>page.getByRole('tab',{name}).click()
       const refresh=btn('Kazançları yenile')
       await page.getByText('Ödeme ayarları kontrol ediliyor…').waitFor()
       assert.equal(await pending.count(),0)
@@ -364,30 +441,86 @@ module.exports=async function runSelection(browser,origin,width,state){
         assert.equal(await pending.count(),0)
       }
       assert.equal(settlements,0)
+      assert.deepEqual(summaryReads,[])
+
+      // The summary does not answer: as on mobile (OdemeTakibi.tsx:481-520) the old sums over the rows and the old badges, no notice.
+      summaryFault=503
       paymentMode='enabled'
       await refresh.click()
       await pending.waitFor()
-      const cards=page.locator('section').filter({has:pending}).last().locator('article')
+      const summary=page.locator('#kazanc-ozet')
+      const history=page.locator('#kazanc-gecmis')
+      await summary.getByText('Toplam Hakediş').waitFor()
+      assert.equal(await page.getByRole('alert').filter({hasText:/Hakediş|Tutarlar|yenilenemedi/}).count(),0,'no notice, as on mobile')
+      assert.doesNotMatch(await summary.innerText(),/NomuPay hesabınıza aktarılacak|Platformdan IBAN|NaN|Tutarlar gösterilemiyor/)
+      assert.match(await summary.innerText(),/Toplam Hakediş\s+300,00/)
+      assert.match(await summary.innerText(),/Aktarım Bekleyen\s+45,00/)
+      assert.match(await summary.innerText(),/Aktarılan\s+255,00/)
+      assert.match(await summary.innerText(),/Platform Payı\s+60,00/)
+      await openTab(/^Geçmiş/)
+      assert.equal(await page.locator('[data-settlement]').count(),4,'the cards show the old view of their rows')
+      assert.match(await page.locator('[data-settlement="100"]').innerText(),/^IBAN'A ÖDENDİ[\s\S]*Hesabınıza geçen\s+255,00/)
+      assert.match(await page.locator('[data-settlement="103"]').innerText(),/^AKTARIM SIRADA[\s\S]*Net hakediş\s+45,00/)
+      assert.match(await page.locator('[data-settlement="105"]').innerText(),/^İPTAL/)
+      await openTab(/^Özet/)
+      summaryFault=0
+      await refresh.click()
+      await summary.getByText('Toplam Hakediş').waitFor()
+      assert.match(await summary.innerText(),/Toplam Hakediş\s+300,00/)
+      assert.match(await summary.innerText(),/Aktarım Bekleyen\s+45,00/)
+      assert.match(await summary.innerText(),/Aktarılan\s+255,00/)
+      assert.match(await summary.innerText(),/Platform Payı\s+60,00/)
+      assert.match(await summary.innerText(),/NomuPay hesabınıza aktarılacak\s+45,00/)
+      assert.match(await summary.innerText(),/Platformdan IBAN'ınıza ödenecek\s+0,00/)
+      // A reply in another shape and a refusal after a good read: the amounts that were read stay, with a notice.
+      for(const fault of ['shape',403]){
+        summaryFault=fault
+        await refresh.click()
+        const notice=page.getByRole('alert').filter({hasText:/Hakediş özeti yenilenemedi; son okunan tutarlar gösteriliyor\./})
+        await notice.waitFor()
+        assert.equal(await notice.count(),1,'one box for every tab')
+        assert.equal(await notice.evaluate(el=>{const tabs=document.querySelector('[role=tablist]');return !!(tabs&&(el.compareDocumentPosition(tabs)&Node.DOCUMENT_POSITION_FOLLOWING))}),true,'under the title, above the tabs')
+        assert.match(await summary.innerText(),/Toplam Hakediş\s+300,00/)
+        assert.match(await summary.innerText(),/Aktarım Bekleyen\s+45,00/)
+        summaryFault=0
+        await refresh.click()
+        await page.getByText(/Hakediş özeti yenilenemedi/).waitFor({state:'detached'})
+      }
+      // Another business: refused by the proxy; the upstream summary is asked for business 11 only, with the owner's session.
+      assert.equal(await page.evaluate(async()=>(await fetch('/api/mobil?path=business-earnings/33',{headers:{Authorization:'Bearer fixture-b'}})).status),403)
+      assert.ok(summaryReads.length>=6)
+      assert.ok(summaryReads.every(read=>read.join()==='72,11,1'),JSON.stringify(summaryReads))
+      console.log(width,'PASS summary endpoint: 503 falls back to the row sums 300/45/255/60 with old badges and no notice, then 300/45/255/60 with channel rows, one stale box under the title on a bad shape and 403, foreign business 403')
+      await openTab(/^Bekleyen/)
+      const cards=page.locator('#kazanc-bekleyen article')
       await cards.nth(3).waitFor()
       assert.equal(await cards.count(),4)
       for(const [i,net] of [255,225,254,270].entries())assert.match(await cards.nth(i).innerText(),new RegExp(net+',00'))
       assert.equal(await btn('Tamamla',cards.first()).count(),0)
       await btn('Tamamla',cards.nth(1)).waitFor()
+      await openTab(/^Geçmiş/)
       const paid=page.locator('[data-settlement="100"]')
       await paid.waitFor()
       assert.match(await paid.innerText(),/255,00/)
-      assert.equal(await page.locator('[data-settlement]').count(),3)
-      const ledger=page.locator('section').filter({has:page.getByRole('heading',{name:'Mali Hesaplaşmalar'})}).last()
-      assert.match(await ledger.innerText(),/Toplam Hakediş: .*300,00/)
-      assert.match(await ledger.innerText(),/İade: .*240,00/)
-      assert.match(await ledger.innerText(),/Aktarım Bekleyen: .*45,00/)
-      assert.match(await ledger.innerText(),/Platform komisyonu: .*60,00/)
+      assert.equal(await page.locator('[data-settlement]').count(),4)
+      assert.match(await paid.innerText(),/IBAN'A ÖDENDİ/)
       const partial=page.locator('[data-settlement="103"]')
-      assert.match(await partial.innerText(),/140,00/)
-      for(const label of ['Ödeme durumu','Randevuyu aç'])assert.ok(await btn(label,partial).isDisabled())
+      assert.match(await partial.innerText(),/AKTARIM SIRADA/)
+      assert.match(await partial.innerText(),/Müşteriye iade\s+− 140,00/)
+      assert.match(await partial.innerText(),/Net hakediş\s+45,00/)
+      const none=page.locator('[data-settlement="104"]')
+      assert.match(await none.innerText(),/Bu kayıttan ödeme\s+Yok/)
+      for(const label of ['Ödeme durumu','Randevuyu aç'])assert.ok(await btn(label,none).isDisabled())
+      // The cancelled row keeps servis_payi 777 on the server; the screen shows none of it, in the card or in a total.
+      const cancelled=page.locator('[data-settlement="105"]')
+      assert.match(await cancelled.innerText(),/ÖDEME YOK/)
+      assert.match(await cancelled.innerText(),/Bu kayıttan ödeme\s+Yok/)
+      assert.match(await cancelled.innerText(),/Randevu iptal ya da iade edildi; bu randevudan hakediş doğmadı/)
+      assert.doesNotMatch(await page.locator('[data-panel-page]').innerText(),/777|854|77,00/)
       assert.equal(await paid.getByRole('link',{name:'Randevuyu aç'}).getAttribute('href'),'/profilim/randevular?appointmentId=6')
       await tap('Detayları gör',paid)
-      await paid.getByText(/Detaylı temizlik · 300,00/).waitFor()
+      await paid.getByText('Detaylı temizlik',{exact:true}).waitFor()
+      assert.match(await paid.innerText(),/Detaylı temizlik\s+300,00/)
       await tap('Ödeme durumu',paid)
       const sheet=popup('Ödeme Durumu')
       await sheet.getByText('Ödeme bilgisi doğrulanamadı.').waitFor()
@@ -397,23 +530,29 @@ module.exports=async function runSelection(browser,origin,width,state){
       await sheet.getByText('Ödeme aktarıldı',{exact:true}).waitFor()
       await shot('linked-payment')
       await sheet.getByLabel('Kapat',{exact:true}).click()
+      await openTab(/^Bekleyen/)
       await tap('Ödeme durumu',cards.first())
       await sheet.getByText('İşletmeye aktarıldı').waitFor()
       await sheet.getByText('Kapat',{exact:true}).click()
       assert.deepEqual(paymentReads, [6,6,1].map(n=>[72,'/api/appointments/'+n+'/odeme-durumu','servis']))
       console.log(width,'PASS payment role mismatch, retry, linked and missing visits, partial/full refunds, transfer excluded')
       await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}))
-      await shot('earnings')
+      await openTab(/^Özet/)
+      await shots('earnings')
+      await openTab(/^Geçmiş/)
       await paid.scrollIntoViewIfNeeded()
       await pause(400)
-      await shot('settlement')
-      page.once('dialog',dialog=>dialog.accept())
+      await shots('settlement')
+      await cancelled.scrollIntoViewIfNeeded()
+      await pause(400)
+      await shots('settlement-cancelled')
+      await openTab(/^Bekleyen/)
       await tap('Tamamla',cards.nth(1))
       await page.getByText(/Tamamlama yanıtı doğrulanamadı/).waitFor()
       await btn('Tamamla',cards.nth(1)).waitFor()
       assert.equal(await btn('Müşteriye hatırlat',cards.nth(1)).count(),0)
-      page.once('dialog',dialog=>dialog.accept())
-      await tap('Tamamla',cards.nth(1))
+      // No question any more: two clicks in one moment still send one request.
+      await btn('Tamamla',cards.nth(1)).evaluate(el=>{el.click();el.click()})
       await tap('Müşteriye hatırlat',cards.nth(1))
       await tap('Vazgeç',page.getByRole('dialog'))
       assert.deepEqual(simulated,Array(2).fill(['appointments/2/confirm-completion',72,{}]))
@@ -423,10 +562,38 @@ module.exports=async function runSelection(browser,origin,width,state){
       await pending.waitFor({state:'detached'})
       await page.getByText(/Komisyon ve hesaplaşma takibi şu anda kapalı/).waitFor()
       assert.equal(await paid.count(),0)
+      // The panel: one waiting amount and the period amount from the same summary; no channel split, no settlement page.
+      const rowReads=settlements
+      summaryFault=503
+      await page.goto(origin+'/isletmem')
+      await page.locator('[data-summary]').getByText(/Bu hafta/).waitFor()
+      const strip=page.locator('[data-summary]')
+      const card=page.getByRole('link',{name:/Aktarım bekleyen/})
+      await card.waitFor()
+      assert.equal(await page.getByRole('alert').filter({hasText:/Hakediş|Tutarlar|yenilenemedi/}).count(),0)
+      assert.equal(settlements,rowReads,'the panel reads no settlement page')
+      // ServisPaneli.tsx:392-394: without a summary the period amount and the waiting amount are 0, with no notice.
+      assert.match(await strip.innerText(),/Bu hafta\s+0 ₺\s+hakediş/)
+      assert.match(await card.innerText(),/Aktarım bekleyen\s+0,00 ₺/)
+      assert.match(await card.innerText(),/Bu hafta hakediş\s+0 ₺/)
+      await shots('panel-failed')
+      summaryFault=0
+      await page.reload()
+      await card.waitFor()
+      assert.match(await card.innerText(),/Aktarım bekleyen\s+45,00 ₺/)
+      assert.match(await card.innerText(),/Bu hafta hakediş\s+300 ₺/)
+      assert.match(await strip.innerText(),/Bu hafta\s+300 ₺\s+hakediş/)
+      assert.doesNotMatch(await page.locator('[data-panel-page]').innerText(),/Tutarlar gösterilemiyor|NomuPay|IBAN'ınıza/)
+      assert.equal(settlements,rowReads,'the panel reads no settlement page')
+      assert.ok(panelDelays.every(([user,body])=>user===72&&Number.isInteger(body?.data?.appointmentId)),JSON.stringify(panelDelays))
+      await card.scrollIntoViewIfNeeded()
+      await pause(400)
+      await shots('panel')
+      console.log(width,'PASS panel: summary failure shows 0 with no notice and no settlement read (mobile), reload brings 45,00 waiting and 300 this week, no channel split')
       owner=false
       await page.addInitScript(user=>{if(location.pathname==='/profilim/randevular')localStorage.setItem('th_user',JSON.stringify(user))},userA)
       await page.goto(origin+'/profilim/randevular?appointmentId=1')
-      await tap('Ödeme ve iade detayı',popup('Randevu detayı #1'))
+      await tap('Ödeme ve iade detayı',visitDetail())
       const refund=popup('Ödeme ve İade')
       await refund.getByText('Kısmi iade',{exact:true}).waitFor()
       assert.match(await refund.innerText(),/150,00/)
@@ -442,7 +609,7 @@ module.exports=async function runSelection(browser,origin,width,state){
     }
     if(progress){
       await go()
-      const detail=popup('Randevu detayı #1')
+      const detail=visitDetail()
       const receipt=detail.getByText('Aracımı teslim aldım',{exact:true})
       const open=async(business,next,flags={})=>{
         owner=business
@@ -471,7 +638,7 @@ module.exports=async function runSelection(browser,origin,width,state){
         await wake()
         assert.equal(writes.length,1)
         readyFailure=false
-        await tap('Kapat',detail)
+        await closeDetail(detail)
         await tap('Yenile')
         await btn('Teslim ettim',page.locator('#appointment-1')).waitFor()
         assert.deepEqual(writes.map(w=>w[0]),['update-progress','update-progress'])
@@ -647,9 +814,9 @@ module.exports=async function runSelection(browser,origin,width,state){
         status=next
         await login(owner?userB:userA)
         await page.goto(origin+'/profilim/randevular?appointmentId=1')
-        await popup('Randevu detayı #1').waitFor()
+        await visitDetail().waitFor()
       }
-      const detail=popup('Randevu detayı #1')
+      const detail=visitDetail()
       const done=async()=>{
         await btn('Onayla',detail).waitFor({state:'hidden'})
         await page.waitForFunction(()=>!new URL(location.href).searchParams.has('appointmentId'))
@@ -699,7 +866,37 @@ module.exports=async function runSelection(browser,origin,width,state){
     await shot('guest')
     assert.equal(await grid.getByRole('button').count(),6)
     const lower=await grid.getByRole('button').last().boundingBox()
-    assert.ok(lower.y+lower.height<=page.viewportSize().height-56,JSON.stringify(lower))
+    // Checked to the end of the run and thrown there, so one layout defect does not hide the later checks.
+    if(lower.y+lower.height>page.viewportSize().height-56)findings.push('the six cards do not fit the first screen: '+JSON.stringify(lower))
+    // The band is one row: a single-line title that is not cut, and a bubble that covers neither it, the button nor the bar above.
+    const bandAt=async size=>{
+      await page.setViewportSize({...page.viewportSize(),width:size})
+      await pause(300)
+      const band=await page.evaluate(()=>{
+        const box=el=>{const {x,y,right,bottom,height}=el.getBoundingClientRect();return {x,y,right,bottom,height}}
+        const title=document.querySelector('main h1'),range=document.createRange()
+        range.selectNodeContents(title)
+        const button=document.querySelector('main header button[aria-label="Asistan"]')
+        const bars=[...document.querySelectorAll('header')].filter(el=>getComputedStyle(el).position==='fixed'&&el.offsetHeight)
+        return {lines:range.getClientRects().length,font:getComputedStyle(title).fontSize,text:box(range),title:box(title),button:box(button),bubble:box(button.previousElementSibling),band:box(title.closest('header')),
+          bar:Math.max(0,...bars.map(el=>el.getBoundingClientRect().bottom)),wide:document.documentElement.scrollWidth>innerWidth}
+      })
+      const apart=(a,b)=>a.right<=b.x||b.right<=a.x||a.bottom<=b.y||b.bottom<=a.y
+      const text=size+' '+JSON.stringify(band)
+      assert.equal(band.lines,1,'one-line title '+text)
+      assert.ok(band.text.right<=band.title.right+1&&band.text.right<=band.button.x&&!band.wide,'the title is not cut '+text)
+      assert.ok(apart(band.bubble,band.text)&&apart(band.bubble,band.button)&&band.bubble.y>=band.bar&&band.bubble.x>=0,'the bubble covers nothing '+text)
+      console.log(size,'band',band.band.height+'px','title',band.font)
+      await shot(size===width?'band':'band-'+size)
+    }
+    if(width===390)await bandAt(360)
+    await bandAt(width)
+    if(width>=768){
+      // Two columns from md: slides beside the cards, the search across both.
+      const [slides,cards,field]=await Promise.all([page.getByRole('region',{name:'Duyurular'}),grid,search.locator('xpath=..')].map(el=>el.boundingBox()))
+      assert.ok(slides.x+slides.width<=cards.x&&Math.abs(slides.y-cards.y)<3,'slides beside the cards '+JSON.stringify({slides,cards}))
+      assert.ok(field.x<=slides.x+1&&field.x+field.width>=cards.x+cards.width-1,'the search spans both columns '+JSON.stringify(field))
+    }
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
     await tap('2. duyuru')
     await page.getByText('Yaza hazır',{exact:true}).waitFor()
@@ -730,8 +927,8 @@ module.exports=async function runSelection(browser,origin,width,state){
     await login(userA)
     await grid.waitFor()
     await tap('Sigorta · Yakında',grid)
-    assert.ok(await btn('Listedesiniz ✓',popup('Sigorta / Kasko')).isDisabled())
-    await close('Sigorta / Kasko')
+    assert.ok(await btn('Listedesiniz ✓',popup('Sigorta')).isDisabled())
+    await close('Sigorta')
     failList=true
     await tap('Yol Yardım · Yakında',grid)
     const wait=popup('Yol Yardım')
@@ -794,6 +991,13 @@ module.exports=async function runSelection(browser,origin,width,state){
     await assistant.getByText('Yerel yanıt',{exact:true}).waitFor()
     await shot('assistant')
     assert.deepEqual(writes[2],['/api/assistant/chat',71,{text:'Yerel deneme',media:[]}])
+    // Closing only hides the chat: the conversation is there when it opens again, without a new request.
+    await tap('Kapat',assistant)
+    await assistant.waitFor({state:'hidden'})
+    await tap('Asistan')
+    await assistant.getByText('Yerel deneme',{exact:true}).waitFor()
+    await assistant.getByText('Yerel yanıt',{exact:true}).waitFor()
+    assert.equal(writes.length,3)
     await tap('Kapat',assistant)
     const n=calls.filter(([p])=>p==='/api/hizmet-bekleme').length
     blockRead=new Promise(r=>{release=r})
@@ -808,15 +1012,32 @@ module.exports=async function runSelection(browser,origin,width,state){
     await join.waitFor()
     await close('Yol Yardım')
     configUnavailable=true
+    const before=writes.length
     await tap('Oto Yıkama · Aktif',grid)
+    // outage: the safe default on screen stays usable, so wash navigates and stores its choice
+    await page.waitForURL(origin+'/oto-yikama')
+    assert.equal(await stored(72),'car_wash')
+    await go()
+    // every other mode is blocked without a navigation or a waiting write
+    await tap('Oto Sanayi · Yakında',grid)
     await page.getByText(/Hizmet durumu doğrulanamadı/).waitFor()
-    assert.equal(await stored(72),null)
+    assert.equal(new URL(page.url()).pathname,'/hizmet-sec')
+    assert.equal(await popup('Oto Sanayi').count(),0)
+    assert.equal(writes.length,before)
+    // a wash category opens the filtered list directly during the outage
+    await search.fill('vakum')
+    await results.getByRole('button',{name:'İç Temizlik'}).click()
+    await page.waitForURL(origin+'/servis-ara?tip=car_wash&hizmet=ic_temizlik')
+    assert.equal(await stored(72),'car_wash')
+    await go()
     configUnavailable=false
     types=[]
+    // changed flags: the fresh list closes the wash shown as active, so it only opens the waiting list
     await tap('Oto Yıkama · Aktif',grid)
     await popup('Oto Yıkama').waitFor()
     await close('Oto Yıkama')
-    assert.equal(await stored(72),null)
+    assert.equal(await stored(72),'car_wash')
+    assert.equal(writes.length,before)
     await search.fill('motor')
     await results.getByText('Yeni fırsat',{exact:true}).waitFor()
     await results.locator('a[href="/servis-ara/11"]').waitFor()
@@ -876,8 +1097,9 @@ module.exports=async function runSelection(browser,origin,width,state){
     assert.equal(await stored(72),'car_wash')
     await search.fill('sanayi')
     await results.getByRole('button',{name:/Oto Sanayi/}).click()
-    await page.waitForURL(origin+'/oto-yikama')
+    await page.waitForURL(origin+'/oto-sanayi')
     assert.equal(await stored(72),'industrial')
+    await landed('/oto-sanayi')
     types=['car_wash']
     await go()
     await search.fill('vakum')
@@ -885,16 +1107,47 @@ module.exports=async function runSelection(browser,origin,width,state){
     await page.waitForURL(origin+'/servis-ara?tip=car_wash&hizmet=ic_temizlik')
     assert.equal(await stored(72),'car_wash')
     assert.equal(writes.length,5)
-    for(const [key,label] of [['roadside','Yol Yardım'],['car_rental','Araç Kiralama'],['insurance','Sigorta'],['all','Tüm Hizmetler']]){
+    for(const [key,label,target] of [['roadside','Yol Yardım','/servis-ara?tip=roadside'],['car_rental','Araç Kiralama','/oto-kiralama'],['insurance','Sigorta','/oto-sigorta'],['all','Tüm Hizmetler','/servis-ara?tip=all']]){
       types=[key]
       await go()
       await tap(label+' · Aktif',grid)
-      await page.waitForURL(origin+'/oto-yikama')
+      await page.waitForURL(origin+target)
       assert.equal(await stored(72),key)
+      await landed(target)
+      if(target.startsWith('/servis-ara')){
+        const expected=target.endsWith('tip=all')?'':key
+        assert.ok(await categoryValue(expected,key),target+': category filter settles on '+JSON.stringify(expected)+', shown '+JSON.stringify(await categoryFilter().inputValue()))
+      }
     }
+    // Signed in with the account answer held: the page waits ("Hesap kontrol ediliyor…"), writes no guest key,
+    // and once the answer arrives the choice is stored under the user's own key.
+    types=['car_wash','industrial']
+    accountHold=new Promise(resolve=>{releaseAccount=resolve})
+    await login(userA)
+    await page.goto(origin+'/hizmet-sec')
+    await page.getByText('Hesap kontrol ediliyor…',{exact:true}).waitFor()
+    await pause(600)
+    assert.equal(await grid.count(),0,'no grid before the account answer')
+    assert.equal(await stored(0),null,'no guest write while the signed-in account answer is pending')
+    assert.equal(await stored(71),null,'nothing stored before the account answer')
+    accountHold=null;releaseAccount()
+    await grid.waitFor()
+    await tap('Oto Sanayi · Aktif',grid)
+    await page.waitForURL(origin+'/oto-sanayi')
+    await landed('/oto-sanayi')
+    assert.equal(await stored(71),'industrial','the choice is stored under the signed-in user\'s key after the account answer')
+    assert.equal(await stored(0),null,'the guest key stays untouched')
+    await login(userB)
     types=['car_wash']
     await page.goto(origin+'/profilim')
-    await page.getByRole('link',{name:'Yakında açılacak hizmetler',exact:true}).click()
+    // The profile has no service picker (E30-04); the wash home's "Hizmet seç" is the way in.
+    await page.getByRole('heading',{level:1,name:'Profilim',exact:true}).waitFor()
+    await btn('ÇIKIŞ YAP').waitFor()
+    assert.equal(await page.getByText('Yakında açılacak hizmetler',{exact:true}).count(),0,'no upcoming-services entry on the profile')
+    assert.equal(await page.locator('main a[href^="/hizmet-sec"]').count(),0,'no service picker link on the profile')
+    assert.equal(await grid.count(),0,'no service grid on the profile')
+    await page.goto(origin+'/oto-yikama')
+    await page.locator('main').getByRole('link',{name:'Hizmet seç',exact:true}).click()
     await page.waitForURL(origin+'/hizmet-sec')
     await grid.waitFor()
     await page.goto(origin+'/asistan')
@@ -939,6 +1192,29 @@ module.exports=async function runSelection(browser,origin,width,state){
     assert.ok(await remove.first().isDisabled())
     await releaseImages()
     await remove.nth(2).waitFor()
+    if(width<768){
+      // Phones: the quick messages are a card opened by the centre button of the tab bar.
+      const quick=btn('Hazır Mesajlar'),quickCard=popup('Hızlı Mesajlar')
+      const state=async open=>{
+        await quickCard.waitFor({state:open?'visible':'hidden'})
+        assert.equal(await quick.getAttribute('aria-expanded'),String(open))
+        if(!open)await page.waitForFunction(()=>document.activeElement?.textContent==='Hazır Mesajlar')
+      }
+      assert.equal(await btn('Araçlarımı göster').count(),0,'no inline quick messages on a phone')
+      assert.equal(await quick.getAttribute('aria-expanded'),'false')
+      const closers={button:()=>quick.click(),backdrop:()=>page.mouse.click(width/2,80),Escape:()=>page.keyboard.press('Escape')}
+      for(const [how,shut] of Object.entries(closers)){
+        await quick.click()
+        await state(true)
+        assert.equal(await quickCard.evaluate(el=>el.contains(document.activeElement)),true,how+': the open card holds the focus')
+        if(how==='button')await shot('quick-messages')
+        await shut()
+        await state(false)
+      }
+      assert.equal(writes.length,5,'opening and closing the card sends nothing')
+      await quick.click()
+      await state(true)
+    }else assert.equal(await btn('Hazır Mesajlar').count(),0,'the quick messages are inline from md')
     await btn('Araçlarımı göster').evaluate(el=>el.click())
     await remove.nth(1).evaluate(el=>el.click())
     await pause(450)
@@ -988,22 +1264,32 @@ module.exports=async function runSelection(browser,origin,width,state){
     await login(userB)
     await page.waitForURL(origin+'/isletmem')
     await page.getByRole('heading',{name:shop.name,exact:true}).waitFor()
-    await go()
-    await search.fill('vakum')
-    await results.getByRole('button',{name:'İç Temizlik'}).click()
-    await page.waitForURL(origin+'/servis-ara?tip=car_wash&hizmet=ic_temizlik')
-    await page.getByRole('heading',{name:/Servis/}).first().waitFor()
+    await ownerRedirect()
+    await page.goto(origin+'/servis-ara?tip=car_wash&hizmet=ic_temizlik')
+    // The wash list of one service: its own title and count, the sort chips, no filter form. The fixture shop
+    // offers motor_yikama only, so the list names the missing service.
+    await page.getByRole('heading',{level:1,name:'İç Temizlik',exact:true}).waitFor()
+    await page.getByText('İç Temizlik hizmeti veren 0 servis',{exact:true}).waitFor()
+    await page.getByRole('heading',{level:2,name:'İç Temizlik Bulunamadı',exact:true}).waitFor()
+    assert.equal(await btn('Puan',page.getByRole('group',{name:'Sıralama',exact:true})).getAttribute('aria-pressed'),'true')
+    assert.equal(await page.getByRole('heading',{name:'Servis Ara',exact:true}).count(),0,'not the filter search')
+    assert.equal(await categoryFilter().count(),0,'no category filter on the wash list')
+    await shot('wash-list')
+    assert.equal(page.url(),origin+'/servis-ara?tip=car_wash&hizmet=ic_temizlik')
     console.log(width,'PASS owner category retains ic_temizlik')
-    await go()
-    await tap('Oto Yıkama · Aktif',grid)
-    await page.waitForURL(origin+'/isletmem')
-    await page.getByRole('heading',{name:shop.name,exact:true}).waitFor()
+    await ownerRedirect()
+    // Pending appointments are part of the link's name and of its visible badge.
+    const visits=page.getByRole('navigation',{name:'Uygulama',exact:true}).getByRole('link',{name:/^Randevular, \d+ işlem bekliyor$/})
+    await visits.waitFor()
+    const [,pendingVisits]=(await visits.getAttribute('aria-label')).match(/, (\d+) işlem/)
+    assert.equal(await visits.getByText(pendingVisits,{exact:true}).count(),1,'the badge shows the count of the name')
     await pause(400)
-    await page.goto(origin+'/isletmem?bolum=kazanc')
+    await page.goto(origin+'/isletmem/kazanc')
     await page.getByText(/Komisyon ve hesaplaşma takibi şu anda kapalı/).waitFor()
     assert.ok(calls.some(([path,id])=>path==='/api/app-config'&&id===72))
     assert.equal(writes.length,6)
     assert.deepEqual(errors,[])
+    assert.deepEqual(findings,[],'layout findings')
     console.log(width,'PASS intro → selector, guest/member/owner, 6 cards, slider, retry, 429, double tap, reopen pending, config outage, changed flags, closed catalogue search, saved scope, assistant consent and full page, stale user, region outage, welcome, closure, persistence, replacement, no live requests, bottom',lower.y+lower.height)
   }catch(e){
     console.error(page.url(),calls.slice(-12),writes.map(w=>w[0]),errors,(await page.locator('body').innerText()).slice(0,850))

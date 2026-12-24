@@ -15,13 +15,15 @@ function imageUrl(image: unknown): string | null {
   return url.startsWith('http') ? url : host + url
 }
 
-// GET /api/user/likes?kind=likes|ratings: the signed-in user's own likes or ratings for car-wash services,
-// same query as the mobile "Yorum ve Beğenilerim" screen.
+// GET /api/user/likes?kind=likes|ratings[&tip=car_wash]: the signed-in user's own likes or ratings, same query as the
+// mobile "Yorum ve Beğenilerim" screen: every service type, only car-wash services with tip=car_wash.
 export async function GET(req: NextRequest) {
   const auth = req.headers.get('authorization') || ''
   if (!/^Bearer [\w-]+\.[\w-]+\.[\w-]+$/.test(auth)) return reply({ success: false, error: 'Giriş yapın' }, 401)
   const kind = req.nextUrl.searchParams.get('kind') ?? 'likes'
   if (kind !== 'likes' && kind !== 'ratings') return reply({ success: false, error: 'Geçersiz istek.' }, 400)
+  const type = req.nextUrl.searchParams.get('tip')
+  if (type !== null && type !== 'car_wash') return reply({ success: false, error: 'Geçersiz istek.' }, 400)
   const get = (path: string) =>
     fetch(base + path, { headers: { Authorization: auth }, cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(15000) })
   try {
@@ -30,7 +32,7 @@ export async function GET(req: NextRequest) {
     const id = Number((await me.json())?.id)
     if (!Number.isSafeInteger(id) || id <= 0) return reply({ success: false, error: 'Giriş yapın' }, 401)
     const res = await get(
-      `/${kind}?filters[user][id][$eq]=${id}&filters[service][service_type][$eq]=car_wash` +
+      `/${kind}?filters[user][id][$eq]=${id}${type ? '&filters[service][service_type][$eq]=' + type : ''}` +
         `&populate=service,service.ProfilePicture${kind === 'ratings' ? ',appointment' : ''}&sort=createdAt:desc&pagination[pageSize]=100`,
     )
     // Strapi has no likes collection today; mobile shows an empty list in that case.
@@ -42,11 +44,12 @@ export async function GET(req: NextRequest) {
     for (const item of rows) {
       const a = attrs(item)
       const owner = related(a.user)
-      // Never pass on a record that names another user or another service type.
-      if (owner && Number(owner.id ?? attrs(owner).id) !== id) continue
+      // Never pass on a record that names another user, one whose owner is unknown (the backend always fills
+      // user: rating.js), or, when one is asked for, another service type.
+      if (Number(owner?.id ?? attrs(owner).id) !== id) continue
       const service = related(a.service)
       const sa = attrs(service)
-      if (typeof sa.service_type === 'string' && sa.service_type !== 'car_wash') continue
+      if (type && typeof sa.service_type === 'string' && sa.service_type !== type) continue
       const appointment = Number(related(a.appointment)?.id)
       data.push({
         id: Number(item.id),
@@ -60,9 +63,6 @@ export async function GET(req: NextRequest) {
               rating: Number(a.value || 0),
               comment: String(a.comment || ''),
               appointmentId: Number.isSafeInteger(appointment) && appointment > 0 ? appointment : null,
-              helpfulCount: Number(a.helpfulCount || 0),
-              replyFrom: String(a.replyFrom || ''),
-              reply: String(a.reply || ''),
             }
           : {}),
       })

@@ -128,7 +128,8 @@ export function detailCountdown(end: string | null | undefined, now = Date.now()
 }
 export const longDate = (d: string | null | undefined) =>
   d ? new Date(d).toLocaleDateString('tr-TR', { day: '2-digit', month: 'long', year: 'numeric' }) : 'Belirtilmemiş'
-export const shareText = (c: { title?: string; description?: string }) => `${c.title}\n\n${c.description}\n\nTamirHANEm uygulamasından`
+export const shareText = (c: { title?: string | null; description?: string | null }) =>
+  [c.title, c.description, 'TamirHANEm uygulamasından'].filter(Boolean).join('\n\n')
 export const NO_SERVICE_ALERT = 'Bu kampanyaya ait servis bilgisi bulunamadı.'
 export function mediaUrl(image: unknown): string | null {
   if (!image) return null

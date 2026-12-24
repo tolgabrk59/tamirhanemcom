@@ -1,5 +1,12 @@
 # Tamirhanem Web2 - Agent handoff
 Updated: 2026-12-18
+
+> **2026-12-22 — YENİ ANA PLAN:** Public landing + mobil 1:1 panel (duyarlı) işi için önce `docs/panel-parity/PANEL_PARITY_PLAN.md` dosyasını oku. Paketler, açık kararlar ve ilerleme tablosu orada; ekran ekran durum `docs/panel-parity/SCREEN-STATUS.md`. Mobil kaynak `Z:\my-strapi-v4-frontend`, backend `Z:\my-strapi-v4-backend` (ikisi de salt-okunur).
+>
+> **2026-12-22 — P09 bitti:** yıkama bayrağı kapısı mobil gibi yalnız `/hizmet-sec`'te. Aşağıdaki eski kayıtlarda geçen diğer yıkama kapıları kaldırıldı, geri eklemeyin. Kanıt: 791/791 test, tsc/eslint 0, build 129/129. Prob koşturma kuralı ve eksik kalan 11 prob için planın §5 DİKKAT notuna bak. Kart ödeme ekranının onaylı tasarımı planın P12-ÖDEME bölümünde.
+>
+> **2026-12-22 — tarayıcı testleri:** hepsi tek komutla: `NODE_PATH=<playwright node_modules> bash scripts/run-probes.sh <build alınmış kopya>` (ayrıntı planın §5'i). Apple girişi şimdilik kapsam dışı. Yasal sayfalar Strapi kesintisinde son iyi metni korur; Workers'ta bunun için R2 önbelleği gerekir (planın §9'u).
+
 ## Objective
 Match mobile functionality and role-specific workflows on web without deleting web-only features. Do not deploy without approval. Inspect actual mobile source and Strapi controllers before changes.
 ## Locations
@@ -1281,3 +1288,15 @@ Mobil CarWashMyAppointments.tsx (1056–1150) 6 ve 24 saat eşiklerini dahil edi
 ## 2026-12-21 — Telafi bağlantısı ve fiyat farkı
 Mobil (screens)/CarWashAppointment.tsx kilitli hizmetler için fiyat aksiyonunu atlıyor. Strapi appointment.js 1223–1348, 1501–1547 ve 1587–1665 esas alındı. Kullanıcı iptalinde aynı servis, araç ve hizmetler korunur. Daha ucuzsa önceki ödeme aracına iade onayı gerekir. Daha pahalıysa gönderim engellenir. No-show hizmet değişiminde kayıtlı kredi veya güvence hariç tutar kullanılır. Randevu ekranı önizlemeyi seçime bağlı tutar, yanıt alınamazsa tekrar denerken gönderimi kapatır.
 639/639 Node, tsc, değişen TypeScript dosyalarında ESLint ve 128/128 izole build. Build sırasında 22 dış veri isteği başarısız, logda sayfa adı yok. Chrome 390/1366 --providers --rebook, --providers ve --selection --cancellations geçti. Yerel örneklerle 303 TL hizmet, 97 TL kart iadesi, eşit fiyat, 53 TL fark ve tekrar deneme. Gönderim yalnız mock API testinde. Kanıt output/playwright/rebooking-review. Mobil ve Strapi salt okunur. Gerçek işlem, commit, deploy ve restart yok. Sonraki kontrol servis reddinden sonra telafi devri ve kalan süre. request-new-date 500 en son.
+
+
+## 2026-12-24 — P13 ve P15 kabul
+P13 (randevular) ve P15 (müşteri profil ekranları) bitti. Temiz kopyada 1238/1238 birim, lint/tsc/build 0, 80/80 tarayıcı parçası (sahte API). P16-1 bitti; P16-2, P16-3 ve P16-4 sürüyor. Güncel durum ve sıradaki adım: `docs/panel-parity/PANEL_PARITY_PLAN.md` §8. Mobil ve Strapi salt okunur. Canlı işlem, commit, deploy ve restart yok.
+
+## 2026-12-24 | Hakediş özet hatası mobil davranışa çevrildi, check-phone anahtarından arındırıldı
+- Karar (komutan, "tutar mobildeki gibi olsun"): `randevu-hesaplasmalari/ozet` hatasında web artık "Tutarlar gösterilemiyor" demiyor. Kazanç ekranı (`kazanc/page.tsx`) mobil OdemeTakibi.tsx 423-432/481-520 gibi `fallbackTotals`/`fallbackStatus` ile kayıt satırlarının eski toplamını ve eski rozetlerini gösterir, kanal satırları yok, uyarı yok. Panel (`PanelHome.tsx`, `PanelDashboard.tsx`) mobil ServisPaneli.tsx 302-307/392-394 gibi uyarı kutusunu kaldırdı: özet yoksa dönem ve bekleme tutarı 0, hesaplaşma sayfası okunmaz. Özet okunup sonra başarısızsa son iyi özet kalır ve tek uyarı kutusu başlığın hemen altında, sekmelerin üstünde (`failure()` tek yerden). HAKEDIS.md §3.2'nin "tercih edilen: tutar gösterme" notu bilinçli olarak aşıldı; mobil 0 gösterir, web de öyle.
+- `api/user/check-phone/route.ts`: oturumsuz rota sunucu anahtarını kullanmıyordu artık; Strapi'nin kimliksiz `auth/check-phone` ucuna sorar, yalnız `{success, exists, available, reason}` döner. Eski users-customers + vehicles araması (kimliğe açık kullanıcı id/ad/araç sızdırıyordu) kaldırıldı. Form zaten telefon yazılırken `/api/auth/availability` ile soruyor (LoginModal.tsx:196-209, 502-521), SMS önce sorgu (auth-lifecycle P1/P2 probu).
+- Fiyat ayrıştırıcı (`parseAmount`/`amountText`/`amountInput`) kampanya, hizmet indirimi ve fiyatlar ekranlarında zaten bağlı; "12,5"→12.5, "1.500"→1500 (panel-guards forms C1). Üç hakediş maddesi (iptal satırı kalemsiz, bayat özet rozeti "Durum güncellenemedi", kart/fatura tutarı tek kaynak `item.tutar`) BusinessRecords.tsx + earningsRules.ts `rowEarnings`; testler business-panel-screens A1/A2/A3.
+- Testler: business-panel-screens 11/23/33/34 ve business-earnings 43 yeni davranışa; selection.browser `--earnings` 503 → yedek toplamlar, bayat uyarı kutusu başlık altı; panel 503 → 0; log-privacy check-phone (anahtar yok, yalnız evet/hayır).
+- Doğrulama (izole kopya `%TEMP%\hakedis-web2-1224`, node_modules junction): build 0 (104 s), tsc 0, `next lint` 0, birim 1405/1405 (81 dosya), Chrome 159 sahte API: `--selection --earnings` 390/820/1366, `--general-campaigns` 390/1366, `panel-guards forms` 390/820/1366, `auth-lifecycle signup 390`. Kanıt `output/playwright/hakedis-fallback/`. Canlı istek, SMS, commit, deploy, restart yok; Strapi ve mobil salt okunur (Z: yalnız sandbox dışından erişilebilir).
+- Açık: dashboard'da özet hatasında sessiz 0 ₺ mobilin davranışıdır; işletme sahibi alacağı olmadığını sanabilir. İstenirse tek satırlık "güncellenemedi" rozeti eklenebilir (karar komutanın).

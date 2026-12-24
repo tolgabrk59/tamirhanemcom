@@ -1,8 +1,10 @@
 import Link from 'next/link'
 import { Search, Home } from 'lucide-react'
+import SiteChrome from '@/components/layout/SiteChrome'
 
 export default function NotFound() {
   return (
+    <SiteChrome>
     <div className="flex min-h-[60vh] items-center justify-center px-4">
       <div className="glass-card mx-auto max-w-md p-8 text-center">
         <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-brand-500/10">
@@ -27,5 +29,6 @@ export default function NotFound() {
         </Link>
       </div>
     </div>
+    </SiteChrome>
   )
 }

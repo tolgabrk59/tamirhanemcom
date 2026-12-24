@@ -50,6 +50,25 @@ test('categories keep the fixed order, use server names and icons, and carry rea
   assert.deepEqual(cats,[{id:3150,key:'dis_yikama',name:'Dış Yıkama',icon:null,startingPrice:300},{id:3151,key:'ic_temizlik',name:'İç Temizlik',icon:'https://x/i.png',startingPrice:null}])
   assert.equal(r.homeCategories([],[]).length,15)
 })
+test('a category without a pricing key is never linked; when no id is known the 15 defaults are shown',async()=>{
+  const services=[{pricing:{dis_yikama:{otomobil:price(200)}}}]
+  // The three categories of the Strapi fixture in wash-entry.browser.cjs.
+  const foreign=[{id:3144,name:'Çekici ve Yol Yardım',icon:null},{id:14,name:'Motor Bakım',icon:null},{id:3142,name:'Oto Yıkama',icon:null}]
+  const cats=r.homeCategories(foreign,services)
+  assert.deepEqual(cats,r.homeCategories([],services))
+  assert.deepEqual(cats.map(c=>[c.id,c.key,c.name]),r.HOME_CATEGORIES.map(c=>[c.id,c.key,c.name]))
+  assert.equal(cats[0].startingPrice,200)
+  assert.deepEqual(r.homeCategories([...foreign,{id:3151,name:'İç Temizlik'}],services).map(c=>c.key),['ic_temizlik'],'an unknown id beside a known one is left out')
+  const React=require('react')
+  const view=require('./_render.cjs').createRenderer({stubs:{
+    'next/link':{default:({children,...props})=>React.createElement('a',props,children)},
+    '@/components/DiscountPanel':{default:()=>null},'@/lib/mobil':{api:()=>{}},'./HomeCards':{ghostButton:''},
+  }})
+  view.set(React.createElement(view.load(require('./_paths.cjs').appPath('oto-yikama/HomeFeed.tsx')).Categories,{categories:cats}))
+  await view.settle()
+  assert.deepEqual(view.find(n=>n.type==='a').map(n=>n.props.href),r.HOME_CATEGORIES.map(c=>'/servis-ara?tip=car_wash&hizmet='+c.key))
+  assert.match(view.text(),/^Hizmetler15/)
+})
 const camp=(o)=>r.normalizeCampaign({id:1,title:'K',...o})
 test('campaign payloads normalize from both spellings',()=>{
   const a=r.normalizeCampaign({id:7,title:'A',campaign_type:'happy_hours',discount_type:'fixed_amount',discount_value:50,applicable_car_wash_services:['dis_yikama'],happy_hours_days:['monday'],happy_hours_start:'10:00:00.000',happy_hours_end:'12:00:00.000',end_date:'2027-01-01'})
@@ -186,7 +205,7 @@ test('home search groups: wash services, businesses for signed-in users, campaig
   const a=r.searchHome('iç yıkama',services,campaigns,true)
   assert.deepEqual(a.categories.map(c=>c.id),['ic_dis_yikama','ic_temizlik']);assert.deepEqual(a.categories[1],{id:'ic_temizlik',title:'İç Temizlik',subtitle:'Oto Yıkama Hizmeti',href:'/servis-ara?hizmet=ic_temizlik'})
   assert.deepEqual(a.services,[{id:'11',title:'Parlak Oto Yıkama',subtitle:'İç Temizlik hizmeti sunar',href:'/servis-ara/11',image:undefined}])
-  assert.deepEqual(a.campaigns.map(c=>[c.id,c.href]),[['1','/servis-ara/13'],['2','/firsatlar#tum-indirimler']])
+  assert.deepEqual(a.campaigns.map(c=>[c.id,c.href]),[['1','/servis-ara/13'],['2','/firsatlar/indirimler']])
   const b=r.searchHome('parlak',services,campaigns,true)
   assert.deepEqual(b.categories,[]);assert.deepEqual(b.services.map(s=>[s.id,s.subtitle]),[['11','Çorlu Merkez'],['13','Parlak Sokak']]);assert.deepEqual(b.campaigns.map(c=>[c.id,c.subtitle]),[['2','Parlak']])
   assert.deepEqual(r.searchHome('parlak',services,campaigns,false).services,[])

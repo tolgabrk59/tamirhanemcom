@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { createContext, useContext, useRef } from 'react'
 import { login, token, useAccount } from '@/lib/mobil'
 
-const Booking = createContext<{blocked:boolean; allow:()=>boolean} | null>(null)
+const Booking = createContext<{blocked:boolean; checking:boolean; allow:()=>boolean} | null>(null)
 
 export function useBookingAccess() {
   const access = useContext(Booking)
@@ -21,7 +21,7 @@ export function BookingAccess({children}: {children: React.ReactNode}) {
     dialog.current?.showModal()
     return false
   }
-  return <Booking.Provider value={{blocked, allow}}>
+  return <Booking.Provider value={{blocked, checking, allow}}>
     {children}
     <dialog ref={dialog} aria-labelledby="booking-access" className="m-auto max-w-[min(90vw,26rem)] rounded-2xl bg-th-bg p-6 text-th-fg backdrop:bg-black/60">
       <h2 id="booking-access" className="text-lg font-bold">Randevu Oluşturulamıyor</h2>

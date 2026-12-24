@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, message: 'Doğrulama kodu SMS ile gönderildi.' })
   } catch (error: unknown) {
-    console.error('[auth/otp/send]', error instanceof Error ? error.message : error)
+    console.error('[auth/otp/send]', error instanceof Error ? error.name : 'Hata')
     return NextResponse.json(
       { success: false, error: 'SMS servisi şu an kullanılamıyor' },
       { status: 500 }

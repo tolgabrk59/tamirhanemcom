@@ -66,6 +66,8 @@ module.exports=async function stories(browser,origin,width,state){
   page.on('console',m=>{if(m.type()==='error'&&/#418|TypeError/.test(m.text()))state.errors.push(m.text().slice(0,140))})
   await page.addInitScript(()=>{
     localStorage.setItem('tamirhanem-intro-seen','1')
+    // The first-visit home guide is a modal over the stories; it is not under test.
+    for(const id of ['guest',71,72])localStorage.setItem('th-home-tour-'+id,'done')
     localStorage.setItem('th_user',JSON.stringify({id:71,jwt:'fixture-a',username:'Deneme'}))
     navigator.permissions.query=async()=>({state:'prompt'})
   })
@@ -115,8 +117,14 @@ module.exports=async function stories(browser,origin,width,state){
   const time=async()=>modal.locator('header i').last().evaluate(el=>Number(el.getAnimations()[0]?.currentTime))
   const gesture=async(xRatio,dy=0)=>{
     const b=await surface.boundingBox(),x=b.x+b.width*xRatio,y=b.y+b.height*.45
+    if(!dy){
+      // A tap: send press and release back to back. Awaiting the press first lets a loaded machine exceed HOLD_MS.
+      if(cdp)return Promise.all([pointer('Start',x,y),pointer('End',x,y)])
+      await page.mouse.move(x,y)
+      return Promise.all([page.mouse.down(),page.mouse.up()])
+    }
     await pointer('Start',x,y)
-    if(dy)await pointer('Move',x,y+dy)
+    await pointer('Move',x,y+dy)
     await pointer('End',x,y+dy)
   }
   try{
@@ -126,7 +134,7 @@ module.exports=async function stories(browser,origin,width,state){
     assert.equal(reads.length,0)
     await page.locator('#wash-search').fill('Yıldız')
     const search=page.getByRole('listbox',{name:'Arama sonuçları'})
-    assert.equal(await search.getByRole('option',{name:/Yıldız kampanyası/}).getAttribute('href'),'/firsatlar#tum-indirimler')
+    assert.equal(await search.getByRole('option',{name:/Yıldız kampanyası/}).getAttribute('href'),'/firsatlar/indirimler')
     await page.locator('#wash-search').fill('ışıl')
     assert.equal(await search.getByRole('option',{name:/Kışa hazır/}).getAttribute('href'),'/servis-ara/8')
     await page.locator('#wash-search').fill('')

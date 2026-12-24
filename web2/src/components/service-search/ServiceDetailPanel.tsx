@@ -9,7 +9,6 @@ import {
   X,
   Star,
   MapPin,
-  Phone,
   Shield,
   Truck,
   Wrench,
@@ -23,7 +22,10 @@ import {
 import { cn } from '@/lib/utils'
 import { isServiceOpen } from '@/lib/service-utils'
 import { getServiceBookingInfo, ornekIsletmeMi } from '@/lib/serviceAvailability'
+import { useServiceMode } from '@/components/ServiceMode'
+import { bookingTipFor } from '@/lib/serviceCategory'
 import { drivingLink } from '@/lib/roadDistance'
+import { awaitsFlags, bookableModes, type ServiceMode } from '@/lib/serviceMode'
 
 interface Service {
   id: number
@@ -33,7 +35,6 @@ interface Service {
   rating_count: number | null
   latitude: number | null
   longitude: number | null
-  phone: string | null
   pic: string | null
   is_official_service: boolean
   provides_roadside_assistance: boolean
@@ -46,16 +47,31 @@ interface Service {
   available?: boolean
   is_open_24_7?: boolean | null
   ornek_isletme?: boolean
+  // Main types the search/detail API reports; the booking link carries the first open one as tip.
+  serviceTypes?: string[]
 }
 
 interface ServiceDetailPanelProps {
   service: Service | null
   isOpen: boolean
   washKey?: string
+  // The main type the list was searched under; kept only while it is an enabled mode.
+  selectedTip?: string | null
+  // The list's resolved service flags; the panel's own read is the fallback when not given.
+  enabledModes?: ServiceMode[]
   onClose: () => void
 }
 
-export default function ServiceDetailPanel({ service, isOpen, onClose, washKey }: ServiceDetailPanelProps) {
+export default function ServiceDetailPanel({ service, isOpen, onClose, washKey, selectedTip, enabledModes }: ServiceDetailPanelProps) {
+  const { enabled } = useServiceMode(0)
+  // Wash is always bookable here (D1) and its key is always active; the flags decide the other types,
+  // and a provider whose types are all closed offers no booking.
+  const flags = bookableModes(enabledModes ?? enabled)
+  const activeWashKey = washKey ?? ''
+  // A non-wash selection waits for the flags; the detail link keeps it, the detail page applies the same rule.
+  const waiting = awaitsFlags(enabledModes ?? enabled, selectedTip, service?.serviceTypes, activeWashKey)
+  const bookingTip = waiting && selectedTip ? selectedTip : bookingTipFor(service?.serviceTypes, flags, selectedTip ?? null, activeWashKey)
+  const typeOpen = !waiting && !!service?.serviceTypes?.some((t) => (flags as readonly string[]).includes(t))
   const [showAllCategories, setShowAllCategories] = useState(false)
   const [showAllBrands, setShowAllBrands] = useState(false)
 
@@ -92,7 +108,9 @@ export default function ServiceDetailPanel({ service, isOpen, onClose, washKey }
   const booking = getServiceBookingInfo(service)
   const sample = ornekIsletmeMi(service)
   const route = drivingLink(service)
-  const selected = washKey ? 'hizmet='+encodeURIComponent(washKey) : ''
+  const selected = activeWashKey ? 'hizmet='+encodeURIComponent(activeWashKey) : ''
+  // The disabled CTA always names its reason.
+  const ctaLabel = sample ? 'Örnek İşletme' : waiting ? 'Yükleniyor…' : !typeOpen ? 'Şu anda açık değil' : booking.shortLabel || 'Uygun değil'
   const imageUrl = service.pic
     ? service.pic.startsWith('http')
       ? service.pic
@@ -195,7 +213,7 @@ export default function ServiceDetailPanel({ service, isOpen, onClose, washKey }
                     <div className="inline-flex items-center gap-2 bg-brand-500/10 border border-brand-500/20 px-3 py-1.5 rounded-full">
                       <Star className="w-4 h-4 text-brand-500 fill-brand-500" />
                       <span className="font-bold text-th-fg">
-                        {service.rating.toFixed(1)}
+                        {service.rating.toFixed(1).replace('.', ',')}
                       </span>
                       <span className="text-th-fg-sub text-sm">
                         ({service.rating_count || 0} değerlendirme)
@@ -229,26 +247,6 @@ export default function ServiceDetailPanel({ service, isOpen, onClose, washKey }
                     </div>
                   </div>
                 </div>
-
-                {/* Phone */}
-                {service.phone && (
-                  <div className="bg-th-overlay/[0.03] border border-th-border/[0.06] rounded-xl p-4">
-                    <div className="flex items-center gap-3">
-                      <div className="bg-green-500/10 p-2 rounded-lg shrink-0">
-                        <Phone className="w-5 h-5 text-green-400" />
-                      </div>
-                      <div>
-                        <h4 className="font-semibold text-th-fg text-sm mb-0.5">Telefon</h4>
-                        <a
-                          href={`tel:${service.phone}`}
-                          className="text-th-fg-sub text-sm hover:text-brand-400 transition-colors"
-                        >
-                          {service.phone}
-                        </a>
-                      </div>
-                    </div>
-                  </div>
-                )}
 
                 {/* Categories / Hizmetler */}
                 {service.categories && service.categories.length > 0 && (
@@ -398,7 +396,7 @@ export default function ServiceDetailPanel({ service, isOpen, onClose, washKey }
             <div className="shrink-0 p-5 border-t border-th-border/[0.06] bg-th-bg space-y-3">
               {/* Detaylı Bilgilendirme Button */}
               <Link
-                href={'/servis-ara/'+service.id+(selected ? '?'+selected : '')}
+                href={'/servis-ara/'+service.id+(bookingTip ? '?tip='+encodeURIComponent(bookingTip) : '')+(selected ? (bookingTip ? '&' : '?')+selected : '')}
                 className="flex items-center justify-center gap-2 w-full btn-ghost py-4 rounded-xl text-sm font-medium border border-th-border/20 hover:border-brand-500/30 hover:text-brand-500 transition-all"
               >
                 <ExternalLink className="w-5 h-5" />
@@ -406,14 +404,14 @@ export default function ServiceDetailPanel({ service, isOpen, onClose, washKey }
               </Link>
               
               {/* Randevu Al Button */}
-              {!sample && booking.bookable ? <BookingLink
-                href={`/randevu?servis=${encodeURIComponent(service.name)}&servis_id=${service.id}`+(selected ? '&'+selected : '')}
+              {!sample && booking.bookable && typeOpen ? <BookingLink
+                href={`/randevu?servis=${encodeURIComponent(service.name)}&servis_id=${service.id}`+(bookingTip ? '&tip='+encodeURIComponent(bookingTip) : '')+(selected ? '&'+selected : '')}
                 className="flex items-center justify-center gap-2 w-full btn-gold py-4 rounded-xl text-sm font-bold shadow-glow hover:shadow-glow-lg transition-all hover:scale-[1.02]"
               >
                 <Calendar className="w-5 h-5" />
                 Randevu Al
               </BookingLink> : <button disabled className="w-full rounded-xl bg-th-overlay/5 px-3 py-4 font-semibold text-th-fg-sub">
-                {sample ? 'Örnek İşletme' : booking.shortLabel}
+                {ctaLabel}
               </button>}
             </div>
           </motion.div>

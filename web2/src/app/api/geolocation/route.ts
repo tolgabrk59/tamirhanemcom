@@ -36,7 +36,7 @@ export async function GET() {
       lon: data.lon || null,
     })
   } catch (error: unknown) {
-    console.error('[geolocation] Konum tespiti hatasi:', error instanceof Error ? error.message : error)
+    console.error('[geolocation] Konum tespiti hatasi:', error instanceof Error ? error.name : 'Hata')
     return serverError('Konum bilgisi alinamadi')
   }
 }

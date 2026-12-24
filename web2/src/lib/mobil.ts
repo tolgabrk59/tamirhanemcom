@@ -43,7 +43,7 @@ export async function api(path: string, method = 'GET', data?: unknown, jwt = to
   if (!r.ok || json.success === false)
     throw Object.assign(
       new Error(json.error?.message || json.message || json.error || 'İşlem başarısız'),
-      { code: json.code as string | undefined },
+      { code: json.code as string | undefined, status: r.status },
     )
   return json
 }
@@ -132,7 +132,13 @@ export function useAccount() {
   }
   return { account, error, setSelected, checking, retryAccount }
 }
+/** Role derived from the account already loaded by useAccount: no extra request. */
+export type Role = 'guest' | 'customer' | 'owner'
+export function useRole(): { role: Role; serviceId: number | undefined; checking: boolean } {
+  const { account, checking } = useAccount()
+  return { role: account?.service ? 'owner' : account ? 'customer' : 'guest', serviceId: account?.service?.id, checking }
+}
 export const mobileButton =
-  'inline-flex justify-center items-center min-h-11 px-4 py-2 rounded-xl font-semibold bg-[#FFC507] text-[#353535] shadow-sm disabled:opacity-50 hover:brightness-95 active:scale-[0.98] transition'
-export const panel = 'rounded-2xl border border-[#E7E7E7] p-4 space-y-3 bg-white shadow-[0_8px_24px_rgba(90,90,90,0.06)] dark:border-th-border/30 dark:bg-th-bg'
-export const field = 'block border border-[#E3E3E3] rounded-xl bg-white p-3 w-full min-w-0 outline-none focus:border-[#FFC507] focus:ring-2 focus:ring-[#FFC507]/20 dark:border-th-border/40 dark:bg-th-bg'
+  'inline-flex justify-center items-center min-h-11 px-4 py-2 rounded-xl font-semibold bg-mobile-brand text-mobile-ink shadow-sm disabled:opacity-50 hover:brightness-95 active:scale-[0.98] transition'
+export const panel = 'rounded-2xl border border-mobile-line p-4 space-y-3 bg-white shadow-[0_8px_24px_rgba(90,90,90,0.06)] dark:border-th-border/30 dark:bg-th-bg'
+export const field = 'block border border-mobile-field rounded-xl bg-white p-3 w-full min-w-0 outline-none focus:border-mobile-brand focus:ring-2 focus:ring-mobile-brand/20 dark:border-th-border/40 dark:bg-th-bg'

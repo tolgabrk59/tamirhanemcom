@@ -5,6 +5,16 @@ const STRAPI_TOKEN = process.env.STRAPI_API_TOKEN
 
 export const dynamic = 'force-dynamic'
 
+// Public name of a reviewer, mobile yorumcuAdi: "Tolga Berk" → "Tolga B.". The backend fills an empty
+// `name` with the username, so a name equal to the username counts as no name: it never leaves the server.
+function reviewerName(profile: { name?: unknown; surname?: unknown; username?: unknown } | null | undefined): string {
+  const clean = (value: unknown) => typeof value === 'string' ? value.trim() : ''
+  const name = clean(profile?.name)
+  const surname = clean(profile?.surname)
+  if (!name || name === clean(profile?.username)) return 'Müşteri'
+  return surname ? `${name} ${surname.charAt(0).toLocaleUpperCase('tr-TR')}.` : name
+}
+
 export async function GET(request: Request, props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
   try {
@@ -31,18 +41,17 @@ export async function GET(request: Request, props: { params: Promise<{ id: strin
     const strapiData = await response.json()
     const items = strapiData.data || []
 
-    const reviews = items.flatMap((item: any) => {
+    const reviews = items.map((item: any) => {
       const record = item.attributes ?? item
-      if (!record.comment) return []
       const author = record.user?.data ?? record.user
       const profile = author?.attributes ?? author
-      return [{
+      return {
         id: item.id,
         value: record.value ?? null,
-        comment: record.comment,
-        user: author?.id ? { id: author.id, username: profile?.username || 'Kullanıcı' } : null,
+        comment: record.comment || null,
+        user: author?.id ? { id: author.id, name: reviewerName(profile) } : null,
         createdAt: record.createdAt ?? null,
-      }]
+      }
     })
     return NextResponse.json({ success: true, data: reviews, next: items.length === 100 ? items[99].id : null }, {headers:{'Cache-Control':'private, no-store'}})
   } catch (error) {

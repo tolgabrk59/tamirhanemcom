@@ -84,7 +84,7 @@ export async function GET() {
       }
     )
   } catch (error) {
-    console.error('Categories API Error:', error)
+    console.error('Categories API Error:', error instanceof Error ? error.name : 'Hata')
     return NextResponse.json(
       { success: false, error: 'Kategoriler yüklenemedi' },
       { status: 500 }

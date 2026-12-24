@@ -11,6 +11,10 @@ const getHeaders = () => ({
   ...(STRAPI_TOKEN && { Authorization: `Bearer ${STRAPI_TOKEN}` }),
 })
 
+// Turkish, foreign (vehicles are saved with either) and old "WEB-…" plates: letters, digits and dashes once the spaces
+// are gone. The value enters a query that carries the server token, so nothing else passes.
+const PLATE = /^[\p{L}\d-]{2,15}$/u
+
 /**
  * Plaka'ya ait telefon numarasını bul.
  * 1) arac-plakalar → owner_phone
@@ -20,8 +24,8 @@ async function findOwnerPhone(plaka: string): Promise<{ phone: string; recordId?
   // 1) arac-plakalar
   try {
     const res = await fetch(
-      `${STRAPI_API}/arac-plakalar?filters[plaka][$eq]=${plaka}&filters[is_active][$eq]=true`,
-      { headers: getHeaders(), cache: 'no-store' }
+      `${STRAPI_API}/arac-plakalar?filters[plaka][$eq]=${encodeURIComponent(plaka)}&filters[is_active][$eq]=true`,
+      { headers: getHeaders(), cache: 'no-store', redirect: 'error' }
     )
     if (res.ok) {
       const json = await res.json()
@@ -33,14 +37,14 @@ async function findOwnerPhone(plaka: string): Promise<{ phone: string; recordId?
       }
     }
   } catch (e) {
-    console.error('[send] arac-plakalar hatası:', e)
+    console.error('[send] arac-plakalar hatası:', e instanceof Error ? e.name : 'Hata')
   }
 
   // 2) vehicles — $contains ile boşluklu/boşluksuz eşleşme
   try {
     const res = await fetch(
-      `${STRAPI_API}/vehicles?filters[plate][$contains]=${plaka}&populate=user`,
-      { headers: getHeaders(), cache: 'no-store' }
+      `${STRAPI_API}/vehicles?filters[plate][$contains]=${encodeURIComponent(plaka)}&populate=user`,
+      { headers: getHeaders(), cache: 'no-store', redirect: 'error' }
     )
     if (res.ok) {
       const json = await res.json()
@@ -55,7 +59,7 @@ async function findOwnerPhone(plaka: string): Promise<{ phone: string; recordId?
         // User relation'dan telefonu çek
         const userData = attrs.user?.data?.attributes || attrs.user
         const phone = userData?.phone
-        console.log('[send] vehicle eşleşti, plate:', attrs.plate, 'phone:', phone || 'YOK')
+        console.log('[send] vehicle eşleşti, phone:', phone ? 'VAR' : 'YOK')
 
         if (phone) return { phone }
 
@@ -65,14 +69,14 @@ async function findOwnerPhone(plaka: string): Promise<{ phone: string; recordId?
           console.log('[send] User populate boş, userId ile ayrıca çekiliyor:', userId)
           try {
             const userRes = await fetch(
-              `${STRAPI_API}/users-customers/${userId}`,
-              { headers: getHeaders(), cache: 'no-store' }
+              `${STRAPI_API}/users-customers/${encodeURIComponent(userId)}`,
+              { headers: getHeaders(), cache: 'no-store', redirect: 'error' }
             )
             if (userRes.ok) {
               const userJson = await userRes.json()
               const userAttrs = userJson.data?.attributes || userJson.data
               const userPhone = userAttrs?.phone
-              console.log('[send] users-customers phone:', userPhone || 'YOK')
+              console.log('[send] users-customers phone:', userPhone ? 'VAR' : 'YOK')
               if (userPhone) return { phone: userPhone }
             }
           } catch {
@@ -82,7 +86,7 @@ async function findOwnerPhone(plaka: string): Promise<{ phone: string; recordId?
       }
     }
   } catch (e) {
-    console.error('[send] vehicles hatası:', e)
+    console.error('[send] vehicles hatası:', e instanceof Error ? e.name : 'Hata')
   }
 
   return null
@@ -100,21 +104,27 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    if (!message || message.trim().length < 5) {
+    if (typeof message !== 'string' || message.trim().length < 5) {
       return NextResponse.json(
         { success: false, error: 'Mesaj en az 5 karakter olmalıdır' },
         { status: 400 }
       )
     }
 
-    const plaka = plakaRaw.replace(/\s+/g, '').toUpperCase()
-    console.log('[send] Plaka:', plaka, 'Mesaj uzunluk:', message.trim().length)
+    const plaka = String(plakaRaw).replace(/\s+/g, '').toUpperCase()
+    if (!PLATE.test(plaka)) {
+      return NextResponse.json(
+        { success: false, error: 'Geçersiz plaka formatı' },
+        { status: 400 }
+      )
+    }
+    console.log('[send] Mesaj uzunluk:', message.trim().length)
 
     // Plaka sahibinin telefonunu bul
     const owner = await findOwnerPhone(plaka)
 
     if (!owner) {
-      console.log('[send] Plaka sahibi bulunamadı:', plaka)
+      console.log('[send] Plaka sahibi bulunamadı')
       return NextResponse.json(
         { success: false, error: 'Bu plaka sistemde kayıtlı değil veya iletişim bilgisi bulunamadı' },
         { status: 404 }
@@ -128,6 +138,7 @@ export async function POST(request: NextRequest) {
       await fetch(`${STRAPI_API}/park-mesajlari`, {
         method: 'POST',
         headers: getHeaders(),
+        redirect: 'error',
         body: JSON.stringify({
           data: {
             target_plaka: owner.recordId || undefined,
@@ -151,7 +162,7 @@ export async function POST(request: NextRequest) {
     const smsResult = await sendSMS(owner.phone, smsText)
 
     if (!smsResult.success) {
-      console.error('[send] SMS gönderilemedi:', smsResult.error, smsResult.message)
+      console.error('[send] SMS gönderilemedi:', /^(\d{2}|CONFIG_MISSING)$/.test(smsResult.error ?? '') ? smsResult.error : 'diğer')
       return NextResponse.json({
         success: true,
         smsSent: false,
@@ -167,8 +178,7 @@ export async function POST(request: NextRequest) {
       message: 'Bildiriminiz araç sahibine SMS olarak iletildi.',
     })
   } catch (error: unknown) {
-    const msg = error instanceof Error ? error.message : 'Bilinmeyen hata'
-    console.error('[send] Park mesaj gönderme hatası:', msg)
+    console.error('[send] Park mesaj gönderme hatası:', error instanceof Error ? error.name : 'Hata')
     return NextResponse.json(
       { success: false, error: 'Mesaj gönderilemedi' },
       { status: 500 }

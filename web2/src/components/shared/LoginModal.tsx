@@ -1,25 +1,52 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import Link from 'next/link'
 import { api, token } from '@/lib/mobil'
 import { loginBusiness, selectBusiness, type Account } from '@/lib/business-selection'
+import { loginDestination } from '@/lib/loginDestination'
 import SocialLogin from './SocialLogin'
-import SocialRegistration from './SocialRegistration'
+import SocialRegistration, { type SocialProfile } from './SocialRegistration'
 import OtpStep from './OtpStep'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   X, Eye, EyeOff, LogIn, UserPlus,
-  Loader2, AlertCircle, User, Lock, Mail, Phone, Car, Wrench, Gift, CheckCircle2, XCircle,
+  Loader2, AlertCircle, User, Lock, Mail, Phone, Car, Gift, CheckCircle2, XCircle,
+  Building2, ChevronDown, ChevronRight, MapPin,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
-  availabilityState, cleanPassword, cleanReferralCode, cleanUsername, loginInputError, referralState, referralToSend,
-  registrationError, LOGIN_NETWORK_ERROR, NAME_MAX, OTP_LENGTH_ERROR, PASSWORD_MAX, REFERRAL_DEBOUNCE_MS, REFERRAL_IDLE,
-  REFERRAL_MAX, REFERRAL_MIN, REFERRAL_STORAGE_KEY, USERNAME_MAX, type ReferralState,
+  ageOn, availabilityState, CHECK_UNREACHABLE, cleanPassword, cleanReferralCode, cleanUsername, formatPhone, loginInputError, referralState, referralToSend,
+  registrationError, LOGIN_NETWORK_ERROR, LOGIN_UNEXPECTED_ERROR, NAME_MAX, OTP_LENGTH_ERROR, PASSWORD_MAX, REFERRAL_DEBOUNCE_MS, REFERRAL_IDLE,
+  REFERRAL_MAX, REFERRAL_MIN, REFERRAL_STORAGE_KEY, USERNAME_MAX, type Availability, type ReferralState,
 } from '@/lib/authRules'
 
-type SocialCredential = { provider: string; idToken?: string; accessToken?: string; action?: string }
+// Apple sends the identity token once (login) and never keeps it: a new account is continued with the
+// backend's 30-minute kayitBileti, held in this state only (never storage).
+// Error text for every auth endpoint answer: routes answer `error` as a string, the shared
+// rate limiter answers `error:{code,message}` on 429 (rate-limit.ts:108-113). Only a non-empty string is returned.
+export function errorText(value:unknown,fallback:string):string{
+  const text=(v:unknown)=>typeof v==='string'&&v.trim()?v.trim():''
+  const object=typeof value==='object'&&value!==null?(value as {message?:unknown}):null
+  return text(value)||text(object?.message)||fallback
+}
+
+type SocialCredential = {
+  provider: string; idToken?: string; accessToken?: string; action?: string
+  identityToken?: string; nonce?: string; authorizationCode?: string; givenName?: string; familyName?: string; kayitBileti?: string
+  profile?: SocialProfile
+}
+
+// Short type names of the mobile business picker (SignIn getServiceTypeLabel); anything else is 'Servis'.
+const SERVICE_TYPES: Record<string, string> = {
+  car_wash: 'Oto Yıkama', industrial: 'Sanayi', roadside: 'Yol Yardım', car_rental: 'Araç Kiralama', insurance: 'Sigorta',
+}
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const TITLE_ID = 'login-modal-title'
+
+function FieldError({ text }: { text: string | false }) {
+  return text ? <p className="text-xs text-red-400">{text}</p> : null
+}
 
 interface ThUser { id: number; username: string; jwt: string; name?: string; email?: string; phone?: string; firstName?: string; lastName?: string }
 
@@ -44,10 +71,40 @@ export default function LoginModal({
 
   const [choice, setChoice] = useState<{ account: Account; user: ThUser; previous: string } | null>(null)
   const loginAttempt = useRef({ version: 0 })
+  // Social SDK callback generation, owned here: every close path bumps it synchronously, so a credential
+  // that arrives during the exit animation (AnimatePresence keeps the child mounted) or after a rapid
+  // reopen is refused by SocialLogin before it can start socialLogin.
+  // Synchronous invalidation of in-flight auth requests: any registration form edit, tab switch, going back
+  // from the OTP step or closing abandons the pending attempt (its answer is dropped by the stale checks).
+  const invalidate = () => { loginAttempt.current.version++ }
+  const socialGen = useRef(0)
+  // Same-tick duplicate guard: `loading` is state and not yet re-rendered when two SDK callbacks or two
+  // submit clicks land in one tick; the ref is set synchronously and owned by the attempt that set it.
+  const socialSubmitting = useRef<number | null>(null)
+  // Session change while the modal stays open: the Google SDK callback is bound once per mount with its
+  // generation, so the buttons remount (key) to re-bind; the ref bump above still rejects the old callback.
+  const [socialEpoch,setSocialEpoch]=useState(0)
+  // Every close path (X, overlay, Escape, prop-driven close, session change) runs abandonPending()
+  // synchronously: an in-flight social/OTP request loses ownership of every flag and ref, so a request
+  // that never settles cannot block the next login.
+  // Synchronous invalidation shared by every close path (refs + state setters only, so it is stable): no
+  // in-flight request keeps loading, the OTP owner or the same-tick social guard, and a half-finished social
+  // registration is dropped with its ticket/token (never re-submitted against a newer session).
+  const abandonPending = useCallback(() => {
+    socialGen.current++
+    loginAttempt.current.version++
+    loadingAttempt.current = null; setLoading(false)
+    socialSubmitting.current = null
+    otpOwner.current = null; setOtpSending(false)
+    socialPendingRef.current = null; setSocialPending(null)
+  }, [])
+  const requestClose = useCallback(() => { abandonPending(); onClose() }, [abandonPending, onClose])
   useEffect(() => {
     const attempt = loginAttempt.current
     function cancel() {
       if (loginAttempt.current === attempt) attempt.version++
+      abandonPending()
+      setSocialEpoch(e=>e+1)
       setChoice(null)
     }
     function onStorage(event: StorageEvent) {
@@ -62,7 +119,7 @@ export default function LoginModal({
       window.removeEventListener('storage', onStorage)
       window.removeEventListener('th-auth', cancel)
     }
-  }, [isOpen])
+  }, [isOpen, abandonPending])
 
   // Keep the new token private until a business is chosen. Publishing earlier can
   // trigger a reload on the booking page or load appointments for the first service.
@@ -72,9 +129,10 @@ export default function LoginModal({
     localStorage.setItem('th_user', JSON.stringify(user))
     window.dispatchEvent(new Event('th-auth'))
     onLogin(user)
-    onClose()
-    if (business) location.assign('/isletmem')
-    else if(location.pathname==='/' && !location.search && !location.hash) location.assign('/hizmet-sec')
+    requestClose()
+    const destination = loginDestination(location.pathname, location.search, location.hash, !!business)
+    // Leaving the landing page replaces it: Back must not show it to a signed-in visitor.
+    if (destination) location[location.pathname === '/' ? 'replace' : 'assign'](destination)
   }
 
   async function resolveLogin(user: ThUser, previous: string, attempt: number) {
@@ -93,20 +151,34 @@ export default function LoginModal({
   const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
   const [showPass, setShowPass] = useState(false)
-  const [remember, setRemember] = useState(false)
 
   // Register
-  const [regRole, setRegRole] = useState<'owner' | 'provider' | null>(null)
   const [regStep, setRegStep] = useState<'form' | 'otp'>('form')
   // First name shown on the post-registration welcome step; null while it is hidden
   const [welcomeName, setWelcomeName] = useState<string | null>(null)
+  // Leaves the window: also 'Misafir olarak devam et' and 'Şimdilik geç'. From the landing page it goes on to
+  // the service hub, on any other page the visitor (and a draft there) stays.
+  const closeWelcome = useCallback((addVehicle: boolean) => {
+    setWelcomeName(null)
+    requestClose()
+    if (addVehicle) { location.assign('/profilim/araclar?ekle=1'); return }
+    const destination = loginDestination(location.pathname, location.search, location.hash, false)
+    if (destination) location[welcomeName !== null ? 'replace' : 'assign'](destination)
+  }, [requestClose, welcomeName])
+  // X, backdrop and Escape: a finished sign-up leaves like 'Şimdilik Geç'.
+  const dismiss = useCallback(() => {
+    if (welcomeName !== null) closeWelcome(false)
+    else requestClose()
+  }, [welcomeName, closeWelcome, requestClose])
   const [regFirst, setRegFirst] = useState('')
   const [regLast, setRegLast] = useState('')
   const [regUsername, setRegUsername] = useState('')
   const [regBirthDate, setRegBirthDate] = useState('')
   const [regEmail, setRegEmail] = useState('')
+  // Optional section (e-mail, referral code); prefilled values open it so nothing is sent unseen.
+  const [moreInfo, setMoreInfo] = useState(false)
   useEffect(() => {
-    if (isOpen && defaultEmail) setRegEmail(defaultEmail)
+    if (isOpen && defaultEmail) { setRegEmail(defaultEmail); setMoreInfo(true) }
   }, [isOpen, defaultEmail])
   const [referralCode, setReferralCode] = useState('')
   const [referral, setReferral] = useState<ReferralState>(REFERRAL_IDLE)
@@ -114,9 +186,31 @@ export default function LoginModal({
   const referralRequest = useRef(0)
   const referralTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [regPhone, setRegPhone] = useState('')
+  const [phoneTouched, setPhoneTouched] = useState(false)
+  const [birthTouched, setBirthTouched] = useState(false)
+  // Live phone for the SMS round trip: the OTP step may only open for the number the code was sent to.
+  const regPhoneRef = useRef('')
+  const editPhone = (value: string) => { invalidate(); regPhoneRef.current = value; setRegPhone(value) }
+  // Registered-number check while the number is typed (as the mobile hook: complete number, 500 ms), so the user
+  // learns it before any SMS. The form submit asks again; a failed check shows nothing.
+  const [phoneState, setPhoneState] = useState<Availability>({ status: 'idle' })
+  const regPhoneDigits = regPhone.replace(/\D/g, '')
+  useEffect(() => {
+    setPhoneState({ status: 'idle' })
+    if (!/^5\d{9}$/.test(regPhoneDigits)) return
+    const controller = new AbortController()
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch('/api/auth/availability?type=phone&value=' + regPhoneDigits, { signal: controller.signal, cache: 'no-store' })
+        if (res.ok) setPhoneState(availabilityState(await res.json()))
+      } catch {}
+    }, 500)
+    return () => { clearTimeout(timer); controller.abort() }
+  }, [regPhoneDigits])
   const [regPassword, setRegPassword] = useState('')
   const [regPasswordRepeat, setRegPasswordRepeat] = useState('')
   const [showRegPass, setShowRegPass] = useState(false)
+  const [showRegRepeat, setShowRegRepeat] = useState(false)
   const [otpCode, setOtpCode] = useState('')
   const [otpSentAt, setOtpSentAt] = useState<number | null>(null)
   const [otpSending, setOtpSending] = useState(false)
@@ -127,18 +221,30 @@ export default function LoginModal({
 
   // Common
   const [socialPending,setSocialPending]=useState<SocialCredential|null>(null)
+  // Mirror for guards inside handlers; cancel() and every setSocialPending keep it in sync.
+  const socialPendingRef = useRef<SocialCredential|null>(null)
   const [loading, setLoading] = useState(false)
+  // The request currently owning `loading`; a superseded request must not clear a newer one's flag.
+  const loadingAttempt = useRef<number | null>(null)
+  // Ownership-guarded cleanup: only the request that still owns `loading` may clear it (finally path).
+  const release = (attempt: number) => { if (loadingAttempt.current === attempt) { loadingAttempt.current = null; setLoading(false) } }
+  const otpOwner = useRef<symbol | null>(null)
+  // Synchronous invalidation shared by every close path: no in-flight request keeps loading, the OTP
+  // owner or the same-tick social guard, and a half-finished social registration is dropped with its
+  // ticket/token (it must not be re-submitted against a newer session; the OTP form unmounts with it).
   const [error, setError] = useState<string | null>(null)
 
   // Tab change → reset error
   const switchTab = (t: 'login' | 'register') => {
+    // A pending social registration owns the form area: the tabs are locked and, for a programmatic call,
+    // nothing is invalidated before the guard (the pending attempt and its loading flag stay intact).
+    if(socialPendingRef.current)return
+    invalidate()
+    loadingAttempt.current = null
     setTab(t)
     setError(null)
     setLoading(false)
-    if (t === 'register') {
-      setRegRole(null)
-      setRegStep('form')
-    }
+    if (t === 'register') setRegStep('form')
   }
 
   // Referral code: checked 500 ms after typing stops, from 3 characters; the result never blocks sign-up
@@ -173,9 +279,11 @@ export default function LoginModal({
     if (code.length >= REFERRAL_MIN) referralTimer.current = setTimeout(() => validateReferral(code), REFERRAL_DEBOUNCE_MS)
   }
 
-  // Load remembered user on open
+  // Reset on open
   useEffect(() => {
-    if (!isOpen) { setChoice(null); return }
+    // Closing the modal invalidates every in-flight attempt (social and password) like a storage change.
+    if (!isOpen) { abandonPending(); setChoice(null); return }
+    socialPendingRef.current=null
     setSocialPending(null)
     setWelcomeName(null)
     setTab(defaultTab)
@@ -185,28 +293,75 @@ export default function LoginModal({
     if (pending.length >= REFERRAL_MIN) {
       if (referralTimer.current) clearTimeout(referralTimer.current)
       setReferralCode(pending)
+      setMoreInfo(true)
       void validateReferral(pending)
     }
-    if (defaultTab === 'register') {
-      setRegRole(introRegistration || pending.length >= REFERRAL_MIN ? 'owner' : null)
-      setRegStep('form')
-    }
+    if (defaultTab === 'register') setRegStep('form')
     setError(null)
     setLoading(false)
-    try {
-      const saved = localStorage.getItem('th_remember_user')
-      if (saved) { setIdentifier(saved); setRemember(true) }
-    } catch { /* A remembered identifier is optional. */ }
+    // The 'Beni Hatırla' box is gone: clean what it stored.
+    try { localStorage.removeItem('th_remember_user') } catch {}
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, defaultTab, introRegistration])
 
-  // Escape to close
+  // Focus: into the window when it opens (the card, not a field: no phone keyboard by itself) and again when the
+  // picker or the welcome step replaces the form; back to the opener on close unless something else took it.
+  const card = useRef<HTMLDivElement>(null)
+  const openedBy = useRef<HTMLElement | null>(null)
+  const lastFocus = useRef<HTMLElement | null>(null)
   useEffect(() => {
     if (!isOpen) return
-    const handler = (e: KeyboardEvent) => { if (!choice && e.key === 'Escape') onClose() }
+    openedBy.current = document.activeElement as HTMLElement | null
+    const node = card.current
+    return () => {
+      const active = document.activeElement, opener = openedBy.current
+      if (opener?.isConnected && (!active || active === document.body || node?.contains(active))) opener.focus({ preventScroll: true })
+    }
+  }, [isOpen])
+  const view = choice ? 'choice' : welcomeName !== null ? 'welcome' : 'form'
+  useEffect(() => {
+    const node = card.current
+    if (!isOpen || !node) return
+    const enter = () => {
+      node.focus({ preventScroll: true })
+      return node.contains(document.activeElement)
+    }
+    if (enter()) return
+    // A native dialog that is still closing (DiscountPanel) keeps the rest of the page inert: try again once it is
+    // gone. It has given the focus back to its own opener by then, so that is where ours returns to.
+    const timer = setInterval(() => {
+      const before = document.activeElement as HTMLElement | null
+      if (!enter()) return
+      clearInterval(timer)
+      if (before && before !== document.body && !node.contains(before)) openedBy.current = before
+    }, 50)
+    return () => clearInterval(timer)
+  }, [isOpen, view])
+
+  // Escape closes; Tab stays inside the window
+  useEffect(() => {
+    if (!isOpen) return
+    const handler = (e: KeyboardEvent) => {
+      if (!choice && e.key === 'Escape') dismiss()
+      const node = card.current
+      if (e.key !== 'Tab' || !node) return
+      const stops = [...node.querySelectorAll<HTMLElement>('a[href], button:enabled, input:enabled, iframe')]
+        .filter(el => el.tabIndex >= 0 && el.getClientRects().length > 0)
+      const active = document.activeElement
+      const outside = !node.contains(active)
+      // A button disabled while it sends drops the focus to the body: go on from where it was.
+      const lost = outside && node.contains(lastFocus.current) ? lastFocus.current : null
+      const beside = lost && (e.shiftKey
+        ? stops.filter(el => el.compareDocumentPosition(lost) & Node.DOCUMENT_POSITION_FOLLOWING).pop()
+        : stops.find(el => el.compareDocumentPosition(lost) & Node.DOCUMENT_POSITION_PRECEDING))
+      const target = beside || (e.shiftKey
+        ? (outside || active === node || active === stops[0]) && stops[stops.length - 1]
+        : (outside || active === stops[stops.length - 1]) && stops[0])
+      if (target) { e.preventDefault(); target.focus() }
+    }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [isOpen, onClose, choice])
+  }, [isOpen, choice, dismiss])
 
   // Scroll lock
   useEffect(() => {
@@ -216,23 +371,46 @@ export default function LoginModal({
 
   // ── Giriş ──────────────────────────────────────
   const socialLogin = async (credential: SocialCredential) => {
-    if(loading)return
+    // Closed (also during the exit animation) or a request already in flight: nothing starts.
+    if(loading||!isOpen||socialSubmitting.current!==null)return
+    // A registration can only continue from the registration that is still pending (same provider,
+    // same ticket/token); a stale OTP submit after cancel() finds nothing and stops here.
+    if(credential.action==='register'){
+      const pending=socialPendingRef.current
+      const key=(c:SocialCredential)=>c.provider+'|'+String(c.kayitBileti??c.idToken??c.accessToken??'')
+      if(!pending||key(pending)!==key(credential))return
+    }
     setLoading(true);setError(null)
     const previous = token(), attempt = ++loginAttempt.current.version
     const registering=credential.action==='register'
+    loadingAttempt.current = attempt
+    socialSubmitting.current = attempt
+    // Another tab changed th_user, the modal closed (cancel bumps the version) or a newer attempt
+    // started while this request was in flight: its answer, error and session write are dropped.
+    const stale=()=>attempt!==loginAttempt.current.version||previous!==token()
     try{
-      const r=await fetch('/api/auth/social',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(credential)}).catch(()=>null)
-      const d=r?await r.json().catch(()=>null):null
-      if(!r||!d)throw Error('Beklenmeyen bir hata oluştu.')
-      if(!r.ok||!d.success)throw Error(d.message||(registering?'Kayıt yapılamadı.':'Giriş yapılamadı.'))
-      if(d.isNewUser){setSocialPending({provider:credential.provider,idToken:credential.idToken,accessToken:credential.accessToken});return}
-      setSocialPending(null)
+      const r=await fetch('/api/auth/social',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(credential)})
+      const d=await r.json()
+      if(stale())return
+      if(!d)throw Error('Beklenmeyen bir hata oluştu.')
+      if(!r.ok||!d.success)throw Error(errorText(d.message,registering?'Kayıt yapılamadı.':'Giriş yapılamadı.'))
+      if(d.isNewUser){
+        if(credential.provider==='apple'){
+          if(typeof d.kayitBileti!=='string'||!d.kayitBileti)throw Error('Apple kaydı başlatılamadı. Lütfen Apple ile yeniden giriş yapın.')
+          socialPendingRef.current={provider:'apple',kayitBileti:d.kayitBileti};setSocialPending(socialPendingRef.current);return
+        }
+        socialPendingRef.current={provider:credential.provider,idToken:credential.idToken,accessToken:credential.accessToken,profile:d.profile};setSocialPending(socialPendingRef.current);return
+      }
+      socialPendingRef.current=null;setSocialPending(null)
       const userObj:ThUser={...d.user,jwt:d.jwt}
       if (!registering) return await resolveLogin(userObj, previous, attempt)
       localStorage.setItem('th_user',JSON.stringify(userObj));window.dispatchEvent(new Event('th-auth'));onLogin(userObj)
       // A new account sees the welcome step (add a vehicle / skip) instead of closing
       setWelcomeName(d.user.firstName || d.user.name || '')
-    }catch(e){setError((e as Error).message)}finally{setLoading(false)}
+    }catch(e){
+      // fetch rejects with TypeError (no connection), an unreadable body with SyntaxError; both texts are English.
+      if(!stale())setError(e instanceof TypeError?'Bağlantı hatası. Lütfen tekrar deneyin.':e instanceof SyntaxError?'Beklenmeyen bir hata oluştu.':(e as Error).message)
+    }finally{if(socialSubmitting.current===attempt)socialSubmitting.current=null;release(attempt)}
   }
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -244,6 +422,8 @@ export default function LoginModal({
       return
     }
     setLoading(true)
+    loadingAttempt.current = attempt
+    const stale = () => attempt !== loginAttempt.current.version || previous !== token()
     try {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
@@ -251,9 +431,9 @@ export default function LoginModal({
         body: JSON.stringify({ identifier: identifier.trim(), password }),
       })
       const data = await res.json()
+      // A closed modal, a newer attempt or a session changed in another tab invalidates this answer.
+      if (stale()) return
       if (data.success) {
-        if (remember) localStorage.setItem('th_remember_user', identifier.trim())
-        else localStorage.removeItem('th_remember_user')
         const userObj: ThUser = {
           id: data.user.id,
           username: data.user.username,
@@ -266,32 +446,25 @@ export default function LoginModal({
         }
         await resolveLogin(userObj, previous, attempt)
       } else {
-        setError(data.error || 'Kullanıcı adı veya şifre hatalı.')
+        setError(errorText(data.error, 'Kullanıcı adı veya şifre hatalı.'))
       }
-    } catch {
-      setError(LOGIN_NETWORK_ERROR)
+    } catch (e) {
+      if (!stale()) setError(e instanceof TypeError ? LOGIN_NETWORK_ERROR : LOGIN_UNEXPECTED_ERROR)
+    } finally {
+      release(attempt)
     }
-    setLoading(false)
-  }
-
-  const formatPhone = (v: string) => {
-    const d = v.replace(/\D/g, '').replace(/^90/, '').replace(/^0/, '').slice(0, 10)
-    if (d.length <= 3) return d
-    if (d.length <= 6) return `${d.slice(0, 3)} ${d.slice(3)}`
-    if (d.length <= 8) return `${d.slice(0, 3)} ${d.slice(3, 6)} ${d.slice(6)}`
-    return `${d.slice(0, 3)} ${d.slice(3, 6)} ${d.slice(6, 8)} ${d.slice(8)}`
   }
 
   // ── Kayıt: 1) form → SMS kodu gönder ───────────
-  const sendOtp = async () => {
+  const sendOtp = async (phone: string = regPhone) => {
     const res = await fetch('/api/auth/otp/send', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ phone: regPhone }),
+      body: JSON.stringify({ phone }),
     }).catch(() => null)
     const data = res ? await res.json().catch(() => null) : null
     if (!data) throw new Error('SMS servisi şu an kullanılamıyor')
-    if (!data.success) throw new Error(data.error || 'SMS gönderilemedi')
+    if (!data.success) throw new Error(errorText(data.error, 'SMS gönderilemedi'))
     setOtpSentAt(Date.now())
   }
 
@@ -313,25 +486,56 @@ export default function LoginModal({
       setError(invalid)
       return
     }
+    // The register route checks the same pattern, but only after the SMS code is spent.
+    if (regEmail.trim() && !EMAIL_PATTERN.test(regEmail.trim())) {
+      setMoreInfo(true)
+      setError('Geçerli bir e-posta girin.')
+      return
+    }
     setLoading(true)
+    const previous = token(), attempt = ++loginAttempt.current.version
+    loadingAttempt.current = attempt
+    const stale = () => attempt !== loginAttempt.current.version || previous !== token()
     try {
-      // SMS gönderilmeden önce kullanıcı adını sor; kontrol yapılamazsa kayıt ucu yine denetler.
-      const nameCheck = await fetch('/api/auth/availability?type=username&value=' + encodeURIComponent(regUsername), { cache: 'no-store' }).catch(() => null)
+      // SMS gönderilmeden önce kullanıcı adını ve telefonu sor. Fail-closed: yanıt alınamayan kontrol kaydı durdurur,
+      // böylece kod boşa tüketilmez (kayıt ucu aynı koşulda durur).
+      const ask = (type: 'username' | 'phone', value: string) =>
+        fetch('/api/auth/availability?type=' + type + '&value=' + encodeURIComponent(value), { cache: 'no-store' }).catch(() => null)
+      const [nameCheck, phoneCheck] = await Promise.all([ask('username', regUsername), ask('phone', regPhoneRef.current.replace(/\D/g, ''))])
+      // Checked whether or not the availability call succeeded: no SMS may go out for a stale session.
+      if (stale()) return
+      if (!nameCheck?.ok || !phoneCheck?.ok) {
+        setError(CHECK_UNREACHABLE)
+        return
+      }
       if (nameCheck?.ok) {
         const name = availabilityState(await nameCheck.json())
+        if (stale()) return
         if (name.status === 'unavailable' || name.status === 'invalid') {
           setError(name.status === 'invalid' ? `Kullanıcı adı: ${name.reason}` : name.reason)
-          setLoading(false)
           return
         }
       }
-      await sendOtp()
+      // A registered number never gets an SMS: the code would be spent on a registration that is refused.
+      if (phoneCheck?.ok) {
+        const number = availabilityState(await phoneCheck.json())
+        if (stale()) return
+        if (number.status === 'unavailable' || number.status === 'invalid') {
+          setPhoneState(number)
+          setError(number.reason)
+          return
+        }
+      }
+      const phone = regPhoneRef.current
+      await sendOtp(phone)
+      if (stale() || phone !== regPhoneRef.current) return
       setOtpCode('')
       setRegStep('otp')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'SMS servisi şu an kullanılamıyor')
+      if (!stale()) setError(err instanceof Error ? err.message : 'SMS servisi şu an kullanılamıyor')
+    } finally {
+      release(attempt)
     }
-    setLoading(false)
   }
 
   // ── Kayıt: 2) SMS kodu doğrula + hesabı oluştur ─
@@ -343,6 +547,9 @@ export default function LoginModal({
     }
     setError(null)
     setLoading(true)
+    const previous = token(), attempt = ++loginAttempt.current.version
+    loadingAttempt.current = attempt
+    const stale = () => attempt !== loginAttempt.current.version || previous !== token()
     try {
       const res = await fetch('/api/auth/register', {
         method: 'POST',
@@ -367,8 +574,10 @@ export default function LoginModal({
           },
         }),
       })
-      const data = await res.json()
-      if (data.success) {
+      const data = await res.json().catch(() => null)
+      // The session may have changed (other tab, th-auth) or the modal closed while the code was verified.
+      if (stale()) return
+      if (data?.success) {
         const userObj: ThUser = {
           id: data.user.id,
           username: data.user.username,
@@ -389,12 +598,13 @@ export default function LoginModal({
         onLogin(userObj)
         setWelcomeName(regFirst.trim())
       } else {
-        setError(data.error || 'Kayıt başarısız oldu')
+        setError(errorText(data?.error, 'Kayıt başarısız oldu'))
       }
     } catch {
-      setError('Bağlantı hatası. İnternet bağlantınızı kontrol edin.')
+      if (!stale()) setError('Bağlantı hatası. İnternet bağlantınızı kontrol edin.')
+    } finally {
+      release(attempt)
     }
-    setLoading(false)
   }
 
   const resendOtp = async () => {
@@ -402,32 +612,39 @@ export default function LoginModal({
     setOtpCode('')
     setError(null)
     setOtpSending(true)
+    // Same session/attempt guards as the registration itself: a stale resend neither reports nor touches the form.
+    const previous = token(), attempt = loginAttempt.current.version, owner = Symbol()
+    otpOwner.current = owner
+    const stale = () => attempt !== loginAttempt.current.version || previous !== token()
     try {
-      await sendOtp()
+      await sendOtp(regPhoneRef.current)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'SMS servisi şu an kullanılamıyor')
+      if (!stale()) setError(err instanceof Error ? err.message : 'SMS servisi şu an kullanılamıyor')
+    } finally {
+      if (otpOwner.current === owner) { otpOwner.current = null; setOtpSending(false) }
     }
-    setOtpSending(false)
   }
 
-  const closeWelcome = (addVehicle: boolean) => {
-    setWelcomeName(null)
-    onClose()
-    if (addVehicle) window.location.assign('/profilim/araclar?ekle=1')
-    else if(location.pathname==='/' && !location.search && !location.hash) location.assign('/hizmet-sec')
-  }
+  const age = ageOn(regBirthDate)
+  const phoneError = phoneState.status === 'unavailable' ? phoneState.reason
+    : !phoneTouched ? false
+    : !regPhone ? 'Telefon numarası gerekli'
+    : !/^5\d{9}$/.test(regPhone.replace(/\D/g, '')) && 'Geçerli bir telefon numarası girin'
+  const birthError = regBirthDate ? age !== null && age < 18 && '18 yaşından küçükler kayıt olamaz'
+    : birthTouched && 'Doğum tarihi zorunlu'
+  const pickerName = [choice?.user.firstName, choice?.user.lastName].filter(Boolean).join(' ')
 
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 max-md:items-stretch max-md:p-0">
           {/* Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="absolute inset-0 bg-black/70 backdrop-blur-sm"
-            onClick={choice ? undefined : onClose}
+            onClick={choice ? undefined : dismiss}
           />
 
           {/* Kart */}
@@ -436,27 +653,44 @@ export default function LoginModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.92, y: 20 }}
             transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+            ref={card}
+            tabIndex={-1}
+            onFocus={e => { lastFocus.current = e.target }}
             data-modal-card
-            className="relative w-full max-w-md max-h-[92vh] overflow-y-auto bg-th-bg border border-th-border/10 rounded-2xl shadow-2xl"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={TITLE_ID}
+            className="relative w-full max-w-md outline-none max-h-[92vh] overflow-y-auto bg-th-bg border border-th-border/10 rounded-2xl shadow-2xl max-md:h-full max-md:max-h-none max-md:max-w-none max-md:rounded-none max-md:border-0"
           >
             {!choice && <button
               type="button"
-              onClick={onClose}
-              className="absolute top-4 right-4 z-10 w-8 h-8 rounded-lg flex items-center justify-center text-th-fg-muted hover:text-th-fg hover:bg-th-overlay/8 transition-colors"
+              onClick={dismiss}
+              className="absolute top-3 right-3 z-10 w-11 h-11 rounded-lg flex items-center justify-center text-th-fg-muted hover:text-th-fg hover:bg-th-overlay/8 transition-colors"
               aria-label="Kapat"
             >
               <X className="w-4 h-4" />
             </button>}
 
             {choice ? (
-              <div role="dialog" aria-modal="true" aria-label="Servisinizi Seçin" className="p-6 space-y-4">
-                <p>Hoş Geldiniz, {choice.user.firstName || choice.user.username}!</p>
-                <h2 className="text-xl font-bold">Servisinizi Seçin</h2>
+              <div className="p-6 space-y-4">
+                <p>{pickerName ? `Hoş Geldiniz, ${pickerName}!` : 'Hoş Geldiniz!'}</p>
+                <h2 id={TITLE_ID} className="text-xl font-bold">Servisinizi Seçin</h2>
                 {choice.account.services?.map(service => (
                   <button type="button" key={service.id}
-                    className="block w-full rounded-xl border border-th-border/20 p-4 text-left font-semibold hover:border-brand-500"
+                    className="flex w-full items-center gap-3 rounded-xl border border-th-border/20 p-3 text-left hover:border-brand-500"
                     onClick={() => finishLogin(choice.user, choice.previous, {account: choice.account, id: service.id})}>
-                    {service.name}
+                    {service.picture
+                      // eslint-disable-next-line @next/next/no-img-element -- small Strapi photo, as in the other lists
+                      ? <img src={service.picture} alt="" className="h-12 w-12 shrink-0 rounded-xl object-cover" />
+                      : <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand-500/15 text-brand-500"><Building2 className="h-6 w-6" /></span>}
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold">{service.name}</span>
+                      <span className="mt-1 flex items-center gap-2 text-xs text-th-fg-sub">
+                        <span className="shrink-0 rounded-full bg-brand-500/15 px-2 py-0.5 font-medium">{SERVICE_TYPES[service.service_type ?? ''] ?? 'Servis'}</span>
+                        {service.location && <span className="flex min-w-0 items-center gap-1"><MapPin className="h-3 w-3 shrink-0" /><span className="truncate">{service.location}</span></span>}
+                      </span>
+                    </span>
+                    <ChevronRight className="h-5 w-5 shrink-0 text-brand-500" />
                   </button>
                 ))}
               </div>
@@ -465,7 +699,7 @@ export default function LoginModal({
                 <div className="mx-auto w-16 h-16 rounded-full bg-green-500 flex items-center justify-center">
                   <CheckCircle2 className="w-9 h-9 text-white" />
                 </div>
-                <h2 className="text-xl font-bold text-th-fg">{welcomeName ? `Hoş Geldin, ${welcomeName}! 🎉` : 'Hoş Geldin! 🎉'}</h2>
+                <h2 id={TITLE_ID} className="text-xl font-bold text-th-fg">{welcomeName ? `Hoş Geldin, ${welcomeName}! 🎉` : 'Hoş Geldin! 🎉'}</h2>
                 <p className="text-sm font-medium text-th-fg">TamirHanem ailesine katıldın!</p>
                 <p className="text-sm text-th-fg-sub">Aracını ekle, yıkama randevunu<br />dakikalar içinde oluştur.</p>
                 <ul className="flex justify-center gap-4 text-xs text-th-fg-sub">
@@ -484,11 +718,20 @@ export default function LoginModal({
             {/* Üst - Logo + Sekmeler */}
             <div className="px-6 pt-6 pb-4">
               {/* Logo */}
-              <div className="flex items-center gap-2 mb-5">
+              <div id={TITLE_ID} className="mb-5">
+              <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-lg bg-brand-500 flex items-center justify-center shadow-md shadow-brand-500/30">
                   <span className="text-brand-950 font-display font-black text-sm leading-none">t</span>
                 </div>
                 <span className="font-display font-bold text-th-fg">TamirHanem</span>
+              </div>
+              {tab === 'login' && !socialPending && <p className="mt-2 text-sm text-th-fg-sub">Hesabınıza güvenle erişin</p>}
+              {tab === 'register' && !socialPending && regStep === 'form' && (
+                <div className="mt-2">
+                  <h2 className="text-lg font-bold text-th-fg">Yeni Hesap Oluşturun</h2>
+                  <p className="text-sm text-th-fg-sub">Bilgilerinizi girerek hızlıca kayıt olun</p>
+                </div>
+              )}
               </div>
 
               {/* Sekmeler */}
@@ -496,8 +739,9 @@ export default function LoginModal({
                 <button
                   type="button"
                   onClick={() => switchTab('login')}
+                  disabled={!!socialPending}
                   className={cn(
-                    'flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-sm font-medium transition-all duration-200',
+                    'flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-sm font-medium transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed',
                     tab === 'login'
                       ? 'bg-brand-500 text-brand-950 shadow-sm'
                       : 'text-th-fg-sub hover:text-th-fg'
@@ -509,8 +753,9 @@ export default function LoginModal({
                 <button
                   type="button"
                   onClick={() => switchTab('register')}
+                  disabled={!!socialPending}
                   className={cn(
-                    'flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-sm font-medium transition-all duration-200',
+                    'flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-sm font-medium transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed',
                     tab === 'register'
                       ? 'bg-brand-500 text-brand-950 shadow-sm'
                       : 'text-th-fg-sub hover:text-th-fg'
@@ -534,9 +779,9 @@ export default function LoginModal({
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.2 }}
                   >
-                    <SocialRegistration busy={loading} error={error} provider={socialPending.provider}
-                      onCancel={() => { setSocialPending(null); setError(null) }}
-                      onSubmit={v => socialLogin({ ...socialPending, ...v })} />
+                    <SocialRegistration busy={loading} error={error} provider={socialPending.provider} profile={socialPending.profile}
+                      onCancel={() => { socialPendingRef.current=null; setSocialPending(null); setError(null) }}
+                      onSubmit={v => socialLogin({ ...socialPending, ...v, profile: undefined })} />
                   </motion.div>
                 )}
 
@@ -595,16 +840,7 @@ export default function LoginModal({
                     </div>
 
                     {/* Seçenekler */}
-                    <div className="flex items-center justify-between">
-                      <label className="flex items-center gap-2 cursor-pointer text-xs text-th-fg-sub hover:text-th-fg transition-colors select-none">
-                        <input
-                          type="checkbox"
-                          checked={remember}
-                          onChange={e => setRemember(e.target.checked)}
-                          className="accent-brand-500 rounded"
-                        />
-                        Beni Hatırla
-                      </label>
+                    <div className="flex justify-end">
                       <button
                         type="button"
                         className="text-xs text-brand-500 hover:text-brand-400 font-medium transition-colors"
@@ -616,7 +852,7 @@ export default function LoginModal({
 
                     {/* Hata */}
                     {error && (
-                      <div className="flex items-start gap-2 p-3 rounded-xl bg-red-500/10 border border-red-500/20">
+                      <div role="alert" className="flex items-start gap-2 p-3 rounded-xl bg-red-500/10 border border-red-500/20">
                         <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
                         <span className="text-xs text-red-400">{error}</span>
                       </div>
@@ -641,9 +877,9 @@ export default function LoginModal({
                       )}
                     </button>
 
-                    <SocialLogin onCredential={socialLogin} disabled={loading}/>
+                    <SocialLogin onCredential={socialLogin} disabled={loading} active={isOpen} generation={socialGen} key={'social/'+socialEpoch}/>
                     <p className="text-center text-xs text-th-fg-muted">
-                      Hesabın yok mu?{' '}
+                      Hesabınız yok mu?{' '}
                       <button
                         type="button"
                         onClick={() => switchTab('register')}
@@ -652,6 +888,11 @@ export default function LoginModal({
                         Kayıt Ol
                       </button>
                     </p>
+                    <button type="button" onClick={() => closeWelcome(false)}
+                      className="flex min-h-11 w-full items-center justify-center gap-2 text-sm text-th-fg-sub hover:text-th-fg transition-colors">
+                      <Eye className="w-4 h-4" />
+                      Misafir olarak devam et
+                    </button>
                   </motion.form>
                 )}
 
@@ -665,166 +906,135 @@ export default function LoginModal({
                     transition={{ duration: 0.2 }}
                     className="space-y-4"
                   >
-                    {/* Rol seçimi */}
-                    {regRole === null && (
-                      <div className="space-y-3">
-                        <p className="text-sm font-medium text-th-fg">Nasıl kayıt olmak istiyorsunuz?</p>
-                        <button
-                          type="button"
-                          onClick={() => setRegRole('owner')}
-                          className="w-full flex items-start gap-3 p-4 rounded-xl border border-th-border/15 bg-th-overlay/5 hover:border-brand-500/50 hover:bg-brand-500/5 text-left transition-all"
-                        >
-                          <Car className="w-5 h-5 text-brand-500 shrink-0 mt-0.5" />
-                          <span>
-                            <span className="block text-sm font-semibold text-th-fg">Araç sahibiyim</span>
-                            <span className="block text-xs text-th-fg-muted mt-0.5">Hizmet almak, servis bulmak ve randevu oluşturmak istiyorum.</span>
-                          </span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setRegRole('provider')}
-                          className="w-full flex items-start gap-3 p-4 rounded-xl border border-th-border/15 bg-th-overlay/5 hover:border-brand-500/50 hover:bg-brand-500/5 text-left transition-all"
-                        >
-                          <Wrench className="w-5 h-5 text-brand-500 shrink-0 mt-0.5" />
-                          <span>
-                            <span className="block text-sm font-semibold text-th-fg">Hizmet sağlayıcıyım</span>
-                            <span className="block text-xs text-th-fg-muted mt-0.5">İşletmemi TamirHanem&apos;e eklemek ve müşteri almak istiyorum.</span>
-                          </span>
-                        </button>
-                      </div>
-                    )}
-
-                    {/* Hizmet sağlayıcı → başvuru yönlendirmesi */}
-                    {regRole === 'provider' && (
-                      <div className="space-y-4">
-                        <div className="p-4 rounded-xl bg-brand-500/5 border border-brand-500/20 text-sm text-th-fg-sub leading-relaxed">
-                          Hizmet sağlayıcı hesapları, işletme bilgilerinin doğrulanmasının ardından açılır. Bu form yalnızca araç sahipleri içindir.
-                          Başvuru formunu doldurduktan sonra ekibimiz sizinle iletişime geçer.
-                        </div>
-                        <a
-                          href="https://app.tamirhanem.com/register.html"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={onClose}
-                          className="block w-full btn-gold py-2.5 text-sm rounded-xl text-center"
-                        >
-                          Servis Başvurusu Yap
-                        </a>
-                        <button type="button" onClick={() => setRegRole(null)} className="w-full text-xs text-th-fg-muted hover:text-th-fg transition-colors">
-                          ← Geri
-                        </button>
-                      </div>
-                    )}
-
-                    {/* Araç sahibi → form */}
-                    {regRole === 'owner' && regStep === 'form' && (
-                      <form onSubmit={handleRegisterForm} className="space-y-3">
-                        <button type="button" onClick={() => setRegRole(null)} className="text-xs text-th-fg-muted hover:text-th-fg transition-colors">
-                          ← Geri
-                        </button>
-
-                        <div className="space-y-1.5">
-                          <label htmlFor="reg-referral" className="text-xs font-medium text-th-fg-sub">Referans kodu (opsiyonel)</label>
-                          <div className="relative">
-                            <Gift className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-th-fg-muted pointer-events-none" />
-                            <input id="reg-referral" type="text" value={referralCode} disabled={loading} maxLength={REFERRAL_MAX}
-                              autoComplete="off" autoCapitalize="characters" spellCheck={false}
-                              placeholder="Referans kodu (opsiyonel)"
-                              onChange={e => changeReferral(e.target.value)}
-                              className={cn(
-                                'w-full pl-10 pr-10 py-2.5 bg-th-overlay/5 border rounded-xl text-sm text-th-fg placeholder:text-th-fg-muted focus:outline-none transition-all',
-                                referral.valid === true ? 'border-green-500/60' : referral.valid === false ? 'border-red-500/60' : 'border-th-border/15 focus:border-brand-500/40'
-                              )} />
-                            {referralChecking && <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 animate-spin text-brand-500" />}
-                            {!referralChecking && referral.valid === true && <CheckCircle2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-green-500" />}
-                            {!referralChecking && referral.valid === false && <XCircle className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-red-500" />}
-                          </div>
-                          {referral.valid === true && referral.referrerName && (
-                            <p className="text-xs text-green-500">🎉 {referral.referrerName} sizi davet etti!</p>
-                          )}
-                          {referral.valid === false && referral.error && (
-                            <p className="text-xs text-red-400" role="status">{referral.error}</p>
-                          )}
-                        </div>
+                    {regStep === 'form' && (
+                      <form onSubmit={handleRegisterForm} noValidate className="space-y-3">
                         <div className="grid grid-cols-2 gap-2">
                           <div className="space-y-1.5">
                             <label className="text-xs font-medium text-th-fg-sub">Ad</label>
-                            <input type="text" value={regFirst} onChange={e => setRegFirst(e.target.value)} maxLength={NAME_MAX} autoComplete="given-name"
+                            <input type="text" value={regFirst} onChange={e => { invalidate(); setRegFirst(e.target.value) }} maxLength={NAME_MAX} autoComplete="given-name"
                               className="w-full px-3 py-2.5 bg-th-overlay/5 border border-th-border/15 rounded-xl text-sm text-th-fg focus:outline-none focus:border-brand-500/40 transition-all" />
                           </div>
                           <div className="space-y-1.5">
                             <label className="text-xs font-medium text-th-fg-sub">Soyad</label>
-                            <input type="text" value={regLast} onChange={e => setRegLast(e.target.value)} maxLength={NAME_MAX} autoComplete="family-name"
+                            <input type="text" value={regLast} onChange={e => { invalidate(); setRegLast(e.target.value) }} maxLength={NAME_MAX} autoComplete="family-name"
                               className="w-full px-3 py-2.5 bg-th-overlay/5 border border-th-border/15 rounded-xl text-sm text-th-fg focus:outline-none focus:border-brand-500/40 transition-all" />
                           </div>
                         </div>
+                        <FieldError text={!!regFirst && regFirst.trim().length < 2 && 'Ad en az 2 karakter olmalı'} />
 
                         <div className="space-y-1.5">
                           <label className="text-xs font-medium text-th-fg-sub">Kullanıcı Adı</label>
                           <div className="relative">
                             <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-th-fg-muted pointer-events-none" />
-                            <input type="text" value={regUsername} onChange={e => setRegUsername(cleanUsername(e.target.value))}
+                            <input type="text" value={regUsername} onChange={e => { invalidate(); setRegUsername(cleanUsername(e.target.value)) }}
                               placeholder="En az 5 karakter" maxLength={USERNAME_MAX} autoComplete="username" autoCapitalize="none" spellCheck={false}
                               className="w-full pl-10 pr-4 py-2.5 bg-th-overlay/5 border border-th-border/15 rounded-xl text-sm text-th-fg placeholder:text-th-fg-muted focus:outline-none focus:border-brand-500/40 transition-all" />
                           </div>
+                          <FieldError text={!!regUsername && regUsername.length < 5 && 'En az 5 karakter'} />
+                        </div>
+
+                        <div className="space-y-1.5">
+                        <div className="grid grid-cols-2 gap-2">
+                          <div className="space-y-1.5">
+                            <label className="text-xs font-medium text-th-fg-sub">Şifre</label>
+                            <div className="relative">
+                              <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-th-fg-muted pointer-events-none" />
+                              <input type={showRegPass ? 'text' : 'password'} value={regPassword} onChange={e => { invalidate(); setRegPassword(cleanPassword(e.target.value)) }}
+                                placeholder="Şifre" maxLength={PASSWORD_MAX} autoComplete="new-password"
+                                className="w-full pl-10 pr-10 py-2.5 bg-th-overlay/5 border border-th-border/15 rounded-xl text-sm text-th-fg placeholder:text-th-fg-muted focus:outline-none focus:border-brand-500/40 transition-all" />
+                              <button type="button" onClick={() => setShowRegPass(p => !p)} tabIndex={-1} aria-label={showRegPass ? 'Şifreyi gizle' : 'Şifreyi göster'}
+                                className="absolute right-3 top-1/2 -translate-y-1/2 text-th-fg-muted hover:text-th-fg transition-colors">
+                                {showRegPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                              </button>
+                            </div>
+                          </div>
+                          <div className="space-y-1.5">
+                            <label className="text-xs font-medium text-th-fg-sub">Şifre Tekrar</label>
+                            <div className="relative">
+                              <input type={showRegRepeat ? 'text' : 'password'} value={regPasswordRepeat} onChange={e => { invalidate(); setRegPasswordRepeat(cleanPassword(e.target.value)) }}
+                                placeholder="Şifre tekrar" maxLength={PASSWORD_MAX} autoComplete="new-password"
+                                className="w-full pl-3 pr-10 py-2.5 bg-th-overlay/5 border border-th-border/15 rounded-xl text-sm text-th-fg placeholder:text-th-fg-muted focus:outline-none focus:border-brand-500/40 transition-all" />
+                              <button type="button" onClick={() => setShowRegRepeat(p => !p)} tabIndex={-1} aria-label={showRegRepeat ? 'Şifre tekrarını gizle' : 'Şifre tekrarını göster'}
+                                className="absolute right-3 top-1/2 -translate-y-1/2 text-th-fg-muted hover:text-th-fg transition-colors">
+                                {showRegRepeat ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                        <FieldError text={!!regPassword && regPassword.length < 6 && 'Şifre en az 6 karakter olmalı'} />
+                        <FieldError text={!!regPasswordRepeat && regPassword !== regPasswordRepeat && 'Şifreler eşleşmiyor'} />
                         </div>
 
                         <div className="space-y-1.5">
                           <label className="text-xs font-medium text-th-fg-sub">Cep Telefonu</label>
                           <div className="relative">
                             <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-th-fg-muted pointer-events-none" />
-                            <input type="tel" inputMode="numeric" value={regPhone} onChange={e => setRegPhone(formatPhone(e.target.value))}
+                            <input type="tel" inputMode="numeric" value={regPhone} onChange={e => editPhone(formatPhone(e.target.value))} onBlur={() => setPhoneTouched(true)}
                               placeholder="5XX XXX XX XX" autoComplete="tel-national"
                               className="w-full pl-10 pr-4 py-2.5 bg-th-overlay/5 border border-th-border/15 rounded-xl text-sm text-th-fg placeholder:text-th-fg-muted focus:outline-none focus:border-brand-500/40 transition-all" />
                           </div>
+                          <FieldError text={phoneError} />
                         </div>
 
+                        <button type="button" aria-expanded={moreInfo} onClick={() => setMoreInfo(v => !v)}
+                          className="flex min-h-11 w-full items-center justify-center gap-1.5 text-sm font-medium text-brand-500 hover:text-brand-400 transition-colors">
+                          {moreInfo ? 'Opsiyonel bilgileri gizle' : 'Opsiyonel bilgiler ekle'}
+                          <ChevronDown className={cn('w-4 h-4 transition-transform', moreInfo && 'rotate-180')} />
+                        </button>
+                        {moreInfo && (
+                          <>
+                            <div className="space-y-1.5">
+                              <label className="text-xs font-medium text-th-fg-sub">E-posta (opsiyonel)</label>
+                              <div className="relative">
+                                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-th-fg-muted pointer-events-none" />
+                                <input type="email" value={regEmail} onChange={e => { invalidate(); setRegEmail(e.target.value) }} placeholder="ornek@email.com" autoComplete="email"
+                                  className="w-full pl-10 pr-4 py-2.5 bg-th-overlay/5 border border-th-border/15 rounded-xl text-sm text-th-fg placeholder:text-th-fg-muted focus:outline-none focus:border-brand-500/40 transition-all" />
+                              </div>
+                            </div>
+                            <div className="space-y-1.5">
+                              <label htmlFor="reg-referral" className="text-xs font-medium text-th-fg-sub">Referans kodu (opsiyonel)</label>
+                              <div className="relative">
+                                <Gift className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-th-fg-muted pointer-events-none" />
+                                <input id="reg-referral" type="text" value={referralCode} disabled={loading} maxLength={REFERRAL_MAX}
+                                  autoComplete="off" autoCapitalize="characters" spellCheck={false}
+                                  placeholder="Referans kodu (opsiyonel)"
+                                  onChange={e => changeReferral(e.target.value)}
+                                  className={cn(
+                                    'w-full pl-10 pr-10 py-2.5 bg-th-overlay/5 border rounded-xl text-sm text-th-fg placeholder:text-th-fg-muted focus:outline-none transition-all',
+                                    referral.valid === true ? 'border-green-500/60' : referral.valid === false ? 'border-red-500/60' : 'border-th-border/15 focus:border-brand-500/40'
+                                  )} />
+                                {referralChecking && <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 animate-spin text-brand-500" />}
+                                {!referralChecking && referral.valid === true && <CheckCircle2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-green-500" />}
+                                {!referralChecking && referral.valid === false && <XCircle className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-red-500" />}
+                              </div>
+                              {referral.valid === true && referral.referrerName && (
+                                <p className="text-xs text-green-500">🎉 {referral.referrerName} sizi davet etti!</p>
+                              )}
+                              {referral.valid === false && referral.error && (
+                                <p className="text-xs text-red-400" role="status">{referral.error}</p>
+                              )}
+                            </div>
+                          </>
+                        )}
+
                         <div className="space-y-1.5">
-                          <label className="text-xs font-medium text-th-fg-sub">E-posta <span className="text-th-fg-muted font-normal">(isteğe bağlı)</span></label>
-                          <div className="relative">
-                            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-th-fg-muted pointer-events-none" />
-                            <input type="email" value={regEmail} onChange={e => setRegEmail(e.target.value)} placeholder="ornek@email.com" autoComplete="email"
-                              className="w-full pl-10 pr-4 py-2.5 bg-th-overlay/5 border border-th-border/15 rounded-xl text-sm text-th-fg placeholder:text-th-fg-muted focus:outline-none focus:border-brand-500/40 transition-all" />
+                          <div className="flex items-center justify-between">
+                            <label className="text-xs font-medium text-th-fg-sub">Doğum Tarihi <span className="text-red-400">*</span></label>
+                            {age !== null && age >= 0 && (
+                              <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-medium', age < 18 ? 'bg-red-500/10 text-red-400' : 'bg-brand-500/15 text-th-fg')}>{age} yaş</span>
+                            )}
                           </div>
-                          <p className="text-[11px] text-th-fg-muted">Üyeliğin telefon numarana bağlı; e-posta yalnızca bildirim için isteğe bağlıdır.</p>
-                        </div>
-
-                        <div className="space-y-1.5">
-                          <label className="text-xs font-medium text-th-fg-sub">Doğum Tarihi</label>
-                          <input type="date" value={regBirthDate} onChange={e => setRegBirthDate(e.target.value)}
+                          <input type="date" value={regBirthDate} onChange={e => { invalidate(); setRegBirthDate(e.target.value) }} onBlur={() => setBirthTouched(true)}
                             max={new Date().toISOString().slice(0, 10)} autoComplete="bday"
                             className="w-full px-3 py-2.5 bg-th-overlay/5 border border-th-border/15 rounded-xl text-sm text-th-fg focus:outline-none focus:border-brand-500/40 transition-all" />
-                          <p className="text-[11px] text-th-fg-muted">Kayıt için 18 yaşını doldurmuş olmanız gerekir.</p>
-                        </div>
-
-                        <div className="space-y-1.5">
-                          <label className="text-xs font-medium text-th-fg-sub">Şifre</label>
-                          <div className="relative">
-                            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-th-fg-muted pointer-events-none" />
-                            <input type={showRegPass ? 'text' : 'password'} value={regPassword} onChange={e => setRegPassword(cleanPassword(e.target.value))}
-                              placeholder="En az 6 karakter" maxLength={PASSWORD_MAX} autoComplete="new-password"
-                              className="w-full pl-10 pr-10 py-2.5 bg-th-overlay/5 border border-th-border/15 rounded-xl text-sm text-th-fg placeholder:text-th-fg-muted focus:outline-none focus:border-brand-500/40 transition-all" />
-                            <button type="button" onClick={() => setShowRegPass(p => !p)} tabIndex={-1}
-                              className="absolute right-3 top-1/2 -translate-y-1/2 text-th-fg-muted hover:text-th-fg transition-colors">
-                              {showRegPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                            </button>
-                          </div>
-                        </div>
-
-                        <div className="space-y-1.5">
-                          <label className="text-xs font-medium text-th-fg-sub">Şifre Tekrar</label>
-                          <div className="relative">
-                            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-th-fg-muted pointer-events-none" />
-                            <input type={showRegPass ? 'text' : 'password'} value={regPasswordRepeat} onChange={e => setRegPasswordRepeat(cleanPassword(e.target.value))}
-                              placeholder="Şifrenizi tekrar girin" maxLength={PASSWORD_MAX} autoComplete="new-password"
-                              className="w-full pl-10 pr-4 py-2.5 bg-th-overlay/5 border border-th-border/15 rounded-xl text-sm text-th-fg placeholder:text-th-fg-muted focus:outline-none focus:border-brand-500/40 transition-all" />
-                          </div>
+                          <FieldError text={birthError} />
+                          <p className="text-[11px] text-th-fg-muted">TamirHanem 18+ yaş kullanıcılar için hizmet vermektedir.</p>
                         </div>
 
                         {/* Onaylar */}
                         <div className="space-y-2 pt-1">
                           <label className="flex items-start gap-2 text-xs text-th-fg-sub cursor-pointer">
-                            <input type="checkbox" checked={consentTerms} onChange={e => setConsentTerms(e.target.checked)} className="accent-brand-500 mt-0.5 shrink-0" />
+                            <input type="checkbox" checked={consentTerms} onChange={e => { invalidate(); setConsentTerms(e.target.checked) }} className="accent-brand-500 mt-0.5 shrink-0" />
                             <span>
                               <Link href="/kullanim-sartlari" target="_blank" className="text-brand-500 underline">Kullanıcı Sözleşmesi</Link>,{' '}
                               <Link href="/gizlilik" target="_blank" className="text-brand-500 underline">Gizlilik Politikası</Link>,{' '}
@@ -833,28 +1043,28 @@ export default function LoginModal({
                             </span>
                           </label>
                           <label className="flex items-start gap-2 text-xs text-th-fg-sub cursor-pointer">
-                            <input type="checkbox" checked={consentKvkk} onChange={e => setConsentKvkk(e.target.checked)} className="accent-brand-500 mt-0.5 shrink-0" />
+                            <input type="checkbox" checked={consentKvkk} onChange={e => { invalidate(); setConsentKvkk(e.target.checked) }} className="accent-brand-500 mt-0.5 shrink-0" />
                             <span>
-                              <Link href="/kvkk" target="_blank" className="text-brand-500 underline">KVKK Aydınlatma Metni</Link>&apos;ni okudum, anladım. <span className="text-red-400">*</span>
+                              <Link href="/kvkk" target="_blank" className="text-brand-500 underline">KVKK Aydınlatma Metni</Link>&apos;ni okudum. Kişisel verilerimin burada belirtilen amaçlarla işleneceğini anladım. <span className="text-red-400">*</span>
                             </span>
                           </label>
                           <label className="flex items-start gap-2 text-xs text-th-fg-sub cursor-pointer">
-                            <input type="checkbox" checked={consentExplicit} onChange={e => setConsentExplicit(e.target.checked)} className="accent-brand-500 mt-0.5 shrink-0" />
+                            <input type="checkbox" checked={consentExplicit} onChange={e => { invalidate(); setConsentExplicit(e.target.checked) }} className="accent-brand-500 mt-0.5 shrink-0" />
                             <span>
-                              <Link href="/acik-riza" target="_blank" className="text-brand-500 underline">Açık Rıza Metni</Link> kapsamında, isteğe bağlı kişisel verilerimin işlenmesine açık rıza veriyorum.
+                              <Link href="/acik-riza" target="_blank" className="text-brand-500 underline">Açık Rıza Metni</Link> kapsamında kişiselleştirilmiş kampanya önerileri için randevu geçmişim ve tercihlerimin pazarlama amaçlı profillemeye tabi tutulmasına rıza veriyorum (opsiyonel).
                             </span>
                           </label>
                           <label className="flex items-start gap-2 text-xs text-th-fg-sub cursor-pointer">
-                            <input type="checkbox" checked={consentMarketing} onChange={e => setConsentMarketing(e.target.checked)} className="accent-brand-500 mt-0.5 shrink-0" />
+                            <input type="checkbox" checked={consentMarketing} onChange={e => { invalidate(); setConsentMarketing(e.target.checked) }} className="accent-brand-500 mt-0.5 shrink-0" />
                             <span>
-                              <Link href="/etk" target="_blank" className="text-brand-500 underline">Ticari elektronik ileti</Link> (kampanya, duyuru) almak istiyorum.
+                              <Link href="/etk" target="_blank" className="text-brand-500 underline">Kampanya ve bilgilendirme</Link> mesajları (SMS, e-posta, bildirim) almayı kabul ediyorum.
                             </span>
                           </label>
                           <p className="text-[11px] text-th-fg-muted"><span className="text-red-400">*</span> zorunlu alanlar. Açık rıza ve ticari ileti isteğe bağlıdır; üyeliğinizi etkilemez.</p>
                         </div>
 
                         {error && (
-                          <div className="flex items-start gap-2 p-3 rounded-xl bg-red-500/10 border border-red-500/20">
+                          <div role="alert" className="flex items-start gap-2 p-3 rounded-xl bg-red-500/10 border border-red-500/20">
                             <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
                             <span className="text-xs text-red-400">{error}</span>
                           </div>
@@ -864,17 +1074,17 @@ export default function LoginModal({
                           {loading ? (
                             <span className="flex items-center justify-center gap-2"><Loader2 className="w-4 h-4 animate-spin" />Kod gönderiliyor...</span>
                           ) : (
-                            <span className="flex items-center justify-center gap-2"><Phone className="w-4 h-4" />Doğrulama Kodu Gönder</span>
+                            <span className="flex items-center justify-center gap-2"><UserPlus className="w-4 h-4" />Kayıt Ol</span>
                           )}
                         </button>
-                        <SocialLogin onCredential={socialLogin} disabled={loading}/>
+                        <SocialLogin onCredential={socialLogin} disabled={loading} active={isOpen} generation={socialGen} key={'social/'+socialEpoch}/>
                       </form>
                     )}
 
-                    {/* Araç sahibi → OTP */}
-                    {regRole === 'owner' && regStep === 'otp' && (
+                    {/* OTP */}
+                    {regStep === 'otp' && (
                       <div className="space-y-4">
-                        <button type="button" disabled={loading} onClick={() => { setRegStep('form'); setError(null) }} className="text-xs text-th-fg-muted hover:text-th-fg transition-colors">
+                        <button type="button" disabled={loading} onClick={() => { invalidate(); setRegStep('form'); setError(null) }} className="text-xs text-th-fg-muted hover:text-th-fg transition-colors">
                           ← Bilgileri düzenle
                         </button>
                         <OtpStep phone={regPhone} code={otpCode} error={error} sentAt={otpSentAt} sending={otpSending} verifying={loading}
@@ -884,11 +1094,24 @@ export default function LoginModal({
                     )}
 
                     <p className="text-center text-xs text-th-fg-muted">
-                      Zaten hesabın var mı?{' '}
+                      Zaten hesabınız var mı?{' '}
                       <button type="button" onClick={() => switchTab('login')} className="text-brand-500 hover:text-brand-400 font-medium transition-colors">
                         Giriş Yap
                       </button>
                     </p>
+                    {regStep === 'form' && introRegistration && (
+                      <button type="button" onClick={() => closeWelcome(false)} className="min-h-11 w-full text-sm text-th-fg-muted hover:text-th-fg transition-colors">
+                        Şimdilik geç
+                      </button>
+                    )}
+                    {regStep === 'form' && (
+                      <p className="text-center text-xs text-th-fg-muted">
+                        İşletme sahibi misiniz?{' '}
+                        <a href="https://app.tamirhanem.com/register.html" target="_blank" rel="noopener noreferrer" className="text-brand-500 hover:text-brand-400 font-medium transition-colors">
+                          Servis Başvurusu Yap
+                        </a>
+                      </p>
+                    )}
                   </motion.div>
                 )}
               </AnimatePresence>

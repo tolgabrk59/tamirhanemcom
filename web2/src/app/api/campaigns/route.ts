@@ -12,7 +12,8 @@ export async function GET(req: NextRequest) {
   const auth = req.headers.get('authorization') || ''
   const service = req.nextUrl.searchParams.get('serviceId')
   if (service !== null && !/^[1-9]\d{0,14}$/.test(service)) return reply({ message: 'Geçersiz işletme.' },400)
-  if (service && !/^Bearer \S+$/.test(auth)) return reply({ message: 'Giriş yapın.' },401)
+  // The service dialog is public: the backend find is auth:false and campaigns are public content.
+  // A signed-in visitor's token still goes upstream, a guest sends none.
   const populate = service ? 'populate[campaign_image]=*&populate[service][populate]=ProfilePicture' : CAMPAIGN_POPULATE
   try {
     const r = await fetch(

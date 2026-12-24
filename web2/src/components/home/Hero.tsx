@@ -5,29 +5,35 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Search, MapPin, Droplets, Factory, ShieldCheck, CarFront, Recycle, Clock, Wrench, Tag, Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useRouter } from 'next/navigation'
+import { token, useAccount } from '@/lib/mobil'
+import { trSade } from '@/lib/discovery'
+import { categoryLinkType, categoryMatchesEnabled } from '@/lib/serviceCategory'
+import { serviceDestination, serviceModes, type ServiceMode } from '@/lib/serviceMode'
+import { outageModes, useServiceMode } from '@/components/ServiceMode'
 import Badge from '@/components/ui/Badge'
 import Button from '@/components/ui/Button'
 import { cityList, getDistrictsByCity } from '@/data/turkey-locations'
 
+// The four service cards follow the remote service flags; the parts card has no service mode yet.
 const quickCategories = [
   {
-    label: 'Oto Yıkama', icon: Droplets, active: true,
+    label: 'Oto Yıkama', icon: Droplets, mode: 'car_wash' as ServiceMode,
     gradient: 'radial-gradient(ellipse 150% 150% at 50% 50%, rgba(59,130,246,0.15) 0%, rgba(59,130,246,0.08) 40%, rgba(59,130,246,0.03) 70%, transparent 100%)',
   },
   {
-    label: 'Oto Sanayi', icon: Factory, active: false,
+    label: 'Oto Sanayi', icon: Factory, mode: 'industrial' as ServiceMode,
     gradient: 'radial-gradient(ellipse 150% 150% at 50% 50%, rgba(234,179,8,0.15) 0%, rgba(234,179,8,0.08) 40%, rgba(234,179,8,0.03) 70%, transparent 100%)',
   },
   {
-    label: 'Oto Sigorta', icon: ShieldCheck, active: false,
+    label: 'Oto Sigorta', icon: ShieldCheck, mode: 'insurance' as ServiceMode,
     gradient: 'radial-gradient(ellipse 150% 150% at 50% 50%, rgba(239,68,68,0.15) 0%, rgba(239,68,68,0.08) 40%, rgba(239,68,68,0.03) 70%, transparent 100%)',
   },
   {
-    label: 'Oto Kiralama', icon: CarFront, active: false,
+    label: 'Oto Kiralama', icon: CarFront, mode: 'car_rental' as ServiceMode,
     gradient: 'radial-gradient(ellipse 150% 150% at 50% 50%, rgba(34,197,94,0.15) 0%, rgba(34,197,94,0.08) 40%, rgba(34,197,94,0.03) 70%, transparent 100%)',
   },
   {
-    label: '2. El Parça', icon: Recycle, active: false,
+    label: '2. El Parça', icon: Recycle, mode: null,
     gradient: 'radial-gradient(ellipse 150% 150% at 50% 50%, rgba(168,85,247,0.15) 0%, rgba(168,85,247,0.08) 40%, rgba(168,85,247,0.03) 70%, transparent 100%)',
   },
 ]
@@ -55,6 +61,8 @@ interface SuggestionService {
   id: number
   name: string
   location: string
+  // Main types the search API reports for the service; absent on an older response.
+  serviceTypes?: string[]
 }
 
 interface SuggestionCategory {
@@ -66,6 +74,42 @@ interface SuggestionCategory {
 interface Suggestions {
   services: SuggestionService[]
   categories: SuggestionCategory[]
+}
+
+export type LocationSuggestion = { label: string; type: 'city' | 'district'; city?: string }
+
+// Rank: exact (normalised) match first, then prefix, then substring; only then the top 8 are taken,
+// so typing "Çan" offers "Çan, Çanakkale" before "Çanakkale" and its other partial matches. Cities and
+// districts keep their listing order inside a rank; a district is always shown with its city.
+export function rankLocationSuggestions(
+  value: string,
+  cities: readonly string[],
+  districtsOf: (city: string) => readonly string[],
+): LocationSuggestion[] {
+  // Shared Turkish normalisation: "istanbul" finds "İstanbul" (no combining dot), "I" → "i", "Çan" → "can".
+  const normalize = (s: string) => trSade(s).trim()
+  const q = normalize(value.trim())
+  if (!q) return []
+  const rank = (name: string) => {
+    const n = normalize(name)
+    return n === q ? 0 : n.startsWith(q) ? 1 : n.includes(q) ? 2 : -1
+  }
+  const found: (LocationSuggestion & { rank: number; order: number })[] = []
+  let order = 0
+  for (const city of cities) {
+    const r = rank(city)
+    if (r >= 0) found.push({ label: city, type: 'city', rank: r, order: order++ })
+  }
+  for (const city of cities) {
+    for (const district of districtsOf(city)) {
+      const r = rank(district)
+      if (r >= 0) found.push({ label: `${district}, ${city}`, type: 'district', city, rank: r, order: order++ })
+    }
+  }
+  return found
+    .sort((a, b) => a.rank - b.rank || a.order - b.order)
+    .slice(0, 8)
+    .map(({ label, type, city }) => ({ label, type, city }))
 }
 
 function normalizeTurkish(str: string): string {
@@ -94,8 +138,24 @@ export default function Hero() {
   const [suggestionsLoading, setSuggestionsLoading] = useState(false)
   const [activeIndex, setActiveIndex] = useState(-1)
   const [allCategories, setAllCategories] = useState<SuggestionCategory[]>([])
+  // Read at request time (not at debounce time) so late-arriving categories are never stale here.
+  const allCategoriesRef = useRef<SuggestionCategory[]>([])
+  const queryRef = useRef('')
+  // Every suggestion request takes a number; an answer whose number is no longer current, or that
+  // arrives after the query changed / a selection navigated, is dropped.
+  const suggestionSeq = useRef(0)
+  const suppressSuggestions = useRef(false)
 
   const router = useRouter()
+  const { account } = useAccount()
+  const { enabled, choose, refresh } = useServiceMode(account?.id || 0)
+  // Read at render/suggestion time so a flag change re-filters without stale closures.
+  const enabledRef = useRef<ServiceMode[] | undefined>(enabled)
+  enabledRef.current = enabled
+  const restricted = !!enabled && enabled.length < serviceModes.length
+  const [opening, setOpening] = useState(false)
+  const [notice, setNotice] = useState('')
+  const navigation = useRef<AbortController | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const searchWrapperRef = useRef<HTMLDivElement>(null)
   const locationWrapperRef = useRef<HTMLDivElement>(null)
@@ -120,20 +180,10 @@ export default function Hero() {
     return () => clearInterval(interval)
   }, [rotatingPhrases.length])
 
-  // Kategorileri bir kere yükle
-  useEffect(() => {
-    fetch('/api/categories')
-      .then((r) => r.json())
-      .then((data) => {
-        if (data.success && data.data) {
-          setAllCategories(data.data.map((c: { name: string; slug: string; category_type: string | null }) => ({
-            name: c.name,
-            slug: c.slug,
-            category_type: c.category_type,
-          })))
-        }
-      })
-      .catch(() => {})
+  useEffect(() => () => navigation.current?.abort(), [])
+  useEffect(() => () => {
+    suggestionSeq.current++
+    if (debounceRef.current) clearTimeout(debounceRef.current)
   }, [])
 
   // Dışarı tıklama ile dropdown'ları kapat
@@ -162,29 +212,7 @@ export default function Hero() {
       setShowLocationSuggestions(false)
       return
     }
-    const normalize = (s: string) =>
-      s.toLowerCase().replace(/ı/g, 'i').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ş/g, 's').replace(/ç/g, 'c').replace(/ğ/g, 'g')
-    const q = normalize(value.trim())
-    const results: { label: string; type: 'city' | 'district'; city?: string }[] = []
-    // Şehirler
-    for (const city of cityList) {
-      if (normalize(city).includes(q)) {
-        results.push({ label: city, type: 'city' })
-      }
-      if (results.length >= 8) break
-    }
-    // İlçeler
-    if (results.length < 8) {
-      for (const city of cityList) {
-        for (const district of getDistrictsByCity(city)) {
-          if (normalize(district).includes(q)) {
-            results.push({ label: `${district}, ${city}`, type: 'district', city })
-          }
-          if (results.length >= 8) break
-        }
-        if (results.length >= 8) break
-      }
-    }
+    const results = rankLocationSuggestions(value, cityList, getDistrictsByCity)
     setLocationSuggestions(results)
     setShowLocationSuggestions(results.length > 0)
   }
@@ -212,6 +240,86 @@ export default function Hero() {
     }
   }
 
+  const matchCategories = useCallback((query: string): SuggestionCategory[] => {
+    const normalizedQuery = normalizeTurkish(query)
+    const modes = enabledRef.current
+    // Nothing is offered while the flags are unresolved; under the flags only open types.
+    if (!modes) return []
+    return allCategoriesRef.current
+      .filter((c) => (!restrictedRef.current || categoryMatchesEnabled(c, modes)) && normalizeTurkish(c.name).includes(normalizedQuery))
+      .slice(0, 3)
+  }, [])
+  const restrictedRef = useRef(restricted)
+  restrictedRef.current = restricted
+  // A service suggestion must match an open main type (API-derived serviceTypes); while the flags are
+  // pending nothing is offered, so nothing can be picked either.
+  const matchServices = useCallback((services: SuggestionService[]): SuggestionService[] => {
+    const modes = enabledRef.current
+    if (!modes) return []
+    if (!restrictedRef.current) return services
+    return services.filter((s) => !!s.serviceTypes && s.serviceTypes.some((type) => (modes as string[]).includes(type)))
+  }, [])
+  // The full raw answer for the current query is kept so that a late flag resolution re-filters it
+  // (enabled first, then the first 5) without retyping. It is dropped with the query it belongs to.
+  const rawServicesRef = useRef<{ query: string; services: SuggestionService[] }>({ query: '', services: [] })
+  // Set when an answer landed while the flags were still pending: its dropdown opens once they resolve.
+  const awaitingFlags = useRef(false)
+  const buildSuggestions = useCallback((query: string, services: SuggestionService[]) => {
+    const categories = matchCategories(query)
+    const list = matchServices(services).slice(0, 5)
+    return { services: list, categories }
+  }, [matchCategories, matchServices])
+  // Flags resolved (or changed) after an answer: re-filter the kept raw answer for the query that is
+  // still active. A suppressed (selected/navigated) or changed query is never revived.
+  useEffect(() => {
+    if (!enabled) return
+    const active = queryRef.current.trim()
+    const raw = rawServicesRef.current
+    if (suppressSuggestions.current || active.length < 2 || raw.query !== active) { awaitingFlags.current = false; return }
+    const next = buildSuggestions(active, raw.services)
+    setSuggestions((prev) => (next.services.length === prev.services.length && next.categories.length === prev.categories.length && next.services.every((s, i) => s === prev.services[i]) && next.categories.every((c, i) => c === prev.categories[i])) ? prev : next)
+    if (awaitingFlags.current) {
+      awaitingFlags.current = false
+      setShowSuggestions(next.services.length > 0 || next.categories.length > 0)
+      setActiveIndex(-1)
+    }
+  }, [enabled, buildSuggestions])
+
+  // Kategorileri bir kere yükle
+  useEffect(() => {
+    fetch('/api/categories')
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.success && data.data) {
+          const list = data.data.map((c: { name: string; slug: string; category_type: string | null }) => ({
+            name: c.name,
+            slug: c.slug,
+            category_type: c.category_type,
+          }))
+          allCategoriesRef.current = list
+          setAllCategories(list)
+          // A query typed before this answer gets its category matches now, without a new request.
+          const active = queryRef.current.trim()
+          if (!suppressSuggestions.current && active.length >= 2) {
+            const categories = matchCategories(active)
+            setSuggestions((prev) => ({ ...prev, categories }))
+            if (categories.length > 0) setShowSuggestions(true)
+          }
+        }
+      })
+      .catch(() => {})
+  }, [matchCategories])
+
+  // Drops anything in flight: called when the query is cleared, a selection navigates or the form submits.
+  const stopSuggestions = useCallback(() => {
+    suggestionSeq.current++
+    suppressSuggestions.current = true
+    awaitingFlags.current = false
+    rawServicesRef.current = { query: '', services: [] }
+    if (debounceRef.current) clearTimeout(debounceRef.current)
+    setSuggestionsLoading(false)
+  }, [])
+
   const fetchSuggestions = useCallback(async (query: string) => {
     if (query.length < 2) {
       setSuggestions({ services: [], categories: [] })
@@ -219,38 +327,47 @@ export default function Hero() {
       return
     }
 
+    const seq = ++suggestionSeq.current
     setSuggestionsLoading(true)
     try {
       const res = await fetch(`/api/services/search?q=${encodeURIComponent(query)}`)
       const data = await res.json()
+      // Superseded by a newer query, cleared, or a selection navigated meanwhile: no stale results.
+      if (seq !== suggestionSeq.current || suppressSuggestions.current || queryRef.current.trim() !== query) return
 
-      const services: SuggestionService[] = (data.data || []).slice(0, 5).map((s: { id: number; name: string; location: string }) => ({
+      const raw = (data.data || []).map((s: { id: number; name: string; location: string; serviceTypes?: string[] }) => ({
         id: s.id,
         name: s.name,
         location: s.location,
+        serviceTypes: Array.isArray(s.serviceTypes) ? s.serviceTypes : undefined,
       }))
-
-      const normalizedQuery = normalizeTurkish(query)
-      const categories: SuggestionCategory[] = allCategories
-        .filter((c) => normalizeTurkish(c.name).includes(normalizedQuery))
-        .slice(0, 3)
+      rawServicesRef.current = { query, services: raw }
+      awaitingFlags.current = !enabledRef.current
+      const { services, categories } = buildSuggestions(query, raw)
 
       setSuggestions({ services, categories })
       setShowSuggestions(services.length > 0 || categories.length > 0)
       setActiveIndex(-1)
     } catch {
+      if (seq !== suggestionSeq.current) return
       setSuggestions({ services: [], categories: [] })
       setShowSuggestions(false)
     } finally {
-      setSuggestionsLoading(false)
+      if (seq === suggestionSeq.current) setSuggestionsLoading(false)
     }
-  }, [allCategories])
+  }, [buildSuggestions])
 
   const handleInputChange = (value: string) => {
     setSearchQuery(value)
+    queryRef.current = value
+    suppressSuggestions.current = false
     if (debounceRef.current) clearTimeout(debounceRef.current)
 
     if (value.trim().length < 2) {
+      suggestionSeq.current++
+      awaitingFlags.current = false
+      rawServicesRef.current = { query: '', services: [] }
+      setSuggestionsLoading(false)
       setSuggestions({ services: [], categories: [] })
       setShowSuggestions(false)
       return
@@ -261,20 +378,41 @@ export default function Hero() {
     }, 300)
   }
 
-  const handleSelectService = (name: string) => {
-    setSearchQuery(name)
+  // Receives the whole suggestion (click and keyboard alike): under the flags the link names the
+  // first enabled type the API reported for the service, so the page never searches a closed mode.
+  const handleSelectService = (service: SuggestionService) => {
+    stopSuggestions()
     setShowSuggestions(false)
     setActiveIndex(-1)
-    router.push(`/servis-ara?q=${encodeURIComponent(name)}`)
+    // Flags read now, not when the list was built: a suggestion whose modes are all closed (or that
+    // carries no API types under the flags) is stale and is refused instead of navigated.
+    const modes = enabledRef.current
+    const restrictedNow = !!modes && restrictedRef.current
+    const tip = modes && restrictedNow ? service.serviceTypes?.find((type) => (modes as string[]).includes(type)) : ''
+    if (restrictedNow && !tip) return
+    const name = service.name
+    setSearchQuery(name)
+    // Unrestricted: the q-only link. Restricted: q + the matching open tip. The chosen location travels
+    // with the suggestion (mouse or keyboard) exactly as with a submit.
+    const location = locationQuery.trim()
+    router.push(`/servis-ara?q=${encodeURIComponent(name)}${tip ? `&tip=${encodeURIComponent(tip)}` : ''}${location ? `&konum=${encodeURIComponent(location)}` : ''}`)
   }
 
   const handleSelectCategory = (cat: SuggestionCategory) => {
+    stopSuggestions()
     setShowSuggestions(false)
     setActiveIndex(-1)
     const params = new URLSearchParams()
     params.set('kategori', cat.name)
-    // category_type null → 'industrial' (Oto Servis)
-    params.set('tip', cat.category_type || 'industrial')
+    // Same as Categories.tsx buildHref: only an explicit category_type names the main type; a null one
+    // leaves the type blank instead of inventing "industrial".
+    // All modes open: the legacy link (explicit type only). Restricted: a matching open type, so the
+    // link never lands on a closed "all" entry; the chosen location still travels with it.
+    const modes = enabledRef.current
+    const tip = modes ? categoryLinkType(cat, modes) : (cat.category_type || '')
+    if (tip) params.set('tip', tip)
+    const location = locationQuery.trim()
+    if (location) params.set('konum', location)
     router.push(`/servis-ara?${params.toString()}`)
   }
 
@@ -291,7 +429,7 @@ export default function Hero() {
       e.preventDefault()
       const serviceCount = suggestions.services.length
       if (activeIndex < serviceCount) {
-        handleSelectService(suggestions.services[activeIndex].name)
+        handleSelectService(suggestions.services[activeIndex])
       } else {
         const catIndex = activeIndex - serviceCount
         handleSelectCategory(suggestions.categories[catIndex])
@@ -304,6 +442,7 @@ export default function Hero() {
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault()
+    stopSuggestions()
     setShowSuggestions(false)
     const params = new URLSearchParams()
     if (searchQuery.trim()) {
@@ -315,8 +454,42 @@ export default function Hero() {
     router.push(`/servis-ara${params.toString() ? `?${params.toString()}` : ''}`)
   }
 
-  const handleCategoryClick = (category: string) => {
-    router.push(`/servis-ara?kategori=${encodeURIComponent(category)}`)
+  // Same gate as /hizmet-sec: the flags are re-read on click, a failed read keeps only the wash entry
+  // (Expo's cold-start default), and a mode the flags do not enable never navigates.
+  async function handleCategoryClick(mode: ServiceMode) {
+    if (!enabled || navigation.current) return
+    const controller = new AbortController()
+    navigation.current = controller
+    const session = token()
+    setNotice('')
+    setOpening(true)
+    let modes: ServiceMode[]
+    try {
+      modes = await refresh(controller.signal)
+    } catch {
+      if (controller.signal.aborted) return
+      const fallback = outageModes(mode, enabled)
+      if (!fallback) {
+        setNotice('Hizmet durumu doğrulanamadı. Lütfen tekrar deneyin.')
+        return
+      }
+      modes = fallback
+    } finally {
+      navigation.current = null
+      setOpening(false)
+    }
+    if (controller.signal.aborted || session !== token()) return
+    const href = serviceDestination(mode, modes)
+    if (!href) {
+      setNotice('Bu hizmet şu anda açık değil.')
+      return
+    }
+    const failed = choose(mode, modes)
+    if (failed) {
+      setNotice(failed)
+      return
+    }
+    router.push(href)
   }
 
   return (
@@ -532,7 +705,7 @@ export default function Hero() {
                             key={srv.id}
                             type="button"
                             onMouseDown={(e) => e.preventDefault()}
-                            onClick={() => handleSelectService(srv.name)}
+                            onClick={() => handleSelectService(srv)}
                             onMouseEnter={() => setActiveIndex(idx)}
                             className={cn(
                               'w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors duration-100',
@@ -647,31 +820,39 @@ export default function Hero() {
           >
             {quickCategories.map((cat) => {
               const Icon = cat.icon
+              const active = !!cat.mode && !!enabled?.includes(cat.mode)
+              const loading = !!cat.mode && !enabled
               return (
                 <button
                   key={cat.label}
                   type="button"
-                  disabled={!cat.active}
-                  onClick={() => handleCategoryClick(cat.label)}
-                  onMouseEnter={() => setHoveredCategory(cat.label)}
+                  aria-disabled={!active}
+                  disabled={!active || opening}
+                  onClick={() => cat.mode && handleCategoryClick(cat.mode)}
+                  onMouseEnter={() => active && setHoveredCategory(cat.label)}
                   onMouseLeave={() => setHoveredCategory(null)}
                   className={cn(
                     'inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm transition-all duration-300',
-                    cat.active
+                    active
                       ? [
                           'bg-brand-500/[0.1] border border-brand-500/30 text-brand-400',
                           'hover:border-brand-500/50 hover:bg-brand-500/[0.15] hover:text-brand-300',
                           'shadow-[0_0_12px_rgba(251,201,29,0.1)] cursor-pointer',
+                          opening && 'opacity-70',
                         ]
                       : [
                           'bg-th-overlay/[0.04] border border-th-border/[0.08] text-th-fg',
-                          'cursor-not-allowed',
+                          loading ? 'cursor-progress' : 'cursor-not-allowed',
                         ]
                   )}
+                  aria-busy={loading || (active && opening)}
+                  aria-label={cat.label + (loading ? ' · Kontrol ediliyor' : active ? ' · Aktif' : ' · Yakında')}
                 >
-                  <Icon className={cn('w-3.5 h-3.5', cat.active ? 'text-brand-500' : 'text-th-fg-sub')} />
+                  <Icon className={cn('w-3.5 h-3.5', active ? 'text-brand-500' : 'text-th-fg-sub')} />
                   {cat.label}
-                  {cat.active ? (
+                  {loading ? (
+                    <Loader2 className="w-3 h-3 text-th-fg-sub animate-spin" aria-hidden="true" />
+                  ) : active ? (
                     <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-brand-950 bg-brand-500 px-1.5 py-0.5 rounded-full ml-0.5">
                       <span className="w-1.5 h-1.5 rounded-full bg-brand-950/40 animate-pulse" />
                       Aktif
@@ -685,6 +866,12 @@ export default function Hero() {
                 </button>
               )
             })}
+            {notice && (
+              <p role="alert" className="basis-full text-center text-sm text-amber-400">{notice}</p>
+            )}
+            <p role="status" className="sr-only">
+              {!enabled ? 'Hizmetler yükleniyor…' : opening ? 'Hizmet açılıyor…' : ''}
+            </p>
           </motion.div>
 
           {/* App Store Badges */}

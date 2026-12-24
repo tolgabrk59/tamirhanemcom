@@ -2,6 +2,8 @@
 export type PaymentState = { status: string; appointmentId?: number | string | null; error?: string | null; amount?: number | null }
 export const POLL_MS = 1000
 export const POLL_TRIES = 30
+/** Status poll while the bank form is open and no return message has arrived. */
+export const FORM_POLL_MS = 4000
 export const REFUND_STATES = ['refund_processing', 'refund_submitted', 'refund_review']
 export const VERIFYING_TEXT = 'Ödemeniz ve randevunuz doğrulanıyor…'
 export const STUCK_TITLE = 'Ödeme Kontrol Ediliyor'
@@ -90,6 +92,106 @@ export function bankLink(value: unknown): string | null {
   } catch { return null }
 }
 
+export const NOMUPAY_ORIGIN = 'https://www.nomupay.com.tr'
+export const PAYMENT_RESULT_ORIGIN = 'https://api.tamirhanem.net'
+// The backend returns the frame to WEB_URL, which may be the other of these two hosts than the open page.
+const WEB_ORIGINS = ['https://tamirhanem.com', 'https://www.tamirhanem.com']
+
+/** The production bank form may only be embedded at the provider host named by ENTEGRASYON.md. */
+export function embeddableBankUrl(value: unknown): string | null {
+  const link = bankLink(value)
+  if (!link) return null
+  try { return new URL(link).origin === NOMUPAY_ORIGIN ? link : null } catch { return null }
+}
+
+export function paymentSummaryKey(userId: number, id: number) {
+  return `th-wash-payment-summary-${userId}-${id}`
+}
+
+export type PaymentSummaryLine = { label: string; amount: number }
+export type PaymentSummary = {
+  business?: string
+  businessImage?: string
+  businessNote?: string
+  businessRating?: number | null
+  date?: string
+  time?: string
+  vehicle?: string
+  services?: PaymentSummaryLine[]
+  discountLabel?: string
+  discountAmount?: number
+}
+
+/** '2026-12-23', '11:00' -> '23 Aralık Çar · 11:00' */
+export function summaryDate(summary: PaymentSummary | null | undefined): string {
+  if (!summary?.date) return ''
+  const day = new Date(summary.date + 'T00:00:00Z')
+  const text = Number.isNaN(day.getTime()) ? summary.date
+    : day.toLocaleDateString('tr-TR', { timeZone: 'UTC', day: 'numeric', month: 'long' }) + ' ' +
+      day.toLocaleDateString('tr-TR', { timeZone: 'UTC', weekday: 'short' })
+  return [text, summary.time].filter(Boolean).join(' · ')
+}
+
+export function storePaymentSummary(userId: number, id: number, summary: PaymentSummary) {
+  try { sessionStorage.setItem(paymentSummaryKey(userId, id), JSON.stringify(summary)) } catch {}
+}
+
+export function loadPaymentSummary(userId: number, id: number): PaymentSummary | null {
+  try {
+    const summary = JSON.parse(sessionStorage.getItem(paymentSummaryKey(userId, id)) || 'null')
+    return summary && typeof summary === 'object' ? summary : null
+  } catch { return null }
+}
+
+/** A provider message can trigger a query, but it can never decide the payment result. */
+export type PaymentMessageKind = 'web-return' | 'provider'
+export function paymentMessageSignal(
+  data: unknown,
+  origin: string,
+  expectedId: number,
+  ownOrigin: string,
+  source: unknown,
+  expectedSource: unknown,
+): PaymentMessageKind | null {
+  if (!source || !expectedSource || source !== expectedSource) return null
+  const message = data && typeof data === 'object' ? data as Record<string, unknown> : null
+  if (!message) return null
+  if (message.kaynak === 'tamirhanem-web-odeme' && paymentId(message.odeme) === expectedId)
+    return paymentFrameTargets(ownOrigin).includes(origin) ? 'web-return' : null
+  if (
+    message.kaynak === 'tamirhanem-odeme' && origin === PAYMENT_RESULT_ORIGIN &&
+    typeof message.durum === 'string' && ['basarili', 'basarisiz', 'iade'].includes(message.durum)
+  ) return 'provider'
+  return null
+}
+
+/** Reads only our own frame URL; the id still has to match the user's stored pending payment. */
+export function iframeReturnPaymentId(currentWindow: Pick<Window, 'parent'> = window): number | null {
+  if (currentWindow.parent === currentWindow) return null
+  try { return paymentId(new URLSearchParams(window.location.search).get('odeme')) } catch { return null }
+}
+
+export function paymentFrameTargets(ownOrigin: string): string[] {
+  return [...new Set([ownOrigin, ...WEB_ORIGINS])]
+}
+
+/** Only for the ?id= query: 404 means the record does not exist or belongs to another account. */
+export function isMissingPayment(error: unknown): boolean {
+  return !!error && typeof error === 'object' && (error as { status?: unknown }).status === 404
+}
+
+/** Removes ?odeme=<id> from the address; another payment's parameter stays. */
+export function dropReturnParam(id: number) {
+  const url = new URL(window.location.href)
+  if (paymentId(url.searchParams.get('odeme')) !== id) return
+  url.searchParams.delete('odeme')
+  window.history.replaceState(null, '', url.pathname + url.search + url.hash)
+}
+
+export function iframeIsExpanded(loadCount: number): boolean {
+  return loadCount > 1
+}
+
 export function pendingFor(userId: number) {
   try { return paymentId(sessionStorage.getItem('th-wash-pending-' + userId)) }
   catch { return null }
@@ -105,7 +207,9 @@ export function storePending(userId: number, id: number, action: 'save' | 'clear
   try {
     const key = 'th-wash-pending-' + userId
     if (action === 'save') sessionStorage.setItem(key, String(id))
-    else if (pendingFor(userId) === id) {
+    else {
+      sessionStorage.removeItem(paymentSummaryKey(userId, id))
+      if (pendingFor(userId) !== id) return
       sessionStorage.removeItem(key)
       sessionStorage.removeItem('th-wash-selection-' + userId)
       sessionStorage.removeItem('th-wash-opened-' + userId)

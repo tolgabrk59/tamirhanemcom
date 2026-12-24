@@ -1,8 +1,9 @@
 import { getServiceBookingInfo, ornekIsletmeMi, ORNEK_ISLETME_ACIKLAMA } from '@/lib/serviceAvailability'
-import { telafiPlan } from '@/lib/telafi'
+import { telafiPlan, telafiRoot } from '@/lib/telafi'
 import { conflictsWithSelection, SERVICE_LABELS, vehicleKind } from '@/lib/washCatalog'
 import { MAX_PENDING_APPOINTMENTS, PENDING_LIMIT_MESSAGE, pendingSummary, eligibleCampaign, campaignPricing, giftCampaign, isClosureList, overlapsClosure, preferences, discount, happyNotice, type Campaign, type Item } from '@/lib/wash'
 import { NextRequest, NextResponse } from 'next/server'
+import { resolveAppointmentCategories } from '@/lib/appointmentCategories'
 import { rateLimit } from '@/lib/rate-limit'
 
 const STRAPI_API = (process.env.STRAPI_API_URL || 'https://api.tamirhanem.net/api').trim()
@@ -44,25 +45,20 @@ export async function POST(request: NextRequest) {
     if (!me.ok || Number((await me.json()).id) !== Number(userId)) return fail('Oturum geçersiz.', 401)
     const authHeader = { Authorization: `Bearer ${jwt}`, 'Content-Type': 'application/json' }
 
-    // Kategori ID bul
-    let categoryId = null
-    if (category && !body.wash) {
-      try {
-        const catResponse = await fetch(
-          `${STRAPI_API}/categories?filters[name][$eq]=${encodeURIComponent(category)}`,
-          { headers: authHeader },
-        )
-        const catResult = await catResponse.json()
-        if (catResult.data && catResult.data.length > 0) {
-          categoryId = catResult.data[0].id
-        }
-      } catch (catError: unknown) {
-        console.warn(
-          '[randevu-talebi] Kategori arama hatasi:',
-          category,
-          catError instanceof Error ? catError.message : catError,
-        )
-      }
+    // Non-wash categories are validated and resolved BEFORE any Strapi write (vehicle, appointment).
+    // Malformed, oversized or partially resolved selections are refused; the relation gets the first
+    // real id and the note keeps every canonical name beside the location.
+    let categoryId: number | null = null
+    let categoryNames: string[] = []
+    if (!body.wash) {
+      const hasList = body.categories !== undefined
+      if (hasList && !Array.isArray(body.categories)) return fail('Geçersiz kategori seçimi.')
+      const resolved = await resolveAppointmentCategories(hasList ? body.categories : category, authHeader)
+      if (resolved.error) return fail(resolved.error)
+      if (resolved.names.length && resolved.resolved !== resolved.names.length)
+        return fail('Kategori bilgisi doğrulanamadı. Lütfen kategorileri yeniden seçip tekrar deneyin.', 502)
+      categoryId = resolved.primaryId
+      categoryNames = resolved.canonicalNames
     }
 
     const keys: string[] = Array.isArray(body.keys) ? body.keys : []
@@ -150,7 +146,7 @@ export async function POST(request: NextRequest) {
         }
       }
     } catch (e: unknown) {
-      console.error('[randevu-talebi] Araç işlemi hatası:', e instanceof Error ? e.message : e)
+      console.error('[randevu-talebi] Araç işlemi hatası:', e instanceof Error ? e.name : 'Hata')
     }
 
     if (!vehicleId) return fail('Araç kaydedilemedi. Bilgileri kontrol edin.')
@@ -246,6 +242,11 @@ export async function POST(request: NextRequest) {
         const owner = Number(origin?.user?.data?.id || origin?.user?.id) || 0
         if (!origin || owner !== Number(userId))
           return fail('Orijinal randevu bulunamadı veya size ait değil.')
+        // Strapi's find ignores filters[id] and returns every row: the chain root is resolved from
+        // the same actor-filtered rows (full, includeArchived), never from the partial parent.
+        const ownedRows = (Array.isArray(rows) ? rows : []).map((row: any) => ({ ...row, ...row.attributes }))
+          .filter((row: any) => Number(row.user?.data?.id ?? row.user?.id) === Number(userId))
+        const root = telafiRoot(origin, ownedRows)
         const plan = telafiPlan(origin, {
           serviceId: sid,
           vehicleId,
@@ -253,7 +254,7 @@ export async function POST(request: NextRequest) {
           net: total,
           campaign: !!body.campaign,
           paymentMode: mode,
-        })
+        }, Date.now(), root, ownedRows)
         if ('error' in plan) return fail(plan.error)
         rebook = plan.payload
         if (plan.scenario === 'other' || plan.scenario === 'late_cancel') {
@@ -337,7 +338,10 @@ export async function POST(request: NextRequest) {
           service: service_id ? parseInt(service_id) : null,
           category: categoryId,
           status: 'Beklemede',
-          note: `${city}${district ? ' / ' + district : ''}`,
+          note: [
+            `${city}${district ? ' / ' + district : ''}`,
+            categoryNames.length ? 'Kategoriler: ' + categoryNames.join(', ') : '',
+          ].filter(Boolean).join(' | '),
           faultDescription: notes || null,
           preferredDateTime,
           availableDates,
@@ -349,7 +353,7 @@ export async function POST(request: NextRequest) {
     const result = await response.json()
 
     if (!response.ok || !(result.data?.id || result.id)) {
-      console.error('[randevu-talebi] Strapi randevu oluşturulamadı:', result)
+      console.error('[randevu-talebi] Strapi randevu oluşturulamadı:', response.status)
       return NextResponse.json(
         {
           success: false,
@@ -370,7 +374,7 @@ export async function POST(request: NextRequest) {
   } catch (error: unknown) {
     console.error(
       '[randevu-talebi] Randevu talebi hatası:',
-      error instanceof Error ? error.message : error,
+      error instanceof Error ? error.name : 'Hata',
     )
     return NextResponse.json(
       {

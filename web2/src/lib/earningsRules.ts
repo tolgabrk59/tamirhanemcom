@@ -1,6 +1,8 @@
 // Mobile reference: app/(user)/OdemeTakibi.tsx and components/payment/OdemeTakibiKartlari.tsx.
 // The server stamps commission_rate and commission_amount on each appointment.
 // Strapi defaults missing or invalid paid commission rates to 10%.
+import { money } from './paymentStatus'
+
 export const DEFAULT_COMMISSION_RATE = 0.1
 export const SERVICE_SHARE = 0.75
 
@@ -28,60 +30,207 @@ export const SCENARIO_LABELS: Record<string, string> = {
   reddedildi: 'Reddedildi',
 }
 
+/**
+ * One row of the history list. With the server's summary its amounts describe that row only and are never added up
+ * (HAKEDIS.md §4). Only while the summary cannot be read are they the source, as on mobile: see fallbackTotals.
+ */
 export type Settlement = {
   id: number
   senaryo?: string
+  /** With a summary read for one thing only: an 'iptal' row carries no item. */
   durum?: string
   servis_payi?: number
   platform_komisyonu?: number
+  platform_kredi_faturasi?: boolean
+  // Read only without a summary (fallbackTotals, fallbackStatus).
   odeme_kanali?: string | null
   sgate_released_at?: string | null
   odeme_tarihi?: string | null
   tamamlandi_at?: string | null
-  platform_kredi_faturasi?: boolean
+  visit?: { id: number } | null
 }
 
 const round = (n: number) => Number(n.toFixed(2))
-const money = (n: number) => n.toLocaleString('tr-TR', { style: 'currency', currency: 'TRY' })
-const when = (iso: string) => new Date(iso).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+/** 18 Ara 12:00 */
+const when = (iso: string) => {
+  const date = new Date(iso)
+  return date.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' }) + ' ' + date.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
+}
 
 /** Audit-only free_rebook_* rows are hidden from the history list. */
 export function visibleSettlements<T extends Settlement>(rows: T[]): T[] {
   return rows.filter((r) => !String(r.senaryo || '').startsWith('free_rebook_'))
 }
 
-export const transferred = (r: Settlement) => !!r.sgate_released_at || r.durum === 'servise_odendi'
+// HAKEDIS.md §2: the server computes the earnings (randevu-hesaplasmalari/ozet). With a summary nothing here sums servis_payi.
+const CLASSES = ['odendi', 'bekleyen', 'beklenen', 'askida'] as const
+const CHANNELS = ['nomupay', 'platform_iban'] as const
+export type EarningItem = {
+  randevuId: number
+  sinif: typeof CLASSES[number]
+  tutar: number
+  kanal: typeof CHANNELS[number] | null
+  asama: string | null
+  /** The moment the amount was earned; a NomuPay transfer starts 24 hours later. */
+  tarih: string | null
+  odemeTarihi: string | null
+}
+/** What the screens show from the summary. */
+export type EarningsSummary = {
+  servisId: number
+  kazanilan: { bugun: number; hafta: number; ay: number; yil: number; toplam: number }
+  bekleyen: { toplam: number; nomupay: number; iban: number }
+  odenen: { toplam: number }
+  kalemler: EarningItem[]
+}
 
-export function settlementTotals(rows: Settlement[]) {
-  const valid = rows.filter((r) => r.durum !== 'iptal' && Number(r.servis_payi) > 0)
-  const sum = (list: Settlement[]) => round(list.reduce((n, r) => n + Number(r.servis_payi || 0), 0))
+/** Strapi returns a decimal column as text ("408.00"): plain decimal text counts as its number, anything else is not an amount. */
+const amount = (value: unknown) => {
+  const n = typeof value === 'number' ? value : typeof value === 'string' && /^\d+(\.\d+)?$/.test(value) ? Number(value) : NaN
+  return Number.isFinite(n) && n >= 0 ? n : null
+}
+const moment = (value: unknown) => typeof value === 'string' && Number.isFinite(Date.parse(value)) ? value : null
+
+/** The summary of this business, or null when the reply is not the documented shape: an amount is never guessed. */
+export function parseEarningsSummary(raw: unknown, serviceId: number): EarningsSummary | null {
+  const data = raw as { servisId?: unknown; kazanilan?: Record<string, unknown>; bekleyen?: Record<string, unknown>; odenen?: Record<string, unknown>; kalemler?: unknown } | null
+  const k = data?.kazanilan, b = data?.bekleyen, o = data?.odenen
+  if (!data || Number(data.servisId) !== serviceId || !k || !b || !o || !Array.isArray(data.kalemler)) return null
+  const [bugun, hafta, ay, yil, toplam, pending, nomupay, iban, paid] = [k.bugun, k.hafta, k.ay, k.yil, k.toplam, b.toplam, b.nomupay, b.iban, o.toplam].map(amount)
+  if (bugun === null || hafta === null || ay === null || yil === null || toplam === null || pending === null || nomupay === null || iban === null || paid === null) return null
+  const kalemler: EarningItem[] = []
+  for (const item of data.kalemler as Record<string, unknown>[]) {
+    const randevuId = item?.randevuId, sinif = CLASSES.find(value => value === item?.sinif), kanal = CHANNELS.find(value => value === item?.kanal) ?? null
+    const tutar = amount(item?.tutar)
+    if (typeof randevuId !== 'number' || !Number.isSafeInteger(randevuId) || randevuId < 1 || !sinif || tutar === null) return null
+    // A missing channel is fine while nothing is owed yet; an unknown one is not.
+    if (item.kanal != null ? !kanal : sinif === 'odendi' || sinif === 'bekleyen') return null
+    kalemler.push({ randevuId, sinif, tutar, kanal, asama: typeof item.asama === 'string' ? item.asama : null, tarih: moment(item.tarih), odemeTarihi: moment(item.odemeTarihi) })
+  }
   return {
-    total: sum(valid),
-    pending: sum(valid.filter((r) => !transferred(r))),
-    paid: sum(valid.filter(transferred)),
-    commission: round(rows.filter((r) => r.durum !== 'iptal' && Number(r.platform_komisyonu) > 0).reduce((n, r) => n + Number(r.platform_komisyonu || 0), 0)),
+    servisId: serviceId,
+    kazanilan: { bugun, hafta, ay, yil, toplam },
+    bekleyen: { toplam: pending, nomupay, iban },
+    odenen: { toplam: paid },
+    kalemler,
   }
 }
 
-export function settlementStatus(r: Settlement, now = Date.now()): { label: string; meta: string | null; paid: boolean } {
-  if (r.durum === 'iptal') return { label: 'İptal', meta: null, paid: false }
-  if (Number(r.servis_payi) <= 0) return { label: 'Ödeme yok', meta: null, paid: false }
-  if (r.durum === 'servise_odendi')
-    return { label: "IBAN'a ödendi", paid: true, meta: r.odeme_tarihi ? `Platform ${when(r.odeme_tarihi)} tarihinde IBAN'ınıza gönderdi` : null }
-  if (r.sgate_released_at)
-    return { label: 'Aktarıldı', paid: true, meta: `NomuPay hesabınıza ${when(r.sgate_released_at)} aktarıldı; bankanıza NomuPay tarafından ödenir` }
-  if (r.odeme_kanali === 'platform_iban')
+// ── Without the summary ─────────────────────────────────────────────────────────────────────────────────────────────
+// Mobile OdemeTakibi.tsx keeps the screen working when randevu-hesaplasmalari/ozet gives no summary (fetchOzet, 423-432:
+// a reply that is not ok, a thrown request, a body without data.kazanilan): `sunucuOzet` stays null and the screen falls
+// back to its old sums over the rows (481-489) and its old badges (492-520), with no notice. The web does the same.
+// HAKEDIS.md §4 forbids these sums and §3.2 calls them wrong (a refunded or unfinished appointment counts): they are
+// here by the decision of 2026-12-24 ("tutar mobildeki gibi olsun") and are used for nothing but this case.
+
+/** OdemeTakibi.tsx:395-398: parseFloat(...) || 0. */
+const rowAmount = (value: unknown) => parseFloat(String(value ?? '')) || 0
+/** OdemeTakibi.tsx:467 aktarildiMi. */
+export const transferred = (row: Settlement) => !!row.sgate_released_at || row.durum === 'servise_odendi'
+
+/** OdemeTakibi.tsx:481-489 with sunucuOzet null: gecmisKazanc, bekleyenOdeme, odenenToplam, toplamKomisyon. */
+export function fallbackTotals(rows: Settlement[]) {
+  const valid = rows.filter(row => row.durum !== 'iptal' && rowAmount(row.servis_payi) > 0)
+  const sum = (list: Settlement[]) => round(list.reduce((total, row) => total + rowAmount(row.servis_payi), 0))
+  return {
+    total: sum(valid),
+    pending: sum(valid.filter(row => !transferred(row))),
+    paid: sum(valid.filter(transferred)),
+    commission: round(valid.filter(row => rowAmount(row.platform_komisyonu) > 0).reduce((total, row) => total + rowAmount(row.platform_komisyonu), 0)),
+  }
+}
+
+/** OdemeTakibi.tsx:492-520 kayitDurumu with kalemSinifi null ("özet alınamadı: eski görünüm"). */
+export function fallbackStatus(row: Settlement, now = Date.now()): ReturnType<typeof settlementStatus> {
+  const share = rowAmount(row.servis_payi)
+  if (row.durum === 'iptal') return { label: 'İptal', paid: false, tone: 'gray', meta: null }
+  if (share <= 0) return { label: 'Ödeme yok', paid: false, tone: 'gray', meta: null }
+  if (row.durum === 'servise_odendi')
+    return { label: "IBAN'a ödendi", paid: true, tone: 'green', meta: row.odeme_tarihi ? `Platform ${when(row.odeme_tarihi)} tarihinde IBAN'ınıza gönderdi` : "IBAN'ınıza gönderildi" }
+  if (row.sgate_released_at)
+    return { label: 'Aktarıldı', paid: true, tone: 'green', meta: `NomuPay hesabınıza ${when(row.sgate_released_at)} aktarıldı; bankanıza NomuPay ödeme takvimiyle geçer` }
+  if (row.odeme_kanali === 'platform_iban')
     return {
-      label: 'Ödeme bekliyor',
-      paid: false,
-      meta: r.platform_kredi_faturasi
-        ? `Kredi ödemesi: platforma ${money(Number(r.servis_payi))} (KDV dahil) ayrı fatura kesin; ödeme IBAN'ınıza yapılır`
+      label: 'Ödeme bekliyor', paid: false, tone: 'amber',
+      meta: row.platform_kredi_faturasi
+        ? `Kredi ödemesi: platforma ${money(share)} (KDV dahil) ayrı fatura kesin; ödeme IBAN'ınıza yapılır`
         : "Platform tarafından IBAN'ınıza ödenecek",
     }
-  const done = r.tamamlandi_at ? Date.parse(r.tamamlandi_at) : NaN
-  if (r.senaryo === 'tamamlandi' && Number.isFinite(done) && done + 86400000 > now)
-    return { label: 'İtiraz süresi', paid: false, meta: `Aktarım ${when(new Date(done + 86400000).toISOString())} sonrası` }
-  return { label: 'Aktarım sırada', paid: false, meta: 'NomuPay hesabınıza aktarılacak' }
+  const done = row.tamamlandi_at ? new Date(row.tamamlandi_at).getTime() : NaN
+  if (row.senaryo === 'tamamlandi' && done && done + 86400000 > now)
+    return { label: 'İtiraz süresi', paid: false, tone: 'sky', meta: `Aktarım ${when(new Date(done + 86400000).toISOString())} sonrası` }
+  return { label: 'Aktarım sırada', paid: false, tone: 'amber', meta: 'NomuPay hesabınıza aktarılacak' }
+}
+
+export const earningItems = (summary: EarningsSummary) => new Map(summary.kalemler.map(item => [item.randevuId, item]))
+const earned = (item?: EarningItem) => item?.sinif === 'odendi' || item?.sinif === 'bekleyen'
+
+/**
+ * What a history row shows of its appointment's item.
+ * item: this row carries it. elsewhere: another row of the same appointment carries it.
+ * unknown: the summary is stale and has no item for the appointment, so nothing can be said about the row.
+ * Neither: nothing was earned from the row (cancelled, refunded, free or unpaid).
+ */
+export type RowEarning = { item?: EarningItem; why?: 'elsewhere' | 'unknown' }
+/**
+ * One item per appointment, so one row carries it (mobile OdemeTakibi.tsx reads durum first: a cancelled row never does).
+ * Of several valid rows of one appointment the carrier is the one whose own share equals the item's amount: that is the
+ * row the server's amount describes. Without such a row, or with several, it is the newest record (highest id), the one
+ * that replaced the others. No amount is added up here; the shares are only compared with the item.
+ */
+export function rowEarnings(rows: Settlement[], items: Map<number, EarningItem>, stale = false): Map<number, RowEarning> {
+  const out = new Map<number, RowEarning>()
+  const carriers = new Map<number, Settlement>()
+  const matches = (row: Settlement, item: EarningItem) => round(Number(row.servis_payi) || 0) === round(item.tutar)
+  for (const row of rows) {
+    const item = row.durum === 'iptal' || !row.visit ? undefined : items.get(row.visit.id)
+    if (!item) {
+      out.set(row.id, stale && row.durum !== 'iptal' && row.visit ? { why: 'unknown' } : {})
+      continue
+    }
+    const held = carriers.get(item.randevuId)
+    const better = !held || (matches(row, item) !== matches(held, item) ? matches(row, item) : row.id > held.id)
+    if (better) carriers.set(item.randevuId, row)
+    out.set(row.id, { why: 'elsewhere' })
+  }
+  for (const [visit, row] of carriers) out.set(row.id, { item: items.get(visit) })
+  return out
+}
+
+/** "Platform Payı": only the rows that carry an earned item; a cancelled row and a second row of one appointment add nothing. */
+export function earnedCommission(rows: Settlement[], items: Map<number, EarningItem>) {
+  const earnings = rowEarnings(rows, items)
+  return round(rows.reduce((sum, row) => {
+    const fee = Number(row.platform_komisyonu)
+    return earned(earnings.get(row.id)?.item) && fee > 0 ? sum + fee : sum
+  }, 0))
+}
+
+/** Badge and note of a history row, from the item it carries (HAKEDIS.md §3.2). */
+export function settlementStatus(row: Settlement, item?: EarningItem, why?: RowEarning['why']): { label: string; meta: string | null; paid: boolean; tone: 'green' | 'amber' | 'sky' | 'gray' } {
+  if (!item && why === 'unknown')
+    return { label: 'Durum güncellenemedi', paid: false, tone: 'gray', meta: 'Hakediş özeti yenilenemedi; bu kaydın ödeme durumu şu an bilinmiyor' }
+  if (!item && why === 'elsewhere')
+    return { label: 'Ödeme yok', paid: false, tone: 'gray', meta: 'Bu randevunun hakedişi aynı randevunun diğer kaydında gösteriliyor' }
+  if (!item)
+    return { label: 'Ödeme yok', paid: false, tone: 'gray', meta: Number(row.servis_payi) > 0 ? 'Randevu iptal ya da iade edildi; bu randevudan hakediş doğmadı' : null }
+  if (item.sinif === 'beklenen') return { label: 'Randevu sürüyor', paid: false, tone: 'sky', meta: 'İş tamamlanınca hakedişinize eklenir' }
+  if (item.sinif === 'askida') return { label: 'Telafi hakkı açık', paid: false, tone: 'gray', meta: 'Müşterinin telafi hakkı sürüyor; sonuca göre belli olacak' }
+  const iban = item.kanal === 'platform_iban'
+  if (item.sinif === 'odendi')
+    return iban
+      ? { label: "IBAN'a ödendi", paid: true, tone: 'green', meta: item.odemeTarihi ? `Platform ${when(item.odemeTarihi)} tarihinde IBAN'ınıza gönderdi` : "IBAN'ınıza gönderildi" }
+      : { label: 'Aktarıldı', paid: true, tone: 'green', meta: `NomuPay hesabınıza ${item.odemeTarihi ? when(item.odemeTarihi) + ' ' : ''}aktarıldı; bankanıza NomuPay ödeme takvimiyle geçer` }
+  if (iban)
+    return {
+      label: 'Ödeme bekliyor', paid: false, tone: 'amber',
+      meta: item.asama === 'fatura_bekliyor'
+        ? `Kredi ödemesi: platforma ${money(item.tutar)} (KDV dahil) ayrı fatura kesin; ödeme IBAN'ınıza yapılır`
+        : "Platform tarafından IBAN'ınıza ödenecek",
+    }
+  if (item.asama === 'itiraz_suresi')
+    return { label: 'İtiraz süresi', paid: false, tone: 'sky', meta: item.tarih ? `Aktarım ${when(new Date(Date.parse(item.tarih) + 86400000).toISOString())} sonrası` : 'İtiraz süresi bitince NomuPay hesabınıza aktarılacak' }
+  return { label: 'Aktarım sırada', paid: false, tone: 'amber', meta: 'NomuPay hesabınıza aktarılacak' }
 }
 
 export type PendingAppointment = {
@@ -179,9 +328,10 @@ export function validateAnswer(text: string): string | null {
 
 export function appointmentTimeLabel(hours: number) {
   if (hours <= 0) return 'Saati geldi'
-  if (hours < 1) return Math.round(hours * 60) + ' dk kaldı'
-  if (hours < 24) return Math.floor(hours) + ' sa ' + Math.round((hours % 1) * 60) + ' dk kaldı'
-  return Math.floor(hours / 24) + ' gün kaldı'
+  const total = Math.round(hours * 60)
+  if (total < 60) return total + ' dk kaldı'
+  if (total < 1440) return Math.floor(total / 60) + ' sa ' + total % 60 + ' dk kaldı'
+  return Math.floor(total / 1440) + ' gün kaldı'
 }
 
 // OdemeTakibi uses the last update, unlike the ready-time basis of the detail dialog.

@@ -65,7 +65,7 @@ async function getTireDataFromStrapi(brand: string, model: string, year: number,
     const attrs = (entry as Record<string, unknown>).attributes || entry
     return (attrs as Record<string, unknown>).data as TireResearchData
   } catch (err) {
-    console.warn('[Strapi] Okuma hatası:', err instanceof Error ? err.message : err)
+    console.warn('[Strapi] Okuma hatası:', err instanceof Error ? err.name : 'Hata')
     return null
   }
 }
@@ -87,13 +87,13 @@ async function saveTireDataToStrapi(brand: string, model: string, year: number, 
     })
 
     if (!res.ok) {
-      const errText = await res.text()
-      console.warn('[Strapi] Lastik kayıt hatası:', res.status, errText)
+      await res.text()
+      console.warn('[Strapi] Lastik kayıt hatası:', res.status)
     } else {
       console.log('[Strapi] Lastik kayıt başarılı:', brand, model, year, season)
     }
   } catch (err) {
-    console.warn('[Strapi] Lastik kayıt hatası:', err instanceof Error ? err.message : err)
+    console.warn('[Strapi] Lastik kayıt hatası:', err instanceof Error ? err.name : 'Hata')
   }
 }
 
@@ -123,7 +123,7 @@ async function saveTireDataToRedis(brand: string, model: string, year: number, s
     const key = tireKey(brand, model, year, season)
     await redis.set(key, { data, ts: Date.now() }, { ex: REDIS_TIRE_TTL })
   } catch (err) {
-    console.warn('[Redis] Lastik kayıt hatası:', err instanceof Error ? err.message : err)
+    console.warn('[Redis] Lastik kayıt hatası:', err instanceof Error ? err.name : 'Hata')
   }
 }
 
@@ -288,7 +288,7 @@ Aşağıdaki JSON formatında yanıt ver (Türkçe):
     return NextResponse.json(data)
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : 'Bilinmeyen hata'
-    console.error('[Tire Research] Hata:', msg)
+    console.error('[Tire Research] Hata:', error instanceof Error ? error.name : 'Hata')
     return NextResponse.json({ error: `Lastik verisi oluşturulamadı: ${msg}` }, { status: 500 })
   }
 }

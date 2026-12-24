@@ -1,3 +1,4 @@
+const { appPath, srcPath } = require('./_paths.cjs')
 // Run from web2 with node --test scripts/mobile-booking.test.cjs
 const test = require('node:test'),
   assert = require('node:assert/strict'),
@@ -12,7 +13,7 @@ function read(file) {
     k === '@/lib/rate-limit'
       ? { rateLimit: async () => null }
       : k.startsWith('@/')
-        ? read('src/' + k.slice(2) + '.ts')
+        ? read(srcPath('src/' + k.slice(2) + '.ts'))
         : require(k)
   new Function('exports', 'require', 'fetch', code)(exports, resolve, mocked)
   return exports
@@ -63,7 +64,7 @@ async function mocked(url, options) {
   if (!Object.hasOwn(replies, p)) throw Error('Unexpected request ' + p)
   return Response.json(replies[p])
 }
-const { POST } = read('src/app/api/randevu-talebi/route.ts')
+const { POST } = read(appPath('api/randevu-talebi/route.ts'))
 const { discount, grid, slot, preferences, happy, happyNotice } = read('src/lib/wash.ts')
 const input = {
   userId: 1,
@@ -275,7 +276,7 @@ test('campaign hours, cap and eligible services', () => {
 })
 
 test('preserve all 12 statuses and unknown values across flat and Strapi v4 responses', async () => {
-  const { GET } = read('src/app/api/user/appointments/route.ts')
+  const { GET } = read(appPath('api/user/appointments/route.ts'))
   const states = [
     'Tarih Belirlendi',
     'Ön Onaylı',
@@ -319,7 +320,7 @@ test('catalog maps Turkish slugs and vehicle types', () => {
   assert.equal(vehicleKind('Tiguan'), 'suv')
 })
 test('a pending payment never authorizes a service settings request without login', async () => {
-  const { PUT } = read('src/app/api/mobil/route.ts')
+  const { PUT } = read(appPath('api/mobil/route.ts'))
   const request = {
     nextUrl: new URL('http://localhost/api/mobil?path=services/7'),
     method: 'PUT',
@@ -536,7 +537,7 @@ test('exterior-only gift skips bank and stale eligibility never charges',async()
  }
 })
 test('owner appointment card receives pricing and transfer flags only in service scope',async()=>{
- const {GET}=read('src/app/api/user/appointments/route.ts')
+ const {GET}=read(appPath('api/user/appointments/route.ts'))
  const fields={service:{id:7},original_price:'400',discount_amount:'100',wallet_discount:'0',commission_amount:'75',platform_kredi_servis_tutari:'235'}
  created=[{id:1,...fields,replacedByAppointment:{data:{id:2}}},{id:2,attributes:{...fields,isNoShowReplacement:true,replacedByAppointment:{data:null}}}]
  const list=async query=>(await (await GET(new Request('http://localhost/api/user/appointments'+query,{headers:{Authorization:'Bearer mock'}}))).json()).data
@@ -546,7 +547,7 @@ test('owner appointment card receives pricing and transfer flags only in service
  assert.equal('originalPrice' in (await list(''))[0],false)
 })
 test('owner panel preserves first matched slot independently of proposed date',async()=>{
-  const {GET}=read('src/app/api/user/appointments/route.ts')
+  const {GET}=read(appPath('api/user/appointments/route.ts'))
   const slot={date:'2026-12-18',timeSlot:'12:00-12:30'}
   created=[slot,JSON.stringify([null,slot]),'invalid',null,{data:[slot]}].map((matchedDate,id)=>({
     id:id+1,preferredDateTime:'2026-12-18T10:00:00Z',status:'Tarih Belirlendi',matchedDate,service_proposed_slot:{...slot,date:'2026-12-19'},service:{id:7},
@@ -559,7 +560,7 @@ test('owner panel preserves first matched slot independently of proposed date',a
 })
 
 test('customer badge receives matched time and only unused no-show windows',async()=>{
-  const {GET}=read('src/app/api/user/appointments/route.ts')
+  const {GET}=read(appPath('api/user/appointments/route.ts'))
   const start='2026-12-18T12:00:00Z'
   const slot={date:'2026-12-18',timeSlot:'12:00-12:30'}
   created=[{},{noShowPaymentDeadline:'2026-12-18T20:00:00Z'},{free_rebook_used:true},{replacedByAppointment:{data:{id:91}}},{noShowMarkedAt:null}].map((patch,id)=>({
@@ -695,7 +696,7 @@ test('paid rejection opens an unlocked rebooking without preselecting a service'
     total_price: 500, payment_status: 'paid', paymentMethod: 'card', refund_status: 'eligible',
     free_rebook_deadline: '2099-03-12', selected_services: [{ serviceKey: 'dis_yikama', price: 500 }] }
   created = { data: [row] }
-  const { GET } = read('src/app/api/user/telafi/route.ts')
+  const { GET } = read(appPath('api/user/telafi/route.ts'))
   const query = async suffix => (await (await GET(new Request('https://example.org/api/user/telafi'+suffix,{headers:{Authorization:'Bearer mock'}}))).json()).data
   const result = await query('?id=88&serviceId=7&vehicleId=6&keys=dis_yikama&net=300')
   assert.equal(result.source, 'servis_iptal')
@@ -715,7 +716,7 @@ test('customer cancellation link quotes and submits the same locked refund witho
     cancelledAt:'2026-12-18T10:00:00Z', matchedDate:[{date:'2026-12-18',timeSlot:'14:00-15:00'}],
     selected_services:[{serviceKey:'ic_dis_yikama',price:550}] }
   created={data:[row],id:99}
-  const {GET}=read('src/app/api/user/telafi/route.ts')
+  const {GET}=read(appPath('api/user/telafi/route.ts'))
   const url='https://example.org/api/user/telafi?id=88&serviceId=7&vehicleId=6&keys=ic_dis_yikama&net=500'
   const {data}=await (await GET(new Request(url,{headers:{Authorization:'Bearer mock'}}))).json()
   assert.equal(data.locked,true)
@@ -774,7 +775,7 @@ test('appointment list exposes customer transfer only before expiry and retains 
     total_price:300,payment_status:'paid',paymentMethod:'wallet',refund_status:'eligible',
     free_rebook_deadline:'2099-03-12',selected_services:[{serviceKey:'dis_yikama',price:300}] }
   created={data:[{id:88,attributes:row}]}
-  const {GET}=read('src/app/api/user/appointments/route.ts')
+  const {GET}=read(appPath('api/user/appointments/route.ts'))
   const list=async()=> (await (await GET(new Request('https://example.org/api/user/appointments',{headers:{Authorization:'Bearer mock'}}))).json()).data[0]
   const before=await list()
   assert.equal(before.telafi.source,'servis_iptal')

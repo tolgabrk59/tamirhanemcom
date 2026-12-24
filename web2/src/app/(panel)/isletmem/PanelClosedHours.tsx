@@ -1,0 +1,203 @@
+'use client'
+import { useState } from 'react'
+import { Info, Lock, LockOpen } from 'lucide-react'
+import { field, panel, mobileButton as btn } from '@/lib/mobil'
+import { nextDays, dayRange, startOptions, endOptions, groupBlocks, blockLabel, dayLabel, clock, type Block, type Service } from '@/lib/panelRules'
+import { useBusiness } from './BusinessProvider'
+
+/** Weekday short / day / month short, like the mobile chips. */
+const part = (date: string, kind: 'weekday' | 'day' | 'month') =>
+  new Date(date + 'T00:00:00').toLocaleDateString('tr-TR',
+    kind === 'day' ? { day: 'numeric' } : kind === 'weekday' ? { weekday: 'short' } : { month: 'short' })
+const chip = 'min-h-11 rounded-[14px] border border-th-border/30 px-4 py-2 text-sm font-bold disabled:opacity-50'
+
+/**
+  Keyboard for a group of `role="radio"` buttons, like native radios: one tab stop (the chosen one, else the first),
+  the arrows and Home/End move and choose, disabled ones are skipped and the reached one scrolls into view.
+  Spread on the group element; it reads the buttons on every commit, so no list of them is needed.
+*/
+export function radioGroupProps() {
+  const group = { current: null as HTMLElement | null }
+  const buttons = () => [...(group.current?.querySelectorAll<HTMLElement>('[role="radio"]:not([disabled])') ?? [])]
+  const sync = () => {
+    const all = buttons()
+    const stop = all.find(node => node.getAttribute('aria-checked') === 'true') ?? all[0]
+    for (const node of all) node.tabIndex = node === stop ? 0 : -1
+  }
+  return {
+    ref: (node: HTMLElement | null) => { group.current = node; if (node) sync() },
+    onKeyDown: (event: React.KeyboardEvent<HTMLElement>) => {
+      const all = buttons()
+      const at = all.indexOf(document.activeElement as HTMLElement)
+      if (at < 0) return
+      const last = all.length - 1
+      const next = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? (at + 1) % all.length
+        : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? (at - 1 + all.length) % all.length
+        : event.key === 'End' ? last : event.key === 'Home' ? 0 : -1
+      if (next < 0) return
+      event.preventDefault()
+      all[next].focus()
+      all[next].click()
+      all[next].scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+      sync()
+    },
+  }
+}
+
+/** One radio row; the buttons act like the mobile chips. */
+function Radio({ value, checked, label, children, disabled, onPick }: {
+  value: string; checked: boolean; label: string; children: React.ReactNode; disabled?: boolean; onPick: (value: string) => void
+}) {
+  return (
+    <button type="button" role="radio" aria-checked={checked} aria-label={label} disabled={disabled}
+      className={chip + (checked ? ' bg-mobile-brand text-mobile-ink' : '')} onClick={() => onPick(value)}>
+      {children}
+    </button>
+  )
+}
+type Props = {
+  service: Service | null
+  blocks: Block[]
+  busy: boolean
+  onClose: (data: { tarih: string; baslangic: string; bitis: string; aciklama?: string }) => Promise<boolean>
+  onOpen: (id: number) => Promise<boolean>
+}
+export default function PanelClosedHours({ service, blocks, busy, onClose, onOpen }: Props) {
+  const { say } = useBusiness()
+  const days = nextDays(new Date())
+  const [tarih, pickDay] = useState(days[0]),
+    [baslangic, setStart] = useState(''),
+    [bitis, setEnd] = useState(''),
+    [aciklama, setNote] = useState('')
+  const range = dayRange(service, tarih),
+    starts = startOptions(range),
+    ends = endOptions(range, baslangic),
+    groups = groupBlocks(blocks)
+  return (
+    <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
+    <div>
+      <div className="mb-2 flex gap-2.5 rounded-2xl border border-[#FDE68A] bg-[#FFF8E1] p-3 dark:bg-brand-500/10">
+        <Info aria-hidden className="size-5 shrink-0 text-th-fg" />
+        <span className="text-sm text-th-fg">Saatleriniz, siz kapatmadıkça randevuya açıktır. Kapattığınız aralığa müşteriler randevu alamaz; mevcut randevularınız etkilenmez.</span>
+      </div>
+      <h2 className="font-bold">Saat kapat</h2>
+      <section className={panel}>
+        <span className="mb-1 block text-sm font-medium text-th-fg-sub">Gün</span>
+        <div {...radioGroupProps()} role="radiogroup" aria-label="Gün" className="flex gap-2 overflow-x-auto pb-1 md:grid md:grid-cols-7 md:overflow-visible">
+          {days.map((d) => (
+            <Radio key={d} value={d} checked={d === tarih} disabled={busy}
+              label={dayLabel(d) + (blocks.some((b) => b.tarih === d) ? ', kapalı saat var' : '')}
+              onPick={value => { pickDay(value); setStart(''); setEnd('') }}>
+              <span className="block text-xs font-semibold leading-4">{part(d, 'weekday')}</span>
+              <span className="block text-lg font-extrabold leading-5">{part(d, 'day')}</span>
+              <span className="block text-[11px] font-semibold leading-4">{part(d, 'month')}</span>
+              {blocks.some((b) => b.tarih === d) && <span aria-hidden className="mx-auto mt-1 block size-1.5 rounded-full bg-[#EF4444]" />}
+            </Radio>
+          ))}
+        </div>
+        {range.closed ? (
+          <p className="mt-3 text-sm text-th-fg-sub">Bu gün çalışma saatlerinizde kapalı görünüyor; zaten randevu alınamaz.</p>
+        ) : (
+          <form
+            className="mt-3 space-y-3"
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (!baslangic || !bitis) return
+              onClose({ tarih, baslangic, bitis, aciklama: aciklama.trim() || undefined }).then((ok) => {
+                if (!ok) return
+                setStart('')
+                setEnd('')
+                setNote('')
+              })
+            }}
+          >
+            <div>
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-medium text-th-fg-sub">Başlangıç</span>
+                <button type="button" className="min-h-11 px-2 text-sm font-bold underline disabled:opacity-50" disabled={busy}
+                  onClick={() => { setStart(clock(range.open)); setEnd(clock(range.close)) }}>
+                  Tüm günü kapat
+                </button>
+              </div>
+              <div {...radioGroupProps()} role="radiogroup" aria-label="Başlangıç" className="mt-1 flex gap-2 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible">
+                {starts.map((s) => (
+                  <Radio key={s} value={s} checked={s === baslangic} disabled={busy} label={'Başlangıç ' + s}
+                    onPick={value => { setStart(value); setEnd('') }}>
+                    {s}
+                  </Radio>
+                ))}
+              </div>
+            </div>
+            {baslangic && (
+              <div>
+                <span className="text-sm font-medium text-th-fg-sub">Bitiş</span>
+                <div {...radioGroupProps()} role="radiogroup" aria-label="Bitiş" className="mt-1 flex gap-2 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible">
+                  {ends.map((s) => (
+                    <Radio key={s} value={s} checked={s === bitis} disabled={busy} label={'Bitiş ' + s} onPick={setEnd}>
+                      {s}
+                    </Radio>
+                  ))}
+                </div>
+              </div>
+            )}
+            <label>
+              Not (isteğe bağlı, yalnız siz görürsünüz)
+              <input className={field} value={aciklama} onChange={(e) => setNote(e.target.value)} maxLength={120}
+                placeholder="Örn. telefonla gelen müşteri, öğle arası" />
+            </label>
+            <button disabled={busy || !baslangic || !bitis} className={btn}>
+              {baslangic && bitis ? `${baslangic}–${bitis} arasını kapat` : 'Saat aralığı seçin'}
+            </button>
+          </form>
+        )}
+      </section>
+    </div>
+    <div>
+      <h2 className="font-bold">Kapalı saatleriniz</h2>
+      {groups.length === 0 ? (
+        <section className={panel}>
+          <div className="flex items-center gap-2.5 rounded-xl bg-[#ECFDF5] p-3 dark:bg-emerald-500/10">
+            <LockOpen aria-hidden className="size-5 text-emerald-700 dark:text-emerald-400" />
+            <div className="min-w-0">
+              <strong className="block font-bold">Kapalı saatiniz yok</strong>
+              <span className="text-sm text-th-fg-sub">Çalışma saatlerinizin tamamı randevuya açık.</span>
+            </div>
+          </div>
+        </section>
+      ) : (
+        <div className="space-y-3">
+          {groups.map((g) => (
+            <section key={g.tarih} className={panel + ' !space-y-0 !p-0'}>
+              <strong className="block px-4 py-3">{dayLabel(g.tarih)}</strong>
+              {g.rows.map((b) => (
+                <div key={b.id} className="flex items-center gap-3 border-t border-th-border/10 px-4 py-3">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-[#FEF2F2] dark:bg-red-500/10">
+                    <Lock aria-hidden className="size-4 text-red-600 dark:text-red-400" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-bold">{b.baslangic} – {b.bitis}</span>
+                    <span className="block truncate text-sm text-th-fg-sub">{blockLabel(b)}</span>
+                  </span>
+                  <button type="button" className="min-h-11 rounded-xl border border-th-border/40 px-4 font-semibold disabled:opacity-50"
+                    disabled={busy} onClick={() => {
+                      say({
+                        title: 'Saati yeniden aç',
+                        message: `${dayLabel(b.tarih)} ${b.baslangic}–${b.bitis} yeniden randevuya açılsın mı?`,
+                        buttons: [
+                          { text: 'Vazgeç', style: 'cancel' },
+                          { text: 'Aç', onPress: () => void onOpen(b.id) },
+                        ],
+                      })
+                    }}>
+                    Aç
+                  </button>
+                </div>
+              ))}
+            </section>
+          ))}
+        </div>
+      )}
+    </div>
+    </div>
+  )
+}

@@ -72,7 +72,6 @@ module.exports = async function exercisePanel(browser,origin,width,state){
     }
     const json=json=>route.fulfill({json})
     if(path==='/api/auth/login' && req.method()==='POST'){logins++;return json({success:true,user:a,jwt:a.jwt})}
-    if(path==='/api/services/summary')return json({success:true,summary:'Örnek servis'})
     if(req.method()!=='GET'){state.errors.push([req.method(),path]);return route.abort()}
     if(!path.startsWith('/api/'))return route.continue()
     const routeName=url.searchParams.get('path')
@@ -115,17 +114,20 @@ module.exports = async function exercisePanel(browser,origin,width,state){
     await page.goto(home)
     await waitBell(5)
     await page.locator('[data-loyalty-bubble]').waitFor()
-    await page.locator('#wash-city').selectOption('İzmir')
-    const checkCity=async stage=>{
-      const state=await page.evaluate(()=>({time:performance.timeOrigin,city:document.querySelector('#wash-city')?.value,
+    // The city list left the home; the text in the search box shows that the page was not reloaded.
+    assert.equal(await page.locator('#wash-city').count(),0)
+    const text=page.locator('#wash-search')
+    await text.fill('köpük')
+    const checkPage=async stage=>{
+      const state=await page.evaluate(()=>({time:performance.timeOrigin,text:document.querySelector('#wash-search')?.value,
         nav:performance.getEntriesByType('navigation')[0]?.type,modal:!!history.state?.thHomePanel,scroll:scrollY}))
       console.log(stage,JSON.stringify(state))
     }
-    await checkCity('selected')
+    await checkPage('typed')
     await open()
     await panel.getByText('6 bildirim • 6 okunmamış').waitFor()
     assert.equal(await page.locator('[data-loyalty-bubble]').isVisible(),false)
-    await checkCity('open')
+    await checkPage('open')
     assert.equal(await panel.getByText('Yabancı bildirim').count(),0)
     assert.deepEqual(await panel.locator('article button:first-of-type').evaluateAll(els=>els.map(el=>el.ariaLabel)),rows.map(n=>n.title).reverse())
     assert.equal(await btn('Devamını oku').count(),1)
@@ -148,16 +150,16 @@ module.exports = async function exercisePanel(browser,origin,width,state){
     await panel.getByText('6 bildirim • 5 okunmamış').waitFor()
     assert.deepEqual(writes,[['PUT',71,2]])
     await btn('Tümünü Sil').click()
-    await checkCity('confirm')
+    await checkPage('confirm')
     const confirm=page.getByRole('dialog',{name:'Tüm Bildirimleri Sil'})
     await confirm.getByRole('button',{name:'Vazgeç'}).click()
     assert.equal(writes.length,1)
     await btn('Geri').click()
     await closed()
-    await checkCity('closed')
+    await checkPage('closed')
     await page.locator('[data-loyalty-bubble]').waitFor()
     assert.equal(page.url(),home)
-    assert.equal(await page.locator('#wash-city').inputValue(),'İzmir')
+    assert.equal(await text.inputValue(),'köpük')
     await waitBell(4)
     await page.waitForFunction(()=>document.activeElement?.matches('button[aria-haspopup="dialog"][aria-label^="Bildirimler"]'))
     await open()
@@ -169,7 +171,7 @@ module.exports = async function exercisePanel(browser,origin,width,state){
     await page.goBack()
     await closed()
     assert.equal(page.url(),home)
-    assert.equal(await page.locator('#wash-city').inputValue(),'İzmir')
+    assert.equal(await text.inputValue(),'köpük')
     await open()
     await btn('Seç').waitFor()
     rejectId=3
@@ -193,10 +195,10 @@ module.exports = async function exercisePanel(browser,origin,width,state){
     await panel.getByText('100 bildirim • 100 okunmamış').waitFor()
     await btn('Bildirim merkezini aç').click()
     await page.waitForURL('**/profilim/bildirimler')
-    await page.getByText('100 okunmamış bildirim').waitFor()
+    await page.getByText('100 bildirim • 100 okunmamış').waitFor()
     owner=true
     rows=makeRows(10)
-    const business=origin+'/isletmem?bolum=ayarlar'
+    const business=origin+'/isletmem' // the only page with the in-place panel (P07)
     await page.goto(business)
     await waitBell(10)
     assert.equal(await bell.innerText(),'9+')
@@ -265,16 +267,18 @@ module.exports = async function exercisePanel(browser,origin,width,state){
     rows=[{id:45,user:71,title:'Hakedişiniz Oluştu',type:'appointment',read:false}]
     await push()
     await btn('Hakedişiniz Oluştu').click()
-    await page.waitForURL('**/isletmem?bolum=kazanc')
+    await page.waitForURL('**/isletmem/kazanc')
     assert.deepEqual(writes.at(-1),['PUT',71,45])
     await closed()
+    owner=false // an owner signing in lands on /isletmem (LoginModal), the question resumes for a customer
     await login(null)
     await page.goto(origin+'/servis-ara/51')
     await page.getByRole('button',{name:'Soru Sor',exact:true}).click()
-    await page.getByPlaceholder('Kullanıcı adı veya e-posta').fill('Test A')
-    await page.getByPlaceholder('Şifre',{exact:true}).fill('fixture')
-    await page.getByRole('button',{name:'Giriş Yap & Soru Sor'}).click()
-    await page.getByRole('dialog',{name:'Soru Sor'}).waitFor()
+    const loginCard=page.locator('[data-modal-card]').first()
+    await loginCard.locator('input[autocomplete="username"]').fill('Test A')
+    await loginCard.locator('input[autocomplete="current-password"]').fill('fixture')
+    await loginCard.locator('form button[type="submit"]').click()
+    await page.getByRole('dialog',{name:'Servise Soru Sor',exact:true}).waitFor()
     assert.equal(logins,1)
     await page.locator('a[aria-label="Bildirimler"]:visible').waitFor()
     assert.deepEqual(state.errors,[])

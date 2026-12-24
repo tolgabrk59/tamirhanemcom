@@ -31,7 +31,7 @@ export async function sendEmail(to: string, subject: string, html: string): Prom
     return { success: true }
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err)
-    console.error('[Mailer] Gönderim hatası:', msg)
+    console.error('[Mailer] Gönderim hatası:', err instanceof Error ? err.name : 'Hata')
     return { success: false, error: msg }
   }
 }

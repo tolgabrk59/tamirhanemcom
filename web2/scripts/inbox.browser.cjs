@@ -21,6 +21,10 @@ function fixture(state) {
     }
     const user = req.headers.authorization === 'Bearer fixture-a' ? 71 :
       req.headers.authorization === 'Bearer fixture-b' ? 72 : null
+    // Public read of the legal pages the login window links to (lib/legal.ts); it never carries a user token.
+    if (pathname === '/api/legal-documents' && req.method === 'GET') return reply({ data: [] })
+    // Public server-side read, cached by Next: it reaches the fixture only once the cache entry expires.
+    if (!user && pathname === '/api/app-config' && req.method === 'GET') return reply({ features: { paymentMode: 'lead_gen' } })
     if (state.search) return state.search(req,pathname,user,reply)
     if (!user) { state.badAuth++; return reply({}, 401) }
     if (state.panel) return state.panel(req, pathname, user, reply)
@@ -33,13 +37,16 @@ function fixture(state) {
       if (pathname === '/api/notifications/preferences') return reply({data:{masterEnabled:true,categorySettings:{promotions:false}}})
       if (pathname === '/api/notifications') {
         state.inbox++
-        if (state.failure) return reply({},state.failure)
         const row = {id:10, user, title:'Randevu ' + user, description:'Saat 10.00', type:'appointment', date:'2026-12-20'}
-        const rows = [row,{...row,id:11,user:97,title:'Yabancı kayıt'},{...row,id:12,type:'promotion',title:'Kampanya gizli'}]
-        if (user === 71) rows.push({...row,id:13,type:'chat',title:'Servisten mesaj'})
+        // E47-02: 61 characters get "Devamını oku", 60 do not.
+        const rows = [row,{...row,id:11,user:97,title:'Yabancı kayıt'},{...row,id:12,type:'promotion',title:'Kampanya gizli'},
+          {...row,id:15,type:'message',title:'Uzun mesaj',description:'Aracınızın bakımı tamamlandı. Aracınızın bakımı tamamlandı. Aracınız'.padEnd(61,'.')}]
+        if (user === 71) rows.push({...row,id:13,type:'chat',title:'Servisten mesaj',description:'Teklifiniz hazır. Ayrıntılar için bildirime dokunun'.padEnd(60,'.')})
         if (state.extra) rows.push({...row,id:14,type:'transaction',title:'Yeni kayıt'})
         const data = rows.filter(r=>!state.deleted.has(r.id)).map(r=>({...r,read:state.seen.has(r.id)}))
         if (state.hold && user === 71) await state.hold
+        // After a held read, so a probe can answer a 500 to a page that has read nothing yet (P16-11).
+        if (state.failure) return reply({},state.failure)
         await pause(150)
         return reply({data})
       }
@@ -53,10 +60,11 @@ function fixture(state) {
       state.seen.add(id)
       return reply({success:true})
     }
-    if (pathname === '/api/notifications/13' && req.method === 'DELETE') {
-      state.writes.push(['DELETE',user,13])
-      state.deleted.add(13)
-      return reply({data:{id:13}})
+    if (/^\/api\/notifications\/\d+$/.test(pathname) && req.method === 'DELETE') {
+      const id = Number(pathname.split('/').pop())
+      state.writes.push(['DELETE',user,id])
+      state.deleted.add(id)
+      return reply({data:{id}})
     }
     state.errors.push(req.method+' '+pathname)
     reply({}, 404)
@@ -76,11 +84,11 @@ async function exercise(browser, origin, width, state) {
     window.warnings = []
     new MutationObserver(() => {
       const text = document.querySelector('main')?.textContent || ''
-      if (text.includes('Bildirim ayarları için giriş yapın.')) window.warnings.push('guest')
+      if (text.includes('Giriş Gerekli')) window.warnings.push('guest')
       if (text.includes('Standart Üye')) window.warnings.push('customer')
     }).observe(document,{childList:true,subtree:true})
   })
-  let delay = 0, owner = false, deny = false
+  let delay = 0, owner = false, deny = false, flags = 200, flagGets = 0
   const reads = []
   await page.route('**/*',async route => {
     const req = route.request(), url = new URL(req.url())
@@ -91,7 +99,7 @@ async function exercise(browser, origin, width, state) {
     }
     if (req.method() !== 'GET') { state.errors.push(req.method()+' '+url.pathname); return route.abort() }
     if (!url.pathname.startsWith('/api/')) {
-      if (delay && url.pathname.includes('/chunks/app/profilim/')) await pause(delay)
+      if (delay && /\/chunks\/app\/(?:(?:\([^)]*\)|%28[^/]*%29)\/)*profilim\//.test(url.pathname)) await pause(delay)
       return route.continue()
     }
     const path = url.searchParams.get('path')
@@ -102,7 +110,7 @@ async function exercise(browser, origin, width, state) {
       if (deny) return route.fulfill({status:503,json:{message:'fixture'}})
       return route.fulfill({json:{id,service,services:service ? [service] : []}})
     }
-    if (path === 'service-flags') return route.fulfill({json:{disabled:['all','roadside','insurance','car_rental']}})
+    if (path === 'service-flags') { flagGets++; return route.fulfill({status:flags,json:{disabled:['all','roadside','insurance','car_rental'],message:'fixture'}}) }
     if (path === 'notifications/preferences') return route.fulfill({json:{data:{masterEnabled:true}}})
     return route.fulfill({json:{data:[],features:{paymentMode:'lead_gen'}}})
   })
@@ -118,13 +126,36 @@ async function exercise(browser, origin, width, state) {
   const count = () => reads.filter(p=>p===inbox).length
   const navigate = path => page.goto(origin+path,{waitUntil:'domcontentloaded'})
   try {
+    // P16-11: with nothing cached, a 500 is an error, not an empty inbox (the old check ran over a loaded list).
+    let unhold
+    state.hold = new Promise(resolve => { unhold = resolve })
     await navigate('/profilim/bildirimler')
-    await page.getByText('2 okunmamış bildirim').waitFor()
+    // P16-7, P16-8: while nothing is read the page says it is loading, and its subtitle is the mobile "Bildirim yok".
+    await page.getByText('Bildirimler yükleniyor...').waitFor()
+    assert.equal(await page.getByText('Bildirim yok',{exact:true}).innerText(), 'Bildirim yok', 'P16-8: the subtitle while loading is the mobile and panel one')
+    await page.screenshot({path:out+'/inbox-loading-'+width+'.png'})
+    state.hold = null
+    state.failure = 500
+    unhold()
+    await page.getByText('Bildirimler yüklenemedi. Yeniden deneyin.').waitFor()
+    assert.equal(await page.getByText('Henüz bildiriminiz yok').count(),0,'E47-07: a failed first read is not an empty inbox')
+    assert.equal(await page.locator('article').count(),0,'nothing was read')
+    await page.screenshot({path:out+'/inbox-empty-cache-500-'+width+'.png'})
+    state.failure = 0
+    await button('Yenile').click()
+    await page.getByText('3 bildirim • 3 okunmamış').waitFor()
     await badge.waitFor()
     await pause(300)
-    assert.equal(await badge.innerText(),'2')
+    assert.equal(await badge.innerText(),'3')
     assert.equal(await page.getByText('Yabancı kayıt').count(),0)
     assert.equal(await page.getByText('Kampanya gizli').count(),0)
+    // E47-05: no filter; E47-04: the toolbar has the mobile texts and no preferences button (the profile menu owns the way).
+    assert.equal(await page.locator('main button[aria-pressed]').count(),0)
+    assert.equal(await button('Bildirim tercihleri').count(),0)
+    assert.equal(await button('Tümünü Oku').count()+await button('Temizle').count(),0)
+    for(const name of ['Yenile','Seç','Tümü Okundu','Tümünü Sil'])await button(name).waitFor()
+    assert.equal(await page.locator('article').count(),3,'every type in one list')
+    assert.equal(await page.getByRole('heading',{name:'Bildirimler',exact:true}).count(),1)
     const initial = count()
     await button('Yenile').click()
     await button('Servisten mesaj').waitFor()
@@ -136,50 +167,83 @@ async function exercise(browser, origin, width, state) {
     await pause(250)
     console.log(width,{initial,manual,badgeAfterPush:await badge.innerText(),badAuth:state.badAuth})
     if (!observe) {
-      assert.equal(initial,1)
+      assert.equal(initial,2,'the failed first read and the retry after it')
       assert.equal(manual,1)
-      assert.equal(await badge.innerText(),'3')
+      assert.equal(await badge.innerText(),'4')
       assert.equal(state.badAuth,0)
       await page.screenshot({path:out+'/inbox-'+width+'.png'})
+      assert.ok(await page.locator('main button', {hasText:'Seç'}).first().locator('xpath=..').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'E47-04: the toolbar does not overflow')
+      // E47-02: 61 characters open in place; the notice link is not followed.
+      assert.equal(await button('Devamını oku').count(),1)
+      await button('Devamını oku').click()
+      await button('Daha az göster').waitFor()
+      assert.equal(new URL(page.url()).pathname,'/profilim/bildirimler')
+      await button('Daha az göster').click()
+      assert.equal(await button('Devamını oku').count(),1)
       const previous = count()
       state.failure=500
       await button('Yenile').click()
       await page.getByText('Bildirimler yüklenemedi. Yeniden deneyin.').waitFor()
-      assert.equal(await badge.innerText(),'3')
+      assert.equal(await badge.innerText(),'4')
       assert.equal(count()-previous,1)
+      assert.equal(await page.getByText('Henüz bildiriminiz yok').count(),0,'E47-07: an error is not an empty inbox')
       state.failure=0
       await button('Yenile').click()
-      await page.getByText('3 okunmamış bildirim').waitFor()
+      await page.getByText('4 bildirim • 4 okunmamış').waitFor()
       const changed = () => page.evaluate(()=>window.dispatchEvent(new Event('th-inbox-updated')))
       state.seen.add(10)
       await changed()
-      await page.getByText('2 okunmamış bildirim').waitFor()
-      assert.equal(await badge.innerText(),'2')
+      await page.getByText('4 bildirim • 3 okunmamış').waitFor()
+      assert.equal(await badge.innerText(),'3')
       await button('Seç').click()
-      await page.getByRole('checkbox',{name:'Randevu 71'}).check()
-      assert.ok(await button('Okundu işaretle').isDisabled())
-      await page.getByRole('checkbox',{name:'Yeni kayıt'}).check()
-      await button('Okundu işaretle').click()
-      await page.getByText('1 okunmamış bildirim').waitFor()
+      await button('Randevu 71').click()
+      assert.ok(await button('Okundu').isDisabled(),'a read notice has nothing to mark')
+      await button('Yeni kayıt').click()
+      await button('Okundu').click()
+      await page.getByText('4 bildirim • 2 okunmamış').waitFor()
       assert.deepEqual(state.writes,[['PUT',71,14]])
       state.seen.clear()
       state.writes.length=0
       await changed()
-      await page.getByText('3 okunmamış bildirim').waitFor()
-      await button('Listedekileri okundu işaretle').click()
+      await page.getByText('4 bildirim • 4 okunmamış').waitFor()
+      await button('Tümü Okundu').click()
       await page.getByRole('alert').filter({hasText:'1 bildirim güncellenemedi'}).waitFor()
-      await page.getByText('1 okunmamış bildirim').waitFor()
+      await page.getByText('4 bildirim • 1 okunmamış').waitFor()
       await page.waitForFunction(()=>[...document.querySelectorAll('a[aria-label="Bildirimler"]')].every(a=>a.textContent==='1'))
-      assert.deepEqual(state.writes.map(w=>w[2]).sort(),[10,13,14])
+      assert.deepEqual(state.writes.map(w=>w[2]).sort(),[10,13,14,15])
+      // E47-04: Tümü takes everything and turns into Hiçbiri.
       await button('Seç').click()
-      await page.getByRole('checkbox',{name:'Servisten mesaj'}).check()
-      page.once('dialog', d=>d.accept())
-      await button('Seçilenleri sil').click()
-      await page.getByText('Tüm bildirimler okundu').waitFor()
+      await button('Tümü').click()
+      await button('Hiçbiri').waitFor()
+      await button('Hiçbiri').click()
+      await button('Tümü').waitFor()
+      await button('Seçimden çık').click()
+      await button('Seç').click()
+      await button('Servisten mesaj').click()
+      // E47-06: a selected deletion goes at once, no browser dialog.
+      const writesBefore=state.writes.length
+      page.once('dialog', d=>{state.errors.push('browser dialog');d.dismiss()})
+      await button('Sil').click()
+      await button('Seç').waitFor()
+      await page.getByText('3 bildirim',{exact:true}).waitFor()
+      assert.equal(state.writes.length,writesBefore+1)
       assert.deepEqual(state.writes.at(-1),['DELETE',71,13])
+      // E47-06: only the whole inbox asks, inside the page; nothing leaves before it is confirmed.
+      await button('Tümünü Sil').click()
+      const confirm=page.getByRole('dialog',{name:'Tüm Bildirimleri Sil'})
+      await confirm.waitFor()
+      await confirm.getByRole('button',{name:'Vazgeç'}).click()
+      await page.getByText('3 bildirim',{exact:true}).waitFor()
+      assert.equal(state.writes.length,writesBefore+1)
+      await button('Tümünü Sil').click()
+      await confirm.getByRole('button',{name:'Tümünü Sil'}).click()
+      await page.getByText('Henüz bildiriminiz yok').waitFor()
+      await page.getByText('Yeni bildirimler burada görünecek').waitFor()
+      assert.equal(state.writes.length,writesBefore+4,'10, 14 and 15 deleted')
       state.extra = false
       state.seen.clear()
       state.deleted.clear()
+      assert.equal(await page.locator('article').count(),0)
       let release
       state.hold = new Promise(resolve=>{ release=resolve })
       const before = state.inbox
@@ -187,13 +251,32 @@ async function exercise(browser, origin, width, state) {
       for(let n=0; n<100 && state.inbox===before; n++) await pause(20)
       assert.ok(state.inbox>before)
       await login({id:72,username:'TestB',jwt:'fixture-b'})
+      await page.getByText('2 bildirim • 2 okunmamış').waitFor()
       await button('Randevu 72').waitFor()
       release()
       state.hold = null
       await pause(400)
       assert.equal(await button('Randevu 71').count(),0)
-      assert.equal(await badge.innerText(),'1')
+      assert.equal(await badge.innerText(),'2')
     }
+    // E53-01: the stored type alone decides; service-flags is not asked.
+    await page.evaluate(()=>localStorage.setItem('th-service-type-71','industrial'))
+    flags=503
+    const flagBefore=flagGets
+    await navigate('/profilim/tercihler')
+    await page.getByText('Yedek Parça Bildirimleri',{exact:true}).waitFor()
+    await page.getByText('Bildirimleri yönetin',{exact:true}).waitFor()
+    assert.equal(flagGets,flagBefore)
+    await page.screenshot({path:out+'/prefs-industrial-'+width+'.png'})
+    await page.evaluate(()=>localStorage.setItem('th-service-type-71','car_wash'))
+    await navigate('/profilim/tercihler')
+    await page.getByText('Oto yıkama bildirimlerinizi yönetin',{exact:true}).waitFor()
+    await page.getByText('Bildirim Kategorileri').waitFor()
+    assert.equal(await page.getByText('Yedek Parça Bildirimleri',{exact:true}).count(),0)
+    assert.equal(flagGets,flagBefore)
+    await page.screenshot({path:out+'/prefs-wash-'+width+'.png'})
+    await page.evaluate(()=>localStorage.removeItem('th-service-type-71'))
+    flags=200
     owner=true
     let guest=0,wrongRole=0
     const rounds=observe ? 3 : 8
@@ -203,7 +286,10 @@ async function exercise(browser, origin, width, state) {
       await page.getByText('Bildirim Kategorileri').waitFor()
       guest+=Number(await page.evaluate(()=>window.warnings.includes('guest')))
       await navigate('/profilim')
-      await page.getByRole('heading',{name:'Test işletmesi',exact:true}).waitFor()
+      // P15-A's profile page titles the business "İşletmem"; the older page printed its name.
+      await page.locator('main, body').first().getByRole('heading',{name:/^(Test işletmesi|İşletmem)$/}).first().waitFor()
+      // E47-04: the preferences are reached from the profile menu.
+      await page.locator('a[href="/profilim/tercihler"]').first().waitFor()
       wrongRole+=Number(await page.evaluate(()=>window.warnings.includes('customer')))
     }
     console.log(width,{loads:rounds*2,guest,wrongRole,errors:state.errors.length})
@@ -217,13 +303,145 @@ async function exercise(browser, origin, width, state) {
       await button('Tekrar dene').click()
       await page.getByText('Bildirim Kategorileri').waitFor()
       await login(null)
-      await page.getByText('Bildirim ayarları için giriş yapın.').waitFor()
+      await page.locator('main').getByRole('heading',{name:'Giriş Gerekli',exact:true}).waitFor()
       assert.deepEqual(state.errors,[])
       assert.equal(state.badAuth,0)
-      console.log(width,'PASS HTTP 500 recovery, notificationUpdated, mixed read selection, soft failure, delete, delayed response, account retry, guest')
+      console.log(width,'PASS HTTP 500 recovery, notificationUpdated, read more, mixed read selection, Tümü/Hiçbiri, soft failure, direct and confirmed delete, stored service type, delayed response, account retry, guest')
     }
   } catch(error) {
     console.error(state.errors,{reads:count(),upstream:state.inbox,badge:await badge.count()?await badge.innerText():null}, (await page.locator('main').innerText()).slice(0,400))
+    throw error
+  } finally { await page.close() }
+}
+// P15-D E06: the assistant page on the phone fills the screen, the input stays above the tab bar, only the
+// list scrolls; the typing bubble and the ticks follow the request; guests get the banner; md+ is the wide page.
+async function exerciseAssistant(browser, origin, width, state) {
+  const height = width < 768 ? 844 : 910
+  const page = await browser.newPage({viewport:{width,height},timezoneId:'Europe/Istanbul',serviceWorkers:'block'})
+  page.setDefaultTimeout(7000)
+  page.on('pageerror', error => state.errors.push([page.url(),error.message]))
+  page.on('console', msg => { if (/Minified React error|hydration failed/i.test(msg.text())) state.errors.push([page.url(),msg.text()]) })
+  let release, pending = 0, posts = 0
+  await page.route('**/*', async route => {
+    const req = route.request(), url = new URL(req.url())
+    if (url.origin !== origin) return route.abort()
+    if (url.pathname === '/api/assistant' && req.method() === 'POST') {
+      posts++
+      pending++
+      await new Promise(resolve => { release = resolve })
+      pending--
+      return route.fulfill({json:{success:true,response:'Randevunuz **yarın 10.00**.',tool_used:'randevu'}})
+    }
+    if (req.method() !== 'GET') { state.errors.push(req.method()+' '+url.pathname); return route.abort() }
+    if (!url.pathname.startsWith('/api/')) return route.continue()
+    const name = url.searchParams.get('path')
+    if (name === 'account') return route.fulfill({json:{id:71,services:[],service:null}})
+    return route.fulfill({json:{data:[],disabled:[]}})
+  })
+  const measure = () => page.evaluate(() => {
+    const list = document.querySelector('main [aria-live="polite"]'), send = document.querySelector('button[aria-label="Gönder"]')
+    const bar = [...document.querySelectorAll('[aria-label="Uygulama"]')].find(el => el.getBoundingClientRect().width > 0) || document.body
+    const box = el => { const r = el.getBoundingClientRect(); return {top:Math.round(r.top),bottom:Math.round(r.bottom),width:Math.round(r.width)} }
+    // WCAG contrast of a text node against the nearest painted background behind it.
+    const contrast = el => {
+      const rgb = text => (text.match(/[\d.]+/g) || [0, 0, 0, 1]).map(Number)
+      const lum = ([r, g, b]) => [r, g, b].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0)
+      const fg = rgb(getComputedStyle(el).color)
+      let node = el, bg
+      while (node && (!bg || bg[3] === 0)) { bg = rgb(getComputedStyle(node).backgroundColor); node = node.parentElement }
+      const [a, b] = [lum(fg) + 0.05, lum(bg || [255, 255, 255]) + 0.05]
+      return Math.round(Math.max(a, b) / Math.min(a, b) * 100) / 100
+    }
+    return {
+      list: {...box(list), scrollHeight:list.scrollHeight, clientHeight:list.clientHeight, grow:getComputedStyle(list).flexGrow, scrollable:getComputedStyle(list).overflowY},
+      send: box(send), bar: box(bar), page: document.querySelector('[data-panel-page]').getBoundingClientRect().width,
+      body: document.scrollingElement.scrollHeight, view: innerHeight, footer: document.querySelector('footer')?.getBoundingClientRect().height || 0,
+      ticks: [...document.querySelectorAll('[data-status]')].map(el => el.textContent),
+      tickContrast: [...document.querySelectorAll('[data-status]')].map(contrast),
+      nestedLive: !!list.querySelector('[aria-live],[role="status"]'),
+      listStyle: {maxHeight:getComputedStyle(list).maxHeight, minHeight:getComputedStyle(list).minHeight},
+      // The sent bubble and the list it sits in.
+      bubble: (() => { const el = list.querySelector('.justify-end .whitespace-pre-wrap'); return el ? {width:el.getBoundingClientRect().width, list:list.clientWidth} : null })(),
+      avatars: document.querySelectorAll('main img[src="/testbott.webp"]').length, banner: !!document.querySelector('[aria-label="Misafir"]'),
+      topLine: getComputedStyle(list).borderTopWidth,
+    }
+  })
+  try {
+    await page.addInitScript(() => {
+      if (!sessionStorage.getItem('d-user')) { sessionStorage.setItem('d-user','1'); localStorage.setItem('tamirhanem-intro-seen','1'); localStorage.setItem('th_user',JSON.stringify({id:71,username:'TestA',phone:'5550000000',jwt:'fixture-a'})) }
+    })
+    await page.goto(origin+'/asistan')
+    await page.getByRole('heading',{name:'TamirHanem Asistan'}).waitFor()
+    await page.waitForFunction(() => document.querySelector('button[aria-label="Gönder"]') && !document.querySelector('[data-status]'))
+    if (width < 768) await page.waitForFunction(() => [...document.querySelectorAll('nav[aria-label="Uygulama"]')].some(el => el.getBoundingClientRect().width > 0))
+    await pause(300)
+    let m = await measure()
+    console.log(width, JSON.stringify(m))
+    assert.equal(m.banner,false)
+    assert.equal(m.avatars,2,'title and greeting')
+    if (width < 768) {
+      assert.equal(m.topLine,'4px','E06-07: the yellow top line')
+      assert.ok(m.send.bottom <= m.bar.top, 'E06-07: the input stays above the tab bar ('+m.send.bottom+' <= '+m.bar.top+')')
+      assert.ok(m.send.top > 0, 'E06-07: the input is on the screen')
+      // P15-A/P16-5: on the phone the assistant is the full screen without the legal footer, and the document does not move.
+      assert.equal(m.footer, 0, 'E06-07: no legal footer under the full-screen assistant on the phone')
+      assert.ok(m.body - m.view <= 0, 'E06-07: the document is exactly the screen, nothing below the fold ('+(m.body - m.view)+')')
+      assert.equal(m.listStyle.maxHeight, 'none', 'E06-07: the list is not cut on the phone ('+m.listStyle.maxHeight+')')
+      assert.equal(parseFloat(m.list.grow),1); assert.ok(m.list.clientHeight > 150, 'the list has room')
+      assert.equal(m.list.scrollable,'auto')
+      await page.screenshot({path:out+'/assistant-'+width+'.png'})
+    } else {
+      assert.ok(m.page >= Math.min(1120, width), 'md+: the full content width, no phone column ('+m.page+')')
+      assert.ok(m.send.bottom <= m.view + 1)
+      assert.ok(m.footer > 0, 'the legal footer stays from md')
+      assert.ok(Math.abs(parseFloat(m.listStyle.maxHeight) - m.view * 0.6) <= 1, 'E06-07: from md the list is a window of 60 vh ('+m.listStyle.maxHeight+')')
+      assert.ok(parseFloat(m.listStyle.minHeight) >= 320, 'E06-07: from md the window is at least 320 px high ('+m.listStyle.minHeight+')')
+      await page.screenshot({path:out+'/assistant-'+width+'.png'})
+    }
+    assert.equal(m.nestedLive, false, 'P16-9: no live region inside the live list')
+    // P16-9: the Enter that confirms an IME candidate does not send.
+    const compose = () => page.getByLabel('Mesajınız').evaluate(el => el.dispatchEvent(new KeyboardEvent('keydown', {key:'Enter', bubbles:true, isComposing:true})))
+    await page.getByLabel('Mesajınız').fill('Randevularımı göster')
+    await compose(); await pause(200)
+    assert.equal(posts, 0, 'P16-9: an IME Enter sends nothing')
+    assert.equal(await page.getByLabel('Mesajınız').inputValue(), 'Randevularımı göster', 'P16-9: the text stays')
+    // P15-D-06: a long message takes at most 75% of the list, like the mobile bubble (Assistant.tsx maxWidth).
+    await page.getByLabel('Mesajınız').fill('Randevularımı göster. '.repeat(40).trim())
+    await page.getByRole('button',{name:'Gönder',exact:true}).click()
+    const consent = page.getByRole('button',{name:'Kabul Ediyorum'})
+    await consent.waitFor({timeout:3000}).catch(() => {})
+    if (await consent.count()) await consent.click()
+    await page.waitForFunction(() => document.querySelector('[data-status]'))
+    m = await measure()
+    assert.deepEqual(m.ticks.slice(0,2),['Gönderildi','Yanıt hazırlanıyor...'],'E06-06: sent while the request is out; E06-05: the typing bubble')
+    assert.equal(m.avatars,3,'the typing bubble carries the bot')
+    assert.ok(m.bubble && m.bubble.width <= m.bubble.list * 0.75 + 1, 'P15-D-06: the bubble is at most 75% of the list ('+JSON.stringify(m.bubble)+')')
+    assert.ok(m.bubble && m.bubble.width > m.bubble.list * 0.6, 'P15-D-06: the long message fills its 75% ('+JSON.stringify(m.bubble)+')')
+    assert.equal(posts,1)
+    await page.screenshot({path:out+'/assistant-typing-'+width+'.png'})
+    release()
+    await page.waitForFunction(() => !document.querySelector('[data-status]') || ![...document.querySelectorAll('[data-status]')].some(el => el.textContent.includes('Yanıt hazırlanıyor')))
+    m = await measure()
+    assert.deepEqual(m.ticks,['İletildi'],'E06-06: delivered on the answer')
+    assert.ok(m.tickContrast.every(value => value >= 4.5), 'P16-9: the status text is at least 4.5:1 ('+m.tickContrast+')')
+    console.log(width, 'P16 bubble', JSON.stringify(m.bubble), 'tick contrast', m.tickContrast.join(','), 'list box', JSON.stringify(m.listStyle))
+    assert.equal(m.avatars,3,'the answer carries the bot (title, greeting, answer; the typing bubble is gone)')
+    if (width < 768) { const after = await measure(); assert.ok(after.body - after.view <= after.footer + 1); assert.ok(after.send.bottom <= after.bar.top) }
+    // E06-04: a guest sees the banner under the title; dismissed for good.
+    await page.evaluate(() => { localStorage.removeItem('th_user'); window.dispatchEvent(new Event('th-auth')) })
+    await page.locator('[aria-label="Misafir"]').waitFor()
+    await page.getByRole('button',{name:'Misafir mesajını kapat'}).click()
+    await page.locator('[aria-label="Misafir"]').waitFor({state:'detached'})
+    await page.reload()
+    await page.getByRole('heading',{name:'TamirHanem Asistan'}).waitFor()
+    await page.waitForFunction(() => document.querySelector('button[aria-label="Gönder"]'))
+    assert.equal(await page.locator('[aria-label="Misafir"]').count(),0,'dismissed once it stays away')
+    assert.equal(await page.evaluate(() => localStorage.getItem('guestBannerDismissed')),'true')
+    assert.deepEqual(state.errors,[])
+    console.log(width,'PASS assistant: screen fill, tab bar, own scroll, sent/delivered, typing bubble, guest banner')
+  } catch (error) {
+    console.error(width, page.url(), state.errors, (await page.locator('body').innerText()).slice(0,300))
+    await page.screenshot({path:out+'/assistant-failure-'+width+'.png'})
     throw error
   } finally { await page.close() }
 }
@@ -248,7 +466,7 @@ async function run(){
       await require('./waitlist-concurrency.browser.cjs')(browser,origin,state)
     } else if (process.argv.includes('--selection')) {
       const selection = require('./selection.browser.cjs')
-      for (const width of [390,1366]) await selection(browser,origin,width,state)
+      for (const width of [390,820,1366]) await selection(browser,origin,width,state)
     } else if (process.argv.includes('--discovery')) {
       const discovery = require('./discovery.browser.cjs')
       for (const width of [390,1366]) await discovery(browser,origin,width,state,observe)
@@ -270,6 +488,8 @@ async function run(){
     } else if (process.argv.includes('--favorites')) {
       const favorites = require('./favorites.browser.cjs')
       for (const width of [390,1366]) await favorites(browser,origin,width,state)
+    } else if (process.argv.includes('--assistant')) {
+      for (const width of [390,820,1366]) await exerciseAssistant(browser,origin,width,state)
     } else if (process.argv.includes('--panel')) {
       const exercisePanel = require('./notification-panel.browser.cjs')
       for (const width of [390,1366]) await exercisePanel(browser,origin,width,state)
@@ -284,7 +504,7 @@ async function run(){
           localStorage.setItem('th_user',JSON.stringify({id:71,name:'Test Müşteri',username:'Test',jwt:'fixture-a'}))
           window.loginFlash=false
           new MutationObserver(()=>{
-            if(document.body?.textContent.includes('Bildirim ayarları için giriş yapın.'))window.loginFlash=true
+            if(document.body?.textContent.includes('Giriş Gerekli'))window.loginFlash=true
           }).observe(document,{subtree:true,childList:true})
         })
         let delay=0

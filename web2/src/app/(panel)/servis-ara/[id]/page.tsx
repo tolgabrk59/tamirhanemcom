@@ -1,0 +1,910 @@
+'use client'
+import { BookingLink, useBookingAccess } from '@/components/service-search/BookingAccess'
+import { useServiceMode } from '@/components/ServiceMode'
+import { bookingTipFor, serviceMainTypes } from '@/lib/serviceCategory'
+import { awaitsFlags, bookableModes } from '@/lib/serviceMode'
+import ReportReview from '@/components/ReportReview'
+import { grid } from '@/lib/wash'
+import { api, panel, token } from '@/lib/mobil'
+import { formatMoney, ratingText } from '@/lib/homeRules'
+import { SERVICE_LABELS } from '@/lib/washCatalog'
+import {
+  buildUserCampaignContext, campaignsForService, detailPrices, detailTotal, galleryUrls, getServiceBookingInfo, initialDetailTab,
+  isUserEligibleForCampaign, openStatus, ornekIsletmeMi, ORNEK_ISLETME_ACIKLAMA, popularServices, ratingBars, serviceMetrics, weekHours,
+  type DetailTab, type CampaignPayload, type UserCampaignContext,
+} from '@/lib/serviceAvailability'
+import Link from 'next/link'
+
+import { useState, useEffect, useRef, useCallback } from 'react'
+import { useParams, useRouter, useSearchParams } from 'next/navigation'
+import ServiceMap from '@/components/service-search/ServiceMap'
+import ServiceChoices from '@/components/service-search/ServiceChoices'
+import ServiceCampaigns, { quickAction, quickGold, quickIcon, ServiceDiscounts, Sheet } from '@/components/service-search/ServiceCampaigns'
+import ServiceDiscountList from '@/components/service-search/ServiceDiscountList'
+import { drivingLink } from '@/lib/roadDistance'
+import { offersWashKey } from '@/lib/discovery'
+import Image from 'next/image'
+import {
+  ArrowLeft, ArrowRight, Bath, Calendar, CalendarX, Car, CarFront, CheckCircle, ChevronLeft, ChevronRight, Clock, Coffee, CreditCard,
+  Footprints, Heart, Images, Info, KeyRound, MapPin, MessageCircle, Navigation, ParkingCircle, Quote, Send, Share2, Shield, Smartphone,
+  Snowflake, Sofa, Star, Truck, Tv, Wifi, type LucideIcon,
+} from 'lucide-react'
+import { cn } from '@/lib/utils'
+import PanelPage from '@/components/panel/PanelPage'
+import { useGoBack } from '@/components/panel/useGoBack'
+
+const TABS: [DetailTab, string][] = [['overview', 'Genel Bakış'], ['services', 'Hizmetler'], ['reviews', 'Yorumlar'], ['photos', 'Fotoğraflar']]
+// "Olanaklar" of mobile service-detail, in its order; only what the business really has is listed.
+const AMENITIES: [string, string, LucideIcon][] = [
+  ['has_wifi', 'Wi-Fi', Wifi], ['has_parking', 'Otopark', ParkingCircle], ['has_tea_coffee', 'Çay / Kahve', Coffee],
+  ['has_waiting_room', 'Bekleme salonu', Sofa], ['has_tv', 'TV', Tv], ['has_ac', 'Klima', Snowflake], ['has_toilet', 'WC', Bath],
+  ['has_valet_service', 'Vale', KeyRound], ['accepts_credit_card', 'Kredi kartı', CreditCard],
+  ['accepts_online_payment', 'Online ödeme', Smartphone], ['accepts_walk_in', 'Randevusuz', Footprints], ['is_open_24_7', '7/24 açık', Clock],
+]
+const heading = 'text-base font-bold text-th-fg'
+const more = 'min-h-11 shrink-0 text-xs font-bold text-[#8A6A00] dark:text-mobile-brand'
+const tile = 'grid size-10 shrink-0 place-items-center rounded-xl bg-mobile-icon text-[#8A6A00] dark:bg-brand-500/15 dark:text-mobile-brand'
+const heroBadge = 'inline-flex items-center gap-1 rounded-full bg-black/50 px-2.5 py-1'
+
+function Stars({ value }: { value: number }) {
+  return <span role="img" aria-label={value ? value.toFixed(1).replace('.', ',') + ' / 5' : 'Puan yok'} className="inline-flex gap-px">
+    {[1, 2, 3, 4, 5].map(star => <Star key={star} size={13} className={star <= Math.round(value) ? 'fill-[#F5B300] text-[#F5B300]' : 'text-th-fg-muted'} aria-hidden />)}
+  </span>
+}
+
+export default function ServiceDetailPage() {
+  const bookingAccess = useBookingAccess()
+  const params = useParams()
+  const wanted = useSearchParams().get('hizmet')
+  // Shared service flags: every booking path (CTA, calendar slot, campaign) carries the service's
+  // matching open type as tip, next to the serviceId and any wash key / date / time.
+  const { enabled: flags } = useServiceMode(0)
+  // Mobile service-detail never reads the wash flag: wash pricing, campaigns and booking are always
+  // available here too, also before the flags arrive. Only the non-wash types follow their flag.
+  const enabled = bookableModes(flags)
+  // The type the visitor came with: the explicit tip, else wash for a wash-key link. Nothing else
+  // is invented here; bookingTipFor keeps it only while it is enabled.
+  const wantedTip = useSearchParams().get('tip') || (wanted ? 'car_wash' : null)
+  const [draftServices, setDraftServices] = useState<{source:string; keys:string[]}>()
+  const router = useRouter()
+  const goBack = useGoBack()
+  // One answer per business and try: an answer of another key is never drawn, so the previous business cannot show.
+  const [loaded, setLoaded] = useState<{ key: string; status: 'ok' | 'missing' | 'failed'; service?: any }>()
+  const [reload, setReload] = useState(0)
+  const loadKey = params.id + '/' + reload
+  const result = loaded?.key === loadKey ? loaded : undefined
+  const service = result?.service
+  const [activeTab, setActiveTab] = useState<DetailTab>(initialDetailTab(wanted))
+  const [discountKey, setDiscountKey] = useState<string>()
+  useEffect(() => {
+    setActiveTab(initialDetailTab(wanted))
+    setDiscountKey(undefined)
+    setShareNote('')
+  }, [params.id, wanted])
+  const [reviews, setReviews] = useState<any[]>([])
+  const [reviewsLoading, setReviewsLoading] = useState(false)
+  const [scheduleState, setScheduleState] = useState<'loading'|'ready'|'error'>('loading')
+  const [busySlots, setBusySlots] = useState<Record<string, string[]>>({})
+  const [calendarDate, setCalendarDate] = useState(new Date())
+  const [selectedCalDay, setSelectedCalDay] = useState<string | null>(null)
+  const [shareNote, setShareNote] = useState('')
+  // Mobile opens the system share sheet; browsers without Web Share get the link copied instead.
+  async function shareService() {
+    const data = { title: (attrs?.name as string) || 'TamirHanem', url: location.href }
+    try {
+      if (!navigator.share) throw new Error('unsupported')
+      await navigator.share(data)
+    } catch (e) {
+      if ((e as Error)?.name === 'AbortError') return
+      try {
+        await navigator.clipboard.writeText(data.url)
+        setShareNote('Bağlantı kopyalandı.')
+      } catch {
+        setShareNote(data.url)
+      }
+    }
+  }
+  const [favoriteId, setFavoriteId] = useState<number | null>(null)
+  const isFavorited = favoriteId !== null
+  const [favoriteLoading, setFavoriteLoading] = useState(false)
+  const [currentUser, setCurrentUser] = useState<{ id: number; username: string; jwt: string } | null>(null)
+  // Giriş penceresi AuthHost'ta; giriş sonrası (`th-auth` → currentUser) bekleyen eylem buradan sürer.
+  const loginIntent = useRef<'favorite' | 'question' | 'slot' | 'discounts' | null>(null)
+  // What a guest had chosen before the login window: the slot link, or the discount row whose sheet was open.
+  const pendingSlot = useRef('')
+  const pendingDiscount = useRef<string | undefined>(undefined)
+  // Pencere iptal edilirse niyet düşer. Başarılı girişte th_user çoktan yazılmıştır: niyet korunur.
+  useEffect(() => {
+    const onClosed = () => { if (!token()) loginIntent.current = null }
+    window.addEventListener('login-modal-closed', onClosed)
+    return () => window.removeEventListener('login-modal-closed', onClosed)
+  }, [])
+  const openLogin = (intent: 'favorite' | 'question' | 'slot' | 'discounts') => {
+    loginIntent.current = intent
+    window.dispatchEvent(new CustomEvent('open-login-modal', { detail: { tab: 'login' } }))
+  }
+
+  const [washCampaigns, setWashCampaigns] = useState<CampaignPayload[]>([])
+  const [userCampaignContext, setUserCampaignContext] = useState<UserCampaignContext | null>(null)
+  const [showQuestionModal, setShowQuestionModal] = useState(false)
+  const [questionText, setQuestionText] = useState('')
+  const [questionBusy, setQuestionBusy] = useState(false)
+  const [questionError, setQuestionError] = useState<string | null>(null)
+  const [questionSent, setQuestionSent] = useState(false)
+
+  const [reviewError, setReviewError] = useState(false)
+  useEffect(() => {
+    let active = true
+    const jwt = currentUser?.jwt || token()
+    setReviews([])
+    setReviewsLoading(true)
+    setReviewError(false)
+    const controller = new AbortController()
+    async function loadReviews() {
+      let before = Number.MAX_SAFE_INTEGER
+      while (active) {
+        const suffix = before === Number.MAX_SAFE_INTEGER ? '' : '?before=' + before
+        const res = await fetch(`/api/services/${params.id}/reviews` + suffix, {
+          cache: 'no-store', signal: controller.signal, headers: jwt ? {Authorization: 'Bearer ' + jwt} : {},
+        })
+        const data = await res.json()
+        if (!active) return
+        if (!res.ok || !data.success || !Array.isArray(data.data)) throw Error()
+        setReviews(rows => rows.concat(data.data))
+        if (data.next == null) return
+        if (!Number.isSafeInteger(data.next) || data.next < 1 || data.next >= before) throw Error()
+        before = data.next
+      }
+    }
+    loadReviews().catch(() => { if (active) setReviewError(true) })
+      .finally(() => { if (active) setReviewsLoading(false) })
+    return () => { active = false; controller.abort() }
+  }, [params.id, currentUser?.jwt, reload])
+
+  useEffect(() => {
+    let active = true
+    setScheduleState('loading')
+    setBusySlots({})
+    setSelectedCalDay(null)
+    const fetchService = async () => {
+      try {
+        // Mobile service-detail.tsx: read with the visitor's own JWT; a guest sends no header at all.
+        const jwt = token()
+        const response = await fetch(`/api/services/${params.id}`, jwt ? { headers: { Authorization: 'Bearer ' + jwt } } : undefined)
+        if (response.status === 404) {
+          if (active) setLoaded({ key: loadKey, status: 'missing' })
+          return
+        }
+        const data = await response.json()
+        if (!active) return
+        if (!response.ok || !data.success || !data.data) throw Error('HTTP ' + response.status)
+        setLoaded({ key: loadKey, status: 'ok', service: data.data })
+        fetchAppointments()
+      } catch (error) {
+        if (!active) return
+        console.error('Servis yüklenemedi:', error)
+        setLoaded({ key: loadKey, status: 'failed' })
+      }
+    }
+
+    const fetchAppointments = async () => {
+      try {
+        const res = await fetch(`/api/services/${params.id}/appointments`)
+        const data = await res.json()
+        if (!active) return
+        if (!res.ok || !data.success) throw Error()
+        setBusySlots(data.data)
+        setScheduleState('ready')
+      } catch {
+        if (active) setScheduleState('error')
+      }
+    }
+
+    if (params.id) fetchService()
+    return () => { active = false }
+  }, [params.id, loadKey])
+
+  // Mobile service-detail.tsx: /wash-home-campaigns/grouped filtered to this business (client side).
+  useEffect(() => {
+    if (!params.id) { setWashCampaigns([]); return }
+    let active = true
+    setWashCampaigns([])
+    api('wash-home-campaigns/grouped')
+      .then(res => { if (active) setWashCampaigns(campaignsForService(res?.data ?? res, Number(params.id))) })
+      .catch(() => {})
+    return () => { active = false }
+  }, [params.id, reload])
+
+  // Mobile CarWashHome.fetchUserCampaignContext: guest → null, else my-all-service-stats.
+  useEffect(() => {
+    if (!currentUser?.jwt) { setUserCampaignContext(null); return }
+    let active = true
+    api('service-user-wash-counts/my-all-service-stats', 'GET', undefined, currentUser.jwt)
+      .then(res => { if (active) setUserCampaignContext(buildUserCampaignContext(res)) })
+      .catch(() => { if (active) setUserCampaignContext(null) })
+    return () => { active = false }
+  }, [currentUser?.jwt, reload])
+
+  const favoriteVersion = useRef<symbol | null>(null)
+  const writing = useRef(false)
+  const [favoriteMessage, favoriteNotice] = useState('')
+  const [favoriteUnknown, setFavoriteUnknown] = useState(false)
+  const [retry, retryFavorite] = useState(0)
+  useEffect(() => {
+    let controller: AbortController | undefined
+    let session: string | undefined
+    function sync(event?: Event) {
+      if (event instanceof StorageEvent && event.key && event.key !== 'th_user') return
+      const jwt = token()
+      if (jwt === session) return
+      session = jwt
+      const version = Symbol()
+      favoriteVersion.current = version
+      controller?.abort()
+      writing.current = false
+      setFavoriteLoading(false)
+      setFavoriteId(null)
+      setFavoriteUnknown(false)
+      favoriteNotice('')
+      setQuestionText('')
+      setQuestionSent(false)
+      setQuestionBusy(false)
+      setQuestionError(null)
+      setShowQuestionModal(false)
+      setCurrentUser(jwt ? JSON.parse(localStorage.getItem('th_user') || 'null') : null)
+      if (!jwt || !params.id) return
+      controller = new AbortController()
+      const current = () => version === favoriteVersion.current && jwt === token()
+      setFavoriteLoading(true)
+      api('/api/favorites?serviceId=' + params.id, 'GET', undefined, jwt, controller.signal)
+        .then(data => { if (current()) setFavoriteId(data.favoriteId) })
+        .catch(() => {
+          if (current()) {
+            setFavoriteUnknown(true)
+            favoriteNotice('Favori durumu alınamadı.')
+          }
+        })
+        .finally(() => { if (current()) setFavoriteLoading(false) })
+    }
+    sync()
+    window.addEventListener('th-auth',sync)
+    window.addEventListener('storage',sync)
+    return () => {
+      favoriteVersion.current = null
+      controller?.abort()
+      window.removeEventListener('th-auth',sync)
+      window.removeEventListener('storage',sync)
+    }
+  }, [params.id, retry])
+
+  const writeFavorite = useCallback(async (jwt: string, removeId: number | null) => {
+    if (jwt !== token() || writing.current) return
+    writing.current = true
+    const version = Symbol()
+    favoriteVersion.current = version
+    const current = () => version === favoriteVersion.current && jwt === token()
+    setFavoriteLoading(true)
+    favoriteNotice('')
+    try {
+      const data = removeId
+        ? await api('/api/favorites?id=' + removeId + '&serviceId=' + params.id,'DELETE',undefined,jwt)
+        : await api('/api/favorites','POST',{serviceId:Number(params.id)},jwt)
+      if (!current()) return
+      setFavoriteId(removeId ? null : data.favoriteId)
+      favoriteNotice(data.message)
+      window.dispatchEvent(new Event('th-favorites'))
+    } catch (err) {
+      if (current()) {
+        setFavoriteUnknown(true)
+        favoriteNotice(err instanceof Error ? err.message : 'Favori işlemi tamamlanamadı.')
+      }
+    } finally {
+      if (current()) {
+        writing.current = false
+        setFavoriteLoading(false)
+      }
+    }
+  }, [params.id])
+
+  useEffect(() => {
+    const intent = loginIntent.current
+    if (!currentUser || !intent) return
+    if (intent === 'slot') {
+      // Right after the login the account is still being checked: keep the choice until that is over, then book.
+      if (bookingAccess.checking) return
+      loginIntent.current = null
+      const url = pendingSlot.current
+      pendingSlot.current = ''
+      if (url && bookingAccess.allow()) router.push(url)
+      return
+    }
+    loginIntent.current = null
+    if (intent === 'discounts') {
+      const key = pendingDiscount.current
+      pendingDiscount.current = undefined
+      if (key) setDiscountKey(key)
+      return
+    }
+    if (intent === 'question') {
+      setQuestionError(null)
+      setQuestionSent(false)
+      setShowQuestionModal(true)
+      return
+    }
+    void writeFavorite(currentUser.jwt, null)
+  }, [currentUser, writeFavorite, bookingAccess, router])
+  function handleFavoriteClick() {
+    if (!currentUser) {
+      openLogin('favorite')
+      return
+    }
+    if (favoriteUnknown) return retryFavorite(n=>n+1)
+    if (!favoriteLoading) void writeFavorite(currentUser.jwt, favoriteId)
+  }
+
+  function openQuestionModal() {
+    if (!currentUser) {
+      openLogin('question')
+      return
+    }
+    setQuestionError(null)
+    setQuestionSent(false)
+    setShowQuestionModal(true)
+  }
+
+  // Mobile service-detail.tsx handleAskQuestion: POST /questions/ask { serviceId, question }; only non-empty is validated.
+  async function handleAskQuestion(e: React.FormEvent) {
+    e.preventDefault()
+    if (!currentUser || currentUser.jwt !== token() || questionBusy) return
+    const question = questionText.trim()
+    if (!question) { setQuestionError('Lütfen sorunuzu yazın'); return }
+    setQuestionBusy(true)
+    setQuestionError(null)
+    try {
+      await api('questions/ask', 'POST', { serviceId: Number(params.id), question }, currentUser.jwt)
+      if (currentUser.jwt !== token()) return
+      setQuestionSent(true)
+      setQuestionText('')
+    } catch (err) {
+      if (token() && currentUser.jwt !== token()) return
+      if (!token()) {
+        setShowQuestionModal(false)
+        openLogin('question')
+        return
+      }
+      const e = err as Error & { code?: string }
+      setQuestionError(e.code === 'UYGUNSUZ_IFADE' ? e.message : e.message || 'Soru gönderilemedi')
+    } finally {
+      if (currentUser.jwt === token()) setQuestionBusy(false)
+    }
+  }
+
+  async function openCampaign(campaign: CampaignPayload) {
+    // The sheet is a top-layer dialog: close it first, or the login window opens behind it.
+    setDiscountKey(undefined)
+    // A wash campaign books wash only: a closed-only provider never reaches /randevu from here.
+    if (!bookingAccess.allow() || !typeOpen) return
+    await api(`wash-home-campaigns/${campaign.id}/click`, 'POST', {}, currentUser?.jwt || '').catch(() => {})
+    router.push(`/randevu?serviceId=${params.id}`+(bookingTip ? '&tip='+encodeURIComponent(bookingTip) : '')+`&campaign=${campaign.id}`)
+  }
+
+  // Slot, dolu aralıklardan herhangi biriyle çakışıyor mu?
+  function isSlotBusy(slotTime: string, busyRanges: string[]): boolean {
+    const [sh, sm] = slotTime.split(':').map(Number)
+    const slotMin = sh * 60 + sm
+    return busyRanges.some(range => {
+      const parts = range.split('-')
+      if (parts.length < 2) return false
+      const [startH, startM] = parts[0].split(':').map(Number)
+      const [endH, endM] = parts[1].split(':').map(Number)
+      return slotMin + 30 > startH * 60 + startM && slotMin < endH * 60 + endM
+    })
+  }
+
+  const getImageUrl = (field: any) => {
+    if (!field) return null
+    if (typeof field === 'string') return field
+    if (field.url) return field.url
+    if (field.data?.url) return field.data.url
+    if (field.data?.attributes?.url) return field.data.attributes.url
+    if (field.attributes?.url) return field.attributes.url
+    return null
+  }
+
+  if (!result) return <PanelPage variant="split"><div role="status" className="flex min-h-[60vh] flex-col items-center justify-center gap-3 text-sm text-th-fg-sub"><span className="size-10 animate-spin rounded-full border-4 border-mobile-brand/30 border-t-mobile-brand" aria-hidden />Yükleniyor...</div></PanelPage>
+  if (result.status !== 'ok') return (
+    <PanelPage variant="split">
+      <div className={cn(panel, 'p-10 text-center')}>
+        <h1 className="font-display text-2xl font-bold text-th-fg">{result.status === 'missing' ? 'Servis Bulunamadı' : 'Servis bilgileri yüklenemedi'}</h1>
+        <div className="flex flex-wrap justify-center gap-3">
+          {result.status === 'failed' && <button type="button" onClick={() => setReload(n => n + 1)} className="btn-gold px-6 py-3">Tekrar dene</button>}
+          <button onClick={goBack} className="btn-gold px-6 py-3"><ArrowLeft className="w-4 h-4 mr-2" />Geri Dön</button>
+        </div>
+      </div>
+    </PanelPage>
+  )
+
+  const attrs = service.attributes || service
+  const serviceSource = service.id + '/' + (wanted || '')
+  // The main types the detail API reports (attributes.serviceTypes), else the attributes fallback.
+  const serviceTypes: string[] = attrs.serviceTypes || serviceMainTypes(attrs)
+  const choices = draftServices?.source === serviceSource ? draftServices.keys :
+    wanted && offersWashKey(attrs.car_wash_pricing,wanted) ? [wanted] : []
+  const washQuery = choices.length ? '&hizmet='+encodeURIComponent(choices.join(',')) : ''
+  // A chosen wash service books as wash: the link's wash key names the type, whatever tip the visitor
+  // came with; without a choice the incoming tip is kept exactly as before.
+  const bookingTip = bookingTipFor(serviceTypes, enabled, wantedTip, choices.join(','))
+  // A provider whose every main type is closed offers no booking action; a non-wash visitor waits for the flags.
+  const waiting = awaitsFlags(flags, wantedTip, serviceTypes, choices.join(','))
+  const typeOpen = !waiting && serviceTypes.some((t) => (enabled as readonly string[]).includes(t))
+  const place = {id:service.id,name:String(attrs.name || 'Servis'),latitude:Number(attrs.latitude),longitude:Number(attrs.longitude)}
+  const route = drivingLink(place)
+  const imageUrl = getImageUrl(attrs.ProfilePicture) || getImageUrl(attrs.pic) || getImageUrl(attrs.image)
+  const IMAGE_BASE = 'https://api.tamirhanem.com'
+  const fullImageUrl = imageUrl && (imageUrl.startsWith('http') ? imageUrl : IMAGE_BASE + imageUrl)
+  // Mobile utils/serviceAvailability.ts: only available === false or missing hours block booking.
+  const bookingInfo = getServiceBookingInfo(attrs)
+  const ornekIsletme = ornekIsletmeMi(attrs)
+  const canBook = bookingInfo.bookable && typeOpen
+  // The disabled CTA always names its reason.
+  const ctaLabel = ornekIsletme ? 'Örnek İşletme' : waiting ? 'Yükleniyor…' : !typeOpen ? 'Şu anda açık değil' : bookingInfo.shortLabel || 'Uygun değil'
+  const galleryPhotos = galleryUrls(attrs.gallery || attrs.Gallery, IMAGE_BASE)
+
+  // ---- Mobile service-detail.tsx: hero, three quick actions, four tabs, bottom bar ----
+  const rows = detailPrices(attrs.car_wash_pricing || {}, washCampaigns)
+  const total = detailTotal(rows, choices)
+  const selection = total.count > 0 && canBook && !ornekIsletme
+  const blocked = !canBook && !!bookingInfo.message
+  const status = openStatus(attrs)
+  const hours = weekHours(attrs)
+  const metrics = serviceMetrics(attrs)
+  const popular = popularServices(rows)
+  const amenities = AMENITIES.filter(([key]) => attrs[key] === true)
+  const brands: string[] = Array.isArray(attrs.supported_vehicles) ? attrs.supported_vehicles : []
+  const locationText: string = attrs.location || attrs.address || attrs.neighborhood || ''
+  const directions = route || (locationText ? 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(`${attrs.name} ${attrs.address || locationText}`) + '&travelmode=driving' : null)
+  const reviewCount = Number(attrs.reviewCount) || reviews.length
+  const rating = ratingBars(reviews)
+  const average = Number(attrs.rating) > 0 ? Number(attrs.rating) : rating.average
+  const lastReview = reviews.find(review => review.comment)
+  const partial = reviewsLoading || reviewError
+  const vehicleChips = attrs.supports_all_vehicles ? ['Tüm Markalar'] : brands.length > 5 ? [...brands.slice(0, 5), '+' + (brands.length - 5)] : brands
+  // Konum and hours belong to the overview; from lg they stay in the right column on every tab.
+  const overviewOnly = activeTab !== 'overview' && 'hidden lg:block'
+
+  function moveTab(e: React.KeyboardEvent) {
+    const at = TABS.findIndex(([key]) => key === activeTab)
+    const next = e.key === 'ArrowRight' ? at + 1 : e.key === 'ArrowLeft' ? at + TABS.length - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? TABS.length - 1 : -1
+    if (next < 0) return
+    e.preventDefault()
+    const key = TABS[next % TABS.length][0]
+    setActiveTab(key)
+    document.getElementById('service-tab-' + key)?.focus()
+  }
+  function showVehicles(e: React.MouseEvent) {
+    e.preventDefault()
+    setActiveTab('services')
+    requestAnimationFrame(() => document.getElementById('araclar')?.scrollIntoView({ behavior: 'smooth' }))
+  }
+
+  return (
+    <>
+    {/* The bar is fixed below lg: the whole document (page and legal footer) gets its height as room.
+        It reaches the screen edge behind the tab bar, so the page does not show through the bar's notch;
+        the padding (tab bar + 1.5rem) keeps the buttons clear of the raised assistant button. */}
+    <style>{`@media (max-width:1023.98px){body{padding-bottom:${blocked ? '11.75rem' : '6.75rem'}}}`}</style>
+    <PanelPage variant="split">
+      <nav aria-label="Sayfa yolu" className="hidden lg:block mb-4 text-sm text-th-fg-sub">
+        <Link href="/oto-yikama" className="hover:text-th-fg">Anasayfa</Link> / <Link href="/servis-ara" className="hover:text-th-fg">Servisler</Link> / <span className="font-medium text-th-fg">{attrs.name}</span>
+      </nav>
+
+      {/* Below lg both columns dissolve into one grid (display: contents), so tablets place the hours beside the metrics. */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-6 lg:items-start">
+        <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-4">
+          <div className={cn(panel, 'md:col-span-2 overflow-hidden !p-0')}>
+            <div className="relative flex min-h-64 flex-col justify-end bg-slate-800 text-white md:min-h-80">
+              {fullImageUrl ? <Image src={fullImageUrl} alt={attrs.name} fill sizes="(max-width: 1023px) 100vw, 760px" className="object-cover" priority /> : <Truck className="absolute left-1/2 top-1/3 size-20 -translate-x-1/2 -translate-y-1/2 text-white/30" aria-hidden />}
+              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/10" />
+              <button type="button" aria-label="Paylaş" onClick={() => void shareService()} className="absolute right-3 top-3 grid size-11 place-items-center rounded-full bg-black/45"><Share2 className="size-5" aria-hidden /></button>
+              <div className="absolute left-3 top-3 flex max-w-[70%] flex-wrap gap-2 text-xs font-bold">
+                {ornekIsletme && <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF8E1] px-2.5 py-1 text-[#8A6A00]"><Info className="size-3" aria-hidden />Örnek İşletme</span>}
+                {!canBook && bookingInfo.coverBadge && <span className="inline-flex items-center gap-1 rounded-full bg-black/65 px-2.5 py-1">{bookingInfo.state === 'not_accepting' ? <CalendarX className="size-3" aria-hidden /> : <Clock className="size-3" aria-hidden />}{bookingInfo.coverBadge}</span>}
+              </div>
+              <div className="relative space-y-2 p-4 pt-20 md:p-6">
+                <h1 className="font-display text-2xl font-extrabold break-words md:text-3xl">{attrs.name}</h1>
+                <p className="flex items-center gap-1.5 text-sm"><MapPin className="size-4 shrink-0" aria-hidden /><span className="truncate">{locationText || 'Konum bilgisi yok'}</span></p>
+                <div className="flex flex-wrap gap-2 text-xs font-bold">
+                  <span className={heroBadge}><Star className="size-3.5 fill-mobile-brand text-mobile-brand" aria-hidden />{ratingText(average, reviewCount)}</span>
+                  <span className={heroBadge}><CheckCircle className="size-3.5 text-emerald-400" aria-hidden />Onaylı</span>
+                  {attrs.is_official_service && <span className={heroBadge}><Shield className="size-3.5" aria-hidden />Yetkili Servis</span>}
+                  {attrs.provides_roadside_assistance && <span className={heroBadge}><Truck className="size-3.5" aria-hidden />Yol Yardımı</span>}
+                </div>
+                {vehicleChips.length > 0 && <div className="flex flex-wrap gap-2 text-xs">
+                  {vehicleChips.map(chip => <a key={chip} href="#araclar" onClick={showVehicles} className={cn(heroBadge, 'min-h-8')}><CarFront className="size-3.5" aria-hidden />{chip}</a>)}
+                </div>}
+              </div>
+            </div>
+            <div className="grid grid-cols-3 divide-x divide-th-border/20 !mt-0 px-2 py-3">
+              {directions ? <a href={directions} target="_blank" rel="noopener noreferrer" className={quickAction}><span className={quickIcon + quickGold}><Navigation size={20} aria-hidden /></span>Yol Tarifi</a>
+                : <button type="button" disabled className={quickAction}><span className={quickIcon + quickGold}><Navigation size={20} aria-hidden /></span>Yol Tarifi</button>}
+              <ServiceCampaigns key={service.id+'-'+(currentUser?.id ?? 'guest')} id={service.id} name={attrs.name} jwt={currentUser?.jwt}/>
+              <button type="button" onClick={handleFavoriteClick} disabled={favoriteLoading} aria-label={favoriteUnknown ? undefined : isFavorited ? 'Favorilerden çıkar' : 'Favorilere ekle'} className={quickAction}>
+                <span className={quickIcon + (isFavorited ? 'bg-gradient-to-b from-[#FF8A8A] to-[#EF4444] text-white' : quickGold)}><Heart size={20} className={cn(isFavorited && 'fill-current')} aria-hidden /></span>
+                {favoriteUnknown ? 'Favoriyi tekrar kontrol et' : isFavorited ? 'Favoride' : 'Favori'}
+              </button>
+            </div>
+            {(ornekIsletme || favoriteMessage || shareNote) && <div className="!mt-0 space-y-2 px-4 pb-4 text-sm">
+              {ornekIsletme && <p className="flex items-start gap-2 rounded-xl border border-[#8A6A00]/25 bg-[#FFF8E1] p-3 text-xs text-[#8A6A00]"><Info className="size-4 shrink-0" aria-hidden />{ORNEK_ISLETME_ACIKLAMA}</p>}
+              {favoriteMessage && <p role="status" className="text-th-fg-sub">{favoriteMessage}</p>}
+              {shareNote && <p role="status" className="break-all text-th-fg-sub">{shareNote}</p>}
+            </div>}
+          </div>
+
+          <div role="tablist" aria-label="Servis bölümleri" onKeyDown={moveTab} className="md:col-span-2 grid grid-cols-4 gap-1 rounded-2xl border border-mobile-line bg-white p-1 dark:border-th-border/30 dark:bg-th-bg">
+            {TABS.map(([key, label]) => (
+              <button key={key} id={'service-tab-' + key} type="button" role="tab" aria-selected={activeTab === key} aria-controls="service-panel" tabIndex={activeTab === key ? 0 : -1} onClick={() => setActiveTab(key)}
+                className={cn('min-h-11 rounded-xl px-0.5 text-[11px] font-bold min-[390px]:text-xs md:text-sm', activeTab === key ? 'bg-mobile-brand text-mobile-ink' : 'text-th-fg-sub hover:text-th-fg')}>{label}</button>
+            ))}
+          </div>
+
+          <div id="service-panel" role="tabpanel" aria-labelledby={'service-tab-' + activeTab} className={activeTab === 'overview' ? 'contents lg:flex lg:flex-col lg:gap-4' : 'min-w-0 md:col-span-2'}>
+            {activeTab === 'overview' && <>
+              <section aria-label="Özet" className={cn(panel, 'order-1 md:col-start-1 lg:order-none')}>
+                <div className="flex items-center gap-4">
+                  <button type="button" onClick={() => setActiveTab('reviews')} className="shrink-0 rounded-2xl bg-mobile-icon px-4 py-3 text-center dark:bg-brand-500/15">
+                    <span className="block text-2xl font-extrabold text-th-fg">{average ? average.toFixed(1).replace('.', ',') : '—'}</span>
+                    <Stars value={average || 0} />
+                    <span className="mt-1 block text-[11px] text-th-fg-sub">{reviewCount > 0 ? `${reviewCount} değerlendirme` : 'Henüz yorum yok'}</span>
+                  </button>
+                  <div className="min-w-0 flex-1 space-y-3">
+                    {status && <p className={cn('inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-bold', status.open ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300' : 'bg-amber-500/15 text-amber-800 dark:text-amber-300')}><span className={cn('size-2 shrink-0 rounded-full', status.open ? 'bg-emerald-500' : 'bg-amber-500')} />{status.text}</p>}
+                    {metrics.length > 0 && <dl className="grid grid-cols-3 gap-2 text-center">
+                      {metrics.map(metric => <div key={metric.label} className="flex min-w-0 flex-col-reverse"><dt className="text-[10px] text-th-fg-sub">{metric.label}</dt><dd className="text-sm font-extrabold text-th-fg">{metric.value}</dd></div>)}
+                    </dl>}
+                  </div>
+                </div>
+                {attrs.description && <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-th-fg-sub">{attrs.description}</p>}
+              </section>
+
+              {popular.length > 0 && <section className={cn(panel, 'order-2 md:col-start-1 lg:order-none')}>
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className={heading}>Popüler hizmetler</h2>
+                  <button type="button" onClick={() => setActiveTab('services')} className={more}>Tüm fiyatlar ›</button>
+                </div>
+                <ul className="divide-y divide-th-border/15">
+                  {popular.map(row => <li key={row.key}>
+                    <button type="button" onClick={() => setActiveTab('services')} className="flex min-h-14 w-full items-center gap-3 py-2 text-left">
+                      <span className={tile}><Car size={20} aria-hidden /></span>
+                      <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-th-fg">{SERVICE_LABELS[row.key] || row.key}</span>{row.duration > 0 && <span className="text-xs text-th-fg-sub">≈ {row.duration} dk · Otomobil</span>}</span>
+                      <strong className="text-sm text-th-fg">{formatMoney(row.price)}</strong>
+                    </button>
+                  </li>)}
+                </ul>
+              </section>}
+
+              {amenities.length > 0 && <section className={cn(panel, 'order-3 md:col-start-1 lg:order-none')}>
+                <h2 className={heading}>Olanaklar</h2>
+                <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-3 lg:grid-cols-6">
+                  {amenities.map(([key, label, Icon]) => <li key={key} className="flex min-w-0 flex-col items-center gap-1.5 text-center text-xs text-th-fg"><span className={tile}><Icon size={20} aria-hidden /></span>{label}</li>)}
+                </ul>
+              </section>}
+              <ServiceDiscountList id={service.id} className="order-4 md:col-span-2"/>
+
+              {lastReview && <section className={cn(panel, 'order-6 md:col-span-2 lg:order-none')}>
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className={heading}>Müşteriler ne diyor?</h2>
+                  <button type="button" onClick={() => setActiveTab('reviews')} className={more}>Tümü ({reviews.length}) ›</button>
+                </div>
+                <Quote size={22} className="text-mobile-brand" aria-hidden />
+                <p className="line-clamp-3 break-words text-sm text-th-fg">{lastReview.comment}</p>
+                <div className="flex items-center justify-between gap-2 text-sm font-semibold text-th-fg"><span>{lastReview.user?.name || 'Müşteri'}</span><Stars value={Number(lastReview.value) || 0} /></div>
+              </section>}
+            </>}
+
+            {activeTab === 'services' && <div className="space-y-4">
+              {rows.length > 0 ? <div className={panel}>
+                <ServiceChoices key={serviceSource} rows={rows} choices={choices} bookable={canBook && !ornekIsletme}
+                  onChange={keys=>setDraftServices({source:serviceSource,keys})} onDiscounts={setDiscountKey}/>
+              </div> : <section className={panel}>
+                <h2 className={heading}>Hizmet Alanları</h2>
+                {attrs.categories?.length > 0 ? <ul className="flex flex-wrap gap-2">
+                  {attrs.categories.map((cat: any, idx: number) => <li key={idx} className="inline-flex items-center gap-1.5 rounded-full bg-th-overlay/5 px-3 py-2 text-sm text-th-fg"><CheckCircle size={16} className="text-emerald-600" aria-hidden />{cat.name || cat.attributes?.name || 'Hizmet'}</li>)}
+                </ul> : <p className="text-sm text-th-fg-sub">Hizmet bilgisi yok.</p>}
+              </section>}
+              <section id="araclar" className={cn(panel, 'scroll-mt-16')}>
+                <h2 className={heading}>Desteklenen Araçlar</h2>
+                {attrs.supports_all_vehicles ? <p className="flex items-center gap-2 text-sm text-th-fg"><CheckCircle size={22} className="shrink-0 text-emerald-600" aria-hidden />Servis tüm araç markalarına hizmet veriyor</p>
+                  : brands.length > 0 ? <ul className="grid grid-cols-3 gap-3 md:grid-cols-5">
+                    {brands.map(brand => <li key={brand} className="flex min-w-0 flex-col items-center gap-1.5 break-words text-center text-xs text-th-fg"><span className={tile}><CarFront size={20} aria-hidden /></span>{brand}</li>)}
+                  </ul> : <p className="text-sm text-th-fg-sub">Desteklenen araç bilgisi bulunmuyor</p>}
+              </section>
+              <ServiceDiscountList id={service.id}/>
+            </div>}
+
+            {activeTab === 'reviews' && <section className={panel}>
+              <div className="flex items-center justify-between gap-2">
+                <h2 className={heading}>Müşteri Yorumları</h2>
+                {average ? <strong className="inline-flex items-center gap-1 text-lg text-th-fg"><Star size={20} className="fill-mobile-brand text-mobile-brand" aria-hidden />{average.toFixed(1).replace('.', ',')}</strong> : null}
+              </div>
+              {rating.total > 0 && <div className="space-y-1.5">
+                {partial && <p className="text-xs text-th-fg-sub">Yüklenen {rating.total} puanın dağılımı</p>}
+                {rating.bars.map(bar => <div key={bar.star} role="img" aria-label={`${bar.star} yıldız: ${bar.count}`} className="flex items-center gap-2 text-xs text-th-fg-sub">
+                  <span className="w-3">{bar.star}</span><Star size={13} className="fill-mobile-brand text-mobile-brand" aria-hidden />
+                  <span className="h-2 flex-1 overflow-hidden rounded-full bg-th-overlay/10"><span className="block h-full rounded-full bg-mobile-brand" style={{ width: bar.percent + '%' }} /></span>
+                  <span className="w-8 text-right">{bar.count}</span>
+                </div>)}
+              </div>}
+              {reviews.length > 0 && <ul className="divide-y divide-th-border/15">
+                {reviews.map(review => <li key={review.id} className="space-y-2 py-4">
+                  <div className="flex items-center gap-3">
+                    <span className={cn(tile, 'rounded-full font-bold')} aria-hidden>{(review.user?.name || 'Müşteri')[0].toLocaleUpperCase('tr-TR')}</span>
+                    <div className="min-w-0"><p className="truncate text-sm font-semibold text-th-fg">{review.user?.name || 'Müşteri'}</p><Stars value={Number(review.value) || 0} /></div>
+                  </div>
+                  <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-th-fg-sub">{review.comment || 'Yorum yok'}</p>
+                  {review.createdAt && <p className="text-xs text-th-fg-muted">{new Date(review.createdAt).toLocaleDateString('tr-TR')}</p>}
+                  {currentUser && currentUser.id !== review.user?.id && <ReportReview id={review.id} userId={review.user?.id ?? null} userName={review.user?.name} onBlocked={(userId) => setReviews(rows => rows.filter(r => Number(r.user?.id) !== Number(userId)))} />}
+                </li>)}
+              </ul>}
+              {reviewsLoading ? <p role="status" className="text-sm text-th-fg-sub">Yükleniyor...</p>
+                : reviewError ? <p role="alert" className="text-sm text-th-fg">{reviews.length ? 'Yorumların tamamı yüklenemedi.' : 'Yorumlar yüklenemedi.'}</p>
+                : !reviews.length && <p className="py-6 text-center text-sm text-th-fg-sub">Henüz yorum yok</p>}
+            </section>}
+
+            {activeTab === 'photos' && <section className={panel}>
+              <h2 className={heading}>Fotoğraflar</h2>
+              {galleryPhotos.length > 0 ? <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-4">
+                {galleryPhotos.map((url, idx) => (
+                  <a key={url + idx} href={url} target="_blank" rel="noopener noreferrer" className="relative aspect-square overflow-hidden rounded-xl bg-th-bg-alt">
+                    <Image src={url} alt={`${attrs.name} fotoğraf ${idx + 1}`} fill sizes="(max-width: 767px) 50vw, (max-width: 1279px) 33vw, 190px" className="object-cover" />
+                  </a>
+                ))}
+              </div> : <p className="flex flex-col items-center gap-2 py-8 text-sm text-th-fg-sub"><Images size={44} aria-hidden />Henüz fotoğraf eklenmemiş</p>}
+            </section>}
+          </div>
+
+          {/* The calendar is on every width; below lg it closes the page after the tab panel. A guest who taps a slot
+              logs in first and the chosen date and time wait in pendingSlot. */}
+          <section className={cn(panel, 'order-7 md:col-span-2')}>
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-lg font-display font-bold text-th-fg">Randevu Takvimi</h2>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    aria-label="Önceki ay"
+                    onClick={() => setCalendarDate(d => new Date(d.getFullYear(), d.getMonth() - 1, 1))}
+                    className="p-1.5 rounded-lg hover:bg-th-overlay/10 text-th-fg-sub hover:text-th-fg"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <span className="text-sm font-medium text-th-fg min-w-[110px] text-center">
+                    {calendarDate.toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' })}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Sonraki ay"
+                    onClick={() => setCalendarDate(d => new Date(d.getFullYear(), d.getMonth() + 1, 1))}
+                    className="p-1.5 rounded-lg hover:bg-th-overlay/10 text-th-fg-sub hover:text-th-fg"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-[16rem_minmax(0,1fr)] lg:grid-cols-[18rem_minmax(0,1fr)]">
+              <div>
+              {(() => {
+                const year = calendarDate.getFullYear()
+                const month = calendarDate.getMonth()
+                const firstDay = new Date(year, month, 1).getDay()
+                const startOffset = firstDay === 0 ? 6 : firstDay - 1
+                const daysInMonth = new Date(year, month + 1, 0).getDate()
+                const todayStr = new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10)
+                const days = ['Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct', 'Pz']
+
+                return (
+                  <div>
+                    <div className="grid grid-cols-7 mb-1">
+                      {days.map(d => (
+                        <div key={d} className="text-center text-[10px] font-semibold text-th-fg-muted py-1">{d}</div>
+                      ))}
+                    </div>
+                    <div className="grid grid-cols-7 gap-0.5">
+                      {Array.from({ length: startOffset }).map((_, i) => (
+                        <div key={`e-${i}`} />
+                      ))}
+                      {Array.from({ length: daysInMonth }).map((_, i) => {
+                        const day = i + 1
+                        const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+                        const isBusy = !!busySlots[dateStr]
+                        const isToday = dateStr === todayStr
+                        const isPast = dateStr < todayStr
+                        const isSelected = selectedCalDay === dateStr
+
+                        return (
+                          <button
+                            key={day}
+                            aria-label={dateStr}
+                            onClick={() => !isPast && setSelectedCalDay(isSelected ? null : dateStr)}
+                            disabled={isPast}
+                            className={cn(
+                              'relative aspect-square flex items-center justify-center text-xs rounded-lg transition-all',
+                              isPast && 'text-th-fg-muted/40 cursor-default',
+                              !isPast && !isBusy && !isSelected && 'hover:bg-th-overlay/10 text-th-fg',
+                              isBusy && !isPast && 'bg-red-500/10 text-red-400 hover:bg-red-500/20',
+                              isToday && !isSelected && 'ring-1 ring-brand-500/50 font-bold text-brand-400',
+                              isSelected && 'bg-brand-500/20 text-brand-400 ring-1 ring-brand-500/40 font-bold',
+                            )}
+                          >
+                            {day}
+                            {isBusy && !isPast && (
+                              <span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-red-400" />
+                            )}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+                )
+              })()}
+              <div className="mt-4 flex items-center gap-4 text-[11px] text-th-fg-muted">
+                <div className="flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded bg-green-400/60" />Müsait
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded bg-red-400/60" />Dolu
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-sm ring-1 ring-brand-500/50" />Bugün
+                </div>
+              </div>
+              </div>
+              <div>
+              {!selectedCalDay && <p className="text-sm text-th-fg-sub">Müsait saatleri görmek için bir gün seçin.</p>}
+              {selectedCalDay && (() => {
+                const dateLabel = new Date(selectedCalDay + 'T00:00:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' })
+                const busyRanges = busySlots[selectedCalDay] || []
+
+                // Seçili günün çalışma saatlerini bul
+                const selDate = new Date(selectedCalDay + 'T00:00:00')
+                const selDayKey = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'][selDate.getDay()]
+                const daySchedule = attrs.is_open_24_7
+                  ? { isOpen: true, open: '00:00', close: '24:00' }
+                  : attrs.working_hours?.[selDayKey]
+
+                const isClosed = !attrs.is_open_24_7 && (!daySchedule || daySchedule.closed || !daySchedule.isOpen)
+                const slots = isClosed ? [] : grid(attrs, selectedCalDay, 30)
+                const today = new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10)
+                const last = new Date(Date.now() + 3 * 3600000 + 30 * 86400000).toISOString().slice(0, 10)
+                const outsideWindow = selectedCalDay < today || selectedCalDay > last
+
+                return (
+                  <div className="mt-4 pt-4 border-t border-th-border/10">
+                    <p className="text-xs font-semibold text-th-fg-sub mb-3 capitalize">{dateLabel}</p>
+                    {isClosed ? (
+                      <p className="text-xs text-red-400">Bu gün servis kapalı.</p>
+                    ) : scheduleState !== 'ready' || outsideWindow || !canBook || ornekIsletme ? (
+                      <p role="status">{scheduleState === 'error' ? 'Kapalı saatler alınamadı. Lütfen yeniden deneyin.' :
+                        scheduleState === 'loading' ? 'Saatler yükleniyor…' : outsideWindow ? 'Bu tarih randevu aralığı dışında.' : 'Bu işletme randevu kabul etmiyor.'}</p>
+                    ) : slots.length === 0 ? (
+                      <p className="text-xs text-th-fg-muted">Bu tarihte müsait saat bulunmuyor.</p>
+                    ) : (
+                      <div className="grid grid-cols-4 gap-1.5">
+                        {slots.map((slot, i) => {
+                          const busy = isSlotBusy(slot, busyRanges)
+                          const clickable = !busy && canBook && !ornekIsletme
+                          const slotUrl = `/randevu?date=${selectedCalDay}&time=${slot}&serviceId=${params.id}`+(bookingTip ? '&tip='+encodeURIComponent(bookingTip) : '')+washQuery
+                          return (
+                            <button
+                              key={i}
+                              disabled={!clickable}
+                              onClick={() => {
+                                if (!clickable) return
+                                if (!currentUser) { pendingSlot.current = slotUrl; openLogin('slot'); return }
+                                if (!bookingAccess.allow()) return
+                                router.push(slotUrl)
+                              }}
+                              className={cn(
+                                'text-center text-[11px] px-1.5 py-1 rounded-lg font-medium border transition-all',
+                                busy
+                                    ? 'bg-red-500/10 border-red-500/20 text-red-400 cursor-not-allowed'
+                                    : 'bg-green-500/10 border-green-500/20 text-green-400 hover:bg-green-500/20 hover:border-green-500/40 cursor-pointer'
+                              )}
+                            >
+                              {slot}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )
+              })()}
+              </div>
+              </div>
+          </section>
+        </div>
+
+        <aside className="contents lg:flex lg:flex-col lg:gap-4 lg:sticky lg:top-6">
+          <section aria-label="Randevu" className="fixed inset-x-0 bottom-0 z-30 border-t border-mobile-line bg-white px-4 pt-3 pb-[calc(65px+1.5rem+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(90,90,90,0.12)] dark:border-th-border/30 dark:bg-th-bg md:px-6 lg:static lg:z-auto lg:rounded-2xl lg:border lg:p-4 lg:shadow-[0_8px_24px_rgba(90,90,90,0.06)]">
+            {blocked && (
+              <div className="mb-3 flex items-start gap-3 rounded-xl border border-amber-500/25 bg-amber-500/10 p-3">
+                {bookingInfo.state === 'not_accepting' ? <CalendarX className="size-4 shrink-0 text-amber-700" aria-hidden /> : <Clock className="size-4 shrink-0 text-amber-700" aria-hidden />}
+                <div>
+                  <p className="text-sm font-semibold text-th-fg">{bookingInfo.title}</p>
+                  <p className="text-xs text-th-fg-sub">{bookingInfo.message}</p>
+                </div>
+              </div>
+            )}
+            <div className={cn('grid items-center gap-3', selection ? 'grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-1' : 'grid-cols-2')}>
+              {selection ? <div role="status" className="flex items-center justify-between gap-2">
+                <p className="text-xs text-th-fg-sub"><strong className="block text-sm text-th-fg">{total.count} hizmet seçildi</strong>{total.duration} dk</p>
+                <p className="text-right text-[10px] text-th-fg-sub">{total.best < total.price && <s className="block text-xs">{formatMoney(total.price)}</s>}<strong className="block text-base text-th-fg">{formatMoney(total.best)}</strong>KDV Dahil</p>
+              </div> : <button type="button" onClick={openQuestionModal} className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-mobile-brand py-3 text-sm font-bold text-th-fg"><MessageCircle className="w-4 h-4" aria-hidden />Soru Sor</button>}
+              {canBook && !ornekIsletme ? (
+                <BookingLink href={`/randevu?servis=${encodeURIComponent(attrs.name)}&serviceId=${service.id}`+(bookingTip ? '&tip='+encodeURIComponent(bookingTip) : '')+washQuery} className="flex min-h-11 items-center justify-center gap-2 whitespace-nowrap btn-gold px-4 py-3 rounded-xl font-bold text-sm lg:px-2">{selection ? <>Devam Et<ArrowRight className="w-4 h-4" aria-hidden /></> : <><Calendar className="w-4 h-4" aria-hidden />Randevu Oluştur</>}</BookingLink>
+              ) : (
+              <button type="button" disabled aria-disabled="true" title={!typeOpen && flags ? 'Bu hizmet şu anda açık değil.' : bookingInfo.message || undefined} className="flex items-center justify-center gap-2 py-3 rounded-xl font-bold text-sm bg-th-overlay/20 text-th-fg-muted cursor-not-allowed"><CalendarX className="w-4 h-4" />{ctaLabel}</button>
+              )}
+            </div>
+          </section>
+
+          {directions && <section className={cn(panel, 'order-4 min-w-0 md:col-start-2 lg:order-none', overviewOnly)}>
+            <h2 className={heading}>Konum</h2>
+            {route && <ServiceMap services={[place]} single/>}
+            <div className="flex items-center gap-3">
+              <MapPin size={20} className="shrink-0 text-[#8A6A00] dark:text-mobile-brand" aria-hidden />
+              <p className="min-w-0 flex-1 break-words text-sm text-th-fg">{locationText || 'Haritada göster'}</p>
+              <a href={directions} target="_blank" rel="noopener noreferrer" aria-label="Yol tarifi al" className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-mobile-brand px-4 text-xs font-bold text-mobile-ink"><Navigation size={14} aria-hidden />Yol tarifi</a>
+            </div>
+          </section>}
+
+          {hours.length > 0 && <section className={cn(panel, 'order-5 min-w-0 md:order-1 md:col-start-2 md:row-span-2 lg:order-none', overviewOnly)}>
+            <h2 className={heading}>Çalışma saatleri</h2>
+            <dl className="text-sm">
+              {hours.map(day => <div key={day.key} className={cn('flex justify-between gap-2 rounded-lg px-2 py-1.5', day.today ? 'bg-mobile-icon font-bold text-th-fg dark:bg-brand-500/15' : 'text-th-fg-sub')}>
+                <dt>{day.label}{day.today && ' · Bugün'}</dt><dd>{day.text}</dd>
+              </div>)}
+            </dl>
+          </section>}
+        </aside>
+      </div>
+    </PanelPage>
+
+    {washCampaigns.length > 0 && (
+      <ServiceDiscounts row={rows.find(row => row.key === discountKey)} onClose={() => setDiscountKey(undefined)} onBook={openCampaign}
+        onLogin={() => {
+          // The sheet is a modal dialog: it closes first, then the login window opens; the row reopens afterwards.
+          pendingDiscount.current = discountKey
+          setDiscountKey(undefined)
+          openLogin('discounts')
+        }} state={campaign => {
+        const eligibility = isUserEligibleForCampaign(campaign, Number(params.id), userCampaignContext)
+        const ctaEnabled = canBook && !ornekIsletme && eligibility.eligible
+        return { enabled: ctaEnabled, reason: eligibility.reason, login: !currentUser && campaign.campaignType === 'loyalty' }
+      }}/>
+    )}
+
+    {/* Mobile service-detail.tsx question modal */}
+    {showQuestionModal && (
+      <Sheet title="Servise Soru Sor" subtitle={attrs.name} onClose={() => setShowQuestionModal(false)}>
+        <p className="flex items-center gap-1.5 text-sm text-th-fg-sub"><MapPin className="size-4 shrink-0" aria-hidden />{locationText || 'Konum bilgisi yok'}</p>
+        {questionSent ? (
+          <div role="status" className="text-center py-4">
+            <CheckCircle className="w-10 h-10 text-emerald-600 mx-auto mb-3" aria-hidden />
+            <p className="text-sm text-th-fg font-semibold">Sorunuz başarıyla gönderildi!</p>
+            <p className="text-xs text-th-fg-sub mt-1">Yanıtı <Link href="/profilim/sorular" className="underline">Soru &amp; Cevaplarım</Link> sayfasından takip edebilirsiniz.</p>
+          </div>
+        ) : (
+          <form onSubmit={handleAskQuestion} className="space-y-3">
+            <textarea autoFocus aria-label="Sorunuz" value={questionText} onChange={e => setQuestionText(e.target.value)} rows={5} placeholder="Sorunuzu yazın..." disabled={questionBusy}
+              className="w-full resize-none rounded-xl border border-th-border/20 bg-th-bg-alt px-4 py-3 text-base text-th-fg placeholder:text-th-fg-muted disabled:opacity-60" />
+            {questionError && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{questionError}</p>}
+            <button type="submit" disabled={questionBusy || !questionText.trim()} className="w-full btn-gold py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-60">
+              <Send className="w-4 h-4" aria-hidden />{questionBusy ? 'Gönderiliyor...' : 'Gönder'}
+            </button>
+          </form>
+        )}
+      </Sheet>
+    )}
+    </>
+  )
+}

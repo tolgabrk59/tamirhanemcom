@@ -55,6 +55,8 @@ module.exports=async function runDiscounts(browser,origin,width,state){
       road.push(q.get('destinations'))
       return reply({durations:q.get('destinations').split('|').map(dest=>({km:dest.startsWith('41.003')?0.4:6,minutes:10}))})
     }
+    // Public flag read of a page that was closing: it can slip past page.route. Strapi answers 403 here too.
+    if(path==='/api/remote-configs'&&!id)return reply({},403)
     state.errors.push(path);return reply({},404)
   }
   await page.route('**/*',async r=>{
@@ -82,6 +84,8 @@ module.exports=async function runDiscounts(browser,origin,width,state){
     }
     if(p==='/api/user/appointments')return json({data:mode==='pending'?[{id:88,status:'Onaylandı',campaign:'first_wash',serviceId:1}]:[]})
     if(p==='/api/user/vehicles')return json({success:true,data:[{id:11,brand:'Ford',model:'Focus',year:2021,fuelType:'Benzin',plate:'TEST'}]})
+    // Categories always answer after the campaigns: the campaign link must still preselect its service.
+    if(p==='/api/categories')await pause(900)
     if(p==='/api/categories')return json({success:true,data:[{id:1,name:'Dış Yıkama',slug:'dis-yikama',category_type:'car_wash'}]})
     if(p==='/api/user/telafi')return json({data:null})
     if(path==='services/1')return json({data:rows[0]})
@@ -107,21 +111,35 @@ module.exports=async function runDiscounts(browser,origin,width,state){
     else localStorage.removeItem('th_user')
     window.dispatchEvent(new Event('th-auth'))
   },b)
+  // Below lg the funnel button opens the three choices; from lg they are a select.
+  const sortBy=async(value,label)=>{
+    if(width>=1024)return page.locator('#campaign-sort').selectOption(value)
+    assert.equal(await page.locator('#campaign-sort').isVisible(),false)
+    await btn('Sıralama',feed).click()
+    const sheet=page.getByRole('dialog',{name:'Sıralama',exact:true})
+    assert.deepEqual(await sheet.locator('button').allInnerTexts(),['En Yüksek İndirim','En Yüksek Puan','En Yakın'])
+    await btn(label,sheet).click()
+    await sheet.waitFor({state:'hidden'})
+    assert.equal(await page.locator('#campaign-sort').inputValue(),value)
+  }
+  const columns=async()=>new Set(await feed.getByRole('article').evaluateAll(items=>items.map(item=>Math.round(item.getBoundingClientRect().left)))).size
   try{
-    await page.goto(origin+'/firsatlar')
+    await page.goto(origin+'/firsatlar/indirimler')
+    await feed.getByRole('alert').getByText('Yüklenemedi',{exact:true}).waitFor()
     await btn('Tekrar dene',feed).click()
     await card('Deniz').waitFor()
     assert.deepEqual(reads,[71,71])
+    assert.deepEqual(await page.locator('h1').allInnerTexts(),['İndirimli Yıkamalar'])
     assert.equal(await firstCard().innerText(),'Park')
     await btn('Müdavim',feed).click()
     assert.equal(await feed.getByRole('article').count(),1)
     await btn('%50+',feed).click()
     await btn('Filtreleri Temizle',feed).click()
     assert.equal(await feed.getByRole('article').count(),4)
-    await page.locator('#campaign-sort').selectOption('rating')
+    await sortBy('rating','En Yüksek Puan')
     assert.equal(await firstCard().innerText(),'Kıyı')
     assert.equal(await page.evaluate(()=>window.asks),0)
-    await page.locator('#campaign-sort').selectOption('distance')
+    await sortBy('distance','En Yakın')
     await btn('Konumu tekrar dene',feed).click()
     await card('Bulut').getByText(/400 m/).waitFor()
     assert.equal(await firstCard().innerText(),'Bulut')
@@ -131,6 +149,25 @@ module.exports=async function runDiscounts(browser,origin,width,state){
     await pause(270)
     await page.screenshot({path:out+'/list-'+width+'.png'})
     assert.ok(await feed.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+    assert.equal(await columns(),width===390?1:3)
+    // The driver runs 390 and 1366; the tablet width is looked at inside the 390 run.
+    if(width===390){
+      await page.setViewportSize({width:820,height:1100})
+      await pause(270)
+      assert.equal(await columns(),2)
+      await page.evaluate(()=>scrollTo(0,0))
+      await page.screenshot({path:out+'/list-820.png'})
+      await btn('Sıralama',feed).click()
+      await pause(270)
+      await page.screenshot({path:out+'/sort-820.png'})
+      await page.keyboard.press('Escape')
+      await page.setViewportSize({width,height:910})
+      await btn('Sıralama',feed).click()
+      await pause(270)
+      await page.screenshot({path:out+'/sort-390.png'})
+      await page.keyboard.press('Escape')
+      await page.getByRole('dialog',{name:'Sıralama',exact:true}).waitFor({state:'hidden'})
+    }
     await open('Bulut')
     assert.ok(await book(special.title).isDisabled())
     await close()
@@ -203,12 +240,15 @@ module.exports=async function runDiscounts(browser,origin,width,state){
     await dialog.getByText(/bekleyen veya onaylanmış/).waitFor()
     await close()
     await home.getByRole('link',{name:'Tümünü Gör'}).click()
-    await page.waitForURL(origin+'/firsatlar#tum-indirimler')
+    await page.waitForURL(origin+'/firsatlar/indirimler')
     await card('Deniz').waitFor()
     await pause(600)
+    // The list is a page now: it opens at its top, with the title and the start of the list under the header.
+    assert.equal(await page.evaluate(()=>scrollY),0)
+    const title=await page.getByRole('heading',{level:1,name:'İndirimli Yıkamalar',exact:true}).boundingBox()
     const top=await feed.evaluate(el=>el.getBoundingClientRect().top)
-    assert.ok(top>=48 && top<280,'discount section top = '+top)
-    console.log(width,'home link section top',top)
+    assert.ok(title.y>=(width===390?56:0) && top>title.y && top<280,'title '+title.y+', list '+top)
+    console.log(width,'home link list top',top)
     await page.screenshot({path:out+'/landing-'+width+'.png'})
     const before=statusCalls
     gate=new Promise(r=>{release=r})

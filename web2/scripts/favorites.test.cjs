@@ -1,3 +1,4 @@
+const { appPath, srcPath, srcFile } = require('./_paths.cjs')
 const {test} = require('node:test')
 const assert = require('node:assert/strict')
 const ts = require('typescript')
@@ -5,12 +6,12 @@ const fs = require('node:fs')
 const path = require('node:path')
 const code = new Map()
 function load(file, fetch) {
-  if (!code.has(file)) code.set(file,ts.transpileModule(fs.readFileSync(file+'.ts','utf8'),{
+  if (!code.has(file)) code.set(file,ts.transpileModule(fs.readFileSync(srcFile(file),'utf8'),{
     compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
   }).outputText)
   const exports={}
-  const resolve=name=>name.startsWith('@/')?load('src/'+name.slice(2),fetch):
-    name.startsWith('.')?load(path.posix.join(path.posix.dirname(file),name),fetch):require(name)
+  const resolve=name=>name.startsWith('@/')?load(srcPath('src/'+name.slice(2)),fetch):
+    name.startsWith('.')?load(path.join(path.dirname(file), name),fetch):require(name)
   new Function('exports','require','fetch','process',code.get(file))(exports,resolve,fetch,{env:{STRAPI_API_URL:'https://fixture.invalid/api'}})
   return exports
 }
@@ -57,6 +58,16 @@ test('mode includes universal services and category 3142, missing type defaults 
   assert.deepEqual(ids(favoritesForMode(list,'all')),[11,12,13,14])
   assert.deepEqual(ids(favoritesForMode(list,undefined)),[])
 })
+test('starting price is kept in every mode; the flag is not a parameter',()=>{
+  assert.equal(list[0].startingPrice,350)
+  assert.equal(favoritesForMode(list,'industrial')[0].startingPrice,350)
+  assert.equal(favoritesForMode(list,'car_wash').find(f=>f.id===12).startingPrice,300)
+  assert.equal(favoritesForMode.length,2)
+  assert.equal(fs.readFileSync('src/lib/favoriteRules.ts','utf8').includes('washOpen'),false)
+  const panel=fs.readFileSync(appPath('profilim/favoriler/FavoritePanel.tsx'),'utf8')
+  assert.equal(panel.includes('washOpen'),false,'the panel never reads the wash flag')
+  assert.ok(panel.includes('go(searchHref(mode))'),'the explore link follows the open mode')
+})
 test('search matches name, location and address; summary ignores search and unrated rows',()=>{
   const view=q=>favoriteView(wash,q,'yakin',null,new Map())
   assert.deepEqual(ids(view('  izmir ').items),[11])
@@ -82,7 +93,7 @@ test('sort by active car price and rating; routes override air distances, missin
 })
 function fixture(route,...answers) {
   const calls=[]
-  const handlers=load('src/app/api/'+route+'/route',async(url,init)=>{
+  const handlers=load(appPath('api/'+route+'/route'),async(url,init)=>{
     calls.push({url:new URL(url),...init})
     const reply=answers.shift()
     if (reply instanceof Error) throw reply
@@ -184,4 +195,48 @@ test('25 destinations fit one request and travel distances preserve the original
   assert.equal(r.status,200)
   assert.equal(f.calls[1].url.searchParams.get('destinations').split('|').length,25)
   assert.deepEqual(r.body.data,ids.map(id=>({id,km:id/10})))
+})
+
+// ── P15-B, E49-01: the real panel with the real stored service type, on the page and in the /oto-yikama window ──
+const {createRenderer}=require('./_render.cjs')
+async function favoritePanel(stored,windowed) {
+  const calls=[],listeners={}
+  let choice=stored
+  const page=createRenderer({
+    stubs:{
+      'next/link':{default:'a'},'next/image':{default:'img'},'next/navigation':{useRouter:()=>({push(){}})},
+      'react-dom':{createPortal:node=>node},
+      'lucide-react':new Proxy({},{get:()=>'svg'}),
+      '@/components/layout/NotificationPanel.module.css':{default:{}},
+      '@/components/layout/useHomePanel':{useHomePanel:()=>({})},
+      '@/components/panel/useGoBack':{useGoBack:()=>()=>{}},
+      '@/lib/useFavoriteDistance':{useFavoriteDistance:()=>({origin:null,roads:new Map(),permission:'ready',locate(){}})},
+      '@/lib/mobil':{token:()=>'jwt',mobileButton:'',api:async path=>{
+        calls.push(path)
+        if(path==='service-flags')throw Error('503')
+        return {data:list}
+      }},
+    },
+    globals:{localStorage:{getItem:key=>key==='th-service-type-71'?choice:null},
+      window:{addEventListener:(name,run)=>{listeners[name]=run},removeEventListener(){}}},
+  })
+  const {FavoritePanel}=page.load(srcFile('src/app/profilim/favoriler/FavoritePanel'))
+  page.set(page.react.createElement(FavoritePanel,{userId:71,dismiss:windowed?()=>{}:undefined}))
+  await page.settle()
+  return {page,calls,names:()=>page.find(node=>/ detayları$/.test(node.props['aria-label']||'')).map(node=>node.props['aria-label'].replace(' detayları','')).sort(),
+    async change(value){choice=value;listeners.storage({key:'th-service-type-71'});await page.settle()}}
+}
+test('favourites follow the stored service type alone: nothing stored lists every kind, the flags are never read',async()=>{
+  for(const windowed of [false,true]){
+    const all=await favoritePanel(null,windowed)
+    assert.deepEqual(all.names(),['Isparta Oto','Sanayi','Tüm Araçlar','İzmir Bakım'])
+    assert.deepEqual(all.calls,['/api/user/favorites'])
+    assert.match(all.page.text(),windowed?/Favori Servislerim4 servis/:/Favori Servisler/)
+    await all.change('car_wash')
+    assert.deepEqual(all.names(),['Isparta Oto','Tüm Araçlar','İzmir Bakım'])
+    const stored=await favoritePanel('car_wash',windowed)
+    assert.deepEqual(stored.names(),['Isparta Oto','Tüm Araçlar','İzmir Bakım'])
+    assert.match(stored.page.text(),windowed?/Favori Yıkamalarım3 oto yıkama/:/Favori Oto Yıkama Servisleri/)
+    assert.deepEqual((await favoritePanel('industrial',windowed)).names(),['Sanayi','Tüm Araçlar','İzmir Bakım'])
+  }
 })

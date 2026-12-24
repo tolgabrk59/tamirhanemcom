@@ -1,3 +1,4 @@
+const { appPath, srcPath, srcFile } = require('./_paths.cjs')
 const {test} = require('node:test')
 const assert = require('node:assert/strict')
 const ts = require('typescript')
@@ -5,15 +6,15 @@ const fs = require('node:fs')
 const path = require('node:path')
 const sources = new Map()
 function load(file, fetch) {
-  if (!sources.has(file)) sources.set(file, ts.transpileModule(fs.readFileSync(file+'.ts','utf8'),{
+  if (!sources.has(file)) sources.set(file, ts.transpileModule(fs.readFileSync(srcFile(file),'utf8'),{
     compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
   }).outputText)
   const out={}
   function resolve(name) {
     if (name==='@/lib/rate-limit') return {rateLimit:async()=>null}
     if (name==='@/lib/cache/cache-manager') return {cachedFetch:()=>{throw Error('Unexpected cache access')}}
-    if (name.startsWith('@/')) return load('src/'+name.slice(2),fetch)
-    if (name.startsWith('.')) return load(path.posix.join(path.posix.dirname(file),name),fetch)
+    if (name.startsWith('@/')) return load(srcPath('src/'+name.slice(2)),fetch)
+    if (name.startsWith('.')) return load(path.join(path.dirname(file), name),fetch)
     return require(name)
   }
   new Function('exports','require','fetch','process',sources.get(file))(out,resolve,fetch,{env:{STRAPI_API_URL:'https://mock.invalid/api'}})
@@ -72,7 +73,7 @@ test('saved class precedes inferred class, unknown class falls back to the model
   assert.equal(vehicleKind('Ranger'),'pickup')
 })
 test('vehicles carry an optional saved class from flat and nested Strapi responses',async()=>{
-  const {GET}=load('src/app/api/user/vehicles/route',async()=>Response.json({data:[
+  const {GET}=load(appPath('api/user/vehicles/route'),async()=>Response.json({data:[
     {id:1,attributes:{model:'Tourneo',vehicle_type:'minibus'}},{id:2,model:'Duster',vehicle_type:'suv'},
   ]}))
   const result=await GET(new Request('https://local.invalid/api/user/vehicles',{headers:{Authorization:'Bearer example'}}))
@@ -80,7 +81,7 @@ test('vehicles carry an optional saved class from flat and nested Strapi respons
 })
 test('booking search sends only the allowlisted vehicle type and the visitor bearer to car-wash',async()=>{
   const calls=[]
-  const {GET}=load('src/app/api/services/search/route',async(url,options)=>{
+  const {GET}=load(appPath('api/services/search/route'),async(url,options)=>{
     calls.push([url,options.headers.Authorization])
     return Response.json({data:[{id:2,attributes:{name:'Servis',location:'İzmir',latitude:'41',longitude:'29',ratingCount:2,available:true,car_wash_pricing:{}}}]})
   })
@@ -96,7 +97,7 @@ test('booking search sends only the allowlisted vehicle type and the visitor bea
 })
 for(const saved of [false,true]) test('a mismatched '+(saved?'saved':'new')+' vehicle type stops before any write',async()=>{
   const calls=[]
-  const {POST}=load('src/app/api/randevu-talebi/route',async(url,init)=>{
+  const {POST}=load(appPath('api/randevu-talebi/route'),async(url,init)=>{
     calls.push({url,method:init.method || 'GET'})
     if(url.endsWith('/users/me'))return Response.json({id:8})
     if(url.includes('/appointments?'))return Response.json([])

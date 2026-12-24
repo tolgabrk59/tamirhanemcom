@@ -1,70 +1,59 @@
 'use client'
 
-import { BookingLink } from '@/components/service-search/BookingAccess'
-import { Check, Plus } from 'lucide-react'
+import { Check, Plus, Tag } from 'lucide-react'
 import { SERVICE_LABELS, conflictsWithSelection } from '@/lib/washCatalog'
 import { formatMoney } from '@/lib/homeRules'
-import {
-  detailPrices, detailTotal, isUserEligibleForCampaign,
-  type CampaignPayload, type DetailPricing, type UserCampaignContext,
-} from '@/lib/serviceAvailability'
+import type { detailPrices } from '@/lib/serviceAvailability'
 
-export default function ServiceChoices({ id, pricing, campaigns, context, choices, onChange, onCampaign }: {
-  id:number; pricing:DetailPricing; campaigns:CampaignPayload[]; context:UserCampaignContext|null
-  choices:string[]; onChange:(keys:string[])=>void; onCampaign:(campaign:CampaignPayload)=>void
+export type PriceRow = ReturnType<typeof detailPrices>[number]
+
+/** "%20 indirim", "50,00 ₺ indirim" for a fixed amount, "3 indirim" for several offers. */
+function discountText({ offers }: PriceRow) {
+  if (offers.length > 1) return offers.length + ' indirim'
+  const { discountType, discountValue } = offers[0].campaign
+  return (discountType === 'percentage' ? '%' + discountValue : formatMoney(discountValue)) + ' indirim'
+}
+
+// The wash price list of mobile service-detail. The list is always readable; choosing needs a bookable business.
+export default function ServiceChoices({ rows, choices, bookable, onChange, onDiscounts }: {
+  rows:PriceRow[]; choices:string[]; bookable:boolean
+  onChange:(keys:string[])=>void; onDiscounts:(key:string)=>void
 }) {
-  const rows=detailPrices(pricing,campaigns)
   const selected=choices.filter(key=>rows.some(row=>row.key===key))
-  const total=detailTotal(rows,selected)
   if (!rows.length) return null
-  return <section className="rounded-2xl border border-th-border/20 bg-th-bg p-4 sm:p-6" aria-label="Hizmet seçimi">
-    <h2 className="text-lg font-bold">Hizmet seçimi</h2>
-    <p className="text-sm text-th-fg-sub">Otomobil fiyatları · KDV dahil</p>
-    <div className="mt-3 divide-y divide-th-border/15">
+  return <section aria-label="Hizmet seçimi">
+    <h2 className="mb-3 text-base font-bold text-th-fg">Oto Yıkama Fiyat Listesi</h2>
+    <ul className="grid gap-2 md:grid-cols-2 lg:grid-cols-1">
       {rows.map(row=>{
         const name=SERVICE_LABELS[row.key] || row.key
-        const active=selected.includes(row.key)
-        return <div className="py-2" key={row.key}>
-          <button type="button" className="flex min-h-14 w-full items-center justify-between gap-3 text-left"
-            aria-label={name} aria-pressed={active}
-            disabled={!active && conflictsWithSelection(row.key,selected)}
-            onClick={()=>onChange(active ? selected.filter(k=>k!==row.key) : [...selected,row.key])}>
-            <span className="min-w-0 flex-1"><strong className="block">{name}</strong>
-              <span className="text-sm text-th-fg-sub">{row.duration} dk
-                {!active && conflictsWithSelection(row.key,selected) && ' · Seçili hizmetle birleştirilemez'}
-              </span></span>
-            <span className="text-right text-sm font-semibold">
-              {row.best < row.price && <s className="block text-xs font-normal text-th-fg-sub">{formatMoney(row.price)}</s>}
-              {formatMoney(row.best)}
-            </span>
-            <span className={'grid size-9 shrink-0 place-items-center rounded-xl '+(active?'bg-[#FFC507] text-slate-900':'bg-th-overlay/5')}>
-              {active?<Check size={17}/>:<Plus size={17}/>}
-            </span>
-          </button>
-          {row.offers.length>0 && <details>
-            <summary className="cursor-pointer py-2 text-sm font-semibold text-amber-800 dark:text-amber-400">{row.offers.length} kampanya · Fiyat ve koşullar</summary>
-            {row.offers.map(({campaign,amount})=>{
-              const eligibility=isUserEligibleForCampaign(campaign,id,context)
-              return <div className="mb-2 space-y-2 rounded-xl bg-th-overlay/5 p-3 text-sm" key={campaign.id}>
-                <strong>{campaign.title}</strong>
-                <p>{formatMoney(amount)} · {formatMoney(row.price-amount)} tasarruf</p>
-                {campaign.description && <p>{campaign.description}</p>}
-                {campaign.terms && <p className="whitespace-pre-wrap break-words">{campaign.terms}</p>}
-                {eligibility.reason && <p>{eligibility.reason}</p>}
-                <button type="button" className="min-h-11 font-bold underline disabled:opacity-50" disabled={!eligibility.eligible}
-                  onClick={()=>onCampaign(campaign)}>Kampanyayla randevu al</button>
-              </div>
-            })}
-          </details>}
-        </div>
+        const active=bookable && selected.includes(row.key)
+        const conflict=bookable && !active && conflictsWithSelection(row.key,selected)
+        return <li key={row.key} className={'flex items-center gap-3 rounded-2xl border bg-th-bg p-3 '+(active?'border-mobile-brand':'border-th-border/20')}>
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold text-th-fg break-words">{name}</p>
+            <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-th-fg-sub">
+              {row.duration>0 && <span>{row.duration} dk</span>}
+              {row.offers.length>0 && <button type="button" aria-haspopup="dialog" aria-label={name+': '+discountText(row)} onClick={()=>onDiscounts(row.key)}
+                className="relative inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-2 py-1 text-xs font-bold text-white after:absolute after:-inset-2">
+                <Tag size={11} aria-hidden/>{discountText(row)}
+              </button>}
+            </div>
+            {conflict && <p className="mt-1 text-xs text-th-fg-sub">Seçili hizmetle birleştirilemez</p>}
+          </div>
+          <div className="shrink-0 text-right">
+            {row.best<row.price && <s className="block text-xs text-th-fg-sub">{formatMoney(row.price)}</s>}
+            <strong className={'block text-sm '+(row.best<row.price?'text-emerald-700 dark:text-emerald-400':'text-th-fg')}>{formatMoney(row.best)}</strong>
+            <span className="text-[10px] text-th-fg-sub">KDV Dahil</span>
+          </div>
+          {bookable && <button type="button" aria-label={name} aria-pressed={active} disabled={conflict}
+            onClick={()=>onChange(active ? selected.filter(key=>key!==row.key) : [...selected,row.key])}
+            className={'grid size-11 shrink-0 place-items-center rounded-full border-2 disabled:opacity-40 '+(active?'border-emerald-600 bg-emerald-600 text-white':'border-mobile-brand bg-mobile-brand/15 text-th-fg')}>
+            {active?<Check size={20} aria-hidden/>:<Plus size={20} aria-hidden/>}
+          </button>}
+        </li>
       })}
-    </div>
-    {total.count>0 && <div className="space-y-3 border-t border-th-border/20 pt-4">
-      <p role="status" className="font-bold">{total.count} hizmet · {total.duration} dk · {formatMoney(total.price)}</p>
-      {total.best<total.price && <p className="text-sm text-th-fg-sub">
-        Hizmet başına en düşük fiyatların toplamı {formatMoney(total.best)}. Kampanya uygunluğu ve kesin tutar randevu sırasında belirlenir.
-      </p>}
-      <BookingLink className="btn-gold flex justify-center rounded-xl py-3" href={'/randevu?serviceId='+id+'&hizmet='+encodeURIComponent(selected.join(','))}>Seçilenlerle devam et</BookingLink>
-    </div>}
+    </ul>
+    <p className="mt-3 text-xs text-th-fg-sub">* Fiyatlar otomobil tipi için geçerlidir. SUV, Pickup ve Minibüs için fiyatlar farklılık gösterebilir.</p>
+    {rows.some(row=>row.best<row.price) && <p className="mt-1 text-xs text-th-fg-sub">Kampanya uygunluğu ve kesin tutar randevu sırasında belirlenir.</p>}
   </section>
 }

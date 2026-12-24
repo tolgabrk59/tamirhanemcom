@@ -1,21 +1,160 @@
 const test=require('node:test')
 const assert=require('node:assert/strict')
-const ts=require('typescript')
-const code=ts.transpileModule(require('fs').readFileSync('src/lib/earningsRules.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText
-const r={}
-new Function('exports',code)(r)
+const {srcPath}=require('./_paths.cjs')
+const r=require('./_render.cjs').createRenderer().load(srcPath('src/lib/earningsRules.ts'))
 const now=Date.parse('2026-12-19T10:00:00+03:00')
+// HAKEDIS.md §2, the documented reply of randevu-hesaplasmalari/ozet?servisId=11&kalemler=1.
+const DOC={servisId:11,hesaplandi:'2026-12-24T08:28:52.316Z',
+ kazanilan:{bugun:0,hafta:192,ay:408,yil:408,toplam:408,adet:2},
+ bekleyen:{toplam:408,adet:2,nomupay:192,iban:216,incelemede:0},
+ odenen:{toplam:0,adet:0},beklenen:{toplam:0,adet:0},askida:{adet:0},
+ kalemler:[
+  {randevuId:588,sinif:'bekleyen',tutar:192,kanal:'nomupay',asama:'itiraz_suresi',tarih:'2026-12-23T16:09:27.388Z',odemeTarihi:null},
+  {randevuId:566,sinif:'bekleyen',tutar:216,kanal:'platform_iban',asama:'fatura_bekliyor',tarih:'2026-12-13T17:05:00.324Z',odemeTarihi:null}]}
 const rows=[
- {id:1,senaryo:'tamamlandi',durum:'hesaplandi',servis_payi:270,platform_komisyonu:30,tamamlandi_at:'2026-12-19T09:00:00+03:00'},
- {id:2,senaryo:'tamamlandi',durum:'servise_odendi',servis_payi:100,platform_komisyonu:10,odeme_kanali:'platform_iban',odeme_tarihi:'2026-12-18T12:00:00+03:00'},
- {id:3,senaryo:'gelmedi',durum:'hesaplandi',servis_payi:225,platform_komisyonu:75,sgate_released_at:'2026-12-18T12:00:00+03:00'},
- {id:4,senaryo:'iptal_24plus',durum:'iptal',servis_payi:50,platform_komisyonu:5},
+ {id:1,senaryo:'tamamlandi',durum:'hesaplandi',servis_payi:270,platform_komisyonu:30,visit:{id:588}},
+ {id:2,senaryo:'tamamlandi',durum:'servise_odendi',servis_payi:100,platform_komisyonu:10,visit:{id:566}},
+ {id:3,senaryo:'gelmedi',durum:'hesaplandi',servis_payi:225,platform_komisyonu:75,sgate_released_at:'2026-12-18T12:00:00+03:00',visit:{id:701}},
+ {id:4,senaryo:'iptal_24plus',durum:'iptal',servis_payi:50,platform_komisyonu:5,visit:{id:702}},
  {id:5,senaryo:'free_rebook_credit',durum:'hesaplandi',servis_payi:0,platform_komisyonu:0},
  {id:6,senaryo:'reddedildi',durum:'hesaplandi',servis_payi:0,platform_komisyonu:0},
 ]
+const item=(patch={})=>({randevuId:9,sinif:'bekleyen',tutar:300,kanal:'nomupay',asama:'aktarim_bekliyor',tarih:null,odemeTarihi:null,...patch})
 test('free rebook rows are hidden',()=>assert.deepEqual(r.visibleSettlements(rows).map(x=>x.id),[1,2,3,4,6]))
-test('totals follow the mobile filters and transfer rule',()=>{const t=r.settlementTotals(r.visibleSettlements(rows));assert.deepEqual(t,{total:595,pending:270,paid:325,commission:115})})
-test('status badges',()=>{assert.equal(r.settlementStatus(rows[3]).label,'İptal');assert.equal(r.settlementStatus(rows[5]).label,'Ödeme yok');assert.equal(r.settlementStatus(rows[1]).label,"IBAN'a ödendi");assert.equal(r.settlementStatus(rows[2]).label,'Aktarıldı');assert.equal(r.settlementStatus({...rows[0],odeme_kanali:'platform_iban'}).label,'Ödeme bekliyor');assert.equal(r.settlementStatus(rows[0],now).label,'İtiraz süresi');assert.equal(r.settlementStatus(rows[0],now+2*86400000).label,'Aktarım sırada')})
+test('the documented summary of business 11: 408 waiting = 192 NomuPay + 216 IBAN',()=>{
+ const s=r.parseEarningsSummary(DOC,11)
+ assert.deepEqual(s.kazanilan,{bugun:0,hafta:192,ay:408,yil:408,toplam:408})
+ assert.deepEqual(s.bekleyen,{toplam:408,nomupay:192,iban:216})
+ assert.equal(s.bekleyen.nomupay+s.bekleyen.iban,s.bekleyen.toplam)
+ assert.deepEqual(s.odenen,{toplam:0})
+ assert.deepEqual(s.kalemler.map(k=>[k.randevuId,k.sinif,k.tutar,k.kanal,k.asama]),[[588,'bekleyen',192,'nomupay','itiraz_suresi'],[566,'bekleyen',216,'platform_iban','fatura_bekliyor']])
+ assert.equal(r.parseEarningsSummary(DOC,12),null,'the summary of another business is not this one')
+})
+test('a reply in another shape is no summary',()=>{
+ const broken=[null,undefined,[],'408',{},{...DOC,kazanilan:undefined},{...DOC,kalemler:undefined},{...DOC,kalemler:{}},
+  {...DOC,bekleyen:{...DOC.bekleyen,toplam:'408 TL'}},{...DOC,bekleyen:{...DOC.bekleyen,nomupay:null}},{...DOC,bekleyen:{...DOC.bekleyen,iban:undefined}},
+  {...DOC,kazanilan:{...DOC.kazanilan,hafta:NaN}},{...DOC,kazanilan:{...DOC.kazanilan,toplam:-1}},{...DOC,odenen:{}},
+  {...DOC,kalemler:[null]},{...DOC,kalemler:[item({randevuId:'588'})]},{...DOC,kalemler:[item({randevuId:0})]},
+  {...DOC,kalemler:[item({sinif:'iptal'})]},{...DOC,kalemler:[item({tutar:'192,00'})]},
+  {...DOC,kalemler:[item({kanal:'havale'})]},{...DOC,kalemler:[item({kanal:null})]},{...DOC,kalemler:[item({sinif:'odendi',kanal:undefined})]}]
+ for(const raw of broken)assert.equal(r.parseEarningsSummary(raw,11),null,JSON.stringify(raw))
+ // Nothing is owed yet on these two, so they need no channel.
+ for(const sinif of ['beklenen','askida'])assert.equal(r.parseEarningsSummary({...DOC,kalemler:[item({sinif,kanal:null,asama:null})]},11).kalemler[0].kanal,null)
+})
+// Strapi returns a decimal column as text. Canlıda doğrulanmadı; both shapes must read the same.
+const NOT_AMOUNTS=['',' ','abc','-408','NaN','Infinity','-Infinity','1,234','1.234,50','408,00','1 234',' 408','408 ','408.','.5','1e3','0x10','+408','408 TL','9'.repeat(400),NaN,Infinity,-Infinity,-1,-0.01,null,undefined,true,[],[408],{}]
+test('amounts sent as plain decimal text are read as their numbers',()=>{
+ const textual={...DOC,
+  kazanilan:{bugun:'0',hafta:'192.00',ay:'408',yil:'408.00',toplam:'408.00',adet:'2'},
+  bekleyen:{toplam:'408.00',adet:'2',nomupay:'192.00',iban:'216.5',incelemede:'0.00'},
+  odenen:{toplam:'0.00',adet:'0'},
+  kalemler:DOC.kalemler.map(k=>({...k,tutar:k.tutar.toFixed(2)}))}
+ const s=r.parseEarningsSummary(textual,11)
+ assert.deepEqual(s.kazanilan,{bugun:0,hafta:192,ay:408,yil:408,toplam:408})
+ assert.deepEqual(s.bekleyen,{toplam:408,nomupay:192,iban:216.5})
+ assert.deepEqual(s.odenen,{toplam:0})
+ assert.deepEqual(s.kalemler.map(k=>k.tutar),[192,216])
+ for(const k of s.kalemler)assert.equal(typeof k.tutar,'number')
+ assert.deepEqual(r.parseEarningsSummary({...DOC,kalemler:[item({tutar:'300.00'})]},11).kalemler[0].tutar,300)
+})
+test('text that is not a plain decimal is never an amount',()=>{
+ for(const bad of NOT_AMOUNTS){
+  const label=String(JSON.stringify(bad)??bad)+' '+typeof bad
+  for(const key of ['bugun','hafta','ay','yil','toplam'])assert.equal(r.parseEarningsSummary({...DOC,kazanilan:{...DOC.kazanilan,[key]:bad}},11),null,'kazanilan.'+key+' '+label)
+  for(const key of ['toplam','nomupay','iban'])assert.equal(r.parseEarningsSummary({...DOC,bekleyen:{...DOC.bekleyen,[key]:bad}},11),null,'bekleyen.'+key+' '+label)
+  assert.equal(r.parseEarningsSummary({...DOC,odenen:{...DOC.odenen,toplam:bad}},11),null,'odenen.toplam '+label)
+  assert.equal(r.parseEarningsSummary({...DOC,kalemler:[item({tutar:bad})]},11),null,'tutar '+label)
+ }
+})
+test('a cancelled row keeps its servis_payi but earns nothing and shows nothing',()=>{
+ const items=r.earningItems(r.parseEarningsSummary(DOC,11))
+ assert.deepEqual(r.rowEarnings(rows,items).get(4),{})
+ assert.deepEqual(r.settlementStatus(rows[3],undefined),{label:'Ödeme yok',paid:false,tone:'gray',meta:'Randevu iptal ya da iade edildi; bu randevudan hakediş doğmadı'})
+ assert.deepEqual(r.settlementStatus(rows[5],undefined),{label:'Ödeme yok',paid:false,tone:'gray',meta:null})
+ // "Platform Payı": 30 + 10 of the two earned rows; the cancelled 5 and the unlisted 75 stay out.
+ assert.equal(r.earnedCommission(r.visibleSettlements(rows),items),40)
+ assert.equal(r.earnedCommission(rows,new Map()),0)
+ assert.deepEqual(r.rowEarnings([{id:7,servis_payi:300,visit:null}],items).get(7),{},'a row without an appointment has no item')
+ assert.equal(r.earningItem,undefined,'rows get their item through rowEarnings only')
+})
+// A1: one item per appointment, so one row carries it.
+test('A1 a cancelled row never carries the item of its appointment: the valid row of the same appointment does',()=>{
+ const items=r.earningItems(r.parseEarningsSummary(DOC,11))
+ const pair=[{id:1,senaryo:'iptal_24plus',durum:'iptal',servis_payi:192,platform_komisyonu:21,visit:{id:588}},{id:2,senaryo:'tamamlandi',durum:'hesaplandi',servis_payi:192,platform_komisyonu:21,visit:{id:588}}]
+ for(const list of [pair,[...pair].reverse()]){
+  const got=r.rowEarnings(list,items)
+  assert.deepEqual(got.get(1),{},'the cancelled row has no item')
+  assert.equal(got.get(2).item.randevuId,588)
+  assert.equal(r.earnedCommission(list,items),21,'the commission of the cancelled row is not added')
+ }
+ assert.deepEqual(r.settlementStatus(pair[0],undefined,undefined),{label:'Ödeme yok',paid:false,tone:'gray',meta:'Randevu iptal ya da iade edildi; bu randevudan hakediş doğmadı'})
+ // Alone it still has no item: the appointment's item belongs to a row that is not in this list.
+ assert.deepEqual(r.rowEarnings([pair[0]],items).get(1),{})
+ assert.equal(r.earnedCommission([pair[0]],items),0)
+})
+test('A1 two valid rows of one appointment: one carries the item, the commission counts once',()=>{
+ const items=r.earningItems(r.parseEarningsSummary(DOC,11))
+ const row=(id,servis_payi,platform_komisyonu)=>({id,senaryo:'tamamlandi',durum:'hesaplandi',servis_payi,platform_komisyonu,visit:{id:566}})
+ // The row whose own share is the item's amount (216) carries it, whatever its place or id.
+ for(const list of [[row(3,100,11),row(4,216,24)],[row(4,216,24),row(3,100,11)],[row(9,100,11),row(4,216,24)]]){
+  const got=r.rowEarnings(list,items),other=list.find(x=>x.servis_payi===100).id
+  assert.equal(got.get(4).item.tutar,216)
+  assert.deepEqual(got.get(other),{why:'elsewhere'})
+  assert.equal(r.earnedCommission(list,items),24)
+ }
+ // No row or both rows match: the newest record (highest id).
+ for(const list of [[row(3,100,11),row(4,150,24)],[row(4,150,24),row(3,100,11)],[row(3,216,11),row(4,216,24)],[row(4,216,24),row(3,216,11)]]){
+  const got=r.rowEarnings(list,items)
+  assert.equal(got.get(4).item.randevuId,566)
+  assert.deepEqual(got.get(3),{why:'elsewhere'})
+  assert.equal(r.earnedCommission(list,items),24)
+ }
+ assert.deepEqual(r.settlementStatus(row(3,100,11),undefined,'elsewhere'),{label:'Ödeme yok',paid:false,tone:'gray',meta:'Bu randevunun hakedişi aynı randevunun diğer kaydında gösteriliyor'})
+})
+test('A2 a stale summary judges no row it has no item for; a cancelled row and a row without an appointment stay decided',()=>{
+ const items=r.earningItems(r.parseEarningsSummary(DOC,11))
+ const list=[{id:1,durum:'hesaplandi',servis_payi:300,visit:{id:900}},{id:2,durum:'iptal',servis_payi:300,visit:{id:901}},{id:3,durum:'hesaplandi',servis_payi:300,visit:null},{id:4,durum:'hesaplandi',servis_payi:192,visit:{id:588}}]
+ const stale=r.rowEarnings(list,items,true)
+ assert.deepEqual([stale.get(1),stale.get(2),stale.get(3)],[{why:'unknown'},{},{}])
+ assert.equal(stale.get(4).item.randevuId,588)
+ assert.deepEqual(r.rowEarnings(list,items).get(1),{},'with a fresh summary the same row earned nothing')
+ const status=r.settlementStatus(list[0],undefined,'unknown')
+ assert.deepEqual(status,{label:'Durum güncellenemedi',paid:false,tone:'gray',meta:'Hakediş özeti yenilenemedi; bu kaydın ödeme durumu şu an bilinmiyor'})
+ assert.doesNotMatch(status.meta,/doğmadı|iptal|iade/)
+})
+test('status badges: one for every sinif, kanal and asama of HAKEDIS.md §3.2',()=>{
+ const badge=patch=>{const s=r.settlementStatus({id:9,servis_payi:300},item(patch));return [s.label,s.paid,s.tone]}
+ assert.deepEqual(badge({sinif:'beklenen',asama:'is_suruyor',kanal:null}),['Randevu sürüyor',false,'sky'])
+ assert.deepEqual(badge({sinif:'beklenen',asama:'onay_bekliyor',kanal:'nomupay'}),['Randevu sürüyor',false,'sky'])
+ assert.deepEqual(badge({sinif:'askida',asama:'telafi_bekliyor',kanal:null}),['Telafi hakkı açık',false,'gray'])
+ assert.deepEqual(badge({asama:'itiraz_suresi'}),['İtiraz süresi',false,'sky'])
+ for(const asama of ['aktarim_bekliyor','durduruldu',null,'yeni_asama'])assert.deepEqual(badge({asama}),['Aktarım sırada',false,'amber'],String(asama))
+ for(const asama of ['fatura_bekliyor','odeme_bekliyor','durduruldu','itiraz_suresi',null])assert.deepEqual(badge({kanal:'platform_iban',asama}),['Ödeme bekliyor',false,'amber'],String(asama))
+ for(const asama of ['aktarildi','odendi',null])assert.deepEqual(badge({sinif:'odendi',asama}),['Aktarıldı',true,'green'],String(asama))
+ for(const asama of ['odendi','aktarildi',null])assert.deepEqual(badge({sinif:'odendi',kanal:'platform_iban',asama}),["IBAN'a ödendi",true,'green'],String(asama))
+ // The badge follows the item the row carries, not the row's own marks. (A cancelled row carries none: see A1.)
+ for(const row of [{durum:'hesaplandi'},{durum:'servise_odendi'},{sgate_released_at:'2026-12-18T12:00:00+03:00'},{servis_payi:0}]){
+  const full={id:9,servis_payi:300,visit:{id:9},...row}
+  assert.equal(r.settlementStatus(full,r.rowEarnings([full],new Map([[9,item()]])).get(9).item).label,'Aktarım sırada')
+ }
+ const cancelled={id:9,servis_payi:300,durum:'iptal',visit:{id:9}}
+ assert.equal(r.settlementStatus(cancelled,r.rowEarnings([cancelled],new Map([[9,item()]])).get(9).item).label,'Ödeme yok')
+})
+test('E23-11/16 settlement texts: transfer dates, the text without a date and the sign after the amount',()=>{
+ const local=(month,day,hour)=>new Date(2026,month-1,day,hour).toISOString()
+ const meta=patch=>r.settlementStatus({id:9,senaryo:'gelmedi',servis_payi:300},item(patch)).meta
+ assert.equal(meta({sinif:'beklenen'}),'İş tamamlanınca hakedişinize eklenir')
+ assert.equal(meta({sinif:'askida'}),'Müşterinin telafi hakkı sürüyor; sonuca göre belli olacak')
+ assert.equal(meta({asama:'itiraz_suresi',tarih:local(12,18,12)}),'Aktarım 19 Ara 12:00 sonrası')
+ assert.equal(meta({asama:'itiraz_suresi'}),'İtiraz süresi bitince NomuPay hesabınıza aktarılacak')
+ assert.equal(meta({}),'NomuPay hesabınıza aktarılacak')
+ assert.equal(meta({kanal:'platform_iban',asama:'odeme_bekliyor'}),"Platform tarafından IBAN'ınıza ödenecek")
+ assert.equal(meta({sinif:'odendi',kanal:'platform_iban'}),"IBAN'ınıza gönderildi")
+ assert.equal(meta({sinif:'odendi',kanal:'platform_iban',odemeTarihi:local(12,18,12)}),"Platform 18 Ara 12:00 tarihinde IBAN'ınıza gönderdi")
+ assert.equal(meta({sinif:'odendi',odemeTarihi:local(12,18,12)}),'NomuPay hesabınıza 18 Ara 12:00 aktarıldı; bankanıza NomuPay ödeme takvimiyle geçer')
+ assert.equal(meta({sinif:'odendi'}),'NomuPay hesabınıza aktarıldı; bankanıza NomuPay ödeme takvimiyle geçer')
+ assert.equal(meta({kanal:'platform_iban',asama:'fatura_bekliyor'}),"Kredi ödemesi: platforma 300,00 ₺ (KDV dahil) ayrı fatura kesin; ödeme IBAN'ınıza yapılır")
+})
 test('scenario labels',()=>assert.equal(r.SCENARIO_LABELS.iptal_telafi_suresi_doldu,'Telafi hakkı yandı'))
 const apt=(patch)=>({status:'Onaylandı',price:300,paymentMethod:'card',appointmentDate:'2026-12-21',timeSlot:'10:00-10:30',...patch})
 test('expected earning and bands',()=>{
@@ -61,6 +200,9 @@ test('pending time label matches the mobile boundaries', () => {
   assert.deepEqual([0, 0.5, 1, 1.25, 24, 48].map(r.appointmentTimeLabel),
     ['Saati geldi', '30 dk kaldı', '1 sa 0 dk kaldı', '1 sa 15 dk kaldı', '1 gün kaldı', '2 gün kaldı'])
 })
+test('the time left never shows 60 minutes', () => {
+  assert.deepEqual([0.9999, 4.9999, 23.9999].map(r.appointmentTimeLabel), ['1 sa 0 dk kaldı', '5 sa 0 dk kaldı', '1 gün kaldı'])
+})
 test('only owner confirmation starts the updatedAt + 24h clock', () => {
   const row = {updatedAt: new Date(now).toISOString(), completedByService: true, readyAt: new Date(now-5000).toISOString()}
   assert.equal(r.pendingDeadline(row), now+86400000)
@@ -101,8 +243,30 @@ for (const [name, fields, net, fee] of [
 
 test('settled shares are never estimated from the commission rate', () => {
   const settled = [
-    {id:7, senaryo:'tamamlandi', servis_payi:300, platform_komisyonu:0, komisyon_orani:15},
-    {id:8, senaryo:'tamamlandi', servis_payi:0, platform_komisyonu:25, komisyon_orani:100},
+    {id:7, senaryo:'tamamlandi', servis_payi:300, platform_komisyonu:0, komisyon_orani:15, visit:{id:9}},
+    {id:8, senaryo:'tamamlandi', servis_payi:0, platform_komisyonu:25, komisyon_orani:100, visit:{id:10}},
   ]
-  assert.deepEqual(r.settlementTotals(settled), {total:300, pending:300, paid:0, commission:25})
+  const items = new Map([[9, item()], [10, item({randevuId:10, sinif:'odendi'})]])
+  assert.equal(r.earnedCommission(settled, items), 25)
+})
+test('row amounts are summed in the fallback block only (decision of 2026-12-24: mobile parity); nowhere else, and settlementTotals is gone', () => {
+  const source = require('fs').readFileSync(srcPath('src/lib/earningsRules.ts'), 'utf8') + require('fs').readFileSync(srcPath('src/lib/panelRules.ts'), 'utf8')
+  const rules = require('fs').readFileSync(srcPath('src/lib/earningsRules.ts'), 'utf8')
+  // The fallback block starts at its heading and ends at earningItems; everything before it never touches a share or a transfer date.
+  const start = rules.indexOf('// ── Without the summary'), end = rules.indexOf('export const earningItems')
+  assert.ok(start > 0 && end > start, 'the fallback block is marked')
+  const outside = rules.slice(0, start) + rules.slice(end) + require('fs').readFileSync(srcPath('src/lib/panelRules.ts'), 'utf8')
+  // (The type lists the fallback fields; what is forbidden is reading them.)
+  assert.doesNotMatch(outside, /\.sgate_released_at|\.servise_odendi|settlementTotals|servis_payi[^\n]*reduce|reduce[^\n]*servis_payi/)
+  assert.match(rules.slice(start, end), /reduce\([^\n]*servis_payi/, 'the fallback sums the rows as mobile does')
+  // durum is read for one question only outside the fallback: is the row cancelled (it then carries no item). No amount is chosen by it.
+  const reads = outside.match(/\.durum\b[^\n]{0,12}/g) || []
+  assert.ok(reads.length > 0 && reads.every(read => /^\.durum [!=]== 'iptal'/.test(read)), JSON.stringify(reads))
+  // Inside the fallback block durum is read for two questions only (OdemeTakibi.tsx:467, 493): paid by the platform, or cancelled.
+  const inside = rules.slice(start, end).match(/\.durum\b[^\n]{0,30}/g) || []
+  assert.ok(inside.length > 0 && inside.every(read => /^\.durum [!=]== '(servise_odendi|iptal)'/.test(read)), JSON.stringify(inside))
+  assert.doesNotMatch(source, /hesaplandi\b/)
+  assert.equal(r.settlementTotals, undefined)
+  assert.equal(typeof r.fallbackTotals, 'function')
+  assert.equal(typeof r.fallbackStatus, 'function')
 })

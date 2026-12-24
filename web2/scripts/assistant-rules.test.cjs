@@ -1,6 +1,7 @@
 const test=require('node:test')
 const assert=require('node:assert/strict')
 const ts=require('typescript')
+const fs=require('node:fs')
 const code=ts.transpileModule(require('fs').readFileSync('src/lib/assistantRules.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText
 const r={}
 new Function('exports',code)(r)
@@ -28,6 +29,17 @@ test('six quick messages and limits',()=>{
   assert.equal(r.QUICK_MESSAGES[1].message,'Kayıtlı araçlarımı göster')
   assert.equal(r.MAX_TEXT,1000);assert.equal(r.MAX_MEDIA,4)
 })
+test('six chips always; wash wording only when the selected type is car_wash',()=>{
+  const texts=(open)=>r.quickMessages(open).map(q=>q.text)
+  assert.deepEqual(texts('car_wash'),r.QUICK_MESSAGES.map(q=>q.text))
+  assert.deepEqual(texts(undefined),['Randevularımı göster','Araçlarımı göster','Aktif kampanyalar','Yakın servisler','Favorilerim','Cüzdanım'])
+  for(const mode of ['industrial','roadside','car_rental','all'])assert.deepEqual(texts(mode),texts(undefined))
+  assert.deepEqual(r.quickMessages('industrial').map(q=>q.message),['Randevularımı göster','Kayıtlı araçlarımı göster','Aktif kampanyaları göster','Yakınımdaki servisleri göster','Favori servislerimi göster','Cüzdan bilgilerimi göster'])
+  assert.equal(r.quickMessages('car_wash').length,6)
+  const chatSource=fs.readFileSync('src/components/AssistantChat.tsx','utf8')
+  assert.equal(chatSource.includes('washOpen'),false,'the chat never reads the flag')
+  assert.equal(chatSource.includes('useServiceMode'),false,'E06-01: the quick texts read the stored type, not the flags')
+})
 test('picked files: images only, four at most',()=>{
   assert.equal(r.mediaError(0,[{type:'image/png'}]),null)
   assert.match(r.mediaError(0,[{type:'video/mp4'}]),/görsel/)
@@ -54,3 +66,174 @@ test('chat body is checked strictly',()=>{
   assert.equal(r.chatBody(null),null)
   assert.deepEqual(Object.keys(r.chatBody({text:'a',userId:5,from:'x'})),['text','media'])
 })
+
+// P17: the phone card with the quick messages, on the real component.
+const {createRenderer}=require('./_render.cjs')
+const React=require('react')
+function chat(props={}){
+  const events=new EventTarget(),state={jwt:'mock'}
+  const store={}
+  const w=createRenderer({
+    stubs:{
+      '@/lib/mobil':{api:()=>new Promise(()=>{}),login(){},token:()=>state.jwt},
+      '@/components/layout/MobileTabs':{QUICK_EVENT:'th-assistant-quick',QUICK_PANEL_ID:'assistant-quick',ASSISTANT_IMAGE:'/testbott.webp'},
+      '@/components/panel/PanelPage':{default:({children})=>children},
+      '@/components/ServiceMode':{useStoredServiceType:()=>store.type},
+    },
+    globals:{window:events,localStorage:{getItem:()=>JSON.stringify({jwt:'mock',id:1,phone:'5550100'})}},
+  })
+  w.set(React.createElement(w.load(require('node:path').resolve('src/components/AssistantChat.tsx')).default,props))
+  const send=async open=>{events.dispatchEvent(new CustomEvent('th-assistant-quick',{detail:open}));await w.settle()}
+  return {w,events,state,store,send,card:()=>w.find(n=>n.props.id==='assistant-quick')}
+}
+const inCard=(n,parents)=>parents.some(p=>p.props.id==='assistant-quick')
+const options=w=>w.find((n,parents)=>n.type==='button'&&inCard(n,parents)&&n.props['aria-label']!=='Kapat')
+const {CalendarDays,Car,Tag,MapPin,Heart,Wallet}=require('lucide-react')
+const QUICK_ICONS=[CalendarDays,Car,Tag,MapPin,Heart,Wallet]
+test('quick messages: a card on phones opened by th-assistant-quick; backdrop, Escape and a choice close it; inline from md',async()=>{
+  const {w,events,state,send,card}=chat()
+  const told=[]
+  events.addEventListener('th-assistant-quick',e=>told.push(e.detail))
+  await w.settle()
+  assert.equal(card().length,0)
+  const inline=w.find(n=>n.type==='button'&&w.text(n)==='Cüzdanım')
+  assert.equal(inline.length,1)
+  assert.match(inline[0].parents.at(-1).props.className,/^hidden md:flex /)
+  // E06-01: no stored type yet → the general texts; the service flags are never asked.
+  assert.deepEqual(w.find((n,parents)=>n.type==='button'&&parents.includes(inline[0].parents.at(-1))).map(w.text),['Randevularımı göster','Araçlarımı göster','Aktif kampanyalar','Yakın servisler','Favorilerim','Cüzdanım'])
+  await send(true)
+  assert.equal(card()[0].props.role,'dialog')
+  assert.match(w.text(card()[0]),/^Hızlı MesajlarAşağıdaki seçeneklerden birini seçebilirsiniz/)
+  // E06-02: one column, an icon before every text, the close X beside the title.
+  assert.equal(options(w).length,6)
+  assert.equal(w.find(n=>n.type==='div'&&n.props.className==='grid grid-cols-1 gap-2').length,1)
+  for(const option of options(w)){
+    assert.deepEqual(w.find((n,parents)=>QUICK_ICONS.includes(n.type)&&parents.includes(option)).map(n=>n.type),[QUICK_ICONS[options(w).indexOf(option)]],w.text(option))
+    assert.ok(w.text(option).length>0)
+  }
+  events.dispatchEvent(Object.assign(new Event('keydown'),{key:'a'}));await w.settle()
+  assert.equal(card().length,1)
+  events.dispatchEvent(Object.assign(new Event('keydown'),{key:'Escape'}));await w.settle()
+  assert.equal(card().length,0)
+  await send(true)
+  w.find(n=>n.type==='button'&&n.props['aria-label']==='Kapat')[0].props.onClick();await w.settle()
+  assert.equal(card().length,0,'E06-02: the X closes the card')
+  assert.equal(told.at(-1),false,'E06-02: and the tab bar hears it')
+  await send(true)
+  w.find(n=>/fixed inset-0 z-30/.test(n.props.className||''))[0].props.onClick();await w.settle()
+  assert.equal(card().length,0)
+  await send(true)
+  w.find((n,parents)=>n.type==='button'&&w.text(n)==='Araçlarımı göster'&&parents.some(p=>p.props.id==='assistant-quick'))[0].props.onClick();await w.settle()
+  assert.equal(card().length,0)
+  assert.equal(w.input('Mesajınız').props.value,'Kayıtlı araçlarımı göster','the existing quick() got the message')
+  assert.deepEqual(told,[true,false,true,false,true,false,true,false],'every close is told to the tab bar')
+  await send(true)
+  state.jwt='other';events.dispatchEvent(new Event('th-auth'));await w.settle()
+  assert.equal(card().length,0,'another account closes it')
+  assert.equal(told.at(-1),false,'and the tab bar hears it')
+})
+test('the chat inside a window has no quick messages and does not listen',async()=>{
+  const {w,send,card}=chat({compact:true})
+  await w.settle()
+  await send(true)
+  assert.equal(card().length,0)
+})
+
+test('the message list goes to its end when it is shown again; other size changes keep the position',async()=>{
+  const list={clientHeight:300,scrollHeight:1000,scrollTop:0},watched=[]
+  let resized,stopped=0
+  const runtime=require('react/jsx-runtime')
+  const attach=make=>(type,props,key)=>{if(type==='div'&&props.ref)props.ref.current={parentElement:list};return make(type,props,key)}
+  const w=createRenderer({
+    stubs:{
+      'react/jsx-runtime':{...runtime,jsx:attach(runtime.jsx),jsxs:attach(runtime.jsxs)},
+      '@/lib/mobil':{api:()=>new Promise(()=>{}),login(){},token:()=>'mock'},
+      '@/components/layout/MobileTabs':{QUICK_EVENT:'th-assistant-quick',QUICK_PANEL_ID:'assistant-quick',ASSISTANT_IMAGE:'/testbott.webp'},
+      '@/components/panel/PanelPage':{default:({children})=>children},
+      '@/components/ServiceMode':{useStoredServiceType:()=>undefined},
+    },
+    globals:{window:new EventTarget(),localStorage:{getItem:()=>null},ResizeObserver:class{constructor(run){resized=run}observe(el){watched.push(el)}disconnect(){stopped++}}},
+  })
+  w.set(React.createElement(w.load(require('node:path').resolve('src/components/AssistantChat.tsx')).default,{compact:true}))
+  await w.settle()
+  assert.deepEqual(watched,[list])
+  const size=height=>{list.clientHeight=height;resized()}
+  list.scrollTop=200
+  size(300);size(180);size(420)
+  assert.equal(list.scrollTop,200,'keyboard or rotation: the reader stays')
+  size(0)
+  list.scrollTop=0;list.scrollHeight=1600 // the browser forgets the position, the answer arrives
+  size(420)
+  assert.equal(list.scrollTop,1600)
+  list.scrollTop=500;size(300)
+  assert.equal(list.scrollTop,500)
+  w.set(null);await w.settle()
+  assert.equal(stopped,1)
+})
+
+const page=(api,saved,props={},guest=false)=>{
+  const w=createRenderer({
+    stubs:{
+      '@/lib/mobil':{api,login(){},token:()=>'mock'},
+      '@/components/layout/MobileTabs':{QUICK_EVENT:'th-assistant-quick',QUICK_PANEL_ID:'assistant-quick',ASSISTANT_IMAGE:'/testbott.webp'},
+      '@/components/panel/PanelPage':{default:({children})=>children},
+      '@/components/ServiceMode':{useStoredServiceType:()=>undefined},
+      '@/lib/aiConsent':{AI_CONSENT_TEXT:'x',AI_CONSENT_TITLE:'y',hasAiConsent:()=>true,setAiConsent(){}},
+    },
+    globals:{window:new EventTarget(),localStorage:{
+      getItem:key=>key in saved?saved[key]:guest&&!key.startsWith('th-ai')?null:JSON.stringify({jwt:'mock',id:1,phone:'555'}),
+      setItem:(key,value)=>{saved[key]=String(value)},
+    }},
+  })
+  w.set(React.createElement(w.load(require('node:path').resolve('src/components/AssistantChat.tsx')).default,props))
+  return w
+}
+const statuses=w=>w.find(n=>'data-status' in n.props).map(w.text)
+
+test('E06-04: the guest banner sits under the title for a guest only; dismissed once it stays away; never in the window',async()=>{
+  const saved={}
+  const banner=w=>w.find(n=>n.props['aria-label']==='Misafir')
+  const guest=page(()=>new Promise(()=>{}),saved,{},true)
+  await guest.settle()
+  assert.equal(banner(guest).length,1)
+  guest.find(n=>n.props['aria-label']==='Misafir mesajını kapat')[0].props.onClick();await guest.settle()
+  assert.equal(saved.guestBannerDismissed,'true')
+  assert.equal(banner(guest).length,0)
+  const again=page(()=>new Promise(()=>{}),saved) // reload
+  await again.settle()
+  assert.equal(banner(again).length,0)
+  const window_=page(()=>new Promise(()=>{}),{}, {compact:true})
+  await window_.settle()
+  assert.equal(banner(window_).length,0)
+  const {w,card}=chat(); // signed in
+  await w.settle()
+  assert.equal(banner(w).length,0)
+  assert.equal(card().length,0)
+})
+test('E06-05/06: the bot beside the title and the assistant answers, the typing bubble while waiting; sending → sent → delivered, sent on an error',async()=>{
+  let answer
+  const w=page(()=>new Promise((resolve,reject)=>{answer={resolve,reject}}),{})
+  const avatars=()=>w.find(n=>n.type==='img'&&n.props.src==='/testbott.webp'&&n.props.alt==='').length
+  await w.settle()
+  assert.equal(avatars(),2,'title + the greeting')
+  const type=async text=>{w.input('Mesajınız').props.onChange({target:{value:text}});await w.settle()}
+  const submit=async()=>{w.find(n=>n.type==='button'&&n.props['aria-label']==='Gönder')[0].props.onClick();await w.settle()}
+  await type('Merhaba');await submit()
+  assert.ok(answer,'one request is out')
+  assert.deepEqual(statuses(w),['Gönderildi','Yanıt hazırlanıyor...'])
+  assert.equal(avatars(),3,'the typing bubble carries the bot too')
+  answer.resolve({response:'**Selam**',tool_used:'randevu'});await w.settle()
+  assert.deepEqual(statuses(w),['İletildi'],'the typing bubble is gone and the tick is green')
+  assert.equal(avatars(),3)
+  const rows=w.find(n=>/^flex gap-2 md:gap-3 justify-(start|end)$/.test(n.props.className||''))
+  assert.equal(rows.length,3,'greeting, the question, the answer')
+  for(const row of rows)assert.equal(w.find((n,parents)=>n.type==='img'&&n.props.src==='/testbott.webp'&&parents.includes(row)).length,row.props.className.includes('justify-start')?1:0)
+  await type('Tekrar');await submit()
+  answer.reject(Object.assign(new Error('bad gateway'),{code:502}));await w.settle()
+  assert.deepEqual(statuses(w),['İletildi','Gönderildi'],'E06-06: an error never shows delivered')
+  assert.ok(w.text().includes('Asistan şu anda yanıt veremiyor'))
+})
+
+// P16-11: E06-07 (the phone page fills the screen, only the list scrolls, from md the fixed box) and P15-D-06 (the
+// bubble at most 75% wide, the status text at 4.5:1) are measured in the browser: scripts/inbox.browser.cjs --assistant.
+// A className regex here passed by coincidence (the rule changed under it), so it is not a proof.

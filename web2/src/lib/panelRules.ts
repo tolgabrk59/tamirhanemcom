@@ -20,6 +20,7 @@ export type Service = {
 export type SetupStep = { key: 'foto' | 'fiyat' | 'saat' | 'iletisim'; title: string; text: string; button: string; done: boolean }
 export type Block = { id: number; tarih: string; baslangic: string; bitis: string; aciklama?: string | null; randevuId?: number | null }
 export type Appointment = {
+  carWash?: boolean
   serviceId?: number
   hiddenByUser?: boolean
   archivedByUser?: boolean
@@ -49,14 +50,6 @@ export type Appointment = {
   received?: string | null
   hiddenByService?: boolean
   archivedByService?: boolean
-}
-export type Settlement = {
-  durum?: string
-  servis_payi?: number | string | null
-  senaryo?: string | null
-  sgate_released_at?: string | null
-  tamamlandi_at?: string | null
-  createdAt?: string
 }
 export type Reviewer = { name?: string | null; surname?: string | null; username?: string | null }
 export type Rating = { id: number; value?: number; comment?: string | null; createdAt?: string; user?: { data?: { id: number; attributes?: Reviewer } | null } | null }
@@ -200,14 +193,27 @@ function requiresCustomerAction(a: Appointment, now: Date) {
     actionStart(a) <= now.getTime()
 }
 
+/** Wash visits only, for both roles, like the app. */
 export function appointmentBadge(rows: Appointment[], serviceId: number | undefined, now: Date) {
-  return rows.filter(a => serviceId
+  return rows.filter(a => a.carWash !== false && (serviceId
     ? a.serviceId === serviceId && !a.hiddenByService && !a.archivedByService && requiresOwnerAction(a, now)
-    : !a.hiddenByUser && !a.archivedByUser && requiresCustomerAction(a, now)).length
+    : !a.hiddenByUser && !a.archivedByUser && requiresCustomerAction(a, now))).length
 }
 
-export const ownerFilters = ['Aksiyon Bekleyen', 'Yanıt Bekleyen', 'Yaklaşanlar', 'Onaylanan', 'İşlemde', 'Tamamlama/Telafi', 'Tamamlanan', 'İptal/Red']
-export const customerFilters = ['Yaklaşan', 'Onaylı', 'Red/İptal', 'Tamamlanan']
+/** One chip row in the mobile order (CarWashMyAppointments 397-405 and 470-482); "Tümü" is the default. */
+export const ownerFilters = ['Tümü', 'Aksiyon Bekleyen', 'Yanıt Bekleyen', 'Yaklaşanlar', 'Onaylanan', 'İşlemde', 'Tamamlama/Telafi', 'Tamamlanan', 'İptal/Red']
+export const customerFilters = ['Tümü', 'Yaklaşan', 'Onaylı', 'Red/İptal', 'Geçmiş']
+
+/**
+ * The visits a list may show. CarWashMyAppointments 1271 and PastAppointments 332 keep wash visits only
+ * (`carWash !== false`) for the customer and for a wash business; a business with offers (sanayi) is not
+ * filtered because all of its rows belong to the one service. Rows given by the panel (panelRows) are
+ * already chosen by the caller and keep their behaviour.
+ */
+export function listVisits<T extends { carWash?: boolean }>(rows: T[], businessOffers: boolean, panelRows = false): T[] {
+  if (panelRows || businessOffers) return rows
+  return rows.filter(a => a.carWash !== false)
+}
 
 function cancelledVisit(a: Appointment, now: Date) {
   return ['İptal', 'Reddedildi', 'Kullanıcı Gelmedi'].includes(a.status) ||
@@ -219,6 +225,7 @@ export function matchesVisitFilter(a: Appointment, filter: string, now: Date) {
   const status = a.status
   const rebook = status === 'Ödeme Bekliyor' && (a.rebookActionUntil ?? 0) > now.getTime()
   switch (filter) {
+    case 'Tümü': return true
     case 'Aksiyon Bekleyen': return requiresOwnerAction(a, now)
     case 'Yanıt Bekleyen': return status === 'Tarih Belirlendi'
     case 'Yaklaşanlar':
@@ -232,6 +239,8 @@ export function matchesVisitFilter(a: Appointment, filter: string, now: Date) {
       (['Onaylandı', 'İşlem Başladı', 'Araç Hazır'].includes(status) && !!a.completedByService && !a.completedByUser)
     case 'Yaklaşan': return rebook || ['Beklemede', 'Tarih Belirlendi', 'Onaylandı', 'İşlem Başladı', 'Araç Hazır', 'Tamamlama Bekleniyor'].includes(status)
     case 'Onaylı': return status === 'Onaylandı'
+    // Mobile "past": completed and not a no-show; archived visits are not filtered out here.
+    case 'Geçmiş':
     case 'Tamamlanan': return status === 'Tamamlandı' && !a.noShowMarked
     case 'Red/İptal':
     case 'İptal/Red': return cancelledVisit(a, now)
@@ -296,22 +305,9 @@ export function flowCounts(list: Appointment[], now: Date, blocks: Block[] = [])
     actionIds, pending: actionIds.length,
   }
 }
-export function periodStart(period: Period, now: Date) {
-  if (period === 'gun') return new Date(now.getFullYear(), now.getMonth(), now.getDate())
-  if (period === 'hafta') return new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7))
-  if (period === 'ay') return new Date(now.getFullYear(), now.getMonth(), 1)
-  return new Date(now.getFullYear(), 0, 1)
-}
-export function earnings(list: Settlement[], period: Period, now: Date) {
-  const valid = list.filter((h) => h.durum !== 'iptal' && Number(h.servis_payi) > 0 && !String(h.senaryo || '').startsWith('free_rebook_'))
-  const released = (h: Settlement) => !!h.sgate_released_at || h.durum === 'servise_odendi'
-  const start = periodStart(period, now).getTime()
-  const sum = (rows: Settlement[]) => rows.reduce((t, h) => t + Number(h.servis_payi), 0)
-  return {
-    period: sum(valid.filter((h) => Date.parse(String(h.tamamlandi_at || h.createdAt || '')) >= start)),
-    pendingTransfer: sum(valid.filter((h) => !released(h))),
-  }
-}
+/** The period card: the server's own amount for that period (ServisPaneli.tsx donemHakedis). Nothing is added up here. */
+export const periodEarned = (earned: { bugun: number; hafta: number; ay: number; yil: number }, period: Period) =>
+  earned[({ gun: 'bugun', hafta: 'hafta', ay: 'ay', yil: 'yil' } as const)[period]]
 export const ratingValues = (list: Rating[]) => list.map((x) => Math.min(5, Math.max(1, Math.round(Number(x.value) || 0))))
 export const ratingDistribution = (values: number[]) =>
   [5, 4, 3, 2, 1].map((n) => ({ n, ratio: values.length ? values.filter((p) => p === n).length / values.length : 0 }))
@@ -322,11 +318,15 @@ export function reviewerName(u?: Reviewer | null) {
 }
 export const unansweredCount = (list: { status?: string; attributes?: { status?: string } }[]) =>
   list.filter((q) => (q.status || q.attributes?.status) !== 'answered').length
+/** Some opening hours are stored, closed days included: the condition of the warning on the panel and in the menu. */
+export function hoursDefined(s: Service) {
+  const wh = s.working_hours
+  return s.is_open_24_7 === true || (!!wh && typeof wh === 'object' && DAY_KEYS.some((k) => wh[k] && typeof wh[k] === 'object'))
+}
 export function panelWarnings(s?: Service | null) {
   if (!s) return []
   const l: { title: string; text: string; critical: boolean; step: SetupStep['key'] }[] = []
-  const wh = s.working_hours
-  if (!(s.is_open_24_7 === true || (!!wh && typeof wh === 'object' && DAY_KEYS.some((k) => wh[k] && typeof wh[k] === 'object'))))
+  if (!hoursDefined(s))
     l.push({ step: 'saat', title: 'Çalışma saatleriniz tanımlı değil', text: 'Tanımlanana kadar randevu alınamaz.', critical: true })
   if (!s.car_wash_pricing || Object.keys(s.car_wash_pricing).length === 0)
     l.push({ step: 'fiyat', title: 'Hizmet ve fiyat girilmemiş', text: 'Müşteri seçebileceği bir hizmet göremez.', critical: true })

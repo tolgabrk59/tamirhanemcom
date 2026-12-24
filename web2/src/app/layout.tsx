@@ -1,11 +1,10 @@
 import { PushSession } from '@/components/BrowserPush'
 import SessionGates from '@/components/SessionGates'
-import MobileTabs from '@/components/layout/MobileTabs'
 import type { Metadata, Viewport } from 'next'
 import { Inter, Plus_Jakarta_Sans } from 'next/font/google'
 import './globals.css'
-import Footer from '@/components/layout/Footer'
-import { Sidebar, Header, IntroModal } from '@/components/layout/ClientChrome'
+import { IntroModal } from '@/components/layout/ClientChrome'
+import AuthHost from '@/components/layout/AuthHost'
 import ThemeProvider from '@/components/providers/ThemeProvider'
 
 // Türkçe karakter desteği için genişletilmiş subset
@@ -74,6 +73,12 @@ const themeInitScript = `
       document.documentElement.classList.add('light');
     }
   } catch(e) {}
+  try {
+    if (location.pathname === '/' && JSON.parse(localStorage.getItem('th_user') || '{}').jwt) {
+      document.documentElement.style.visibility = 'hidden';
+      location.replace('/hizmet-sec');
+    }
+  } catch(e) {}
 `
 
 export default function RootLayout({
@@ -93,17 +98,10 @@ export default function RootLayout({
       <body className="min-h-screen bg-th-bg font-body text-th-fg antialiased">
         <ThemeProvider>
           <div className="noise-overlay" aria-hidden="true" />
+          <AuthHost />
           <IntroModal />
-          <Sidebar />
-          <Header />
-          <MobileTabs />
           <PushSession />
-          <SessionGates>
-            <div className="lg:pl-16 lg:pb-16 pb-[calc(4rem+env(safe-area-inset-bottom))] pt-14 lg:pt-16 min-h-screen flex flex-col">
-              <main className="flex-1">{children}</main>
-              <Footer initialYear={new Date().getFullYear()} />
-            </div>
-          </SessionGates>
+          <SessionGates>{children}</SessionGates>
         </ThemeProvider>
       </body>
     </html>

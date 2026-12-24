@@ -1,0 +1,178 @@
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const {runLocal} = require('./card-payment.browser.cjs')
+const out = 'output/playwright/booking-steps'
+
+async function run(browser, origin, width, {USER, JWT, SHOP, DATE, CATEGORIES}) {
+  fs.mkdirSync(out,{recursive:true})
+  const page = await browser.newPage({viewport:{width,height:820}, timezoneId:'Europe/Istanbul',serviceWorkers:'block',reducedMotion:'reduce'})
+  page.setDefaultTimeout(12000)
+  const posts = [], errors = []
+  page.on('pageerror',error=>errors.push(error.message))
+  await page.addInitScript(()=>{
+    localStorage.setItem('tamirhanem-intro-seen','1')
+    localStorage.setItem('tamirhanem-theme','dark')
+  })
+  const offer = {id:31,title:'Yıkama fırsatı',campaign_type:'first_wash',service:{id:SHOP.id},discount_type:'percentage',discount_value:10,applicable_car_wash_services:['dis_yikama']}
+  const loyalty = {...offer,id:33,campaign_type:'loyalty',loyalty_wash_count:5}
+  const offers = [offer,{...offer,id:32,title:'Çoklu fırsat',applicable_car_wash_services:['dis_yikama','motor_yikama']},loyalty]
+  await page.route('**/*',route=>{
+    const request = route.request()
+    const url = new URL(request.url())
+    if(url.origin!==origin)return route.abort()
+    const json = json=>route.fulfill({json})
+    const path = url.pathname, api = url.searchParams.get('path')
+    if(path==='/api/auth/login')return json({success:true,user:USER,jwt:JWT})
+    if(path==='/api/categories')return json({success:true,data:[...CATEGORIES.map(item=>({...item,category_type:'car_wash'})),{id:14,name:'Motor Bakım',category_type:'industrial',slug:'motor-bakim'}]})
+    if(path==='/api/services/search' && url.searchParams.get('categoryType')==='industrial')return json({success:true,data:[{id:811,name:'Motor Servisi',location:'Çorlu',service_type:'industrial'}]})
+    if(api==='wash-home-campaigns/grouped')return json({data:[{campaigns:offers}]})
+    if(api==='service-user-wash-counts/my-status/'+SHOP.id)return json({data:{total_washes:0,firstWashCampaigns:offers.slice(0,2),loyaltyCampaign:loyalty}})
+    if(path==='/api/user/telafi' && url.searchParams.has('id')){
+      const id=Number(url.searchParams.get('id')), locked=id===92
+      return json({data:{id,locked,vehicleId:4,serviceId:SHOP.id,keys:['dis_yikama'],credit:300,all:false,
+        source:locked?'gec_iptal':'noshow',scenario:locked?'late_cancel':'noshow',deadline:Date.now()+600000,
+        quote:{free:true,payable:0,credit:300,diff:0}}})
+    }
+    if(path==='/api/randevu-talebi'){
+      posts.push(request.postDataJSON())
+      return json({success:true,id:500})
+    }
+    if(path.startsWith('/api/notifications/'))return json({success:true})
+    return route.continue()
+  })
+  const nav = page.getByRole('navigation',{name:'Randevu adımları'})
+  const button = name=>page.getByRole('main').getByRole('button',{name,exact:true})
+  const summary = page.getByRole('region',{name:'Fiyat özeti'})
+  const shot = name=>page.screenshot({path:`${out}/${width}-${name}.png`})
+  const heading = label=>page.getByRole('heading',{name:({'Tarih/Saat':'Tarih ve Saat',Onay:'Randevu Onayı'})[label]||label,exact:true})
+  const advance = async label=>{
+    await button('Devam Et').click()
+    await heading(label).waitFor()
+  }
+  const check = async (labels, index)=>{
+    await heading(labels[index]).waitFor()
+    await page.waitForTimeout(380)
+    assert.deepEqual(await nav.locator('button').evaluateAll(nodes=>nodes.map(node=>node.textContent)),labels.map((label,num)=>`${num+1}${label}`))
+    assert.equal(await nav.locator('[aria-current=step]').textContent(),`${index+1}${labels[index]}`)
+    const action=button(labels[index]==='Onay'?'Randevu Oluştur':'Devam Et')
+    await action.evaluate(node=>node.scrollIntoView({block:'center',behavior:'instant'}))
+    assert.ok(await action.evaluate(node=>{
+      const box=node.getBoundingClientRect()
+      return document.documentElement.scrollWidth<=innerWidth && box.bottom<=innerHeight-(innerWidth<1024?85:0) &&
+        node.contains(document.elementFromPoint(box.left+box.width/2,box.top+box.height/2))
+    }),labels[index]+' fits')
+  }
+  const guestUrl = `${origin}/randevu?serviceId=${SHOP.id}&tip=car_wash&hizmet=dis_yikama&campaign=31&date=${DATE}&time=11:00`
+  try {
+    await page.goto(guestUrl)
+    const gate=page.getByRole('dialog',{name:'Giriş Gerekli'})
+    await gate.waitFor()
+    assert.match(await gate.innerText(),/Randevu oluşturmak için giriş yapmanız gerekiyor. Şimdi giriş yapmak ister misiniz\?/)
+    await shot('guest')
+    await gate.getByRole('button',{name:'Giriş Yap'}).click()
+    await page.locator('input[autocomplete=username]').fill(USER.username)
+    await page.locator('input[autocomplete=current-password]').fill('FixtureOnly123')
+    await page.locator('form button[type=submit]').click()
+    await heading('Araç Seçimi').waitFor()
+    assert.equal(page.url(),guestUrl)
+    for(const [kind,query,middle] of [
+      ['single','',[]],
+      ['multi',`serviceId=${SHOP.id}&campaign=32`,['Hizmetler']],
+      ['normal','tip=car_wash',['Hizmetler','Servis Seçimi']],
+      ['industrial','tip=industrial',['Hizmetler','Servis Seçimi']],
+    ]){
+      console.log(width,kind)
+      const industrial=kind==='industrial'
+      if(query)await page.goto(`${origin}/randevu?${query}&date=${DATE}&time=11:00`)
+      const labels=['Araç Seçimi',...middle,'Tarih/Saat','Onay']
+      await check(labels,0)
+      await advance(labels[1])
+      await button('Geri').click()
+      await check(labels,0)
+      await nav.locator('button').nth(1).click()
+      if(middle.length){
+        await check(labels,1)
+        assert.ok(await button('Devam Et').isDisabled())
+        assert.ok(await nav.locator('button').last().isDisabled())
+        const serviceName=industrial?'Motor Bakım':'Dış Yıkama'
+        await page.locator(`select:has(option:text-is("${serviceName}"))`).selectOption({label:serviceName})
+        if(industrial)await page.locator('select:has(option:text-is("Tekirdağ"))').selectOption({label:'Tekirdağ'})
+        await advance(labels[2])
+      }
+      if(middle.length===2){
+        await check(labels,2)
+        await page.getByRole('group',{name:'Servisler',exact:true}).getByRole('button').filter({hasText:industrial?'Motor Servisi':SHOP.attributes.name}).click()
+        if(!industrial){
+          assert.ok(await page.locator('input[name=campaign][value="33"]').isDisabled())
+          await page.getByText('5 yıkama sonra aktif olur').waitFor()
+          assert.equal(await page.getByRole('progressbar',{name:'Müdavim ilerlemesi'}).getAttribute('max'),'5')
+          await page.locator('input[name=campaign][value="0"]').check()
+          await shot('options')
+        }
+        await advance('Tarih/Saat')
+      }
+      await check(labels,labels.length-2)
+      if(kind==='single'){
+        assert.equal(await page.locator('input[type=date]').first().inputValue(),DATE)
+        assert.equal(await page.locator('select:has(option[value="11:00"])').first().inputValue(),'11:00')
+      }
+      const date=page.locator('input[type=date]').first()
+      await date.fill(DATE)
+      await page.locator('select:has(option[value="11:00"])').first().selectOption('11:00')
+      await advance('Onay')
+      await check(labels,labels.length-1)
+      if(!industrial){
+        await summary.getByText('Dış Yıkama',{exact:true}).waitFor()
+        assert.match(await summary.innerText(),kind==='normal'?/300 ₺/:/270 ₺/)
+        const aside=summary.locator('..')
+        assert.equal(await aside.evaluate(node=>getComputedStyle(node).position),width>=1024?'sticky':'static')
+        if(width>=1024){
+          await page.evaluate(()=>scrollTo({top:100,behavior:'instant'}))
+          const first=await aside.boundingBox()
+          await page.evaluate(()=>scrollTo({top:250,behavior:'instant'}))
+          assert.ok(await page.evaluate(()=>scrollY>=240))
+          assert.ok(Math.abs(first.y-(await aside.boundingBox()).y)<1)
+        }
+      }
+      await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}))
+      await shot(kind)
+      const contract=page.getByRole('checkbox',{name:/mesafeli hizmet sözleşmesini kabul ediyorum/})
+      if(await contract.count())await contract.check()
+      const count=posts.length
+      await button('Randevu Oluştur').click()
+      await heading('Randevunuz Alındı!').waitFor()
+      assert.equal(posts.length,count+1)
+      const body=posts.at(-1)
+      assert.equal(body.wash,!industrial)
+      assert.equal(body.categoryType,industrial?'industrial':'car_wash')
+      assert.equal(Number(body.service_id),industrial?811:SHOP.id)
+      assert.deepEqual(body.categories,[industrial?'Motor Bakım':'Dış Yıkama'])
+      assert.equal(body.appointment_date,DATE)
+      assert.equal(body.appointment_time,'11:00')
+      assert.equal(body.campaign,kind==='single'?31:kind==='multi'?32:undefined)
+      assert.equal(Number(body.vehicle_id),4)
+    }
+    for(const id of [91,92]){
+      await page.goto(`${origin}/randevu?telafi=${id}&serviceId=811`)
+      const labels=['Araç Seçimi',...(id===91?['Hizmetler']:[]),'Tarih/Saat','Onay']
+      await check(labels,0)
+      if(id===91){
+        await advance('Hizmetler')
+        await check(labels,1)
+      }
+      await advance('Tarih/Saat')
+      await summary.getByText(SHOP.attributes.name,{exact:true}).waitFor()
+      assert.equal(await page.getByRole('group',{name:'Servisler',exact:true}).count(),0)
+      await check(labels,labels.length-2)
+      await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}))
+      await shot('telafi-'+id)
+    }
+    assert.equal(posts.length,4)
+    assert.deepEqual(errors,[])
+    console.log(width,'PASS guest, 3/4/5 steps, industrial, back, validation, sticky summary, request bodies')
+  } catch(error){
+    await shot('failure')
+    throw error
+  } finally {await page.close()}
+}
+if(require.main===module)runLocal(run).then(()=>process.exit(0),error=>{console.error(error);process.exit(1)})

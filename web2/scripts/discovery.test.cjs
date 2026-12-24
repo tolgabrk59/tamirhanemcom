@@ -44,7 +44,7 @@ const c={id:3,rating:4.2,rating_count:10,distance:1,car_wash_pricing:null}
 test('rating sort uses adilPuan so one 5-star review does not beat forty 4.8s',()=>assert.deepEqual(sortServices([a,b,c],'rating').map(s=>s.id),[2,1,3]))
 test('distance sort puts unknown distance last',()=>assert.deepEqual(sortServices([a,b,c],'distance').map(s=>s.id),[3,1,2]))
 test('price sort uses starting price and puts no price last',()=>assert.deepEqual(sortServices([a,b,c],'price').map(s=>s.id),[2,1,3]))
-test('businesses without reviews sort last and show Yeni',()=>{const n={id:9,rating:5,rating_count:0};assert.deepEqual(sortServices([n,c,b],'rating').map(s=>s.id),[2,3,9]);assert.equal(ratingLabel(5,0),'Yeni');assert.equal(ratingLabel(null,3),'Yeni');assert.equal(ratingLabel(4.26,3),'4.3')})
+test('businesses without reviews sort last and show Yeni',()=>{const n={id:9,rating:5,rating_count:0};assert.deepEqual(sortServices([n,c,b],'rating').map(s=>s.id),[2,3,9]);assert.equal(ratingLabel(5,0),'Yeni');assert.equal(ratingLabel(null,3),'Yeni');assert.equal(ratingLabel(4.26,3),'4,3')})
 test('discount sort and service key filter',()=>{assert.deepEqual(sortServices([{id:1},{id:2,discountPercent:10},{id:3,discountPercent:30}],'discount').map(s=>s.id),[3,2,1]);assert.equal(offersWashKey(pricing,'dis_yikama'),true);assert.equal(offersWashKey(pricing,'pasta_cila'),false);assert.equal(offersWashKey(null,''),true);assert.equal(SORT_PARAMS.yakinlik,'distance')})
 test('reviews sort stays raw',()=>assert.deepEqual(sortServices([a,b,c],'reviews').map(s=>s.id),[2,3,1]))
 

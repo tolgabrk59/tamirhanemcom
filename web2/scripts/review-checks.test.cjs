@@ -1,3 +1,4 @@
+const { appPath, srcPath } = require('./_paths.cjs')
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const ts = require('typescript')
@@ -7,7 +8,7 @@ function load(path, fetch) {
   }).outputText
   const out = {}
   new Function('exports','require','fetch',code)(out, k => {
-    if (['@/lib/serviceMode','@/lib/notification-actions','@/lib/telafi','@/lib/pastOffer','@/lib/inbox-request'].includes(k)) return load('src/'+k.slice(2)+'.ts',fetch)
+    if (['@/lib/serviceMode','@/lib/notification-actions','@/lib/telafi','@/lib/pastOffer','@/lib/inbox-request','@/lib/dateProposal'].includes(k)) return load(srcPath('src/'+k.slice(2)+'.ts'),fetch)
     if (k === '@/lib/rate-limit') return {rateLimit:async()=>null}
     if (k === '@/lib/auth') return {getJwtFromRequest:()=> 'mock'}
     return require(k)
@@ -40,7 +41,7 @@ test('legacy fallback fails closed and caps concurrency',async()=>{
 })
 test('user scoped cursor reads record 101 despite page-local total',async()=>{
   const calls=[]
-  const {GET}=load('src/app/api/user/ratings/route.ts',async url=>{
+  const {GET}=load(appPath('api/user/ratings/route.ts'),async url=>{
     if(url.endsWith('/users/me'))return Response.json({id:7})
     calls.push(url)
     const size=calls.length===1?100:1
@@ -57,7 +58,7 @@ test('user scoped cursor reads record 101 despite page-local total',async()=>{
 
 test('block author requires login and forwards mobile request',async()=>{
   let sent
-  const {POST}=load('src/app/api/mobil/route.ts',async(url,options)=>{
+  const {POST}=load(appPath('api/mobil/route.ts'),async(url,options)=>{
     sent={url,options}
     return Response.json({ok:true},{status:201})
   })
@@ -71,24 +72,27 @@ test('block author requires login and forwards mobile request',async()=>{
 })
 
 test('service reviews keep session, hide email and handle both response shapes',async()=>{
-  const {GET}=load('src/app/api/services/[id]/reviews/route.ts',async(url,options)=>{
+  const {GET}=load(appPath('api/services/[id]/reviews/route.ts'),async(url,options)=>{
     assert.equal(options.headers.Authorization,'Bearer test-session')
     return Response.json({data:[
       {id:1,attributes:{comment:'A',value:4,user:{data:{id:7,attributes:{username:'Ali',email:'private'}}}}},
       {id:2,comment:'B',user:{id:8,username:'Can',email:'private'}},
-      {id:3,attributes:{comment:null}},
+      {id:3,attributes:{comment:null,value:5,user:{data:{id:9,attributes:{username:'gizli.hesap',name:'Ayşe',surname:'yılmaz'}}}}},
+      {id:4,comment:'D',user:{id:10,username:'gizli.hesap',name:'Mert'}},
+      {id:5,comment:'E',user:{id:11,username:'gizli.hesap',name:'gizli.hesap'}},
     ]})
   })
   const response=await GET(new Request('https://example.org',{headers:{Authorization:'Bearer test-session'}}),{params:Promise.resolve({id:'2'})})
   assert.equal(response.headers.get('Cache-Control'),'private, no-store')
   const body=await response.json()
-  assert.deepEqual(body.data.map(x=>x.comment),['A','B'])
-  assert.deepEqual(body.data[0].user,{id:7,username:'Ali'})
+  assert.deepEqual(body.data.map(x=>x.comment),['A','B',null,'D','E'],'a rating without text is kept')
+  assert.deepEqual(body.data.map(x=>x.user),[{id:7,name:'Müşteri'},{id:8,name:'Müşteri'},{id:9,name:'Ayşe Y.'},{id:10,name:'Mert'},{id:11,name:'Müşteri'}],'name + initial, the name alone, else Müşteri')
+  assert.ok(!/username|gizli\.hesap|"Ali"|"Can"/.test(JSON.stringify(body)),'the username never leaves the server')
   assert.ok(!JSON.stringify(body).includes('private'))
 })
 test('review report uses Strapi payload and requires login',async()=>{
   let sent
-  const {POST}=load('src/app/api/mobil/route.ts',async(url,options)=>{
+  const {POST}=load(appPath('api/mobil/route.ts'),async(url,options)=>{
     sent=JSON.parse(options.body)
     return Response.json({ok:true})
   })
@@ -101,18 +105,21 @@ test('review report uses Strapi payload and requires login',async()=>{
 })
 
 test('service review cursor advances over ratings without comments',async()=>{
-  const {GET}=load('src/app/api/services/[id]/reviews/route.ts',async url=>{
+  const {GET}=load(appPath('api/services/[id]/reviews/route.ts'),async url=>{
     assert.ok(url.includes('filters[id][$lt]=200'))
     return Response.json({data:Array.from({length:100},(_,i)=>({id:199-i,attributes:{comment:null}}))})
   })
   const res=await GET(new Request('https://example.org?before=200',{headers:{Authorization:'Bearer mock'}}),{params:{id:'2'}})
-  assert.deepEqual(await res.json(),{success:true,data:[],next:100})
+  const body=await res.json()
+  assert.equal(body.next,100)
+  assert.equal(body.data.length,100,'ratings without a comment are kept')
+  assert.ok(body.data.every(x=>x.comment===null))
 })
 
 test('browser subscriptions and waitlists require auth and forward only expected input',async()=>{
   const calls=[]
-  const routes=load('src/app/api/mobil/route.ts',async(url,o)=>{
-    if(url.endsWith('/configs?populate=*'))return Response.json({data:[{attributes:{feature_flags:{service_types:{}}}}]})
+  const routes=load(appPath('api/mobil/route.ts'),async(url,o)=>{
+    if(new URL(url).pathname==='/api/remote-configs')return Response.json({data:[{attributes:{feature_flags:{service_types:{}}}}]})
     if(url.includes('bolge-bekleme/durum'))return Response.json({goster:true})
     if(url.endsWith('/users/me')){
       assert.equal(o.headers.Authorization,'Bearer test')
@@ -133,7 +140,7 @@ test('browser subscriptions and waitlists require auth and forward only expected
   }
 })
 test('region query is encoded and service flags do not expose config',async()=>{
-  const {GET}=load('src/app/api/mobil/route.ts',async url=>{
+  const {GET}=load(appPath('api/mobil/route.ts'),async url=>{
     if(url.includes('durum')){
       assert.equal(new URL(url).searchParams.get('il'),'İzmir')
       return Response.json({goster:true})
@@ -147,7 +154,7 @@ test('region query is encoded and service flags do not expose config',async()=>{
   assert.ok(result.disabled.includes('roadside')&&!result.disabled.includes('car_wash'))
 })
 test('referral validation normalizes and passes the referrer name like mobile',async()=>{
-  const {GET}=load('src/app/api/auth/referral/route.ts',async url=>{
+  const {GET}=load(appPath('api/auth/referral/route.ts'),async url=>{
     assert.ok(url.endsWith('/referrals/validate/ABC123'))
     return Response.json({valid:true,referrer_name:'private'})
   })
@@ -170,7 +177,7 @@ test('worker opens only same-origin destinations and avoids lock screen details'
 })
 
 test('customer trust chunks, ignores old results and retains zero scores',async()=>{
- const code=ts.transpileModule(require('fs').readFileSync('src/app/profilim/randevular/TrustBadge.tsx','utf8'),{fileName:'TrustBadge.tsx',compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText
+ const code=ts.transpileModule(require('fs').readFileSync(appPath('profilim/randevular/TrustBadge.tsx'),'utf8'),{fileName:'TrustBadge.tsx',compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText
  const out={}
  new Function('exports','require',code)(out,require)
  const ids=Array.from({length:101},(_,i)=>i+1)
@@ -190,7 +197,7 @@ test('customer trust chunks, ignores old results and retains zero scores',async(
  assert.deepEqual(old.profiles,{})
 })
 test('trust proxy limits IDs and omits unrelated or private data',async()=>{
- const {GET}=load('src/app/api/mobil/route.ts',async url=>{
+ const {GET}=load(appPath('api/mobil/route.ts'),async url=>{
    assert.ok(url.endsWith('/customer-profile/batch?ids=7,8&serviceId=4'))
    return Response.json({data:[{userId:7,profile:{trustScore:0,name:'private',reviews:{recentReviews:['private']}}},{userId:8,profile:null},{userId:9,profile:{trustScore:99}}]})
  })
@@ -201,20 +208,26 @@ test('trust proxy limits IDs and omits unrelated or private data',async()=>{
  assert.ok(!JSON.stringify(result).includes('private'))
  assert.equal((await call(Array(51).fill(7).join(','))).status,404)
 })
-test('business menu gets the type of each owned service without returning private fields',async()=>{
- const {GET}=load('src/app/api/mobil/route.ts',async()=>Response.json({
-   id:8,services:[{id:4,name:'A',service_type:'industrial',phone:'private'},
-     {id:5,attributes:{name:'B',service_type:'car_wash',phone:'private'}}],
+test('business menu gets the type, location and photo of each owned service without returning private fields',async()=>{
+ const urls=[]
+ const {GET}=load(appPath('api/mobil/route.ts'),async url=>{urls.push(String(url));return Response.json({
+   id:8,services:[{id:4,name:'A',service_type:'industrial',phone:'private',location:'Kadıköy',ProfilePicture:{id:1,url:'/uploads/a.jpg',hash:'private'}},
+     {id:5,attributes:{name:'B',service_type:'car_wash',phone:'private',location:7,ProfilePicture:{data:{attributes:{url:'https://cdn.example.org/b.jpg'}}}}},
+     {id:6,name:'C',location:'Mahalle',district:'Beşiktaş',ProfilePicture:null}],
    service:{id:4,name:'A'}
- }))
+ })})
  const r=await GET({method:'GET',headers:new Headers({Authorization:'Bearer mock'}),nextUrl:new URL('https://example.org?path=account')})
- const services=[{id:4,name:'A',service_type:'industrial'},{id:5,name:'B',service_type:'car_wash'}]
+ assert.ok(urls[0].endsWith('/users/me?populate[services][populate]=ProfilePicture'),urls[0])
+ const host=new URL(urls[0]).origin
+ const services=[{id:4,name:'A',service_type:'industrial',location:'Kadıköy',picture:host+'/uploads/a.jpg'},
+   {id:5,name:'B',service_type:'car_wash',location:'',picture:'https://cdn.example.org/b.jpg'},
+   {id:6,name:'C',location:'Beşiktaş',picture:''}]
  assert.deepEqual(await r.json(),{id:8,services,service:services[0]})
 })
 test('scalar offer dates are scoped to the owner view, with no fallback to proposed dates',async()=>{
  const stamp='2025-11-12T12:00:00Z'
  const row={id:2,service:{id:4},offerPrice:750,matchedDate:stamp}
- const {GET}=load('src/app/api/user/appointments/route.ts',async()=>Response.json([
+ const {GET}=load(appPath('api/user/appointments/route.ts'),async()=>Response.json([
    row,{...row,id:3,matchedDate:null,appointmentDate:stamp},{...row,id:4,matchedDate:'invalid'},
  ]))
  const read=async query=>(await (await GET({url:'https://example.org?'+query})).json()).data
@@ -222,7 +235,7 @@ test('scalar offer dates are scoped to the owner view, with no fallback to propo
  assert.ok((await read('')).every(a=>!('offerMatchedAt' in a)))
 })
 test('appointment request forwards selected business and filters dual-role results',async()=>{
- const {GET}=load('src/app/api/user/appointments/route.ts',async url=>{
+ const {GET}=load(appPath('api/user/appointments/route.ts'),async url=>{
    assert.ok(url.endsWith('&serviceId=4'))
    return Response.json([{id:2,service:{id:3}},{id:3,service:{id:4},user:{id:8}}])
  })
@@ -233,7 +246,7 @@ test('appointment request forwards selected business and filters dual-role resul
 
 test('customer dialog requests scoped review summary and only returns latest comment',async()=>{
  let user=8
- const {GET}=load('src/app/api/mobil/route.ts',async(url,options)=>{
+ const {GET}=load(appPath('api/mobil/route.ts'),async(url,options)=>{
    assert.ok(url.endsWith('/customer-profile/8?serviceId=4'))
    assert.equal(options.headers.Authorization,'Bearer example')
    return Response.json({data:{id:user,walletBalance:50,reviews:{totalReviews:2,avgRating:4.5,recentReviews:[{comment:'latest'},{comment:'hidden'}]}}})
@@ -249,15 +262,16 @@ test('owner card renders score, badges, attendance and no badge for missing data
  const React=require('react')
  const render=require('react-dom/server').renderToStaticMarkup
  function component(name){
-   const code=ts.transpileModule(require('fs').readFileSync('src/app/profilim/randevular/'+name+'.tsx','utf8'),{fileName:name+'.tsx',compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText
+   const code=ts.transpileModule(require('fs').readFileSync(appPath('profilim/randevular/'+name+'.tsx'),'utf8'),{fileName:name+'.tsx',compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText
    const out={}
    new Function('exports','require',code)(out,k=>k==='@/lib/mobil'?{}:k==='./TrustBadge'?component('TrustBadge'):require(k))
    return out
  }
  const Card=component('CustomerTrust').default
- const markup=render(React.createElement(Card,{service:4,name:'Test',profile:{score:81,attendance:95.6,completed:12,cancelled:1,badges:['gold']}}))
- for(const word of ['Çok Güvenilir','Altın','96%','Kapat','Test','81'])assert.ok(markup.includes(word))
- assert.ok(!render(React.createElement(Card,{service:4,name:'Test'})).includes('<button'))
+ const markup=render(React.createElement(Card,{service:4,profile:{score:81,attendance:95.6,completed:12,cancelled:1,badges:['gold']}}))
+ for(const word of ['Çok Güvenilir','Altın','96%','Kapat','81'])assert.ok(markup.includes(word))
+ assert.ok(!markup.includes('Test'))
+ assert.ok(!render(React.createElement(Card,{service:4})).includes('<button'))
 })
 
 test('mobile review payloads keep payment report conditional and roles separate',()=>{
@@ -276,7 +290,7 @@ test('review scores never grant a duplicate action',async()=>{
 })
 test('received reviews respect service ownership and redact comments',async()=>{
  let owned=false
- const {GET}=load('src/app/api/mobil/route.ts',async url=>{
+ const {GET}=load(appPath('api/mobil/route.ts'),async url=>{
    if(url.includes('/users/me'))return Response.json({services:owned?[{id:4}]:[]})
    assert.ok(url.includes('filters[service][id][$eq]=4&filters[appointment][id][$in][0]=7'))
    const row=(service,id)=>({attributes:{service:{data:{id:service}},appointment:{data:{id}},value:4,comment:'private'}})
@@ -289,7 +303,7 @@ test('received reviews respect service ownership and redact comments',async()=>{
 })
 test('rating dialog shows only eligible actions and role-specific options',()=>{
  const React=require('react'),render=require('react-dom/server').renderToStaticMarkup
- const code=ts.transpileModule(require('fs').readFileSync('src/app/profilim/randevular/RatingDialog.tsx','utf8'),{fileName:'RatingDialog.tsx',compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText
+ const code=ts.transpileModule(require('fs').readFileSync(appPath('profilim/randevular/RatingDialog.tsx'),'utf8'),{fileName:'RatingDialog.tsx',compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText
  const out={}
  new Function('exports','require',code)(out,k=>k.startsWith('@/')?{}:require(k))
  const card=props=>render(React.createElement(out.default,props))
@@ -302,7 +316,7 @@ test('rating dialog shows only eligible actions and role-specific options',()=>{
 
 test('notification API uses mark-as-read with notificationId and detects soft failures',async()=>{
  const calls=[]
- const {PUT,DELETE:remove}=load('src/app/api/user/notifications-full/route.ts',async(url,options)=>{
+ const {PUT,DELETE:remove}=load(appPath('api/user/notifications-full/route.ts'),async(url,options)=>{
    calls.push([url,options])
    return Response.json(options.method==='DELETE'?{data:{id:9}}:{success:calls.length===1})
  })
@@ -336,14 +350,14 @@ test('notification targets use fixed routes and validated appointment ids',()=>{
  assert.equal(to('appointment','','22'),'/profilim/randevular?appointmentId=22')
  assert.equal(to('chat','','../'),'/oto-yikama')
  assert.equal(to('transaction'),'/profilim/cuzdanim')
- assert.equal(to('system','Hakedişiniz Oluştu'),'/isletmem?bolum=kazanc')
+ assert.equal(to('system','Hakedişiniz Oluştu'),'/isletmem/kazanc')
  assert.equal(to('rating'),'/profilim/degerlendirmeler')
  assert.equal(to('question'),'/profilim/sorular')
 })
 
 test('replacement detail requests a specific appointment independently of the reminder page', async () => {
   const calls = []
-  const {GET} = load('src/app/api/user/telafi/route.ts', async url => {
+  const {GET} = load(appPath('api/user/telafi/route.ts'), async url => {
     if (url.endsWith('/users/me')) return Response.json({id:14})
     const query = new URL(url).searchParams
     calls.push(query)
@@ -368,7 +382,7 @@ test('replacement reminder and quote exclude business customers and missing owne
     service: {id:12}, vehicle:{id:95}, selected_services:[{serviceKey:'dis_yikama',price:300}] }
   const rows = [{id:1,...original,user:{id:15}}, {id:2,...original},
     {id:3,attributes:{...original,user:{data:{id:14}}}}]
-  const {GET} = load('src/app/api/user/telafi/route.ts', async url =>
+  const {GET} = load(appPath('api/user/telafi/route.ts'), async url =>
     Response.json(url.endsWith('/users/me') ? {id:14} : {data:rows}))
   const read = async query => (await (await GET({url:'https://example.org/?'+query})).json()).data
   assert.equal((await read('')).id,3)
@@ -397,7 +411,7 @@ test('notification visibility prioritizes title settings and preserves wallet ev
 test('notification routes distinguish business actions and preserve mobile priority',()=>{
  const {destination}=load('src/lib/notification-actions.ts')
  const to=(type,title='',relatedId='')=>destination({type,title,message:'',relatedId},true)
- assert.equal(to('rating'),'/isletmem?bolum=ayarlar#yorumlar')
+ assert.equal(to('rating'),'/isletmem/yorumlar')
  assert.equal(to('question'),'/isletmem/sorular')
  assert.equal(to('question','Depozito'),'/profilim/cuzdanim')
  assert.equal(to('system','Tarih önerisi','43'),'/profilim/randevular?appointmentId=43')
@@ -412,7 +426,7 @@ test('the separate web offer badge uses only the caller and filters dual-role ro
       {...row,id:34,offerStatus:'Teklif Bekliyor'},{...row,id:35,archived_by_user:true},
       {...row,id:36,user:{data:{id:14}},offerStatus:'Reddedildi'}, {...row,id:37,isOfferRequest:false},
       {...row,id:38,offerStatus:null},{...row,id:39,user:null},row,null]
-    const {GET}=load('src/app/api/user/notifications/route.ts',async(url,opt)=>{
+    const {GET}=load(appPath('api/user/notifications/route.ts'),async(url,opt)=>{
       assert.equal(opt.headers.Authorization,'Bearer mock')
       assert.equal(opt.cache,'no-store')
       assert.equal(opt.redirect,'error')
@@ -434,7 +448,7 @@ test('the separate web offer badge uses only the caller and filters dual-role ro
 })
 test('offer badge never reports an empty success on denied, malformed or failed reads',async()=>{
   for (const [failure,status] of [['denied',403],['invalid',401],['shape',502],['gateway',503]]) {
-    const {GET}=load('src/app/api/user/notifications/route.ts',async url=>{
+    const {GET}=load(appPath('api/user/notifications/route.ts'),async url=>{
       if (url.endsWith('/users/me')) {
         if (failure==='denied') return new Response('',{status:403})
         return Response.json({id:failure==='invalid'?null:14})
@@ -448,7 +462,7 @@ test('offer badge never reports an empty success on denied, malformed or failed 
   }
 })
 test('bell count matches only visible unread notifications of signed-in user',async()=>{
- const {GET}=load('src/app/api/user/notifications-full/route.ts',async(url,opt)=>{
+ const {GET}=load(appPath('api/user/notifications-full/route.ts'),async(url,opt)=>{
    assert.equal(opt.headers.Authorization,'Bearer mock')
    if(url.endsWith('/users/me')) return Response.json({id:14})
    if(url.endsWith('/preferences')) return Response.json({data:{masterEnabled:true,categorySettings:{promotions:false}}})
@@ -463,7 +477,7 @@ test('bell count matches only visible unread notifications of signed-in user',as
  assert.equal(body.data[1].secret,undefined)
 })
 test('the inbox sorts by date, deduplicates IDs and accepts only usable notification identifiers',async()=>{
- const {GET}=load('src/app/api/user/notifications-full/route.ts',async url=>{
+ const {GET}=load(appPath('api/user/notifications-full/route.ts'),async url=>{
    if(url.endsWith('/users/me')) return Response.json({id:14})
    if(url.endsWith('/preferences')) return Response.json({data:{masterEnabled:true}})
    return Response.json({data:[
@@ -518,7 +532,7 @@ test('read-state socket changes coalesce and never become appointment mutations 
 
 test('home panel reads the full recipient list but the customer bell uses filtered unread rows',async()=>{
   const calls=[]
-  const {GET}=load('src/app/api/user/notifications-full/route.ts',async (url,opt)=>{
+  const {GET}=load(appPath('api/user/notifications-full/route.ts'),async (url,opt)=>{
     assert.equal(opt.headers.Authorization,'Bearer mock')
     calls.push(url)
     if(url.endsWith('/users/me')) return Response.json({id:14})
@@ -542,7 +556,7 @@ test('home panel reads the full recipient list but the customer bell uses filter
   assert.ok(!JSON.stringify(panel).includes('private'))
 })
 test('both inbox views stay inside the 100-row mobile window',async()=>{
-  const {GET}=load('src/app/api/user/notifications-full/route.ts',async url=>{
+  const {GET}=load(appPath('api/user/notifications-full/route.ts'),async url=>{
     if(url.endsWith('/users/me'))return Response.json({id:14})
     if(url.endsWith('/preferences'))return Response.json({data:{masterEnabled:true}})
     return Response.json({meta:{unreadCount:150},data:Array.from({length:150},(_,i)=>({id:i+1}))})
@@ -557,7 +571,7 @@ test('both inbox views stay inside the 100-row mobile window',async()=>{
 })
 test('preference failure keeps the authenticated recipient boundary for local filtering',async()=>{
  for(const broken of [null,{data:{}},{data:{masterEnabled:'no'}}]){
-  const {GET}=load('src/app/api/user/notifications-full/route.ts',async url=>{
+  const {GET}=load(appPath('api/user/notifications-full/route.ts'),async url=>{
     if(url.endsWith('/users/me')) return Response.json({id:14})
     if(url.endsWith('/preferences')){
       if(!broken)throw Error()
@@ -583,7 +597,7 @@ test('browser push refreshes all windows without sending sensitive payloads',asy
 })
 
 test('settlements keep the selected business and exclude private payout and audit data',async()=>{
- const {GET}=load('src/app/api/mobil/route.ts',async url=>{
+ const {GET}=load(appPath('api/mobil/route.ts'),async url=>{
   if(url.includes('/users/me'))return Response.json({services:[{id:12},{id:13}]})
   assert.ok(url.includes('populate[servis][fields][0]=id'))
   const entry={servis:{data:{id:12}},servis_payi:225,iban_anlik:'private',notlar:'private',
@@ -599,9 +613,106 @@ test('settlements keep the selected business and exclude private payout and audi
  assert.equal((await get(18)).status,403)
 })
 
+// HAKEDIS.md §2: the earnings summary, read with the owner's own session.
+const EARNINGS={servisId:11,hesaplandi:'2026-12-24T08:28:52.316Z',
+ kazanilan:{bugun:0,hafta:192,ay:408,yil:408,toplam:408,adet:2},
+ bekleyen:{toplam:408,adet:2,nomupay:192,iban:216,incelemede:0},
+ odenen:{toplam:0,adet:0},beklenen:{toplam:0,adet:0},askida:{adet:0},
+ kalemler:[
+  {randevuId:588,sinif:'bekleyen',tutar:192,kanal:'nomupay',asama:'itiraz_suresi',tarih:'2026-12-23T16:09:27.388Z',odemeTarihi:null},
+  {randevuId:566,sinif:'bekleyen',tutar:216,kanal:'platform_iban',asama:'fatura_bekliyor',tarih:'2026-12-13T17:05:00.324Z',odemeTarihi:null}]}
+function earningsProxy(answer,me={services:[{id:11}]}){
+ const calls=[]
+ const {GET,POST}=load(appPath('api/mobil/route.ts'),async(url,options)=>{
+  calls.push([url,options?.headers?.Authorization,options?.method])
+  if(url.includes('/users/me'))return Response.json(me)
+  return answer(url)
+ })
+ const request=(path,authorization='Bearer owner-mock',method='GET')=>({method,headers:new Headers(authorization?{authorization}:{}),nextUrl:new URL('https://example.org?path='+path)})
+ return {calls,get:(path,authorization)=>GET(request(path,authorization)),post:path=>POST(request(path,undefined,'POST'))}
+}
+test('earnings summary: the documented reply of business 11 passes with the owner session and only its documented fields',async()=>{
+ const {get,calls}=earningsProxy(()=>Response.json({data:{...EARNINGS,iban_anlik:'private',kazanilan:{...EARNINGS.kazanilan,private:1},
+  kalemler:EARNINGS.kalemler.map(item=>({...item,notlar:'private'}))},meta:{private:true}}))
+ const response=await get('business-earnings/11')
+ assert.equal(response.status,200)
+ assert.equal(response.headers.get('cache-control'),'private, no-store')
+ const body=await response.json()
+ assert.deepEqual(body,{data:EARNINGS})
+ assert.deepEqual([body.data.bekleyen.toplam,body.data.bekleyen.nomupay+body.data.bekleyen.iban],[408,408])
+ assert.ok(calls[1][0].endsWith('/randevu-hesaplasmalari/ozet?servisId=11&kalemler=1'))
+ assert.deepEqual(calls.map(call=>call[1]),['Bearer owner-mock','Bearer owner-mock'],'the visitor session, never a server token')
+ assert.equal(calls.length,2)
+})
+test('earnings summary: another business is 403 before Strapi is asked; Strapi\'s own 403 and errors keep their code',async()=>{
+ const foreign=earningsProxy(()=>assert.fail('Strapi must not be asked'))
+ assert.equal((await foreign.get('business-earnings/12')).status,403)
+ assert.equal(foreign.calls.length,1)
+ for(const me of [{id:14,services:[]},{id:14}]){
+  const customer=earningsProxy(()=>assert.fail('Strapi must not be asked'),me)
+  assert.equal((await customer.get('business-earnings/11')).status,403)
+ }
+ for(const status of [403,404,500,503]){
+  const {get}=earningsProxy(()=>Response.json({error:{message:'private detail'}},{status}))
+  const response=await get('business-earnings/11')
+  assert.equal(response.status,status)
+  assert.deepEqual(await response.json(),{message:'Hakediş özeti alınamadı.'})
+ }
+})
+test('earnings summary: no session, a bad id and a write never reach Strapi',async()=>{
+ const {get,post,calls}=earningsProxy(()=>assert.fail('Strapi must not be asked'))
+ assert.equal((await get('business-earnings/11','')).status,401)
+ for(const path of ['business-earnings/0','business-earnings/011','business-earnings/11/1','business-earnings/11%3FservisId=12','business-earnings/abc','business-earnings/','business-earnings','business-earnings/1111111111111111'])
+  assert.equal((await get(path)).status,404,path)
+ assert.equal((await post('business-earnings/11')).status,404)
+ assert.equal(calls.length,0)
+})
+test('earnings summary: a reply in another shape is 502, never a partial amount',async()=>{
+ const item=EARNINGS.kalemler[0]
+ const broken=[null,{},{data:null},{data:[]},{data:{...EARNINGS,servisId:12}},{data:{...EARNINGS,kalemler:undefined}},
+  {data:{...EARNINGS,kazanilan:undefined}},{data:{...EARNINGS,bekleyen:{...EARNINGS.bekleyen,toplam:'408 TL'}}},
+  {data:{...EARNINGS,bekleyen:{...EARNINGS.bekleyen,nomupay:undefined}}},{data:{...EARNINGS,odenen:{toplam:-1,adet:0}}},
+  {data:{...EARNINGS,askida:{}}},{data:{...EARNINGS,beklenen:null}},
+  {data:{...EARNINGS,kalemler:[{...item,sinif:'iptal'}]}},{data:{...EARNINGS,kalemler:[{...item,kanal:'havale'}]}},
+  {data:{...EARNINGS,kalemler:[{...item,kanal:null}]}},{data:{...EARNINGS,kalemler:[{...item,randevuId:'588'}]}},
+  {data:{...EARNINGS,kalemler:[{...item,tutar:null}]}}]
+ for(const reply of broken){
+  const response=await earningsProxy(()=>Response.json(reply)).get('business-earnings/11')
+  assert.equal(response.status,502,JSON.stringify(reply))
+  assert.deepEqual(await response.json(),{message:'Hakediş özeti doğrulanamadı.'})
+ }
+ const text=await earningsProxy(()=>new Response('<html>',{status:200})).get('business-earnings/11')
+ assert.equal(text.status,502)
+ const down=await earningsProxy(()=>{throw new TypeError('fetch failed')}).get('business-earnings/11')
+ assert.equal(down.status,502)
+})
+test('earnings summary: amounts and counts sent as plain decimal text leave as numbers; any other text is 502',async()=>{
+ const textual={...EARNINGS,
+  kazanilan:{bugun:'0',hafta:'192.00',ay:'408',yil:'408.00',toplam:'408.00',adet:'2'},
+  bekleyen:{toplam:'408.00',adet:'2',nomupay:'192.00',iban:'216.00',incelemede:'0.00'},
+  odenen:{toplam:'0.00',adet:'0'},beklenen:{toplam:'0',adet:'0.00'},askida:{adet:'0'},
+  kalemler:EARNINGS.kalemler.map(item=>({...item,tutar:item.tutar.toFixed(2)}))}
+ const response=await earningsProxy(()=>Response.json({data:textual})).get('business-earnings/11')
+ assert.equal(response.status,200)
+ assert.deepEqual(await response.json(),{data:EARNINGS},'the same body as the numeric reply')
+ const bad=['',' ','abc','-408','NaN','Infinity','1,234','1.234,50','408,00','1 234',' 408','408 ','408.','.5','1e3','0x10','+408','9'.repeat(400),-1,null,true,[408]]
+ const item=EARNINGS.kalemler[0]
+ const cases=bad.flatMap(value=>[
+  ...['bugun','hafta','ay','yil','toplam','adet'].map(key=>({...EARNINGS,kazanilan:{...EARNINGS.kazanilan,[key]:value}})),
+  ...['toplam','adet','nomupay','iban','incelemede'].map(key=>({...EARNINGS,bekleyen:{...EARNINGS.bekleyen,[key]:value}})),
+  ...['toplam','adet'].map(key=>({...EARNINGS,odenen:{...EARNINGS.odenen,[key]:value}})),
+  ...['toplam','adet'].map(key=>({...EARNINGS,beklenen:{...EARNINGS.beklenen,[key]:value}})),
+  {...EARNINGS,askida:{adet:value}},{...EARNINGS,kalemler:[{...item,tutar:value}]}])
+ for(const count of ['2.5',2.5,'0.5'])cases.push({...EARNINGS,kazanilan:{...EARNINGS.kazanilan,adet:count}},{...EARNINGS,askida:{adet:count}})
+ for(const data of cases){
+  const reply=await earningsProxy(()=>Response.json({data})).get('business-earnings/11')
+  assert.equal(reply.status,502,JSON.stringify(data))
+  assert.deepEqual(await reply.json(),{message:'Hakediş özeti doğrulanamadı.'})
+ }
+})
 test('owner campaigns use the mobile filter, reject foreign services and omit populated private fields',async()=>{
  const calls=[]
- const {GET}=load('src/app/api/mobil/route.ts',async url=>{
+ const {GET}=load(appPath('api/mobil/route.ts'),async url=>{
   if(url.includes('/users/me'))return Response.json({services:[{id:12}]})
   calls.push(url)
   return Response.json({data:[{id:1,attributes:{service:{data:{id:12}},views:7,story_images:{data:[{id:2,attributes:{url:'/test.png',private:true}}]},private:true}},{id:2,service:{id:13}}]})
@@ -616,7 +727,7 @@ test('owner campaigns use the mobile filter, reject foreign services and omit po
 
 test('legacy scores without user relations are limited to verified completed visits',async()=>{
  const calls=[]
- const {GET}=load('src/app/api/user/ratings/route.ts',async url=>{
+ const {GET}=load(appPath('api/user/ratings/route.ts'),async url=>{
   if(url.endsWith('/users/me'))return Response.json({id:14})
   if(url.includes('/appointments?'))return Response.json([{id:1,user:{id:14},status:'Tamamlandı'},{id:2,user:{id:19},status:'Tamamlandı'},{id:3,user:{id:14},status:'Beklemede'},{id:4,attributes:{user:{data:{id:14}},status:'Tamamlandı'}}])
   calls.push(url)
@@ -634,7 +745,7 @@ test('offer rating validates caller and appointment and discloses only a confirm
   for(const [data,status,rating] of [[[],200,null],[[{attributes:original}],200,4],
     [[{...original,user:{id:72}}],502],[[{...original,appointment:{id:95}}],502],
     [[{...original,value:6}],502],[null,502]]){
-    const {GET}=load('src/app/api/user/ratings/route.ts',async(url,options)=>{
+    const {GET}=load(appPath('api/user/ratings/route.ts'),async(url,options)=>{
       assert.equal(options.headers.Authorization,'Bearer mock')
       assert.equal(options.redirect,'error')
       if(url.endsWith('/users/me'))return Response.json({id:71})
@@ -655,7 +766,7 @@ test('inbox isolates transient and persistent HTTP 500 on each upstream GET',asy
   for(const failed of ['notifications','users/me','notifications/preferences']){
     for(const persistent of [false,true]){
       const counts={'notifications':0,'users/me':0,'notifications/preferences':0}
-      const {GET}=load('src/app/api/user/notifications-full/route.ts',async(url,opt)=>{
+      const {GET}=load(appPath('api/user/notifications-full/route.ts'),async(url,opt)=>{
         const path=new URL(url).pathname.replace(/^\/api\//,'')
         assert.ok(Object.hasOwn(counts,path))
         assert.equal(opt.headers.Authorization,'Bearer mock')
@@ -683,7 +794,7 @@ test('inbox isolates transient and persistent HTTP 500 on each upstream GET',asy
 test('inbox retries only the failed GET and preserves owner and preference filters',async()=>{
   for(const failure of ['network',503]){
     const counts={}
-    const {GET}=load('src/app/api/user/notifications-full/route.ts',async(url,opt)=>{
+    const {GET}=load(appPath('api/user/notifications-full/route.ts'),async(url,opt)=>{
       const path=new URL(url).pathname.split('/').pop()
       counts[path]=(counts[path]||0)+1
       assert.equal(opt.headers.Authorization,'Bearer mock')
@@ -705,7 +816,7 @@ test('inbox retries only the failed GET and preserves owner and preference filte
 test('inbox does not retry denied, throttled or Retry-After reads or disclose rows on identity failure',async()=>{
   for(const status of [401,403,429,503]){
     let calls=0
-    const {GET}=load('src/app/api/user/notifications-full/route.ts',async url=>{
+    const {GET}=load(appPath('api/user/notifications-full/route.ts'),async url=>{
       if(!url.endsWith('/users/me'))return Response.json({data:[{id:3,user:14}]})
       calls++
       return new Response('',{status,headers:status===503?{'Retry-After':'60'}:{}})
@@ -719,7 +830,7 @@ test('inbox does not retry denied, throttled or Retry-After reads or disclose ro
 test('inbox stops after one retry and rejects malformed upstream data',async()=>{
   for(const issue of ['gateway','json','shape']){
     let calls=0
-    const {GET}=load('src/app/api/user/notifications-full/route.ts',async url=>{
+    const {GET}=load(appPath('api/user/notifications-full/route.ts'),async url=>{
       if(url.endsWith('/users/me'))return Response.json({id:14})
       if(url.endsWith('/preferences'))return Response.json({})
       calls++
@@ -735,13 +846,13 @@ test('service flags distinguish unavailable config from missing service_types an
   const keys=['car_wash','industrial','roadside','car_rental','insurance','all']
   for(const [flags,expected] of [[null,keys.slice(1)],[{},keys],[{service_types:{industrial:{enabled:true}}},keys.filter(k=>k!=='industrial')]]){
     const calls=[]
-    const {GET}=load('src/app/api/mobil/route.ts',async url=>{
-      calls.push(new URL(url).pathname+new URL(url).search)
+    const {GET}=load(appPath('api/mobil/route.ts'),async url=>{
+      calls.push(new URL(url).pathname)
       return flags===null?new Response('',{status:404}):Response.json({data:[{attributes:{feature_flags:flags}}]})
     })
     const res=await GET({method:'GET',nextUrl:new URL('https://example.org?path=service-flags'),headers:new Headers()})
     assert.deepEqual((await res.json()).disabled,expected)
-    assert.deepEqual(calls,['/api/configs?populate=*'])
+    assert.deepEqual(calls,['/api/remote-configs'])
   }
 })
 
@@ -758,7 +869,7 @@ test('customer refund follows appointment payment mode, source, expiry and repla
    {status:'Reddedildi',payment_status:'refunded',free_rebook_deadline:past},
    {paymentMethod:'nomupay',commission_amount:10}
  ].map((row,i)=>({id:i+1,attributes:{...paid,...row}}))
- const {GET}=load('src/app/api/user/appointments/route.ts',async()=>Response.json({data:rows}))
+ const {GET}=load(appPath('api/user/appointments/route.ts'),async()=>Response.json({data:rows}))
  const result=await (await GET({url:'https://example.org/'})).json()
  const options=result.data.map(row=>row.refundOption)
  assert.deepEqual(options.map(x=>x?.method??null),[
@@ -771,10 +882,41 @@ test('customer refund follows appointment payment mode, source, expiry and repla
 
 test('owner confirmation distinguishes same-service rights without exposing refund actions',async()=>{
  const rows=[{}, {noshow_service_only:true},{noShowMarkedAt:'2026-01-01'},{noshow_refund_status:'pending'}]
- const {GET}=load('src/app/api/user/appointments/route.ts',async()=>Response.json(rows.map((a,i)=>({
+ const {GET}=load(appPath('api/user/appointments/route.ts'),async()=>Response.json(rows.map((a,i)=>({
   ...a,id:i+1,service:{id:4},isNoShowReplacement:true
  }))))
  const result=await (await GET({url:'https://example.org/?serviceId=4'})).json()
  assert.deepEqual(result.data.map(x=>x.sameServiceOnly),[false,true,true,true])
  assert.ok(result.data.every(x=>x.isTelafi && !x.refundOption))
+})
+
+test('E37-09 business reviews are read newest first; the score query of the visits keeps its order',async()=>{
+  const urls=[]
+  const {GET}=load(appPath('api/mobil/route.ts'),async url=>{
+    if(url.includes('/users/me'))return Response.json({services:[{id:12}]})
+    urls.push(new URL(url))
+    return Response.json({data:[]})
+  })
+  const get=path=>GET({method:'GET',headers:new Headers({authorization:'Bearer mock'}),nextUrl:new URL('https://example.org?path='+path)})
+  assert.equal((await get('business-reviews/12/1')).status,200)
+  assert.equal((await get('appointment-ratings/12/5')).status,200)
+  assert.deepEqual(urls.map(url=>url.searchParams.get('sort')),['createdAt:desc','id:desc'])
+  assert.equal(urls[0].searchParams.get('filters[service][id][$eq]'),'12')
+})
+
+test('E14-08 a refused image upload answers in Turkish with the same status and sends nothing on',async()=>{
+  const sent=[]
+  const {POST}=load(appPath('api/mobil/route.ts'),async url=>{sent.push(url);return Response.json(url.includes('/users/me')?{services:[{id:12}]}:[{id:1}])})
+  const upload=async file=>{
+    const form=new FormData()
+    if(file)form.append('files',file)
+    return POST({method:'POST',headers:new Headers({authorization:'Bearer mock'}),nextUrl:new URL('https://example.org?path=story-upload'),formData:async()=>form})
+  }
+  for(const file of [null,new File(['x'],'a.gif',{type:'image/gif'}),new File([new Uint8Array(5*1024*1024+1)],'a.png',{type:'image/png'})]){
+    const res=await upload(file)
+    assert.equal(res.status,400)
+    assert.equal((await res.json()).message,'JPEG, PNG veya WebP biçiminde, en fazla 5 MB bir görsel seçin.')
+  }
+  assert.ok(!sent.some(url=>url.endsWith('/upload')))
+  assert.equal((await upload(new File(['x'],'a.png',{type:'image/png'}))).status,200)
 })

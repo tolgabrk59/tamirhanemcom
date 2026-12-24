@@ -145,3 +145,6 @@ assert.equal(socialRegistrationError({...ok,phone:'532123456'}),'Ge\u00e7erli bi
 assert.equal(socialRegistrationError({...ok,terms:false,kvkk:false}),'Kullan\u0131c\u0131 s\u00f6zle\u015fmesini onaylaman\u0131z zorunludur.')
 assert.equal(socialRegistrationError({...ok,kvkk:false}),'KVKK ayd\u0131nlatma metnini onaylaman\u0131z zorunludur.')
 })
+test('phone formatting: empty, partial, full and pasted +90',()=>{
+for(const [input,shown] of [['',''],['5','5'],['532','532'],['5321','532 1'],['532123','532 123'],['5321234','532 123 4'],['53212345','532 123 45'],['532123456','532 123 45 6'],['5321234567','532 123 45 67'],['+90 532 123 45 67','532 123 45 67'],['0532 123 45 67','532 123 45 67'],['532123456789','532 123 45 67'],['abc','']])assert.equal(out.formatPhone(input),shown,input)
+})

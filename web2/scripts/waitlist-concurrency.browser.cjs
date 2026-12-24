@@ -21,7 +21,7 @@ module.exports=async function probe(browser,origin,state){
   }))
   try{
     for(const route of ['hizmet-bekleme','bolge-bekleme']){
-      const file=path.join(process.env.WAITLIST_REFERENCE,route,'controllers',route+'.js')
+      const file=path.join(process.env.WAITLIST_REFERENCE || 'Z:/my-strapi-v4-backend/src/api',route,'controllers',route+'.js')
       const source=fs.readFileSync(file,'utf8')
       const rows=[]
       let posts=0
@@ -44,7 +44,7 @@ module.exports=async function probe(browser,origin,state){
       const tokens=['Bearer test.session.one','Bearer test.session.two']
       const seen=new Set()
       state.search=async(req,p,id,reply)=>{
-        if(p==='/api/configs')return reply({data:[{feature_flags:{service_types:{}}}]})
+        if(p==='/api/remote-configs')return reply({data:[{feature_flags:{service_types:{}}}]})
         if(p==='/api/bolge-bekleme/durum')return reply({goster:true})
         if(!tokens.includes(req.headers.authorization))return reply({},401)
         seen.add(req.headers.authorization)

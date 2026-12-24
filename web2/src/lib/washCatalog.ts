@@ -79,6 +79,18 @@ export function conflictsWithSelection(key: string, selected: string[]) {
     SERVICE_DEPENDENCIES[key]?.includes(other) || SERVICE_DEPENDENCIES[other]?.includes(key))
 }
 
+/** The short campaign labels of the mobile app (E14-06); the story cards share them (E14-12). */
+export const CAMPAIGN_SERVICE_LABELS: Record<string, string> = {
+  ...SERVICE_LABELS,
+  ic_dis_yikama: 'İç + Dış',
+  tavan_doseme: 'Tavan Döşeme',
+  jant_temizligi: 'Jant Temizliği',
+  pasta_cila: 'Pasta Cila',
+  boya_koruma: 'Boya Koruma',
+  koku_giderme: 'Koku Giderme',
+  antibakteriyel: 'Antibakteriyel',
+}
+
 export function keyOf(slug: string) {
   const names: Record<string, string> = {
     'i-c-temizlik': 'ic_temizlik',

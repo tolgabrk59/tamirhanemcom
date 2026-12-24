@@ -2,7 +2,7 @@
 // Mobile reference: contexts/AuthContext.tsx (session expiry), hooks/usePendingConsents.ts and
 // components/legal/ReConsentGate.tsx (mandatory re-consent after legal texts change).
 import Link from 'next/link'
-import { createContext, useCallback, useEffect, useRef, useState } from 'react'
+import { createContext, useCallback, useDeferredValue, useEffect, useRef, useState } from 'react'
 import { api, login, token } from '@/lib/mobil'
 
 type Pending = { slug: string; title: string; version: string; effectiveDate: string | null; changeSummary: string | null }
@@ -148,9 +148,14 @@ export default function SessionGates({children}:{children:React.ReactNode}) {
     }
   }
 
+  const ready = checked && !expired && !pending.length
+  // An urgent context change above a page that still hydrates replaces its server text with the loading screen.
+  // Only turning ready waits; turning not ready applies at once.
+  const settled = useDeferredValue(ready)
+
   return (
     <>
-      <TutorialReady.Provider value={checked && !expired && !pending.length}>{children}</TutorialReady.Provider>
+      <TutorialReady.Provider value={ready && settled}>{children}</TutorialReady.Provider>
       {expired && (
         <p role="alert" className="fixed inset-x-0 top-0 z-[9998] bg-yellow-100 p-3 text-center text-gray-800">
           <strong>Oturum Süresi Doldu</strong> · Güvenliğiniz için lütfen tekrar giriş yapın.{' '}

@@ -1,7 +1,8 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, type ComponentType } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
+import { type LucideIcon } from 'lucide-react'
 import {
   X,
   ChevronRight,
@@ -29,22 +30,51 @@ import {
   CarIcon,
   CircleCheckBig,
 } from 'lucide-react'
-import { token } from '@/lib/mobil'
+import { api, token } from '@/lib/mobil'
+import { enabledModes, serviceLabels, type ServiceMode } from '@/lib/serviceMode'
 import { cn } from '@/lib/utils'
+
+/* ------------------------------------------------------------------ */
+/*  Plan — which services are on, which slides exist (pure, unit tested) */
+/* ------------------------------------------------------------------ */
+
+const introModes = ['car_wash', 'industrial', 'roadside', 'car_rental', 'insurance'] as const
+type IntroMode = typeof introModes[number]
+const introIcons: Record<IntroMode | 'all', LucideIcon> = { car_wash: Droplets, industrial: Wrench, roadside: Truck, insurance: Shield, car_rental: CarFront, all: Sparkles }
+// Local row labels: Çekici / Sigorta-Kasko as the app shows them; lib labels stay for the rest of the site.
+export const introLabels: Record<IntroMode | 'all', string> = { ...serviceLabels, roadside: 'Çekici', insurance: 'Sigorta/Kasko' }
+const washSlides: IntroSlideId[] = ['wash', 'how', 'campaigns']
+export type IntroSlideId = 'journey' | 'wash' | 'how' | 'campaigns' | 'start'
+
+// `enabled` undefined = flags not read yet: the journey slide only, nothing promised. The three middle
+// slides describe the wash service only, so they exist once the flags say the wash is on.
+export function introPlan(enabled: ServiceMode[] | undefined) {
+  // Five service rows, plus "Tüm Hizmetler" as a sixth row only while the all flag is on.
+  const services = [...introModes, ...((enabled?.includes('all') ? ['all'] : []) as (IntroMode | 'all')[])]
+    .map(mode => ({ mode, active: !!enabled?.includes(mode) }))
+  const wash = !!enabled?.includes('car_wash')
+  const slides: IntroSlideId[] = enabled ? ['journey', ...(wash ? washSlides : []), 'start'] : ['journey']
+  return { services, wash, slides }
+}
+
+// Journey slide words (pure): the wash line only while the wash is the one open service.
+export function introTexts(services: ReturnType<typeof introPlan>['services'], loading: boolean) {
+  const active = services.filter(s => s.active).map(s => s.mode)
+  const anyActive = active.length > 0
+  const washOnly = active.includes('car_wash') && active.every(mode => mode === 'car_wash' || mode === 'all')
+  return {
+    subtitle: 'Araç bakım ihtiyaçlarınız için tek adres.' + (washOnly ? ' Şimdi oto yıkama ile başlıyoruz!' : ''),
+    banner: loading ? 'Hizmetler yükleniyor…' : active.includes('car_wash') ? 'Oto Yıkama şimdi aktif!' : anyActive ? 'Açık hizmetler burada' : 'Henüz açık hizmet yok',
+    note: loading ? 'Birazdan hazır' : anyActive ? 'Hemen randevu almaya başla' : 'Yakında burada olacağız',
+  }
+}
 
 /* ------------------------------------------------------------------ */
 /*  Slide 1 — Yolculuğumuz                                           */
 /* ------------------------------------------------------------------ */
 
-const journeyServices = [
-  { icon: Droplets, label: 'Oto Yıkama', active: true },
-  { icon: Wrench, label: 'Oto Sanayi', active: false },
-  { icon: Truck, label: 'Çekici', active: false },
-  { icon: Shield, label: 'Sigorta/Kasko', active: false },
-  { icon: CarFront, label: 'Araç Kiralama', active: false },
-]
-
-function Slide1() {
+function Slide1({ services, loading }: { services: ReturnType<typeof introPlan>['services']; loading: boolean }) {
+  const texts = introTexts(services, loading)
   return (
     <div className="flex flex-col items-center gap-4">
       {/* Icon */}
@@ -55,7 +85,7 @@ function Slide1() {
       <div className="text-center">
         <h3 className="font-display font-bold text-xl text-th-fg">Yolculuğumuz</h3>
         <p className="text-th-fg-sub text-sm mt-1 max-w-xs mx-auto leading-relaxed">
-          Araç bakım ihtiyaçlarınız için tek adres. Şimdi oto yıkama ile başlıyoruz!
+          {texts.subtitle}
         </p>
       </div>
 
@@ -65,44 +95,47 @@ function Slide1() {
         <div className="absolute left-1/2 top-4 bottom-4 w-px border-l-2 border-dashed border-th-border/20 -translate-x-1/2" />
 
         <div className="relative flex flex-col gap-3">
-          {journeyServices.map((svc, i) => (
-            <div key={svc.label} className="flex items-center gap-3 relative z-10">
+          {services.map((svc) => (
+            <div key={svc.mode} className="flex items-center gap-3 relative z-10">
               <div
                 className={cn(
                   'w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-all',
-                  svc.active
+                  !loading && svc.active
                     ? 'bg-brand-500 text-brand-950 shadow-md shadow-brand-500/20'
                     : 'bg-th-bg-alt border border-th-border/10 text-th-fg-sub'
                 )}
               >
-                <svc.icon className="w-5 h-5" />
+                {(() => { const Icon = introIcons[svc.mode]; return <Icon className="w-5 h-5" /> })()}
               </div>
               <div className="flex-1 min-w-0">
-                <span className={cn('text-sm font-medium', svc.active ? 'text-th-fg' : 'text-th-fg-sub')}>
-                  {svc.label}
+                <span className={cn('text-sm font-medium truncate', svc.active ? 'text-th-fg' : 'text-th-fg-sub')}>
+                  {introLabels[svc.mode]}
                 </span>
               </div>
               <span
                 className={cn(
                   'text-xs font-semibold px-2 py-0.5 rounded-full',
-                  svc.active
+                  loading
+                    ? 'bg-th-bg-alt border border-th-border/10 text-th-fg-sub'
+                    : svc.active
                     ? 'bg-green-500/15 text-green-800 dark:text-green-400'
                     : 'bg-brand-500/10 text-amber-800 dark:text-brand-500'
                 )}
+                aria-label={introLabels[svc.mode] + (loading ? ' · Kontrol ediliyor' : svc.active ? ' · Aktif' : ' · Yakında')}
               >
-                {svc.active ? 'Aktif' : 'Yakında'}
+                {loading ? '…' : svc.active ? 'Aktif' : 'Yakında'}
               </span>
             </div>
           ))}
         </div>
       </div>
 
-      {/* Bottom banner */}
-      <div className="w-full max-w-xs rounded-xl bg-brand-500/10 border border-brand-500/20 p-3 flex items-center gap-3">
+      {/* Bottom banner — promises nothing before the flags are read */}
+      <div role="status" className="w-full max-w-xs rounded-xl bg-brand-500/10 border border-brand-500/20 p-3 flex items-center gap-3">
         <Droplets className="w-5 h-5 text-amber-800 dark:text-brand-500 shrink-0" />
         <div className="flex-1 min-w-0">
-          <div className="text-xs font-semibold text-th-fg">Oto Yıkama şimdi aktif!</div>
-          <div className="text-xs text-th-fg-sub">Hemen randevu almaya başla</div>
+          <div className="text-xs font-semibold text-th-fg">{texts.banner}</div>
+          <div className="text-xs text-th-fg-sub">{texts.note}</div>
         </div>
       </div>
     </div>
@@ -206,7 +239,7 @@ function Slide3() {
 /* ------------------------------------------------------------------ */
 
 const campaigns = [
-  { icon: Gift, title: 'İlk Yıkama İndirimi', desc: 'İlk randevuna özel hoş geldin indirimi kazan', color: 'text-pink-400 bg-pink-500/10' },
+  { icon: Gift, title: 'İlk Yıkama İndirimi', desc: 'İlk randevuna özel hoş geldin indirimi kazan!', color: 'text-pink-400 bg-pink-500/10' },
   { icon: Timer, title: 'Müdavim İndirimi', desc: 'Düzenli gittiğin yıkamalardan sadakat ödülü al!', color: 'text-purple-400 bg-purple-500/10' },
   { icon: Clock, title: 'Fırsat Saatleri', desc: 'Belirli gün ve saatlerde ekstra indirimlerden yararlan!', color: 'text-green-800 dark:text-green-400 bg-green-500/10' },
   { icon: BadgePercent, title: 'Genel İndirimler', desc: 'Yıkamaların sunduğu kampanyaları keşfet!', color: 'text-amber-800 dark:text-brand-500 bg-brand-500/10' },
@@ -251,10 +284,10 @@ function Slide4() {
 const onboardSteps = [
   { icon: UserPlus, label: 'Hızlı Kayıt' },
   { icon: CarIcon, label: 'Araç Ekle' },
-  { icon: CircleCheckBig, label: 'Hazırsın!' },
+  { icon: CircleCheckBig, label: 'Hazır Başla!' },
 ]
 
-function Slide5() {
+function Slide5({ anyActive }: { anyActive: boolean }) {
   return (
     <div className="flex flex-col items-center gap-5">
       {/* Icon */}
@@ -265,7 +298,9 @@ function Slide5() {
       <div className="text-center">
         <h3 className="font-display font-bold text-xl text-th-fg">Hemen Başla</h3>
         <p className="text-th-fg-sub text-sm mt-1 max-w-xs mx-auto leading-relaxed">
-          Hesap oluştur ve aracını ekle, hemen randevu almaya başla!
+          {anyActive
+            ? 'Hesap oluştur ve aracını ekle, hemen randevu almaya başla!'
+            : 'Hesap oluştur ve aracını ekle; hizmetler açıldığında hazır ol.'}
         </p>
       </div>
 
@@ -293,13 +328,16 @@ function Slide5() {
 /*  Slides config                                                     */
 /* ------------------------------------------------------------------ */
 
-const slides = [
-  { Illustration: Slide1, cta: 'Keşfet' },
-  { Illustration: Slide2, cta: 'Devam Et' },
-  { Illustration: Slide3, cta: 'Anladım' },
-  { Illustration: Slide4, cta: 'Devam Et' },
-  { Illustration: Slide5, cta: 'Haydi Başlayalım' },
-]
+type IntroProps = { services: ReturnType<typeof introPlan>['services']; loading: boolean; anyActive: boolean }
+const slideById: Record<IntroSlideId, { Illustration: ComponentType<IntroProps>; cta: string }> = {
+  journey: { Illustration: Slide1, cta: 'Keşfet' },
+  wash: { Illustration: Slide2, cta: 'Devam Et' },
+  how: { Illustration: Slide3, cta: 'Anladım' },
+  campaigns: { Illustration: Slide4, cta: 'Devam Et' },
+  start: { Illustration: Slide5, cta: 'Haydi Başlayalım' },
+}
+// Before the flags are read only the journey slide exists; a closed wash drops its slides.
+const slidesFor = (enabled: ServiceMode[] | undefined) => introPlan(enabled).slides.map(id => ({ id, ...slideById[id] }))
 
 /* ------------------------------------------------------------------ */
 /*  Modal                                                             */
@@ -311,34 +349,70 @@ const stepKey='tamirhanem-intro-step'
 export default function IntroModal() {
   const [current,setCurrent]=useState<number|null>(null)
   const [direction,setDirection]=useState(1)
+  const [enabled,setEnabled]=useState<ServiceMode[]|undefined>()
+  const enabledRef=useRef<ServiceMode[]|undefined>(undefined)
+  enabledRef.current=enabled
+  // The saved step is applied once the deck is known; it never jumps after the visitor moved on.
+  const resumed=useRef(false)
   const dialog=useRef<HTMLDialogElement>(null)
-  const drag=useRef<{x:number;y:number;time:number;pointer:number}|undefined>(undefined)
+  const drag=useRef<{x:number;y:number;time:number;pointer:number;touch:boolean}|undefined>(undefined)
   const reduced=useReducedMotion()
   const open=current!==null
 
+  // Flags are read only while the dialog is open; a failed read keeps the wash-only default.
   useEffect(()=>{
-    if (token()) return
+    if(!open)return
+    let active=true
+    api('service-flags','GET',undefined,'').then(result=>{
+      if(active)setEnabled(enabledModes(result.disabled))
+    }).catch(()=>{ if(active)setEnabled(enabledModes(null)) })
+    return ()=>{active=false}
+  },[open])
+
+  useEffect(()=>{
+    if(enabled===undefined || resumed.current || current===null)return
+    resumed.current=true
+    try {
+      const step=Number(localStorage.getItem(stepKey))
+      const count=slidesFor(enabled).length
+      if(Number.isInteger(step) && step>=0 && step<count)setCurrent(step)
+    } catch { /* Resume is optional. */ }
+  },[enabled,current])
+
+  // Who signs in has passed the intro; remembered so a later logout does not reopen it.
+  function markSeen(){
+    try {localStorage.setItem(seenKey,'1')} catch { /* Session only. */ }
+  }
+
+  useEffect(()=>{
+    if (token()) {markSeen();return}
     function stop(){
       clearTimeout(timer)
       setCurrent(null)
+    }
+    function auth(){
+      if (token()) markSeen()
+      stop()
     }
     function sync(e:StorageEvent){
       if (!e.key || e.key===seenKey || (e.key==='th_user' && token())) stop()
     }
     const timer=setTimeout(()=>{
       try {
+        if (location.pathname==='/sifremi-unuttum') return
         if (token() || localStorage.getItem(seenKey) || document.querySelector('[data-modal-card],dialog[open],[aria-modal="true"]')) return
         const step=Number(localStorage.getItem(stepKey))
-        setCurrent(Number.isInteger(step) && step>=0 && step<slides.length ? step : 0)
+        const count=slidesFor(enabledRef.current).length
+        setCurrent(Number.isInteger(step) && step>=0 && step<count ? step : 0)
       } catch { /* Don't interrupt a visit if onboarding state is inaccessible. */ }
     },800)
     window.addEventListener('storage',sync)
-    window.addEventListener('th-auth',stop)
+    window.addEventListener('th-auth',auth)
     window.addEventListener('open-login-modal',stop)
     return ()=>{
       clearTimeout(timer)
       window.removeEventListener('storage',sync)
-      window.removeEventListener('th-auth',stop)
+      window.removeEventListener('th-auth',auth)
       window.removeEventListener('open-login-modal',stop)
     }
   },[])
@@ -367,11 +441,16 @@ export default function IntroModal() {
   }
 
   if(current===null)return null
-  const slide=slides[current]
-  const last=current===slides.length-1
+  const plan=introPlan(enabled)
+  const slides=slidesFor(enabled)
+  const currentSlide=Math.min(current,slides.length-1)
+  const slide=slides[currentSlide]
+  const last=currentSlide===slides.length-1
+  const pending=enabled===undefined
+  const illustrationProps={services:plan.services,loading:pending,anyActive:plan.services.some(s=>s.active)}
   function go(index:number){
-    if(current===null || index===current || index<0 || index>=slides.length)return
-    setDirection(index>current?1:-1)
+    if(current===null || index===currentSlide || index<0 || index>=slides.length)return
+    setDirection(index>currentSlide?1:-1)
     setCurrent(index)
     try {localStorage.setItem(stepKey,String(index))} catch { /* Session only. */ }
   }
@@ -384,7 +463,7 @@ export default function IntroModal() {
       onKeyDown={event=>{
         if(event.key!=='ArrowRight' && event.key!=='ArrowLeft')return
         event.preventDefault()
-        if(!event.repeat)go(current+(event.key==='ArrowRight'?1:-1))
+        if(!event.repeat)go(currentSlide+(event.key==='ArrowRight'?1:-1))
       }}>
       <div className="flex flex-col max-h-[calc(100dvh-1.75rem)]">
         <header className="flex shrink-0 items-center justify-between px-4 pt-2">
@@ -399,7 +478,7 @@ export default function IntroModal() {
           onPointerDown={event=>{
             if(event.button!==0 || !event.isPrimary)return
             event.currentTarget.setPointerCapture(event.pointerId)
-            drag.current={x:event.clientX,y:event.clientY,time:event.timeStamp,pointer:event.pointerId}
+            drag.current={x:event.clientX,y:event.clientY,time:event.timeStamp,pointer:event.pointerId,touch:event.pointerType==='touch'}
           }}
           onPointerCancel={()=>{drag.current=undefined}}
           onPointerUp={event=>{
@@ -409,30 +488,35 @@ export default function IntroModal() {
             const dx=event.clientX-from.x
             const width=event.currentTarget.clientWidth
             if (Math.abs(event.clientY-from.y)>=60)return
+            if (last && !pending && from.touch && dx < -50) {finish('register');return}
             const quick=Math.abs(dx)/Math.max(1,event.timeStamp-from.time)>.35
-            if(Math.abs(dx)>width*(quick ? .08 : .16))go(current+(dx<0?1:-1))
+            if(Math.abs(dx)>width*(quick ? .08 : .16))go(currentSlide+(dx<0?1:-1))
           }}>
           <motion.div initial={reduced?false:{x:direction*48,opacity:.5}} animate={{x:0,opacity:1}}
             transition={{duration:.22}} className="px-4 py-3 flex flex-col justify-center min-h-[min(450px,60dvh)]">
-            <slide.Illustration/>
+            <slide.Illustration {...illustrationProps}/>
           </motion.div>
         </div>
         <div className="shrink-0 px-4 pb-3">
           <div className="flex justify-center">
-            {slides.map((_,idx)=><button type="button" key={idx} className="grid size-10 place-items-center"
-              aria-label={`${idx+1}. slayt`} aria-current={idx===current} onClick={()=>go(idx)}>
-              <span className={cn('h-2 rounded-full transition-all',idx===current?'w-6 bg-brand-500':'w-2 bg-th-fg-sub/50')}/>
+            {!pending && slides.map((_,idx)=><button type="button" key={idx} className="grid size-10 place-items-center"
+              aria-label={`${idx+1}. slayt`} aria-current={idx===currentSlide} onClick={()=>go(idx)}>
+              <span className={cn('h-2 rounded-full transition-all',idx===currentSlide?'w-6 bg-brand-500':'w-2 bg-th-fg-sub/50')}/>
             </button>)}
           </div>
           <div className="flex items-center gap-2">
-            {current>0 && <button type="button" aria-label="Geri" onClick={()=>go(current-1)}
+            {pending ? <p role="status" className="flex flex-1 items-center justify-center gap-2 min-h-11 text-sm text-th-fg-sub">
+              <span className="h-4 w-4 rounded-full border-2 border-th-fg-sub/40 border-t-brand-500 animate-spin" aria-hidden="true"/>Hizmetler yükleniyor…
+            </p> : <>
+            {currentSlide>0 && <button type="button" aria-label="Geri" onClick={()=>go(currentSlide-1)}
               className="grid size-11 place-items-center rounded-xl border border-th-border/20"><ChevronLeft size={19}/></button>}
             <button type="button" className="flex flex-1 items-center justify-center gap-2 min-h-11 rounded-xl bg-[#FFC507] text-slate-950 font-semibold text-sm"
-              onClick={()=>last?finish('register'):go(current+1)}>
+              onClick={()=>last?finish('register'):go(currentSlide+1)}>
               {slide.cta}{last && <ChevronRight size={17}/>}
             </button>
+            </>}
           </div>
-          {last && <p className="text-center text-sm text-th-fg-sub">Zaten hesabın var mı?{' '}
+          {!pending && last && <p className="text-center text-sm text-th-fg-sub">Zaten hesabın var mı?{' '}
             <button type="button" className="min-h-11 font-semibold text-amber-800 dark:text-brand-500 underline underline-offset-2" onClick={()=>finish('login')}>Giriş yap</button>
           </p>}
         </div>

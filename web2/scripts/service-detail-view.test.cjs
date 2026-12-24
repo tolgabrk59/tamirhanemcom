@@ -1,0 +1,478 @@
+// Service detail (E35): the rules of serviceAvailability.ts and the real page drawn with test answers.
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const { createRenderer, read } = require('./_render.cjs')
+const { appPath, srcFile } = require('./_paths.cjs')
+const { jsx } = require('react/jsx-runtime')
+
+const PAGE = appPath('servis-ara/[id]/page.tsx')
+const rules = createRenderer().load(srcFile('src/lib/serviceAvailability'))
+const { initialDetailTab, openStatus, weekHours, serviceMetrics, popularServices, ratingBars, normalizeCampaign, detailPrices } = rules
+const day = (open, close) => ({ open, close, closed: false, isOpen: true })
+const wednesday = (hour, minute = 0) => new Date(2026, 11, 23, hour, minute)
+const pricing = { dis_yikama: { otomobil: { active: true, price: 200, duration: 30 } }, motor_yikama: { otomobil: { active: true, price: 150, duration: 20 } } }
+
+test('initial tab: a wash link opens the price list, everything else the overview', () => {
+  assert.equal(initialDetailTab('dis_yikama'), 'services')
+  for (const none of [null, undefined, '']) assert.equal(initialDetailTab(none), 'overview')
+})
+
+test('status texts; unknown hours say nothing', () => {
+  const service = { working_hours: { wednesday: day('09:00:00', '18:00') } }
+  assert.deepEqual(openStatus({ is_open_24_7: true }), { text: '7/24 açık', open: true })
+  assert.deepEqual(openStatus(service, wednesday(9)), { text: "Şu an açık · 18:00'e kadar", open: true })
+  assert.deepEqual(openStatus(service, wednesday(8, 59)), { text: "Bugün 09:00'da açılıyor", open: false })
+  assert.deepEqual(openStatus(service, wednesday(18)), { text: 'Bugünkü mesai bitti', open: false })
+  assert.equal(openStatus({ working_hours: { wednesday: { closed: true } } }, wednesday(10)).text, 'Bugün tatil')
+  assert.equal(openStatus({ working_hours: { wednesday: day('09:00', '00:00') } }, wednesday(23)).open, true, 'closing at midnight')
+  for (const none of [{}, { working_hours: null }, { working_hours: { monday: day('09:00', '18:00') } }]) assert.equal(openStatus(none, wednesday(10)), null)
+})
+
+test('weekly hours: every day, today marked, a dash for a missing day', () => {
+  const rows = weekHours({ working_hours: { monday: { closed: true }, wednesday: day('09:00:00', '18:00:00') } }, wednesday(10))
+  assert.deepEqual(rows.map(row => row.text), ['Tatil', '—', '09:00 – 18:00', '—', '—', '—', '—'])
+  assert.deepEqual(rows.filter(row => row.today).map(row => row.label), ['Çarşamba'])
+  assert.deepEqual(weekHours({}), [])
+  assert.equal(weekHours({ is_open_24_7: true })[0].text, '7/24 açık')
+})
+
+test('metrics: real figures only, at most three', () => {
+  const texts = service => serviceMetrics(service).map(metric => metric.value)
+  assert.deepEqual(texts({ success_rate: 97.6, avg_response_time_minutes: 59, unique_customer_count: 101, experience_years: 8 }), ['%98', '59 dk', '101+'])
+  assert.deepEqual(texts({ avg_response_time_minutes: 120, unique_customer_count: 100, experience_years: 8 }), ['2 sa', '100', '8 yıl'])
+  assert.deepEqual(texts({ success_rate: null, unique_customer_count: 0 }), [])
+})
+
+test('popular services and rating bars', () => {
+  assert.deepEqual(popularServices([{ key: 'motor_yikama', price: 10 }, { key: 'ic_temizlik', price: 90 }, { key: 'dis_yikama', price: 80 }, { key: 'pasta_cila', price: 20 }]).map(row => row.key), ['dis_yikama', 'ic_temizlik', 'motor_yikama'])
+  const loaded = [{ value: 5 }, { value: 5 }, { value: '4' }, { value: 1 }]
+  const { average, total, bars } = ratingBars(loaded)
+  assert.equal(bars.reduce((sum, bar) => sum + bar.count, 0), loaded.length)
+  assert.deepEqual([average, total, bars.map(bar => bar.count)], [3.75, 4, [2, 1, 0, 0, 1]])
+  assert.equal(ratingBars([]).average, null)
+})
+
+test('removed parts stay out of the page', () => {
+  const page = read(PAGE)
+  for (const gone of ['services/summary', 'attrs.phone', 'tel:', 'Teklif Al', 'attrs.verified', 'AnimatedSection', 'VEHICLE_LABELS', 'sticky top-16', 'scroll-mt-20', 'scroll-mt-24']) assert.ok(!page.includes(gone), gone)
+  assert.equal(page.split('aria-label="Paylaş"').length, 2, 'one share button')
+})
+
+/** The real page; answers maps a path to { status, body } or a promise of it. */
+function open({ answers, id = '5', query = '', enabled = ['car_wash'], campaigns = [], user = null, allow = () => true }) {
+  const nav = { id, query, pushed: [], api: [], enabled, calls: [], events: [] }
+  const empty = () => null
+  const box = tag => ({ children, ...props }) => jsx(tag, { ...props, children })
+  const element = { closest: empty, focus() {}, scrollIntoView() {} }
+  const answer = async (url, options) => {
+    nav.calls.push([url, options])
+    const found = await (answers[url] ?? { body: { success: true, data: url.endsWith('/appointments') ? {} : [], next: null } })
+    return { ok: (found.status ?? 200) < 400, status: found.status ?? 200, json: async () => found.body }
+  }
+  const listeners = {}
+  class CustomEvent { constructor(type, opts) { this.type = type; this.detail = opts?.detail } }
+  const events = {
+    addEventListener(type, fn) { (listeners[type] ||= []).push(fn) },
+    removeEventListener(type, fn) { listeners[type] = (listeners[type] || []).filter(f => f !== fn) },
+    dispatchEvent(event) { nav.events.push(event); return true },
+  }
+  // A finished login: the stored session changes and the page's th-auth listener runs.
+  const signIn = next => { user = next; for (const fn of listeners['th-auth'] || []) fn(new CustomEvent('th-auth')) }
+  const r = createRenderer({
+    stubs: {
+      'next/link': { default: box('a') }, 'next/image': { default: ({ src, alt }) => jsx('img', { src, alt }) },
+      'next/navigation': { useParams: () => ({ id: nav.id }), useSearchParams: () => new URLSearchParams(nav.query), useRouter: () => ({ push: url => nav.pushed.push(url) }) },
+      '@/components/service-search/BookingAccess': { BookingLink: box('a'), useBookingAccess: () => ({ allow, checking: !!nav.checking }) },
+      '@/components/ServiceMode': { useServiceMode: () => ({ enabled: nav.enabled }) },
+      '@/components/service-search/ServiceMap': { default: empty },
+      '@/components/ReportReview': { default: ({ userName }) => jsx('i', { children: 'Bildir:' + userName }) },
+      '@/components/panel/PanelPage': { default: box('main') }, '@/components/panel/useGoBack': { useGoBack: () => empty },
+      '@/components/layout/useHomePanel': { useHomePanel: () => ({ ref: {}, dismiss() {} }) },
+      '@/lib/useCampaigns': { useCampaigns: () => ({ campaigns: [] }) },
+      '@/lib/mobil': { panel: '', mobileButton: '', token: () => user?.jwt || '', api: async path => {
+        nav.api.push(path)
+        const found = await (answers['/api/mobil?path=' + encodeURIComponent(path)] ?? {})
+        if ((found.status ?? 200) >= 400) throw Object.assign(new Error(found.body?.message || 'hata'), { status: found.status })
+        return found.body ?? (path.startsWith('wash-home') ? { data: [{ campaigns }] } : {})
+      } },
+    },
+    globals: {
+      fetch: answer, window: events, console: { ...console, error() {} }, document: { getElementById: () => element }, location: { href: 'https://example.org/' },
+      localStorage: { getItem: () => user && JSON.stringify(user) }, StorageEvent: class {}, CustomEvent, requestAnimationFrame: run => run(),
+    },
+  })
+  const Page = r.load(PAGE).default
+  r.set(jsx(Page, {}))
+  return Object.assign(r, { nav, signIn,
+    has: text => r.text().includes(text),
+    tab: () => r.find(node => node.props.role === 'tab' && node.props['aria-selected']).map(node => r.text(node)).join(),
+    booking: () => r.find(node => node.type === 'a' && String(node.props.href).startsWith('/randevu?')).map(node => node.props.href + ' ' + r.text(node)),
+  })
+}
+const shop = (name, more = {}) => ({ body: { success: true, data: { id: 5, attributes: { name, serviceTypes: ['car_wash'], available: true, working_hours: { monday: day('09:00', '18:00') }, categories: [{ name: 'Fren' }], ...more } } } })
+
+test('overview first: three actions, four tabs, one panel, one booking link; no phone', async () => {
+  const r = open({ answers: { '/api/services/5': shop('Parlak Yıkama', { car_wash_pricing: pricing, phone: 'TELEFON-1', success_rate: 96, has_wifi: true, latitude: 41, longitude: 29 }) } })
+  await r.settle()
+  assert.deepEqual(r.find(node => node.type === 'h1').map(node => r.text(node)), ['Parlak Yıkama'])
+  assert.deepEqual(r.find(node => node.props.role === 'tab').map(node => r.text(node)), ['Genel Bakış', 'Hizmetler', 'Yorumlar', 'Fotoğraflar'])
+  assert.equal(r.find(node => node.props.role === 'tabpanel').length, 1)
+  assert.equal(r.tab(), 'Genel Bakış')
+  for (const text of ['Yol Tarifi', 'Kampanyalar', 'Favori', 'Onaylı', 'Konum bilgisi yok', 'Haritada göster', 'Popüler hizmetler', 'Wi-Fi', '%96', 'Çalışma saatleri']) assert.ok(r.has(text), text)
+  for (const text of ['TELEFON-1', 'Teklif Al', 'Randevusuz']) assert.ok(!r.has(text), text)
+  assert.deepEqual(r.booking(), ['/randevu?servis=Parlak%20Y%C4%B1kama&serviceId=5&tip=car_wash Randevu Oluştur'])
+  assert.equal(r.find(node => node.type === 'button' && r.text(node) === 'Soru Sor').length, 1)
+})
+
+test('a wash link opens the price list with the service pressed and Devam Et', async () => {
+  const r = open({ query: 'hizmet=dis_yikama', answers: { '/api/services/5': shop('A', { car_wash_pricing: pricing }) } })
+  await r.settle()
+  assert.equal(r.tab(), 'Hizmetler')
+  assert.deepEqual(r.find(node => node.props['aria-pressed'] === true).map(node => node.props['aria-label']), ['Dış Yıkama'])
+  assert.ok(r.has('1 hizmet seçildi') && r.has('30 dk') && r.has('KDV Dahil'))
+  assert.deepEqual(r.booking(), ['/randevu?servis=A&serviceId=5&tip=car_wash&hizmet=dis_yikama Devam Et'])
+  r.find(node => node.props['aria-label'] === 'Dış Yıkama')[0].props.onClick()
+  await r.settle()
+  assert.ok(!r.has('hizmet seçildi') && r.has('Randevu Oluştur'), 'unpicked')
+})
+
+test('a closed type keeps its price list without buttons and names the reason', async () => {
+  // industrial closed, then every flag still on its way (null: open() would replace undefined by its default)
+  for (const enabled of [['car_wash'], null]) {
+    const r = open({ query: 'hizmet=dis_yikama', enabled, answers: { '/api/services/5': shop('A', { serviceTypes: ['industrial'], car_wash_pricing: pricing }) } })
+    await r.settle()
+    const list = r.find(node => node.props['aria-label'] === 'Hizmet seçimi')
+    assert.ok(r.text(list[0]).includes('Dış Yıkama'))
+    assert.equal(r.find((node, parents) => node.type === 'button' && parents.some(parent => parent.props['aria-label'] === 'Hizmet seçimi')).length, 0)
+    const closed = r.button('Şu anda açık değil').props
+    assert.deepEqual([closed.disabled, closed.title], [true, enabled ? 'Bu hizmet şu anda açık değil.' : undefined])
+    assert.deepEqual(r.booking(), [])
+  }
+})
+
+test('a wash business is bookable with the wash flag off and before the flags arrive (D1)', async () => {
+  for (const enabled of [['industrial'], [], null]) {
+    const r = open({ query: 'hizmet=dis_yikama', enabled, answers: { '/api/services/5': shop('A', { car_wash_pricing: pricing }) } })
+    await r.settle()
+    assert.deepEqual(r.booking(), ['/randevu?servis=A&serviceId=5&tip=car_wash&hizmet=dis_yikama Devam Et'], JSON.stringify(enabled))
+  }
+})
+
+test('?tip=industrial at a wash + industrial business waits for the flags, then books what they say', async () => {
+  const multi = { '/api/services/5': shop('A', { serviceTypes: ['industrial', 'car_wash'], car_wash_pricing: pricing }) }
+  const link = (tip, key = '') => '/randevu?servis=A&serviceId=5&tip=' + tip + (key && '&hizmet=' + key)
+  const hrefs = r => r.booking().map(text => text.split(' ')[0])
+  for (const [answer, tip] of [[['car_wash', 'industrial'], 'industrial'], [['industrial'], 'industrial'], [['car_wash'], 'car_wash'], [[], 'car_wash']]) {
+    const r = open({ query: 'tip=industrial', enabled: null, answers: multi })
+    await r.settle()
+    assert.deepEqual(hrefs(r), [], 'pending: no booking link')
+    assert.equal(r.button('Yükleniyor…').props.disabled, true)
+    assert.ok(!r.has('Şu anda açık değil'))
+    r.nav.enabled = answer
+    r.touch()
+    await r.settle()
+    assert.deepEqual(hrefs(r), [link(tip)], JSON.stringify(answer))
+  }
+  for (const [query, key] of [['', ''], ['tip=car_wash', ''], ['hizmet=dis_yikama', 'dis_yikama'], ['tip=industrial&hizmet=dis_yikama', 'dis_yikama']]) {
+    const r = open({ query, enabled: null, answers: multi })
+    await r.settle()
+    assert.deepEqual(hrefs(r), [link('car_wash', key)], 'pending, no wait: ' + query)
+  }
+})
+
+test('the list panel follows the same rule and keeps the selection in its detail link', async () => {
+  const box = tag => ({ children, href, disabled }) => jsx(tag, { href, disabled, children })
+  const show = async props => {
+    const r = createRenderer({
+      stubs: {
+        'next/link': { default: box('a') }, 'next/image': { default: () => null }, '@/components/service-search/BookingAccess': { BookingLink: box('a') },
+        'framer-motion': { AnimatePresence: ({ children }) => children, motion: { div: box('div') } }, '@/components/ServiceMode': { useServiceMode: () => ({ enabled: undefined }) },
+      },
+      globals: { window: { addEventListener() {}, removeEventListener() {} }, document: { body: { style: {} } } },
+    })
+    const service = { id: 5, name: 'A', location: '', available: true, working_hours: { monday: day('09:00', '18:00') }, serviceTypes: ['industrial', 'car_wash'] }
+    r.set(jsx(r.load('src/components/service-search/ServiceDetailPanel.tsx').default, { service, isOpen: true, onClose() {}, ...props }))
+    await r.settle()
+    const href = start => r.find(node => node.type === 'a' && String(node.props.href).startsWith(start)).map(node => node.props.href)
+    return { book: href('/randevu'), detail: href('/servis-ara'), waiting: r.text().includes('Yükleniyor…') }
+  }
+  const booked = (tip, key = '') => ({ book: ['/randevu?servis=A&servis_id=5&tip=' + tip + key], detail: ['/servis-ara/5?tip=' + tip + key], waiting: false })
+  assert.deepEqual(await show({ selectedTip: 'industrial' }), { book: [], detail: ['/servis-ara/5?tip=industrial'], waiting: true })
+  for (const selectedTip of [null, 'car_wash']) assert.deepEqual(await show({ selectedTip }), booked('car_wash'))
+  assert.deepEqual(await show({ selectedTip: 'industrial', washKey: 'dis_yikama' }), booked('car_wash', '&hizmet=dis_yikama'))
+  assert.deepEqual(await show({ selectedTip: 'industrial', enabledModes: ['car_wash', 'industrial'] }), booked('industrial'))
+  assert.deepEqual(await show({ selectedTip: 'industrial', enabledModes: ['car_wash'] }), booked('car_wash'))
+})
+
+test('not accepting bookings: the reason is written above the disabled button', async () => {
+  const r = open({ answers: { '/api/services/5': shop('A', { available: false }) } })
+  await r.settle()
+  assert.ok(r.has('Bu servis geçici olarak yeni randevu kabul etmiyor.'))
+  assert.equal(r.button('Kapalı').props.disabled, true)
+})
+
+test('without wash prices the real categories are listed; brands follow the contract, or its absence', async () => {
+  const r = open({ answers: { '/api/services/5': shop('A', { supported_vehicles: ['Audi', 'BMW', 'Fiat', 'Ford', 'Opel', 'Seat', 'Volvo'] }) } })
+  await r.settle()
+  assert.equal(r.find(node => node.props.href === '#araclar').map(node => r.text(node)).join(), 'Audi,BMW,Fiat,Ford,Opel,+2')
+  r.find(node => node.props.href === '#araclar')[5].props.onClick({ preventDefault() {} })
+  await r.settle()
+  assert.equal(r.tab(), 'Hizmetler')
+  for (const text of ['Hizmet Alanları', 'Fren', 'Volvo']) assert.ok(r.has(text), text)
+  const bare = open({ answers: { '/api/services/5': shop('A') } })
+  await bare.settle()
+  bare.press('Hizmetler')
+  await bare.settle()
+  assert.ok(bare.has('Desteklenen araç bilgisi bulunmuyor'))
+})
+
+test('404, failure and retry are told apart', async () => {
+  const missing = open({ answers: { '/api/services/5': { status: 404, body: {} } } })
+  await missing.settle()
+  assert.ok(missing.has('Servis Bulunamadı') && !missing.has('Tekrar dene'))
+  const answers = { '/api/services/5': { status: 500, body: { success: false } } }
+  const failed = open({ answers })
+  await failed.settle()
+  assert.ok(failed.has('Servis bilgileri yüklenemedi') && !failed.has('Servis Bulunamadı'))
+  answers['/api/services/5'] = shop('Geri Geldi')
+  failed.press('Tekrar dene')
+  await failed.settle()
+  assert.ok(failed.has('Geri Geldi'))
+})
+
+// P18 §4.6: the detail is read like the mobile app reads it: with the visitor's own JWT, a guest with no credential.
+const sentHeader = options => ({ authorization: new Headers(options?.headers || {}).get('authorization'), names: Object.keys(options?.headers || {}).map(name => name.toLowerCase()) })
+test('detail request: a signed-in visitor sends their JWT, a guest no Authorization header; 404, failure and retry stay', async () => {
+  const detailCalls = r => r.nav.calls.filter(([url]) => url === '/api/services/5').map(([, options]) => sentHeader(options))
+  const answers = { '/api/services/5': { status: 500, body: { success: false } } }
+  const signed = open({ user: { id: 7, jwt: 'visitor-jwt' }, answers })
+  await signed.settle()
+  assert.ok(signed.has('Servis bilgileri yüklenemedi'))
+  answers['/api/services/5'] = shop('Geri Geldi')
+  signed.press('Tekrar dene')
+  await signed.settle()
+  assert.ok(signed.has('Geri Geldi'))
+  assert.deepEqual(detailCalls(signed), Array(2).fill({ authorization: 'Bearer visitor-jwt', names: ['authorization'] }), 'the first read and the retry both carry the session')
+
+  for (const user of [null, { id: 7, jwt: '' }]) {
+    const guest = open({ user, answers: { '/api/services/5': shop('Misafir') } })
+    await guest.settle()
+    assert.ok(guest.has('Misafir'))
+    assert.deepEqual(detailCalls(guest), [{ authorization: null, names: [] }], 'no header at all, never an empty or "Bearer null" one')
+  }
+  const missing = open({ user: { id: 7, jwt: 'visitor-jwt' }, answers: { '/api/services/5': { status: 404, body: {} } } })
+  await missing.settle()
+  assert.ok(missing.has('Servis Bulunamadı') && !missing.has('Tekrar dene'))
+  assert.equal(detailCalls(missing)[0].authorization, 'Bearer visitor-jwt')
+})
+
+test('booking link: the business of a /randevu?serviceId= link is read with the stored session, a guest with no header', async () => {
+  const source = read(appPath('randevu/page.tsx'))
+  const identity = source.match(/function bookingIdentity\(\)[^{]*\{\n([\s\S]*?)\n\}\n/)
+  const call = source.match(/\n( *const session = bookingIdentity\(\)\?\.jwt\n *fetch\('\/api\/services\/' \+ wantedService, [^\n]+\))\n/)
+  assert.ok(identity && call, 'the linked business is requested with the stored session')
+  const ask = stored => {
+    const calls = []
+    const bookingIdentity = new Function('localStorage', identity[1]).bind(null, { getItem: () => stored })
+    new Function('bookingIdentity', 'wantedService', 'fetch', call[1].replace(/\n *fetch\(/, '\nreturn fetch('))(bookingIdentity, '985', (url, options) => { calls.push([url, sentHeader(options)]) })
+    return calls
+  }
+  assert.deepEqual(ask(JSON.stringify({ id: 7, jwt: 'visitor-jwt' })), [['/api/services/985', { authorization: 'Bearer visitor-jwt', names: ['authorization'] }]])
+  for (const stored of [null, '{}', 'bozuk', JSON.stringify({ id: 7, jwt: '  ' }), JSON.stringify({ id: 7, jwt: null }), JSON.stringify({ jwt: 'kimliksiz' })])
+    assert.deepEqual(ask(stored), [['/api/services/985', { authorization: null, names: [] }]], String(stored))
+  // Nothing else of the effect moved: it still runs once per linked business.
+  assert.ok(source.includes("  }, [wantedService, locked, campaignParam])"))
+})
+
+test('"Tekrar dene" also reads the reviews, the wash campaigns and the campaign context again', async () => {
+  const answers = { '/api/services/5': { status: 500, body: {} }, '/api/services/5/reviews': { status: 500, body: {} } }
+  const r = open({ user: { id: 7, jwt: 't' }, answers })
+  await r.settle()
+  const reads = path => r.nav.api.filter(call => call === path).length
+  const before = ['wash-home-campaigns/grouped', 'service-user-wash-counts/my-all-service-stats'].map(reads)
+  answers['/api/services/5'] = shop('Geri Geldi')
+  answers['/api/services/5/reviews'] = { body: { success: true, next: null, data: [{ id: 1, value: 5, comment: 'Geri gelen yorum', user: { id: 8, name: 'Ayşe Y.' } }] } }
+  r.press('Tekrar dene')
+  await r.settle()
+  assert.deepEqual(['wash-home-campaigns/grouped', 'service-user-wash-counts/my-all-service-stats'].map(reads), before.map(count => count + 1))
+  r.press('Yorumlar')
+  await r.settle()
+  assert.ok(r.has('Geri gelen yorum') && !r.has('Yorumların tamamı yüklenemedi.'))
+})
+
+test('the fixed booking bar stays clear of the raised assistant button and the page keeps its room', async () => {
+  for (const [more, room] of [[{}, '6.75rem'], [{ available: false }, '11.75rem']]) {
+    const r = open({ answers: { '/api/services/5': shop('A', more) } })
+    await r.settle()
+    const bar = r.find(node => node.props['aria-label'] === 'Randevu')[0].props.className.split(' ')
+    // Below lg the bar reaches the screen edge and fills the tab bar's notch with its own colour;
+    // the bottom padding clears the 65px bar plus the raised centre button (1.5rem).
+    assert.ok(['pt-3', 'pb-[calc(65px+1.5rem+env(safe-area-inset-bottom))]', 'lg:p-4'].every(name => bar.includes(name)) && !bar.includes('pb-6'))
+    assert.ok(r.text(r.find(node => node.type === 'style')[0]).includes('padding-bottom:' + room))
+  }
+})
+
+test('moving to another business never shows the first one, even when its answer comes late', async () => {
+  let late
+  const answers = { '/api/services/5': shop('Birinci'), '/api/services/6': new Promise(done => { late = done }) }
+  const r = open({ answers })
+  await r.settle()
+  assert.ok(r.has('Birinci'))
+  r.nav.id = '6'
+  r.touch()
+  await r.settle()
+  assert.ok(r.has('Yükleniyor...') && !r.has('Birinci'))
+  late(shop('İkinci'))
+  await r.settle()
+  assert.ok(r.has('İkinci') && !r.has('Birinci'))
+})
+
+test('reviews: bars for the loaded set, "Yorum yok" for a bare rating, report menu for others only', async () => {
+  const reviews = { body: { success: true, next: null, data: [{ id: 1, value: 5, comment: null, user: { id: 8, name: 'Ayşe Y.' } }, { id: 2, value: 3, comment: 'İyi', user: { id: 7, name: 'Can' } }] } }
+  const r = open({ user: { id: 7, jwt: 't' }, answers: { '/api/services/5': shop('A', { rating: 4.5, reviewCount: 2 }), '/api/services/5/reviews': reviews } })
+  await r.settle()
+  assert.ok(r.has('Müşteriler ne diyor?') && r.has('2 değerlendirme') && r.has('4,5'))
+  r.press('Yorumlar')
+  await r.settle()
+  assert.ok(r.has('Yorum yok') && r.has('Ayşe Y.') && r.has('Bildir:Ayşe Y.') && !r.has('Bildir:Can'))
+  assert.deepEqual(r.find(node => /yıldız/.test(node.props['aria-label'])).map(node => node.props['aria-label']), ['5 yıldız: 1', '4 yıldız: 0', '3 yıldız: 1', '2 yıldız: 0', '1 yıldız: 0'])
+  assert.ok(!r.has('puanın dağılımı'), 'everything is loaded')
+  {
+    const part = open({ answers: { '/api/services/5': shop('A'), '/api/services/5/reviews': { body: { ...reviews.body, next: 1 } }, '/api/services/5/reviews?before=1': { status: 500, body: {} } } })
+    await part.settle()
+    part.press('Yorumlar')
+    await part.settle()
+    assert.ok(part.has('Yüklenen 2 puanın dağılımı') && part.has('Yorumların tamamı yüklenemedi.'))
+  }
+})
+
+test('discounts: badge texts, cheapest first, the sheet and its information', async () => {
+  const campaigns = [
+    { id: 1, serviceId: 5, campaignType: 'first_wash', title: 'Hoş geldin', discountType: 'percentage', discountValue: 10, applicableServices: ['dis_yikama'] },
+    { id: 2, serviceId: 5, campaignType: 'loyalty', loyaltyWashCount: 5, title: 'Sadık', discountType: 'fixed_amount', discountValue: 50, applicableServices: ['dis_yikama', 'motor_yikama'] },
+  ]
+  assert.equal(detailPrices(pricing, campaigns.map(normalizeCampaign))[0].best, 150)
+  const r = open({ query: 'hizmet=dis_yikama', campaigns, answers: { '/api/services/5': shop('A', { car_wash_pricing: pricing }) } })
+  await r.settle()
+  const badges = r.find(node => node.props['aria-haspopup'] === 'dialog' && /indirim$/.test(node.props['aria-label']))
+  assert.deepEqual(badges.map(node => r.text(node)), ['2 indirim', '50,00 ₺ indirim'])
+  badges[0].props.onClick()
+  await r.settle()
+  const cards = r.find(node => node.type === 'article').map(node => r.text(node))
+  assert.ok(cards[0].includes('Sadık') && cards[0].includes('EN UYGUN') && cards[0].includes('Giriş yapmanız gerekli'))
+  assert.ok(cards[1].includes('Hoş geldin') && !cards[1].includes('EN UYGUN'))
+  const book = r.find(node => node.type === 'button' && r.text(node) === 'Randevu Al')
+  assert.deepEqual(book.map(node => node.props.disabled), [true, false])
+  r.find(node => node.props['aria-label'] === 'Sadık ayrıntıları')[0].props.onClick()
+  await r.settle()
+  for (const text of ['Müdavim Kampanyası', '(5 yıkamada 1 ödül)', 'Geçerli Hizmetler', 'Bu kampanya için ek detay bulunmamaktadır.', 'Tamam']) assert.ok(r.has(text), text)
+  await book[1].props.onClick()
+  await r.settle()
+  assert.deepEqual(r.nav.pushed, ['/randevu?serviceId=5&tip=car_wash&campaign=1'])
+})
+
+test('booking from the discount sheet closes it before the access check, so a login window is not behind it', async () => {
+  const campaigns = [{ id: 1, serviceId: 5, campaignType: 'first_wash', title: 'Hoş geldin', discountType: 'percentage', discountValue: 10, applicableServices: ['dis_yikama'] }]
+  const r = open({ query: 'hizmet=dis_yikama', campaigns, allow: () => false, answers: { '/api/services/5': shop('A', { car_wash_pricing: pricing }) } })
+  await r.settle()
+  r.find(node => node.props['aria-haspopup'] === 'dialog' && /indirim$/.test(node.props['aria-label']))[0].props.onClick()
+  await r.settle()
+  assert.equal(r.find(node => node.type === 'article').length, 1)
+  await r.find(node => node.type === 'button' && r.text(node) === 'Randevu Al')[0].props.onClick()
+  await r.settle()
+  assert.equal(r.find(node => node.type === 'article').length, 0, 'closed although the access check refused')
+  assert.deepEqual(r.nav.pushed, [])
+  const body = read(PAGE).match(/async function openCampaign\([^)]*\) \{\n([\s\S]*?)\n  \}/)[1]
+  assert.ok(body.indexOf('setDiscountKey(undefined)') < body.indexOf('bookingAccess.allow()'), 'closed before the check')
+})
+
+test('question dialog: named, empty text cannot be sent', async () => {
+  const r = open({ user: { id: 7, jwt: 't' }, answers: { '/api/services/5': shop('A') } })
+  await r.settle()
+  r.press('Soru Sor')
+  await r.settle()
+  const dialog = r.find(node => node.type === 'dialog' && node.props['aria-label'] === 'Servise Soru Sor')
+  assert.equal(dialog.length, 1)
+  assert.ok(r.text(dialog[0]).includes('Konum bilgisi yok'))
+  assert.equal(r.button('Gönder').props.disabled, true)
+  r.type('Sorunuz', 'Açık mısınız?')
+  await r.settle()
+  assert.equal(r.button('Gönder').props.disabled, false)
+  await r.submit()
+  await r.settle()
+  assert.ok(r.has('Sorunuz başarıyla gönderildi!'))
+})
+
+test('guest calendar: never hidden; a slot tap asks for login, the choice waits and books after it', async () => {
+  const section = read(PAGE).match(/<section className=\{cn\(panel, '([^']*)'\)}>\s*(?:\{\/\*[^*]*\*\/\n\s*)?<div className="flex items-center justify-between mb-4">\s*<h2[^>]*>Randevu Takvimi/)
+  assert.ok(section, 'the calendar section is found')
+  assert.doesNotMatch(section[1], /hidden/, 'the calendar is on every width')
+  const r = open({ answers: { '/api/services/5': shop('A', { car_wash_pricing: pricing, is_open_24_7: true }) } })
+  await r.settle()
+  const day = () => r.find(node => node.type === 'button' && /^\d{4}-\d{2}-\d{2}$/.test(node.props['aria-label']) && !node.props.disabled)
+  const slot = () => r.find(node => node.type === 'button' && /^\d{2}:\d{2}$/.test(r.text(node)) && !node.props.disabled)
+  assert.equal(slot().length, 0, 'a day is chosen first')
+  day()[1].props.onClick()
+  await r.settle()
+  const chosen = day()[1].props['aria-label'], time = r.text(slot()[0])
+  assert.ok(slot().length > 0)
+  slot()[0].props.onClick()
+  await r.settle()
+  assert.deepEqual(r.nav.pushed, [], 'a guest books nothing')
+  const asked = r.nav.events.filter(event => event.type === 'open-login-modal')
+  assert.equal(asked.length, 1)
+  assert.deepEqual(asked[0].detail, { tab: 'login' })
+  assert.equal(day()[1].props['aria-label'], chosen, 'the day stays chosen')
+  // The account check of the new session is still running: the choice waits for it.
+  r.nav.checking = true
+  r.signIn({ id: 1, jwt: 'jwt-1', username: 'U' })
+  await r.settle()
+  assert.deepEqual(r.nav.pushed, [], 'nothing books while the account is being checked')
+  r.nav.checking = false
+  r.press('Fotoğraflar')
+  await r.settle()
+  assert.deepEqual(r.nav.pushed, [`/randevu?date=${chosen}&time=${time}&serviceId=5&tip=car_wash`], 'the kept choice books after the login')
+})
+
+test('guest: a loyalty card offers login; the sheet closes first and the same row reopens after the login', async () => {
+  const campaigns = [{ id: 2, serviceId: 5, campaignType: 'loyalty', loyaltyWashCount: 5, title: 'Sadık', discountType: 'fixed_amount', discountValue: 50, applicableServices: ['dis_yikama'] }]
+  const r = open({ query: 'hizmet=dis_yikama', campaigns, answers: { '/api/services/5': shop('A', { car_wash_pricing: pricing }) } })
+  await r.settle()
+  r.find(node => node.props['aria-haspopup'] === 'dialog' && /indirim$/.test(node.props['aria-label']))[0].props.onClick()
+  await r.settle()
+  const cards = () => r.find(node => node.type === 'article')
+  const login = () => r.find(node => node.type === 'button' && r.text(node) === 'Giriş yap')
+  assert.equal(cards().length, 1)
+  assert.equal(login().length, 1, 'the loyalty card of a guest has a login button')
+  assert.ok(r.text(cards()[0]).includes('Giriş yapmanız gerekli'))
+  login()[0].props.onClick()
+  await r.settle()
+  assert.equal(cards().length, 0, 'the sheet closed before the login window')
+  assert.equal(r.nav.events.at(-1).type, 'open-login-modal')
+  r.signIn({ id: 1, jwt: 'jwt-1', username: 'U' })
+  await r.settle()
+  assert.equal(cards().length, 1, 'the same row is open again')
+  assert.ok(r.text(cards()[0]).includes('Sadık'))
+  assert.equal(login().length, 0, 'no login button for a signed-in visitor')
+})
+
+test('non-wash discounts: drawn from the public list, in the overview and the services tab; silent when empty, failing or unknown', async () => {
+  const list = '/api/mobil?path=service-discounts%2Fservice%2F5'
+  const discount = { id: 3, title: 'Fren bakımı', description: 'Disk değişimi', category: 'Fren', discountType: 'percentage', discountValue: 15, originalPrice: 1000, startDate: '', endDate: '2027-01-31' }
+  const headings = page => page.find(node => node.type === 'h2' && page.text(node) === 'İndirimler').length
+  const r = open({ answers: { '/api/services/5': shop('Endüstri', { serviceTypes: ['industrial'] }), [list]: { body: { data: [discount] } } } })
+  await r.settle()
+  assert.equal(headings(r), 1)
+  for (const text of ['Fren bakımı', '%15 indirim', 'Fren', 'Disk değişimi', '1.000,00 ₺', '850,00 ₺']) assert.ok(r.has(text), text)
+  assert.ok(r.nav.api.includes('service-discounts/service/5'))
+  r.press('Hizmetler')
+  await r.settle()
+  assert.equal(headings(r), 1, 'the services tab lists them too')
+  for (const [answer, label] of [[{ body: { data: [] } }, 'empty'], [{ status: 502, body: { message: 'Servise ulaşılamadı.' } }, 'failing'], [{ status: 404, body: { message: 'İşlem bulunamadı' } }, 'unknown']]) {
+    const other = open({ answers: { '/api/services/5': shop('Endüstri', { serviceTypes: ['industrial'] }), [list]: answer } })
+    await other.settle()
+    assert.equal(other.find(node => node.props['aria-label'] === 'İndirimler').length, 0, label + ': no section')
+    assert.ok(!other.has('İndirimler'), label + ': no heading')
+    assert.ok(!other.has('alamadı') && !other.has('bulunamadı'), label + ': no error text')
+  }
+})

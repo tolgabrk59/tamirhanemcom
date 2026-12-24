@@ -1,10 +1,11 @@
+const { appPath, srcPath } = require('./_paths.cjs')
 const {test}=require('node:test')
 const assert=require('node:assert/strict')
 const {readFileSync}=require('node:fs')
 const ts=require('typescript')
 const {NextRequest}=require('next/server')
 function compile(file) {
-  const source=readFileSync('src/'+file+'.ts','utf8')
+  const source=readFileSync(srcPath('src/'+file+'.ts'),'utf8')
   const js=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText
   return new Function('exports','require','fetch','process',js)
 }
@@ -30,11 +31,12 @@ const service={id:9,name:'Deniz',categories:[{id:3142}],credits:100,user:{email:
 const row={id:3,title:'Kış',start_date:date(-1),end_date:date(1),service,service_type_filter:'all',is_active:true}
 const v4={id:6,attributes:{title:'Kış fırsatı',end_date:date(3),service:{data:{id:9,attributes:service}},campaign_image:{data:{attributes:{formats:{medium:{url:'/m.jpg'}}}}}}}
 const invalid=[{start_date:date(2)},{is_active:false},{publishedAt:null},{end_date:date(-1)},{start_date:'invalid'},{end_date:'invalid'}]
-test('service dialog needs a session and a valid service before reading campaigns',async()=>{
-  for(const [q,auth,status] of [['?serviceId=9','',401],['?serviceId=0',session,400],['?serviceId=1&tip=other',session,400],['?serviceId=9a',session,400]]){
-    const r=await get(q,{},auth)
+test('service dialog: a guest reads it too; the service id is validated before anything is read',async()=>{
+  for(const [q,auth,status] of [['?serviceId=9','',200],['?serviceId=0',session,400],['?serviceId=1&tip=other',session,400],['?serviceId=9a',session,400]]){
+    const r=await get(q,status===200?{data:[]}:{},auth)
     assert.equal(r.status,status)
-    assert.equal(r.calls.length,0)
+    assert.equal(r.calls.length,status===200?1:0)
+    if(status===200)assert.equal(r.calls[0].options.headers.Authorization,undefined,'a guest sends no token')
   }
 })
 test('service dialog scopes ignored upstream filters to the singular relation and dated active rows',async()=>{
@@ -80,4 +82,32 @@ test('active window includes its start and excludes the end',()=>{
   const c={start_date:date(-1),end_date:date(1)}
   assert.equal(rules.isActiveCampaign(c,Date.parse(c.start_date)),true)
   assert.equal(rules.isActiveCampaign(c,Date.parse(c.end_date)),false)
+})
+
+// D1(a) / P09-B: mobile Campaigns, AllDiscounts, campaign-detail and service-detail never read the wash flag,
+// so the Web2 Fırsatlar surfaces behave as if wash were always open and have no pending state for it.
+const read=file=>readFileSync(file,'utf8')
+test('Fırsatlar surfaces carry no wash gate and no needsWashOpen',()=>{
+  const page=read(appPath('firsatlar/page.tsx')),list=read(appPath('firsatlar/CampaignList.tsx')),all=read(appPath('firsatlar/AllDiscounts.tsx')),
+    wash=read(appPath('firsatlar/indirimler/page.tsx')),
+    detail=read(appPath('firsatlar/kampanya/[id]/page.tsx')),comp=read('src/components/service-search/ServiceCampaigns.tsx')
+  for(const [name,source] of [['page',page],['CampaignList',list],['AllDiscounts',all],['indirimler',wash],['campaign detail',detail]]){
+    assert.ok(!/washOpen/.test(source),name+': no wash flag')
+    assert.ok(!/needsWashOpen/.test(source),name+': no wash gate rule')
+  }
+  assert.equal(rules.needsWashOpen,undefined,'the rule is gone from campaignRules')
+  assert.equal(rules.isCarWashCampaign({...row,service:{id:9,categories:[3142]}}),true,'the mobile car_wash list rule stays')
+  assert.match(wash,/useWashRewards\(customerId, /,'rewards follow the account only, on the wash discounts page')
+  assert.doesNotMatch(page,/useWashRewards|giftCount|hediye|Müdavim/,'no gift, loyalty or rewards on Fırsatlar (mobile Campaigns has none)')
+  assert.doesNotMatch(page,/service-discounts\/active|Genel indirimler/,'no general discount list (mobile has no consumer)')
+  assert.match(read('src/app/api/mobil/route.ts'),/service-discounts\/active/,'the proxy still allows it: servis-ara reads it')
+  assert.match(list,/sortCampaigns\(campaigns, chip\)/,'the feed lists what the API returns, like mobile')
+  assert.ok(!/if \(!washOpen\) \{ setServices/.test(all),'the wash-services fetch is not gated')
+  assert.ok(!/if \(!washOpen\) return null/.test(all),'no closed shell')
+  assert.ok(!detail.includes('şu anda açık değil'),'no closed notice on the campaign detail')
+  assert.match(detail,/if \(!campaign\) return/,'only the campaign itself holds the loading state')
+  assert.match(comp,/useCampaigns\('\/api\/campaigns\?serviceId='\+id, jwt\)/,'the service dialog fetches for guests too, with the jwt when there is one')
+  assert.match(comp,/export default function ServiceCampaigns\(\{id,name,jwt\}:\{id:number; name:string; jwt\?:string\}\)/,'the service dialog takes id, name and jwt only: no flag props (D1)')
+  assert.ok(!/washOpen|flagsKnown/.test(comp),'no flag prop is left in the service dialog')
+  assert.ok(!comp.includes('needsWashOpen'),'the service dialog filters nothing by wash')
 })

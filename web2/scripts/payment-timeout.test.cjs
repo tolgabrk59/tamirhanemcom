@@ -1,3 +1,4 @@
+const { appPath } = require('./_paths.cjs')
 const assert = require('node:assert/strict')
 const test = require('node:test')
 const ts = require('typescript')
@@ -7,7 +8,7 @@ const modes={}
 new Function('exports',ts.transpileModule(fs.readFileSync(__dirname+'/../src/lib/serviceMode.ts','utf8'),{
   compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}
 }).outputText)(modes)
-const source = fs.readFileSync(__dirname+'/../src/app/api/mobil/route.ts','utf8')
+const source = fs.readFileSync(appPath('api/mobil/route.ts'),'utf8')
 const {outputText,diagnostics} = ts.transpileModule(source,{reportDiagnostics:true,
   compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}})
 assert.deepEqual(diagnostics,[])

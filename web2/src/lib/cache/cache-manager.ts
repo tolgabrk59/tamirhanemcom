@@ -44,7 +44,7 @@ export async function cachedFetch<T>(
       }
     }
   } catch (err) {
-    console.warn(`[Cache] Redis GET hatası (${key}):`, err instanceof Error ? err.message : err)
+    console.warn(`[Cache] Redis GET hatası (${key}):`, err instanceof Error ? err.name : 'Hata')
     // Redis hatası — fetcher'a devam
   }
 
@@ -66,7 +66,7 @@ function refreshInBackground<T>(
   fetcher()
     .then((data) => writeToCache(key, data, config))
     .catch((err) => {
-      console.warn(`[Cache] Background refresh hatası (${key}):`, err instanceof Error ? err.message : err)
+      console.warn(`[Cache] Background refresh hatası (${key}):`, err instanceof Error ? err.name : 'Hata')
     })
 }
 
@@ -80,7 +80,7 @@ function writeToCache<T>(key: string, data: T, config: CacheConfig): void {
   redis
     .set(key, entry, { ex: config.stale })
     .catch((err) => {
-      console.warn(`[Cache] Redis SET hatası (${key}):`, err instanceof Error ? err.message : err)
+      console.warn(`[Cache] Redis SET hatası (${key}):`, err instanceof Error ? err.name : 'Hata')
     })
 }
 
@@ -92,7 +92,7 @@ export async function invalidateCache(key: string): Promise<void> {
   try {
     await redis.del(key)
   } catch (err) {
-    console.warn(`[Cache] Redis DEL hatası (${key}):`, err instanceof Error ? err.message : err)
+    console.warn(`[Cache] Redis DEL hatası (${key}):`, err instanceof Error ? err.name : 'Hata')
   }
 }
 
@@ -112,6 +112,6 @@ export async function invalidateByPrefix(prefix: string): Promise<void> {
       }
     } while (cursor !== 0)
   } catch (err) {
-    console.warn(`[Cache] Redis SCAN/DEL hatası (${prefix}):`, err instanceof Error ? err.message : err)
+    console.warn(`[Cache] Redis SCAN/DEL hatası (${prefix}):`, err instanceof Error ? err.name : 'Hata')
   }
 }

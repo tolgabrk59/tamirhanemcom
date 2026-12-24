@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation'
 import Link from 'next/link'
 import { Bell } from 'lucide-react'
 import type { Account } from '@/lib/business-selection'
+import { portalRoot } from '@/lib/portalRoot'
 import { useUnreadCount } from '@/lib/notification-badge'
 import NotificationPanel from './NotificationPanel'
 
@@ -41,6 +42,6 @@ function PanelTrigger({ account, className, label, children }: {
   return <>
     <button ref={trigger} type="button" className={className} aria-label={label} aria-haspopup="dialog"
       aria-expanded={open} onClick={() => show(true)}>{children}</button>
-    {open && createPortal(<NotificationPanel account={account} close={close} />, document.body)}
+    {open && createPortal(<NotificationPanel account={account} close={close} />, portalRoot())}
   </>
 }

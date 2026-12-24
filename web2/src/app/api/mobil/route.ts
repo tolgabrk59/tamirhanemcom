@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { regionInput, serviceModes } from '@/lib/serviceMode'
 const base = (process.env.STRAPI_API_URL || 'https://api.tamirhanem.net/api').trim().replace(/\/$/, '')
 const rules: Record<string, RegExp> = {
-  GET: /^(business-campaigns\/[1-9]\d{0,14}|questions\/wash-services|appointments\/[1-9]\d{0,14}\/odeme-durumu|appointments-odeme-durumu|questions\/my-questions|service-user-wash-counts\/my-all-service-stats|questions\/service-questions|legal-consent\/status|appointment-ratings\/[1-9]\d{0,14}\/[1-9]\d{0,14}(?:,[1-9]\d{0,14}){0,19}|customer-profile\/detail\/[1-9]\d{0,14}\/[1-9]\d{0,14}|customer-profile\/batch\/[1-9]\d{0,14}\/[1-9]\d{0,14}(?:,[1-9]\d{0,14}){0,49}|browser-push\/key|referrals\/my-code|hizmet-bekleme|bolge-bekleme\/durum|service-flags|customer-reviews\/batch\/[1-9]\d{0,14}(?:,[1-9]\d{0,14}){0,99}|customer-reviews\/can-review\/[1-9]\d*|user-consents|privacy-profile|notifications\/preferences|kullanici-engelleri|support-conversations\/(my|category\/(payment|account|appointment|app|feedback|other)|[1-9]\d*)|business-reviews\/[1-9]\d*\/[1-9]\d{0,3}|business-settlements\/[1-9]\d*\/[1-9]\d{0,3}|services\/[1-9]\d*|wash-home-campaigns\/my-service|app-config|service-discounts\/(active|my)|wash-home-campaigns\/grouped|platform-loyalty\/(my-status|eligible-services)|service-user-wash-counts\/(?:my-loyalty-progress|my-status\/[1-9]\d{0,14})|technicians(\/atamalar)?|saat-kapatmalari\/(benim|servis\/[1-9]\d*)|payment\/pending\/[1-9]\d*|account)$/,
+  GET: /^(business-campaigns\/[1-9]\d{0,14}|questions\/(?:wash-)?services|ratings\/car-wash|appointments\/[1-9]\d{0,14}\/odeme-durumu|appointments-odeme-durumu|questions\/my-questions|service-user-wash-counts\/my-all-service-stats|questions\/service-questions|legal-consent\/status|appointment-ratings\/[1-9]\d{0,14}\/[1-9]\d{0,14}(?:,[1-9]\d{0,14}){0,19}|customer-profile\/detail\/[1-9]\d{0,14}\/[1-9]\d{0,14}|customer-profile\/batch\/[1-9]\d{0,14}\/[1-9]\d{0,14}(?:,[1-9]\d{0,14}){0,49}|browser-push\/key|referrals\/my-code|hizmet-bekleme|bolge-bekleme\/durum|service-flags|customer-reviews\/batch\/[1-9]\d{0,14}(?:,[1-9]\d{0,14}){0,99}|customer-reviews\/can-review\/[1-9]\d*|user-consents|privacy-profile|notifications\/preferences|kullanici-engelleri|support-conversations\/(my|category\/(payment|account|appointment|app|feedback|other)|[1-9]\d*)|business-reviews\/[1-9]\d*\/[1-9]\d{0,3}|business-settlements\/[1-9]\d*\/[1-9]\d{0,3}|business-earnings\/[1-9]\d{0,14}|services\/[1-9]\d*|wash-home-campaigns\/my-service|app-config|service-discounts\/(active|my|service\/[1-9]\d{0,14})|wash-home-campaigns\/grouped|platform-loyalty\/(my-status|eligible-services)|service-user-wash-counts\/(?:my-loyalty-progress|my-status\/[1-9]\d{0,14})|technicians(\/atamalar)?|saat-kapatmalari\/(benim|servis\/[1-9]\d*)|payment\/pending\/[1-9]\d*|account)$/,
   POST: /^(servis-islem-gecikmeleri|questions\/ask|wash-home-campaigns\/[1-9]\d*\/click|legal-consent\/accept|browser-push\/(subscribe|remove)|hizmet-bekleme|bolge-bekleme|icerik-bildirimleri|kullanici-engelleri|ratings|customer-reviews|user-consents|support-conversations\/(start|[1-9]\d*\/message)|story-upload|wash-home-campaigns\/my-service|appointments\/[1-9]\d*\/(hide-history|customer-no-show|no-show|extend-duration|refund-wallet|refund-card|customer-report-progress|confirm-attendance|archive|cancel|report-delay|report-issue|accept|reject|confirm-completion|vehicle-delivered|vehicle-received|send-reminder|request-new-date|matchDate|service-cancel)|technicians|saat-kapatmalari)$/,
   PUT: /^(appointment-note\/[1-9]\d{0,14}|user-preference|questions\/[1-9]\d*\/answer|notifications\/preferences|support-conversations\/[1-9]\d*\/read|services\/[1-9]\d*|wash-home-campaigns\/my-service\/[1-9]\d*|appointments\/[1-9]\d*\/(technician|update-progress)|technicians\/[1-9]\d*)$/,
   PATCH: /^wash-home-campaigns\/my-service\/[1-9]\d*\/toggle-active$/,
@@ -10,6 +10,114 @@ const rules: Record<string, RegExp> = {
 }
 // One Web2 process only. The backend owns durable uniqueness across replicas.
 const joining = new Map<string, {body:string; response:Promise<Response>}>()
+
+// Mobile TopRated.tsx reviews: public wash ratings, newest first. The visitor's own session is forwarded when
+// there is one, never a server token. The list works without reviews, so an upstream failure is an empty list.
+async function washRatings(auth: string) {
+  const query = 'filters[service][service_type][$eq]=car_wash&sort=createdAt:desc&pagination[pageSize]=100' +
+    '&populate[user][fields][0]=name&populate[user][fields][1]=surname&populate[user][fields][2]=username&populate[appointment][fields][0]=id&populate[service][fields][0]=id'
+  try {
+    const response = await fetch(base + '/ratings?' + query, {
+      headers: auth ? { Authorization: auth } : {}, cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(10000),
+    })
+    const rows = response.ok ? (await response.json())?.data : null
+    if (!Array.isArray(rows)) return []
+    const text = (value: unknown) => typeof value === 'string' ? value.trim() : ''
+    const data = []
+    for (const row of rows.slice(0, 100)) {
+      const a = row?.attributes ?? row
+      const serviceId = Number(a?.service?.data?.id ?? a?.service?.id), value = Number(a?.value)
+      if (!Number.isSafeInteger(serviceId) || serviceId < 1 || !(value >= 1 && value <= 5)) continue
+      const user = a.user?.data?.attributes ?? a.user?.data ?? a.user
+      // The backend fills an empty name with the username; that is not a name to show.
+      const name = text(user?.name) === text(user?.username) ? '' : text(user?.name), surname = text(user?.surname)
+      data.push({
+        serviceId, value, comment: text(a.comment), createdAt: text(a.createdAt),
+        person: name ? name + (surname ? ' ' + surname[0].toLocaleUpperCase('tr-TR') + '.' : '') : 'Müşteri',
+        verified: !!(a.appointment?.data?.id ?? a.appointment?.id),
+      })
+    }
+    return data
+  } catch {
+    return []
+  }
+}
+
+// HAKEDIS.md §2: only the documented fields of randevu-hesaplasmalari/ozet, each in its documented type; anything else is null.
+type Raw = Record<string, unknown> | null | undefined
+// service-discounts/service/:id: the non-wash discounts of one business. Public in the backend copy
+// (auth:false); whether the live backend serves it is unverified, so anything but a clean list is an error
+// and the page draws no section. An upstream refusal keeps its own status: an unknown route is a 404, not a 5xx.
+class UpstreamStatus extends Error { constructor(readonly status: number) { super() } }
+async function publicDiscounts(id: string) {
+  const response = await fetch(base + '/service-discounts/service/' + id, { cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(10000) })
+  if (!response.ok) throw new UpstreamStatus([400, 401, 403, 404, 410, 422, 429].includes(response.status) ? response.status : 502)
+  const body = await response.json().catch(() => null)
+  const rows: unknown[] | null = Array.isArray(body) ? body : Array.isArray(body?.data) ? body.data : null
+  if (!rows) throw new Error()
+  const now = Date.now()
+  const flat = (value: unknown): Record<string, unknown> => {
+    const row = value as { attributes?: Record<string, unknown> } | null
+    return row?.attributes && typeof row.attributes === 'object' ? { ...row.attributes, id: (row as { id: unknown }).id } : (row ?? {}) as Record<string, unknown>
+  }
+  return rows.map(flat).filter(row => {
+    const start = Date.parse(String(row.start_date ?? '')), end = Date.parse(String(row.end_date ?? ''))
+    return Number.isSafeInteger(row.id) && row.is_active !== false && !(row.start_date && !(start <= now)) && !(row.end_date && !(end >= now))
+  }).map(row => ({
+    id: Number(row.id), title: String(row.title ?? ''), description: String(row.description ?? ''),
+    category: categoryName(row.category),
+    discountType: row.discount_type === 'fixed_amount' ? 'fixed_amount' as const : 'percentage' as const,
+    discountValue: Number(row.discount_value) || 0,
+    originalPrice: row.original_price == null ? null : Number(row.original_price),
+    startDate: String(row.start_date ?? ''), endDate: String(row.end_date ?? ''),
+  })).filter(row => row.title && row.discountValue > 0)
+}
+
+function categoryName(value: unknown): string | null {
+  const name = (value as { name?: unknown } | null | undefined)?.name
+  return typeof name === 'string' && name.trim() ? name.trim() : null
+}
+
+function earningsSummary(raw: Raw, id: number) {
+  // Strapi returns a decimal column as text ("408.00"): plain decimal text counts as its number, anything else is not an amount.
+  const amount = (value: unknown) => {
+    const n = typeof value === 'number' ? value : typeof value === 'string' && /^\d+(\.\d+)?$/.test(value) ? Number(value) : NaN
+    return Number.isFinite(n) && n >= 0 ? n : null
+  }
+  const count = (value: unknown) => {
+    const n = amount(value)
+    return n !== null && Number.isSafeInteger(n) ? n : null
+  }
+  const text = (value: unknown) => typeof value === 'string' ? value : null
+  const k = raw?.kazanilan as Raw, b = raw?.bekleyen as Raw, o = raw?.odenen as Raw, e = raw?.beklenen as Raw, a = raw?.askida as Raw
+  if (!raw || Number(raw.servisId) !== id || !k || !b || !o || !e || !a || !Array.isArray(raw.kalemler)) return null
+  const sums = [k.bugun, k.hafta, k.ay, k.yil, k.toplam, b.toplam, b.nomupay, b.iban, b.incelemede, o.toplam, e.toplam].map(amount)
+  const counts = [k.adet, b.adet, o.adet, e.adet, a.adet].map(count)
+  if ([...sums, ...counts].includes(null)) return null
+  const [bugun, hafta, ay, yil, toplam, pending, nomupay, iban, incelemede, paid, expected] = sums
+  const [earnedCount, pendingCount, paidCount, expectedCount, heldCount] = counts
+  const kalemler = []
+  for (const item of raw.kalemler as Raw[]) {
+    const owed = item?.sinif === 'odendi' || item?.sinif === 'bekleyen'
+    const tutar = amount(item?.tutar)
+    if (!item || !Number.isSafeInteger(item.randevuId) || Number(item.randevuId) < 1 || tutar === null) return null
+    if (!owed && item.sinif !== 'beklenen' && item.sinif !== 'askida') return null
+    if (item.kanal == null ? owed : item.kanal !== 'nomupay' && item.kanal !== 'platform_iban') return null
+    kalemler.push({
+      randevuId: item.randevuId, sinif: item.sinif, tutar, kanal: item.kanal ?? null,
+      asama: text(item.asama), tarih: text(item.tarih), odemeTarihi: text(item.odemeTarihi),
+    })
+  }
+  return {
+    servisId: id, hesaplandi: text(raw.hesaplandi),
+    kazanilan: { bugun, hafta, ay, yil, toplam, adet: earnedCount },
+    bekleyen: { toplam: pending, adet: pendingCount, nomupay, iban, incelemede },
+    odenen: { toplam: paid, adet: paidCount },
+    beklenen: { toplam: expected, adet: expectedCount },
+    askida: { adet: heldCount },
+    kalemler,
+  }
+}
 
 async function handle(req: NextRequest) {
   const path = req.nextUrl.searchParams.get('path') || ''
@@ -52,22 +160,34 @@ async function handle(req: NextRequest) {
   if (!(req.method==='DELETE' && path==='users/delete-account') && !rules[req.method]?.test(path)) return reply({ message: 'İşlem bulunamadı' }, 404)
   if (
     !/^Bearer \S+$/.test(auth) &&
-    !['service-flags','bolge-bekleme/durum','app-config', 'service-discounts/active', 'wash-home-campaigns/grouped'].includes(path)
+    !['service-flags','bolge-bekleme/durum','app-config', 'service-discounts/active', 'wash-home-campaigns/grouped', 'ratings/car-wash'].includes(path) && !/^service-discounts\/service\/[1-9]\d{0,14}$/.test(path)
   )
     return reply({ message: 'Giriş yapın' }, 401)
   try {
-    if (path === 'questions/wash-services') {
-      const url = base + '/services?populate=ProfilePicture&pagination[pageSize]=1000&sort=name:asc&filters[service_type][$eq]=car_wash'
+    // Mobile QuestionsAndAnswers.tsx fetchServices: every service, or the wash ones when car_wash is the chosen type.
+    if (path === 'questions/wash-services' || path === 'questions/services') {
+      const wash = path === 'questions/wash-services'
+      const url = base + '/services?populate=ProfilePicture&pagination[pageSize]=1000&sort=name:asc' + (wash ? '&filters[service_type][$eq]=car_wash' : '')
       const response = await fetch(url, {headers:{Authorization:auth}, cache:'no-store', redirect:'error'})
       if (!response.ok) return reply({message:'Servisler yüklenemedi.'},response.status)
       const {data} = await response.json()
       const services = []
       for (const row of data) {
         const service = row.attributes || row
-        if (service.service_type === 'car_wash' && Number.isSafeInteger(row.id) && service.name)
-          services.push({id:row.id, name:service.name, location:service.location || ''})
+        if ((wash && service.service_type !== 'car_wash') || !Number.isSafeInteger(row.id) || !service.name) continue
+        const photo = service.ProfilePicture?.url ?? service.ProfilePicture?.data?.attributes?.url
+        services.push({
+          id:row.id, name:service.name, location:service.location || '',
+          rating:Number(service.rating) || 0, ratingCount:Number(service.ratingCount) || 0,
+          picture:typeof photo !== 'string' || !photo ? '' : /^https?:\/\//.test(photo) ? photo : base.replace(/\/api$/, '') + photo,
+        })
       }
       return reply({data:services})
+    }
+    if (path === 'ratings/car-wash') return reply({data: await washRatings(auth)})
+    if (/^service-discounts\/service\/[1-9]\d{0,14}$/.test(path)) {
+      try { return reply({data: await publicDiscounts(path.split('/').pop()!)}) }
+      catch (error) { return reply({ message: 'İndirimler bulunamadı.' }, error instanceof UpstreamStatus ? error.status : 502) }
     }
     if (path.endsWith('odeme-durumu')) {
       // Mobile hooks/useOdemeDurumu.ts: single (optional rol) and batch (ids, at most 50) payment status.
@@ -150,10 +270,11 @@ async function handle(req: NextRequest) {
       return reply({data})
     }
     if (path === 'service-flags' || (path==='hizmet-bekleme' && req.method==='POST')) {
+      // Public remote-configs row (feature_flags JSON); no token is sent, a 403 stays a failure.
       // Mirror configStore: no flags uses defaults, flags without service_types enable nothing.
       let types: Record<string, {enabled?: boolean}> | undefined
       try {
-        const res = await fetch(base + '/configs?populate=*', {cache:'no-store', redirect:'error', signal:AbortSignal.timeout(4000)})
+        const res = await fetch(base + '/remote-configs', {cache:'no-store', redirect:'error', signal:AbortSignal.timeout(4000)})
         if (res.ok) {
           const config = (await res.json()).data?.[0]
           const flags = (config?.attributes ?? config)?.feature_flags
@@ -190,11 +311,29 @@ async function handle(req: NextRequest) {
       if(!visibility.goster || !area)return reply({message:'Bu il için bekleme listesi kapalı.'},409)
       return await join('bolge-bekleme',area)
     }
-    if (path.startsWith('business-campaigns/') || path === 'story-upload' || path.startsWith('appointment-ratings/') || path.startsWith('business-reviews/') || path.startsWith('business-settlements/')) {
+    if (path.startsWith('business-campaigns/') || path === 'story-upload' || path.startsWith('appointment-ratings/') || path.startsWith('business-reviews/') || path.startsWith('business-settlements/') || path.startsWith('business-earnings/')) {
       const me = await fetch(base+'/users/me?populate=services',{headers:{Authorization:auth},cache:'no-store',redirect:'error'})
       if(!me.ok)return reply({message:'Unauthorized'},401)
       const user=await me.json(); const owned=[...(Array.isArray(user.services)?user.services:[]),...(user.service?[user.service]:[])];
       if(!owned.length || (path!=='story-upload' && !owned.some((v:{id:number})=>String(v.id)===path.split('/')[1])))return reply({message:'Forbidden'},403)
+      if (path.startsWith('business-earnings/')) {
+        // Mobile ServisPaneli.tsx hakedisOzet and OdemeTakibi.tsx sunucuOzet: the server computes the earnings.
+        const id = Number(path.split('/')[1])
+        const timeout = AbortSignal.timeout(15_000)
+        try {
+          const r = await fetch(base + '/randevu-hesaplasmalari/ozet?servisId=' + id + '&kalemler=1', {
+            headers: { Authorization: auth }, cache: 'no-store', redirect: 'error', signal: timeout,
+          })
+          const body = await r.json().catch(() => null)
+          if (!r.ok) return reply({ message: 'Hakediş özeti alınamadı.' }, r.status)
+          const data = earningsSummary(body?.data, id)
+          // A reply in another shape is never passed on: the screen would show a wrong amount.
+          return data ? reply({ data }) : reply({ message: 'Hakediş özeti doğrulanamadı.' }, 502)
+        } catch (error) {
+          if (timeout.aborted) return reply({ message: 'Hakediş özeti zamanında alınamadı.' }, 504)
+          throw error
+        }
+      }
       if (path.startsWith('business-campaigns/')) {
         const id = Number(path.split('/')[1])
         const res = await fetch(base + '/wash-home-campaigns?filters[service][id][$eq]=' + id + '&populate=*', {
@@ -244,7 +383,7 @@ async function handle(req: NextRequest) {
       }
       if(path==='story-upload') {
         const form=await req.formData(); const file=form.get('files');
-        if(!file || typeof file==='string' || !['image/jpeg','image/png','image/webp'].includes(file.type) || file.size>5*1024*1024)return reply({message:'JPEG, PNG or WebP, max 5 MB'},400)
+        if(!file || typeof file==='string' || !['image/jpeg','image/png','image/webp'].includes(file.type) || file.size>5*1024*1024)return reply({message:'JPEG, PNG veya WebP biçiminde, en fazla 5 MB bir görsel seçin.'},400)
         const upload=new FormData(); upload.append('files',file); const r=await fetch(base+'/upload',{method:'POST',headers:{Authorization:auth},body:upload,redirect:'error'}); return reply(await r.json(),r.status)
       }
     }
@@ -253,8 +392,8 @@ async function handle(req: NextRequest) {
     const response = await fetch(
       base +
         '/' +
-        (path.startsWith('customer-reviews/batch/') ? 'customer-reviews/batch?ids='+path.split('/')[2] : path.startsWith('business-reviews/') ? 'ratings?filters[service][id][$eq]=' + path.split('/')[1] + '&populate[user][fields][0]=name&populate[user][fields][1]=surname&populate[user][fields][2]=username&populate[user][populate][avatar][fields][0]=url&sort=id:desc&pagination[pageSize]=100&pagination[page]=' + path.split('/')[2] : path.startsWith('business-settlements/') ? 'randevu-hesaplasmalari?filters[servis][id][$eq]=' + path.split('/')[1] + '&populate[servis][fields][0]=id&populate[randevu][fields][0]=id&populate[randevu][fields][1]=status&populate[randevu][fields][2]=matchedDate&populate[randevu][fields][3]=selected_services&populate[randevu][fields][4]=paymentMethod&populate[randevu][populate][vehicle][fields][0]=brand&populate[randevu][populate][vehicle][fields][1]=model&populate[randevu][populate][vehicle][fields][2]=plate&populate[kullanici][fields][0]=name&populate[kullanici][fields][1]=surname&populate[kullanici][fields][2]=username&sort=createdAt:desc&pagination[pageSize]=100&pagination[page]=' + path.split('/')[2] : path === 'privacy-profile' ? 'users/me' : path === 'account'
-          ? 'users/me?populate=services'
+        (path.startsWith('customer-reviews/batch/') ? 'customer-reviews/batch?ids='+path.split('/')[2] : path.startsWith('business-reviews/') ? 'ratings?filters[service][id][$eq]=' + path.split('/')[1] + '&populate[user][fields][0]=name&populate[user][fields][1]=surname&populate[user][fields][2]=username&populate[user][populate][avatar][fields][0]=url&sort=createdAt:desc&pagination[pageSize]=100&pagination[page]=' + path.split('/')[2] : path.startsWith('business-settlements/') ? 'randevu-hesaplasmalari?filters[servis][id][$eq]=' + path.split('/')[1] + '&populate[servis][fields][0]=id&populate[randevu][fields][0]=id&populate[randevu][fields][1]=status&populate[randevu][fields][2]=matchedDate&populate[randevu][fields][3]=selected_services&populate[randevu][fields][4]=paymentMethod&populate[randevu][populate][vehicle][fields][0]=brand&populate[randevu][populate][vehicle][fields][1]=model&populate[randevu][populate][vehicle][fields][2]=plate&populate[kullanici][fields][0]=name&populate[kullanici][fields][1]=surname&populate[kullanici][fields][2]=username&sort=createdAt:desc&pagination[pageSize]=100&pagination[page]=' + path.split('/')[2] : path === 'privacy-profile' ? 'users/me' : path === 'account'
+          ? 'users/me?populate[services][populate]=ProfilePicture'
           : path.startsWith('services/') && req.method === 'GET'
             ? path + '?populate[working_hours][populate]=*&populate[ProfilePicture][fields][0]=url&populate[gallery][fields][0]=url&populate[categories][fields][0]=id'
             : staffList
@@ -313,13 +452,17 @@ async function handle(req: NextRequest) {
     }
     if(path==='privacy-profile') { const {id,username,email,name,surname,firstName,lastName,phone,consent_marketing_accepted,consent_terms_version,consent_kvkk_version}=raw; return reply({id,username,email,name,surname,firstName,lastName,phone,consent_marketing_accepted,consent_terms_version,consent_kvkk_version}) }
     if (path === 'account') {
-      const owned = new Map<number, { id: number; name: string; service_type?: string }>()
+      const owned = new Map<number, { id: number; name: string; service_type?: string; location: string; picture: string }>()
       for (const row of [...(Array.isArray(raw.services) ? raw.services : []), raw.service]) {
         if (!row?.id || owned.has(row.id)) continue
         const service = row.attributes ?? row
+        const place = service.district || service.location
+        const photo = service.ProfilePicture?.url ?? service.ProfilePicture?.data?.attributes?.url
         owned.set(row.id, {
           id: row.id, name: service.name,
           service_type: typeof service.service_type === 'string' ? service.service_type : undefined,
+          location: typeof place === 'string' ? place : '',
+          picture: typeof photo !== 'string' || !photo ? '' : /^https?:\/\//.test(photo) ? photo : base.replace(/\/api$/, '') + photo,
         })
       }
       const services = Array.from(owned.values())

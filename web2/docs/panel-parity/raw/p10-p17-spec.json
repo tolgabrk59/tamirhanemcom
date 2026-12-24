@@ -1,0 +1,1749 @@
+{
+ "review": {
+  "groups": [
+   {
+    "name": "P10-A Kök yönlendirme ve public bağlantılar",
+    "package": "P10",
+    "files": [
+     "src/app/layout.tsx",
+     "src/app/(public)/page.tsx",
+     "src/components/home/HomeRedirect.tsx (new)",
+     "src/components/layout/Header.tsx",
+     "src/components/layout/Sidebar.tsx",
+     "src/app/(public)/ref/[code]/page.tsx",
+     "src/app/(public)/loading.tsx",
+     "scripts/home-redirect.test.cjs (new)"
+    ],
+    "steps": [
+     "1. src/app/layout.tsx: in the inline head script (themeInitScript, about lines 65-91) add a SECOND, separate try block: try { if (location.pathname === '/' && JSON.parse(localStorage.getItem('th_user') || '{}').jwt) { document.documentElement.style.visibility = 'hidden'; location.replace('/hizmet-sec') } } catch (e) {}. Do not merge it with the theme try block and do not export anything new from the layout (Next.js forbids extra exports). Query and hash do not matter: every '/' visit with a session is redirected.",
+     "2. New client component src/components/home/HomeRedirect.tsx. useLayoutEffect runs go(): return if document.documentElement.style.visibility is already 'hidden'; if token() is set, setLeaving(true) and router.replace('/hizmet-sec'). Also call go() on window 'pageshow' when event.persisted. While leaving, render <div className=\"fixed inset-0 z-[70] bg-th-bg\"/>, otherwise null. It covers in-app <Link href=\"/\"> navigation, where the head script does not run again.",
+     "3. HomeRedirect MUST NOT listen to 'th-auth', 'storage' or 'login-modal-closed'. LoginModal fires th-auth BEFORE the welcome step (lines 316-318 and 484-492); listening would skip that step and race with /isletmem and /profilim/araclar?ekle=1. After login, finishLogin in P10-B does the navigation.",
+     "4. src/app/(public)/page.tsx: render <HomeRedirect/> as the first child. Keep the page a static server component: no middleware, cookies() or headers().",
+     "5. Owner: '/' always goes to /hizmet-sec first, and /hizmet-sec sends an owner on to /isletmem (P10-C, decision D5), because the role is not known before the account answer.",
+     "6. Header.tsx: const home = businessAccount ? (businessAccount.service ? '/isletmem' : '/hizmet-sec') : '/'. Use it for the logo (about line 255). Delete the owner 'Normal Site' entry (about 468-477), its divider and the unused Globe import. Keep addEventListener('th-auth', sync) and both open-login-modal dispatches (pinned by auth-host.test.cjs). Do not write the word LoginModal in this file.",
+     "7. Sidebar.tsx: use the same home value for the navLinks 'Ana Sayfa' item (line 48), the phone logo and the desktop vertical link; delete the owner 'Normal Site' block and its divider. In the drawer show 'Giriş Yap' / 'Kayıt Ol' only when !businessAccount; when signed in show one link 'Profilim' to /profilim instead. Keep the '/hizmet-sec' 'Hizmet seç' link and the SUPPORT.whatsapp / wrongPark / report links (pinned).",
+     "8. ref/[code]/page.tsx: first line of the effect: if (token()) { router.replace('/hizmet-sec'); return }. A signed-in user must not get a pending referral code or the sign-up window.",
+     "9. (public)/loading.tsx: visible text 'Yükleniyor...'. Keep the file in both route groups (route-groups.test.cjs).",
+     "10. Leave the '/' links in Footer, not-found and breadcrumbs unchanged; the redirect covers them."
+    ],
+    "acceptance": [
+     "Signed in, opening / in a new tab at 390, 820 and 1366 ends on /hizmet-sec (customer) or /isletmem (owner), the landing page is never visible, and Back does not return to /.",
+     "A guest on / sees the landing page. The server HTML of / contains the same landing content as before and / is still listed as a static route in the build output.",
+     "With a session, no visible link in Header or Sidebar leads to /, and 'Normal Site' is not shown.",
+     "Sign-up on / still shows the 'Kayıt Başarılı' step before any navigation.",
+     "A corrupt th_user value gives the normal landing page with no console error, and the theme script still works.",
+     "/ref/KOD with a session goes to /hizmet-sec and writes no pending referral."
+    ],
+    "tests": [
+     "New scripts/home-redirect.test.cjs: extract the script string from src/app/layout.tsx and run it with fake window objects for five cases: guest, session on '/', session on '/?x=1', corrupt JSON, session on another path.",
+     "Same file, source checks: HomeRedirect does not contain 'th-auth', 'storage' or 'login-modal-closed'; (public)/page.tsx renders HomeRedirect; Header and Sidebar do not contain 'Normal Site'; the ref page checks token() before saving a code.",
+     "Must stay green without edits: auth-host, route-groups, business-routes, design-tokens, panel-shell (lines 205-208)."
+    ],
+    "dependsOn": []
+   },
+   {
+    "name": "P10-B Giriş ve kayıt penceresi",
+    "package": "P10",
+    "files": [
+     "src/components/shared/LoginModal.tsx",
+     "src/components/shared/SocialRegistration.tsx",
+     "src/lib/authRules.ts",
+     "src/lib/loginDestination.ts",
+     "src/lib/business-selection.ts",
+     "src/app/api/auth/social/route.ts",
+     "src/app/api/mobil/route.ts",
+     "scripts/social-error.test.cjs",
+     "scripts/auth-rules.test.cjs",
+     "scripts/apple-social.test.cjs",
+     "scripts/review-checks.test.cjs",
+     "scripts/panel-guards.test.cjs"
+    ],
+    "steps": [
+     "1. loginDestination.ts line 8: return pathname === '/' ? '/hizmet-sec' : null for a customer (ignore search and hash). In LoginModal finishLogin (113-122) use location[location.pathname === '/' ? 'replace' : 'assign'](destination) so Back does not return to the landing page.",
+     "2. closeWelcome (521-526): take the target from loginDestination instead of the bare-'/' check at 525. Reuse the same leave function for three buttons: 'Misafir olarak devam et', 'Şimdilik geç' and 'Şimdilik Geç'. A guest on '/' goes to /hizmet-sec; on any other page the window only closes.",
+     "3. X (552), backdrop (538) and Escape (270): welcomeName !== null ? closeWelcome(false) : requestClose(). After a finished sign-up on '/', closing must also go to /hizmet-sec. Keep the welcome step for social sign-up too.",
+     "4. Role chooser: delete regRole (143, 201, 255), the chooser (778-805), the business panel (807-827) and '← Geri'. The register tab opens the form directly, like mobile SignUp. Under the form add one small line 'İşletme sahibi misiniz?' with the link 'Servis Başvurusu Yap' to https://app.tamirhanem.com/register.html.",
+     "5. 'Beni Hatırla': remove the state (140), its reads and writes (260-263, 343-344) and the checkbox (707-717). Keep one localStorage.removeItem('th_remember_user') to clean old data. Right-align 'Şifremi Unuttum'.",
+     "6. Login tab texts: 'Hesabınıza güvenle erişin' under the logo; 'Hesabınız yok mu?' followed by the 'Kayıt Ol' button; below it the button 'Misafir olarak devam et' with the lucide Eye icon.",
+     "7. Register tab texts: heading 'Yeni Hesap Oluşturun', subtitle 'Bilgilerinizi girerek hızlıca kayıt olun', submit 'Kayıt Ol' (was 'Doğrulama Kodu Gönder', 977), 'Zaten hesabınız var mı?' with 'Giriş Yap' (997). When opened by the intro (introRegistration) also show 'Şimdilik geç'. SocialRegistration keeps its own submit text.",
+     "8. Field order: Ad + Soyad in one row; Kullanıcı adı; Şifre + Şifre tekrar in one row (grid-cols-2, placeholders 'Şifre' and 'Şifre tekrar', each with its own show button); Telefon; the optional toggle; 'Doğum Tarihi *'; consents; error box; submit. Keep all autocomplete attributes, existing labels and the id reg-referral.",
+     "9. Optional toggle: button with aria-expanded, text 'Opsiyonel bilgiler ekle' / 'Opsiyonel bilgileri gizle'. It holds 'E-posta (opsiyonel)' then 'Referans kodu (opsiyonel)'. Open it automatically when a pending referral or a default e-mail exists. Do not add the photo field.",
+     "10. Inline errors, shown only after typing: 'Ad en az 2 karakter olmalı', 'En az 5 karakter' (username), 'Şifre en az 6 karakter olmalı', 'Şifreler eşleşmiyor'. On phone blur: 'Telefon numarası gerekli' when empty, 'Geçerli bir telefon numarası girin' when invalid. Birth date: age chip '{n} yaş' using ageOn; 'Doğum tarihi zorunlu'; '18 yaşından küçükler kayıt olamaz'; permanent help text 'TamirHanem 18+ yaş kullanıcılar için hizmet vermektedir.'",
+     "11. Consents: use the same KVKK, açık rıza and ETK sentences as SocialRegistration 123-126 (they already match mobile SignUp). Keep the extra 'Mesafeli Hizmet Sözleşmesi' link.",
+     "12. Before the SMS request, if an e-mail was typed, check it with the same regex as register/route.ts:97 (/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/) and show 'Geçerli bir e-posta girin.'. Today the user learns this only after spending an SMS code.",
+     "13. handleLogin catch (359-360): e instanceof TypeError ? LOGIN_NETWORK_ERROR : LOGIN_UNEXPECTED_ERROR (both exist in authRules.ts). socialLogin: no response gives 'Bağlantı hatası. Lütfen tekrar deneyin.'; an unreadable body gives 'Beklenmeyen bir hata oluştu.'. Keep the pinned throw Error(errorText(d.message, registering?...)) shape.",
+     "14. Layout below md: outer container max-md:p-0 max-md:items-stretch; card max-md:max-w-none max-md:max-h-none max-md:h-full max-md:rounded-none max-md:border-0; X button at least 44x44. From md up keep the current 448px card.",
+     "15. Social route 31-40: a new-user reply may also carry profile: { fullName, email, picture } and nothing else. fullName is at most 100 characters and email at most 254. picture must be https on *.googleusercontent.com, *.fbcdn.net or *.fbsbx.com, otherwise ''. Add the key only when the backend sent a profile object. Never return the provider id, sub or the raw object. Apple stays ticket-only.",
+     "16. Same route, existing social user: firstName: firstName || name, lastName: lastName || surname, name: full name || username. The Strapi user stores name and surname, so firstName is undefined today.",
+     "17. SocialRegistration: show a profile card above 'Hesap bilgilerinizi tamamlayın': <img referrerPolicy=\"no-referrer\" alt=\"\"> with onError falling back to the User icon; the name, or 'Google Kullanıcısı' / 'Facebook Kullanıcısı' / 'Apple Kullanıcısı'; the e-mail; a provider badge. Keep the profile in React state only (socialPending) and send the registration body with profile: undefined.",
+     "18. Move formatPhone (366-372) to authRules.ts and export it. SocialRegistration keeps raw digits in state, shows '+90' plus formatPhone(phone) at 119, and passes the formatted phone to OtpStep (97).",
+     "19. Business picker (559-570): 'Hoş Geldiniz, {ad soyad}!' ('Hoş Geldiniz!' without a name), title 'Servisinizi Seçin'. Each row shows the photo or Building2, the name, a type badge, the location and ChevronRight. Type labels: car_wash 'Oto Yıkama', industrial 'Sanayi', roadside 'Yol Yardım', car_rental 'Araç Kiralama', insurance 'Sigorta', other 'Servis'. The picker cannot be dismissed, as today.",
+     "20. api/mobil/route.ts account call: users/me?populate[services][populate]=ProfilePicture. Whitelist two more service fields: location (district || location, string) and picture (absolute image URL or ''). Add both as optional to Service in business-selection.ts. Do NOT change the ownership check users/me?populate=services (panel-guards.test.cjs:346).",
+     "21. Accessibility in the same file: role=\"dialog\" aria-modal aria-labelledby on the card; role=\"alert\" on error boxes.",
+     "22. Tests that pin source: add any new import to the require map of social-error.test.cjs. Keep the {/* Sekmeler */} and {/* Form alanı */} comments, one onChange={e => { invalidate(); setRegX( per field, editPhone(formatPhone(e.target.value)), and both generation={socialGen} keys."
+    ],
+    "acceptance": [
+     "At 390 the window fills the screen with no gap or radius; from 768 it is a centred card.",
+     "'Kayıt Ol' opens the form in one click, with fields in the order of step 8.",
+     "From '/' a customer lands on /hizmet-sec after login, also from /?ref=1 and /#sss, and Back does not show the landing page. An owner with one business lands on /isletmem.",
+     "'Misafir olarak devam et' on / goes to /hizmet-sec; on a booking page it only closes the window and keeps the draft.",
+     "Closing the welcome step on / with X, Escape or backdrop goes to /hizmet-sec.",
+     "An invalid optional e-mail is refused before any OTP request.",
+     "The first Google/Facebook sign-in reply contains no provider id and nothing outside fullName, email and picture. No profile data is written to localStorage or sent with the registration.",
+     "A dropped connection shows the network text; an unreadable server answer shows 'Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin.'"
+    ],
+    "tests": [
+     "social-error.test.cjs: update the close-handler pins (onClick={choice ? undefined : requestClose}, the single onClick={requestClose}, Escape, effect deps, setWelcomeName(null) then requestClose), the require map and the SocialRegistration needle value={phone}.",
+     "panel-guards.test.cjs 295-320: rows '/?ref=1' and '/#sss' change from null to '/hizmet-sec'.",
+     "auth-rules.test.cjs: add formatPhone cases (empty, partial, full, pasted +90).",
+     "apple-social.test.cjs: keep the no-profile reply test. Add one with a profile (allowed host kept, other host gives '', http gives '', id and sub absent) and one for the name/surname fallback.",
+     "review-checks.test.cjs 205-214: the account reply gains location and picture for services."
+    ],
+    "dependsOn": []
+   },
+   {
+    "name": "P10-C Hizmet seçimi",
+    "package": "P10",
+    "files": [
+     "src/app/(panel)/hizmet-sec/page.tsx",
+     "src/components/ServiceWaitlist.tsx",
+     "src/components/ServiceMode.tsx",
+     "src/app/(panel)/profilim/page.tsx",
+     "public/typeback.webp (new)",
+     "scripts/hero-flags.test.cjs",
+     "scripts/selection.test.cjs"
+    ],
+    "steps": [
+     "1. Owner redirect (D5): when the account answer has a service, router.replace('/isletmem') and keep the existing 'Hesap kontrol ediliyor…' line on screen until the page changes. Then delete the owner prop and owner branches, including router.replace(owner && !key?'/isletmem':href) at line 178. Guests and customers see no wait beyond today's.",
+     "2. Header band (gradient #FFD32E to #FFC507) with /brand-logo.png, small text 'Merhaba 👋', h1 'Hangi hizmeti arıyorsunuz?' (replaces 'Hizmet seç') and an icon-only bot button with aria-label 'Asistan'. While the chat has never been opened show the bubble 'Nasıl yardımcı olabilirim?'. Do not repeat the band's brand next to PanelHeader: on lg hide the band logo.",
+     "3. Chat: mount it on first open and then keep it mounted, hiding the wrapper on close (today line 223 unmounts it and the conversation is lost). The dialog name stays 'TamirHanem Asistan'.",
+     "4. Search: placeholder 'Hizmet, Servis veya Kampanya Ara...'. Keep aria-label 'Hizmet ara' and the region names 'Hizmetlerimiz', 'Hizmet arama sonuçları' and 'Bölge bekleme listesi' (used by probes).",
+     "5. Result headings in this order: 'HİZMET TİPLERİ', 'OTO YIKAMA HİZMETLERİ', 'SERVİSLER', 'RANDEVULARIM', 'ARAÇLARIM', 'KAMPANYALAR'. Empty result: '\"<arama>\" için sonuç bulunamadı'. Loading: 'Aranıyor...'.",
+     "6. Grid: add md:col-span-2 to the alert (191), the loading line (192) and Results (193). Keep <PanelPage variant=\"grid\" columns={2} (pinned by panel-shell.test.cjs 376-379).",
+     "7. Slider: do not start with the fallback image (line 26). Until the answer comes show an empty placeholder of the same size; use the fallback only for an empty answer or an error. From md use md:min-h-96.",
+     "8. Remove the doubled ml-auto at line 126. Make the 'Yakında' badge yellow.",
+     "9. ServiceWaitlist.tsx: badge 'Yakında Aktif' (lucide Clock) under the title. Text before joining, two lines: 'Bu hizmet çok yakında aktif olacak.' and 'Açıldığında size haber vermemizi ister misiniz?'. The title uses the same service name as the card on /hizmet-sec ('Sigorta', not 'Sigorta / Kasko'). Keep the joined text, button texts, registration map and 'Kapat'. oto-yikama/MobileExtras.tsx uses the same dialog, so it changes too without an edit.",
+     "10. ServiceMode.tsx: the picker takes a boolean owner prop and hides the /hizmet-sec link (line 98) when true. profilim/page.tsx:236 passes it from the account already loaded there.",
+     "11. Last, optional look: convert mobile assets/images/typeback.png to public/typeback.webp with the installed sharp package and use it behind slider and cards at low opacity. Skip it if contrast suffers in dark mode.",
+     "12. Leave the search result targets as they are (selection.test.cjs target map)."
+    ],
+    "acceptance": [
+     "An owner who opens /hizmet-sec lands on /isletmem and never sees the service cards.",
+     "A customer or guest sees the band, search, slider and cards; at 390 one column in mobile order; at 820 and 1366 the full width is used with no single-cell alert or result block.",
+     "Closing and reopening the assistant keeps the conversation. Logging out still clears it (existing th-auth handler).",
+     "On a slow connection the fallback slide does not flash before the real slides.",
+     "Clicking a closed service opens the waiting dialog with the texts of step 9."
+    ],
+    "tests": [
+     "hero-flags.test.cjs: the last assert of the 'failed refresh' test pins router.replace(owner && !key?'/isletmem':href); change it to the owner-free form and add a check for the owner redirect to /isletmem.",
+     "selection.test.cjs: target map unchanged; add checks for the six headings, the empty text and the waiting-list texts.",
+     "Must stay green without edits: panel-shell, wash-entry, wash-gate-booking, booking-category."
+    ],
+    "dependsOn": []
+   },
+   {
+    "name": "P10-D Kayıt sonrası araç ekleme",
+    "package": "P10",
+    "files": [
+     "src/app/(panel)/profilim/(hesap)/araclar/page.tsx",
+     "scripts/vehicle-rules.test.cjs"
+    ],
+    "steps": [
+     "1. All changes apply only when postRegister is true (?ekle=1) and the user is not editing, except step 7. Normal add and edit stay as they are.",
+     "2. Modal title and aria name 'Araç Ekle' (was 'Yeni Araç Ekle'). Under it heading 'Aracınızı Ekleyin' and text 'Size özel bakım hatırlatmaları ve servis önerileri almak için aracınızın bilgilerini girin.'",
+     "3. Fields and labels in this order: 'Marka *', 'Model *', 'Yıl *', 'Plaka *', 'Kilometre *' + 'Son Bakım Km' (one row), 'Muayene Geçerlilik Tarihi' (min = today, local date), 'Yakıt Türü *'. Hide photo, package, foreign-plate toggle and VIN.",
+     "4. Buttons: 'Kaydet ve Devam Et' and below it the text button 'Şimdilik Atla'. Put the error box directly above the buttons with role=\"alert\". Server error: the server text without the 'Araç eklenemedi: ' prefix, or 'Araç kaydı sırasında bir hata oluştu.' when there is none. Network error: 'Araç bilgileri kaydedilirken bir sorun oluştu. Lütfen tekrar deneyin.'",
+     "5. Plate check: in validatePlate (344-355) change 'if (postRegister && wash) return' to 'if (postRegister) return'. In handleSubmit (439-463) use const skip = postRegister || !verification, no check request when skip is true, and addDecision(check, skip). Keep the postRegisterError field checks.",
+     "6. Leaving: after a successful save run if (postRegister) { router.replace('/hizmet-sec'); return } BEFORE loadVehicles, closeModal, the registration document, verification or preference dialogs. 'Şimdilik Atla', X and Escape also router.replace('/hizmet-sec'). In this mode the backdrop does not close the form.",
+     "7. Bug fix for all users in loadVehicles (line 199): map old English fuel codes to the FUEL_TYPES values: gasoline to 'Benzin', diesel to 'Dizel', electric to 'Elektrik', hybrid to 'Hibrit', lpg to 'Benzin&LPG'. Unknown values stay as they are.",
+     "8. When the brand list cannot be loaded, show an error in the form with 'Tekrar dene' instead of an empty list."
+    ],
+    "acceptance": [
+     "After sign-up, 'Aracımı Ekle' opens the short form; a valid save writes exactly one vehicle and lands on /hizmet-sec with no further dialog.",
+     "'Şimdilik Atla' writes nothing and lands on /hizmet-sec. Back does not reopen the form.",
+     "In this mode no plate-check request is sent.",
+     "Opening 'Araç Ekle' from the garage still shows photo, package, foreign plate, VIN and the plate check.",
+     "A vehicle stored with fuel 'diesel' is shown as 'Dizel' and that chip is selected in edit."
+    ],
+    "tests": [
+     "vehicle-rules.test.cjs: add a source check that the postRegister branch replaces to /hizmet-sec before loadVehicles, that addDecision receives skip, and that 'Şimdilik Atla' exists.",
+     "Same file: test the fuel mapping, including an unknown value.",
+     "Must stay green without edits: panel-guards.test.cjs, panel-page-render.test.cjs, panel-shell.test.cjs."
+    ],
+    "dependsOn": []
+   },
+   {
+    "name": "P10-E Tanıtım",
+    "package": "P10",
+    "files": [
+     "src/components/shared/IntroModal.tsx",
+     "scripts/intro-flags.test.cjs"
+    ],
+    "steps": [
+     "1. introModes (41): order car_wash, industrial, roadside, car_rental, insurance. Use local labels 'Çekici' for roadside and 'Sigorta/Kasko' for insurance; do not change serviceLabels in lib.",
+     "2. Subtitle (74): append ' Şimdi oto yıkama ile başlıyoruz!' only when wash is the only active service. Banner (123-124): 'Oto Yıkama şimdi aktif!' when wash is active; keep today's text otherwise.",
+     "3. Campaign slide (228): 'İlk randevuna özel hoş geldin indirimi kazan!'. Last slide (273): 'Hazır Başla!' instead of 'Hazırsın!'.",
+     "4. Effect (368-394): when token() is set, write the seen key and do not open; do the same on 'th-auth'. A user who signs in must not get the intro after logging out later.",
+     "5. Do not open on /sifremi-unuttum.",
+     "6. Swipe (460-469): on the last slide a left swipe (touch only, dx < -50, not while a request is pending) calls finish('register').",
+     "7. Keep unchanged: the guard at line 414 (guest on the bare '/' goes to /hizmet-sec through location.assign) and the regex pin in intro-flags.test.cjs:125."
+    ],
+    "acceptance": [
+     "A first-time guest on / sees the slides in the new order and texts, at 390 and 1366.",
+     "With a stored session the intro never opens, also after a later logout.",
+     "The intro does not cover /sifremi-unuttum.",
+     "Swiping left on the last slide opens the sign-up form."
+    ],
+    "tests": [
+     "intro-flags.test.cjs: update the modes order (22), the literal arrays (86, 94-100) and the banned-string list (106).",
+     "Add checks: the seen key is written when a token exists; /sifremi-unuttum is excluded; the wash-only subtitle appears only with one active service."
+    ],
+    "dependsOn": []
+   },
+   {
+    "name": "P17 Alt menü, sol ray ve panel çerçevesi",
+    "package": "P17",
+    "files": [
+     "src/lib/panelTabs.ts",
+     "src/lib/panelRules.ts",
+     "src/components/panel/PanelNav.tsx",
+     "src/components/panel/PanelRail.tsx",
+     "src/components/panel/PanelHeader.tsx",
+     "src/components/panel/PanelShell.tsx",
+     "src/components/layout/MobileTabs.tsx",
+     "src/components/AssistantChat.tsx",
+     "src/app/api/user/appointments/route.ts",
+     "tailwind.config.ts",
+     "public/testbott.webp (new)",
+     "scripts/panel-shell.test.cjs",
+     "scripts/business-panel.test.cjs",
+     "scripts/assistant-rules.test.cjs"
+    ],
+    "steps": [
+     "1. panelTabs.ts: rename the assistant tab to 'TamirAsistan' in CUSTOMER and OWNER. Add roleHome(role): owner '/isletmem', customer '/hizmet-sec', guest '/'. Leave homeTarget unchanged (Ana Sayfa tab = /oto-yikama, owner /isletmem).",
+     "2. D3 panel links: PanelHeader brand (line 32) and the PanelRail top link (line 38) use roleHome(role) instead of '/'. While the role is being checked keep the current skeleton and do not link to '/'.",
+     "3. PanelShell 43-45: replace the static 'Normal Site' link with a small client leaf exported from PanelNav.tsx. It renders only when there is no account, no account error and checking is false. PanelShell stays a server component.",
+     "4. PanelRail: replace the house icon at the top with /brand-logo.png (alt 'TamirHanem'); keep 'Hesabım'. The label must fit on one line (whitespace-nowrap, 9px if needed).",
+     "5. MobileTabs, panel tone only; the site tone stays as it is. All side items use #5A5A5A, with the selected one in bold. The selected item has a 64px circle in rgba(255,255,255,0.35) behind icon and label, icon size 26, and motion-safe scale 1.08.",
+     "6. Bar background: gradient left to right (#FFD32E to #FFC507), rounded top corners and a centre notch, made of three absolutely placed background pieces behind the links. Do not put mask or clip-path on the nav (it would cut the raised button). Keep the nav className strings pinned by wash-entry.test.cjs 83-93.",
+     "7. Centre button: 59px circle #5A5A5A with a yellow ring made in CSS and /testbott.webp at 44px (next/image unoptimized or <img>, because the file is animated). In the rail use the same image at about 28px. Copy the file from Z:/my-strapi-v4-frontend/assets/images/testbott.webp (248 KB). Do not add airound.webp.",
+     "8. 'Hazır Mesajlar': on /asistan below md the centre item becomes a button with this label. It toggles the quick panel by dispatching the window event 'th-assistant-quick' and has aria-expanded and aria-controls. On other pages it stays a link to /asistan.",
+     "9. AssistantChat (not compact): below md hide the inline quick buttons (297-303) and show them in a card opened by that event: title 'Hızlı Mesajlar', text 'Aşağıdaki seçeneklerden birini seçebilirsiniz', backdrop click and Escape close it, and choosing a message closes it and calls the existing quick(). From md up keep the inline buttons. Keep the wrapper className={compact?'space-y-3':'space-y-4'} and the final return line (pinned by panel-shell.test.cjs 335-337).",
+     "10. Badge look: #EF4444, 2px #FFC507 border, '99+' above 99, motion-safe pulse scale 1 to 1.2 in 800 ms alternating (keyframes in tailwind.config.ts; do not add a tablet screen). In the rail move the badge inside the Link. Put the count in the link's aria-label, for example 'Randevular, 3 işlem bekliyor'.",
+     "11. Badge drop on navigation: in useAppointmentBadge remove badge(0) from the main effect (it runs on every path change) and add a second effect with [account] AFTER the main one that sets 0. Keep the hook head that panel-shell.test.cjs 133-138 pins.",
+     "12. Badge filter: appointmentBadge counts only rows with a.carWash !== false. Mobile appointmentBadgeStore filters with filterAppointmentsByServiceType(..., 'car_wash') for both roles.",
+     "13. appointments route: replace &populate[service][populate]=ProfilePicture with &populate[service][populate][0]=ProfilePicture&populate[service][populate][1]=categories. The carWash calculation reads service categories that are never requested today. '&serviceId=' must stay the last part when history=1&serviceId is asked (review-checks.test.cjs 225-233).",
+     "14. isTabSelected: /firsatlar/* keeps 'Fırsatlar' selected for customers.",
+     "15. Correct the outdated comment at MobileTabs.tsx:14.",
+     "16. Keep the bottom bar on phone sub pages (plan §4.7: phone and tablet always have it)."
+    ],
+    "acceptance": [
+     "At 390 and 820 the panel shows the yellow bar with notch, raised robot button and the labels Ana Sayfa, Randevular, TamirAsistan, Fırsatlar, Profil (owner: Panel, Randevular, TamirAsistan, Kazanç, İşletmem). At 1366 the rail shows the same items and the bar is hidden.",
+     "The public-site bar looks the same as before.",
+     "Signed in, no panel link leads to '/', and 'Normal Site' is absent; a guest on a panel page still sees it.",
+     "The badge does not flash to 0 when changing tabs, does not count non-wash visits, and resets when the account changes.",
+     "On /asistan at 390 the centre button opens and closes 'Hızlı Mesajlar' by touch and keyboard.",
+     "With reduced motion nothing pulses or scales. The page's last content is not hidden behind the bar."
+    ],
+    "tests": [
+     "panel-shell.test.cjs: titles (20-21), rail icon and label (149), links (168-171, 291, 294), brand rule (177-179), colours and gradient (267-276), bar classes (408-411), PanelNav import line (440). Update only what changed. Add roleHome for the three roles and the guest-only 'Normal Site' leaf.",
+     "business-panel.test.cjs 220-236: add rows with carWash false (not counted) and without the field (counted).",
+     "assistant-rules.test.cjs: add a check for the th-assistant-quick listener and the two card texts.",
+     "Must stay green without edits: wash-entry, review-checks, notification-related and mobile-booking tests that read the appointments route."
+    ],
+    "dependsOn": []
+   },
+   {
+    "name": "P10-F Tarayıcı probları",
+    "package": "P10",
+    "files": [
+     "scripts/service-entry.browser.cjs",
+     "scripts/hero-flags.browser.cjs",
+     "scripts/intro-flags.browser.cjs",
+     "scripts/wash-entry.browser.cjs",
+     "scripts/discovery.browser.cjs",
+     "scripts/auth-host.browser.cjs",
+     "scripts/auth-lifecycle.browser.cjs",
+     "scripts/social-registration.browser.cjs",
+     "scripts/panel-guards.browser.cjs",
+     "scripts/selection.browser.cjs",
+     "scripts/inbox.browser.cjs",
+     "scripts/notification-panel.browser.cjs",
+     "scripts/apple-login.browser.cjs",
+     "scripts/general-campaigns.browser.cjs",
+     "scripts/run-probes.sh"
+    ],
+    "steps": [
+     "1. Start only after groups A-E and P17 are merged. Change no file under src; report a product bug to the group that owns the file.",
+     "2. Make the edits listed in probesAffected.",
+     "3. New sign-up rule: the submit button and the tab are both named 'Kayıt Ol', so select the submit by form button[type=submit]. Open the optional section before filling e-mail or referral.",
+     "4. Add a group 'home' to panel-guards.browser.cjs: guest stays on /; customer ends on /hizmet-sec; owner on /isletmem; no landing content visible in between; Back does not return to /; no 'Normal Site' when signed in; guest button 'Misafir olarak devam et'. Add 'home' to the group list in run-probes.sh.",
+     "5. inbox.browser.cjs line 255: run --selection at [390, 820, 1366].",
+     "6. Run all probes with scripts/run-probes.sh on a built copy. Eleven probe files are modules: alone they exit 0 with an empty log, so they count only when run through inbox.browser.cjs --<option>."
+    ],
+    "acceptance": [
+     "scripts/run-probes.sh prints ALL PROBES PASSED and no log is empty.",
+     "No assertion was deleted without a replacement, except scenario G of hero-flags, whose state can no longer occur."
+    ],
+    "tests": [
+     "The probes themselves, plus the full unit suite once after the merge."
+    ],
+    "dependsOn": [
+     "P10-A Kök yönlendirme ve public bağlantılar",
+     "P10-B Giriş ve kayıt penceresi",
+     "P10-C Hizmet seçimi",
+     "P10-D Kayıt sonrası araç ekleme",
+     "P10-E Tanıtım",
+     "P17 Alt menü, sol ray ve panel çerçevesi"
+    ]
+   }
+  ],
+  "rejected": [
+   "E33-7, E33-8, E33-9: already closed in the current code.",
+   "E38-7, E38-14: already closed.",
+   "E13-5, E40-10, E41-7, E04-4, E04-6: already closed.",
+   "E24-6 (location prompt in the intro): dead code on mobile, nothing to copy. E24-10: closed.",
+   "P17-01, P17-11, P17-20: closed.",
+   "E41-9 (skip the welcome step after social sign-up): rejected in favour of E13-4. The step stays for every sign-up so a visitor on a booking page is not moved away.",
+   "P17-16 target /oto-yikama for the brand link: rejected. The D3 text says customer /hizmet-sec, owner /isletmem. The 'Ana Sayfa' tab itself stays /oto-yikama.",
+   "E24-8 dialog chain after the post-sign-up save and the button text 'Daha sonra ekleyeceğim': rejected. Mobile AddVehiclePostRegister goes straight to ServiceTypeSelection and its button is 'Şimdilik Atla' (checked in the mobile file).",
+   "E33-4 inside P10: moved to P17, because PanelHeader, PanelRail, PanelShell and panel-shell.test.cjs belong there.",
+   "Changing '/' links in Footer, not-found and breadcrumbs: rejected. They are public pages and the redirect covers a signed-in click.",
+   "Listening to th-auth or storage in HomeRedirect: rejected, it would skip the welcome step and race with /isletmem and /profilim/araclar?ekle=1.",
+   "Middleware or cookie-based redirect for D3: rejected. The token is in localStorage and / must stay static for SEO.",
+   "E33-13 (late S:0 stream block) and E33-14 (double search box): no code change; measure the first only if a slowdown is seen.",
+   "E38-13 (different search result targets): left unchanged; the current targets are pinned by selection.test.cjs and work.",
+   "P17-14 (hide the bottom bar on phone sub pages as mobile does): rejected. Plan §4.7 says the bar is present on phone and tablet.",
+   "Filtering the visits list by car wash: the badge part is in P17, the list itself belongs to P13."
+  ],
+  "webAdaptations": [
+   "E33-6 / E33-10 / E33-11: the redirect runs in the browser after the static HTML is served, because the session is in localStorage and search engines need the landing HTML.",
+   "E38-3: still robot icon in the /hizmet-sec band instead of the Lottie animation; a new player dependency is not worth one icon.",
+   "E38-8: the slider keeps its web look and image fallback; only the early flash is removed.",
+   "E13-3: login is a window, not a page, so a visitor keeps the current page and draft. Below md it fills the screen.",
+   "E13-4 (and E41-9): the welcome step 'Aracımı Ekle' / 'Şimdilik Geç' stays, since the web cannot always leave the page after sign-up.",
+   "Tabs 'Giriş Yap' / 'Kayıt Ol' stay in the login window, since there are no separate screens to push.",
+   "E40-5: native date input instead of the wheel picker; it is accessible and has a keyboard.",
+   "E40-6 / E41-3: no profile photo at sign-up. The audit found that mobile never uploads the picked photo, so the field would lie to the user.",
+   "E40-9: visible field labels are kept next to the placeholders, for accessibility.",
+   "E41-5: the extra 'Mesafeli Hizmet Sözleşmesi' link stays because web sales need this disclosure.",
+   "'İşletme sahibi misiniz? Servis Başvurusu Yap': one line kept under the form, since it is the web's only entry to business sign-up.",
+   "E04-5: all vehicle fields are visible at once instead of appearing step by step; faster with a keyboard and on wide screens.",
+   "E24-5, E24-7, E24-11, E24-12, E24-13: the intro stays a window over the landing page with web controls (keyboard, buttons, mouse), not a full-screen first launch.",
+   "P17-07: CSS ring around the assistant button instead of the animated airound.webp; saves one more animated file on every page.",
+   "P17-13: from md up the quick messages stay inline; the pop-up card is only for phones.",
+   "P17-15: at lg and above the five tabs are a left rail, as plan §4.7 requires.",
+   "P17-18 / P17-19: hover, focus and reduced-motion states are added; the tutorial overlay of the app is not copied."
+  ],
+  "probesAffected": [
+   "service-entry.browser.cjs: the init script signs in and then opens '/' (407, 495, 557, 578, 597, 1091, 1129, 1161, 1195, 1218). These would now be redirected. Run the landing parts as a guest; move signed-in checks to /hizmet-sec.",
+   "hero-flags.browser.cjs scenario G (about 176-205): signed-in user on '/' holding the account answer. This state can no longer occur; retire G and assert the redirect to /hizmet-sec instead. Scenarios A-F are guests and stay.",
+   "intro-flags.browser.cjs: 349 #reg-referral is inside the closed optional section unless a pending referral opens it; 352 (no role question) stays true; 368 and 405 banner texts; 391 heading 'Hizmet seç' becomes 'Hangi hizmeti arıyorsunuz?'; 433-441 signed-in visit is redirected and the seen key is '1'; slide order and labels in ROWS (29-30).",
+   "wash-entry.browser.cjs 263: h1 'Hizmet seç' becomes 'Hangi hizmeti arıyorsunuz?'. The 'Hizmet seç' LINK checked near 408 on the wash home is unchanged.",
+   "discovery.browser.cjs: 163 and 306 wait for #reg-referral (open the section or rely on auto-open with a pending code); 318 e-mail field is in the optional section; 321 and 326 submit is now 'Kayıt Ol' (use button[type=submit]); 338 dialog name 'Yeni Araç Ekle' becomes 'Araç Ekle', then check the exit to /hizmet-sec. The welcome checks at 340-342 on /oto-yikama stay.",
+   "auth-host.browser.cjs 174-175: role question and 'Araç sahibiyim' click are gone. The e-mail field must be visible because defaultEmail opens the optional section. 177 keeps the username placeholder 'En az 5 karakter' if the placeholder is not changed.",
+   "auth-lifecycle.browser.cjs: 490-491 and 542-543 role clicks are gone; 503 and comments 536 and 574 submit is 'Kayıt Ol'. The '/' visits at 262, 275, 282 and 431 write th_user after load and stay valid only because HomeRedirect ignores storage and th-auth; any reload of '/' with a session now redirects.",
+   "social-registration.browser.cjs: the registerRolePicker count (451) becomes trivially 0, replace it with a check that the form did not take over; the phone field now shows '+90' and a formatted number; add the profile card; the welcome step at 466 is unchanged.",
+   "panel-guards.browser.cjs 255: heading 'Yeni Araç Ekle' becomes 'Araç Ekle' only if the visit uses ?ekle=1. New group 'home'.",
+   "selection.browser.cjs: tap('Asistan') at 739 and 802 works because the band button keeps aria-label 'Asistan'; use exact names, since the tab is now 'TamirAsistan'. The waiting dialog name 'Sigorta / Kasko' becomes 'Sigorta'. In roleLinks (254-292) owner searches on /hizmet-sec are impossible now: replace them with the redirect to /isletmem. Add chat persistence. Search label 'Hizmet ara' is unchanged.",
+   "inbox.browser.cjs 255: add width 820 to --selection.",
+   "notification-panel.browser.cjs 271 and apple-login.browser.cjs 93 use the login window: check their selectors after P10-B; Apple stays off in the normal run.",
+   "general-campaigns.browser.cjs 156-168: reads the tab bar by nav name 'Uygulama' and link names 'Fırsatlar' and 'Kazanç'. Expected to pass; the nav name must not change.",
+   "Any probe that closes the login window by clicking the backdrop at 390 must use the 'Kapat' button, since the card now fills the screen.",
+   "run-probes.sh: add the new 'home' group to the panel-guards loop."
+  ],
+  "questions": [],
+  "bugs": [
+   "Scope of this review: read-only. No test, build, server or probe was run. Web lines cited in the steps were opened, as were the mobile login, sign-up, post-sign-up vehicle, service selection, tab bar and badge files. Items marked (audit) come from the audits and were not re-checked.",
+   "src/app/api/user/appointments/route.ts: carWash reads service categories, but the request populates only ProfilePicture, so a mixed business with the wash category is treated as non-wash. Fixed in P17 step 13.",
+   "MobileTabs.tsx useAppointmentBadge: the badge goes to 0 on every page change and appears again after the request. Fixed in P17 step 11.",
+   "panelRules.ts appointmentBadge counts non-wash visits; mobile does not. Fixed in P17 step 12.",
+   "PanelRail.tsx 63-65: the badge is outside the link, so it is not clickable and has no accessible text. Fixed in P17.",
+   "src/app/api/auth/social/route.ts 31-40: firstName is empty for existing social users because Strapi stores name and surname. Fixed in P10-B step 16.",
+   "LoginModal.tsx 359-360: every login exception is shown as a network error. Fixed in P10-B step 13.",
+   "LoginModal.tsx: an invalid optional e-mail is refused only after the SMS code was sent and used. Fixed in P10-B step 12.",
+   "LoginModal.tsx: no role=dialog on the window and no role=alert on errors. Fixed in P10-B step 21.",
+   "src/app/api/auth/login/route.ts (not in any group): no no-store, redirect:'error' or timeout; it returns the field adress; a backend 5xx is reported as 401, so users read 'wrong password' during an outage. Needs a small separate fix.",
+   "Login and social routes have no rate limit on the web side. (audit)",
+   "ref/[code]/page.tsx: a signed-in user gets a pending referral and the sign-up window. Fixed in P10-A.",
+   "Sidebar.tsx: the phone drawer shows 'Giriş Yap' / 'Kayıt Ol' while signed in. Fixed in P10-A.",
+   "hizmet-sec/page.tsx: alert, loading and results take one grid cell on wide screens; the fallback slide flashes; the chat is lost on close; ml-auto is doubled at 126. Fixed in P10-C.",
+   "araclar/page.tsx: old English fuel codes are shown raw and no chip is selected in edit; ?ekle=1 stays after saving, so a reload reopens the form. Fixed in P10-D.",
+   "araclar/page.tsx: a failed brand list gives an empty list with no message (audit). Fixed in P10-D step 8.",
+   "The VIN typed on the web is never stored by the backend. (audit) Outside P10/P17; tell the owner of the vehicle screen.",
+   "IntroModal can open over /sifremi-unuttum. Fixed in P10-E.",
+   "AppointmentList is not filtered to wash visits as on mobile; after P17 the badge and the list can differ for non-wash visits until P13 is done.",
+   "MOBILE: the sign-up photo is picked but never uploaded. (audit)",
+   "MOBILE: AuthContext.register does not send the consent values to the backend, which is a KVKK evidence risk. (audit) Report to the mobile team.",
+   "MOBILE: AddVehiclePostRegister sends inspectionDate.toISOString().split('T')[0]; between 00:00 and 03:00 Turkish time this stores the previous day.",
+   "Docs: SCREEN-STATUS.md still has old line numbers and paths from before the (panel) move; plan §4.7 says forms are max-w-2xl, while the PanelPage form variant is reported as max-w-3xl in raw/p07-p08-spec.json."
+  ]
+ },
+ "audits": [
+  {
+   "part": "root-redirect",
+   "items": [
+    {
+     "id": "E33-1",
+     "title": "D3: a session on / is redirected (hard load, soft navigation, back/forward cache)",
+     "status": "open",
+     "mobile": "Z:/my-strapi-v4-frontend/app/_layout.tsx:276-280: if (jwt && userId && userType === \"authenticated\") router.replace(\"/(auth)/ServiceTypeSelection\"). The fallback in app/index.tsx:21-24 does the same. Local storage only, no request, always replace. While deciding, only an ActivityIndicator is shown (index.tsx:40-44).",
+     "web": "src/app/(public)/page.tsx:12-27 always renders the landing; nothing there reads the session. Only a fresh sign-in on bare / moves on (src/components/shared/LoginModal.tsx:120-121). There is no middleware, and the token is in localStorage, so the redirect must run in the browser. src/app/layout.tsx:65-76,90 already has a blocking head script.",
+     "change": "Two small parts, one target (/hizmet-sec) for every role; owners are forwarded by D5.\n(1) Hard load, no flash. Append to themeInitScript in src/app/layout.tsx: try { if (location.pathname === '/' && JSON.parse(localStorage.getItem('th_user') || '{}').jwt) { document.documentElement.style.visibility = 'hidden'; location.replace('/hizmet-sec') } } catch(e) {}\n(2) Soft navigation and bfcache. New client leaf src/components/home/HomeRedirect.tsx, rendered first in page.tsx. In useLayoutEffect: if token() then set leaving=true and router.replace('/hizmet-sec'). Do the same on 'pageshow' when event.persisted. While leaving, render <div className=\"fixed inset-0 z-[70] bg-th-bg\"/> so the landing is never painted.\nDo NOT redirect on th-auth or storage: sign-up on / publishes th-auth and then shows the 'Hoş Geldin' step (LoginModal.tsx:316-318, 484).\nBack button: replace leaves no / entry. If / is already in history (guest browsed, then signed in), Back mounts HomeRedirect, or pageshow fires, and that entry is replaced, so there is no loop.\nQuery and hash: test the pathname only and drop them. No code builds or reads '/?...'; the only '/#' link is /#yaygin-problemler (src/components/home/VehicleGuide.tsx:22), used on the landing itself.",
+     "files": [
+      "src/app/layout.tsx",
+      "src/app/(public)/page.tsx",
+      "src/components/home/HomeRedirect.tsx (new)"
+     ],
+     "test": "New probe group, e.g. panel-guards 'home', at 390/820/1366. Customer opens /, /?utm=x and /#yaygin-problemler: ends on /hizmet-sec, history.length does not grow, and #home-service-search is never visible (sample with requestAnimationFrame from an init script). Owner ends on /isletmem. Guest stays on /. Guest: / -> 'Geç' -> /hizmet-sec -> sign in -> Back: landing not shown. Sign-up on / still shows the welcome step. Unit: run the head script string against a fake location/localStorage (guest, session, corrupt JSON, other path).",
+     "risk": "Medium, mostly tests. These probes open / signed in and will break: service-entry (init script at 213-216; / opened at 407, 495, 557, 578, 597, 1091, 1129, 1161, 1195, 1218), hero-flags scenario G (176-200) and intro-flags scenario E (435-441). Make the service-entry init script drop th_user when pathname is /, retire hero G, and turn intro E into 'redirected, no intro'. If the hard navigation fails, the browser error page is shown instead of the landing."
+    },
+    {
+     "id": "E33-2",
+     "title": "Owner arriving at /hizmet-sec from / must reach /isletmem (D5 dependency)",
+     "status": "open",
+     "mobile": "SignIn.tsx:470-571 (as cited in SCREEN-STATUS E33, not re-read): an owner goes to the business tab. Cold start sends everyone to ServiceTypeSelection (_layout.tsx:276-280). D5 decides the web rule.",
+     "web": "src/app/(panel)/hizmet-sec/page.tsx:227-231 renders Selection with owner={!!account?.service} and has no redirect. The only owner jump is line 178, after tapping a category. SCREEN-STATUS's '/hizmet-sec page.tsx:177 sends owners to /isletmem' is only true for that tap.",
+     "change": "In ServiceSelectionPage: useEffect(() => { if (account?.service) router.replace('/isletmem') }, [account, router]), and keep returning the existing 'Hesap kontrol ediliyor…' line while account?.service is set. Do not guess the owner in the head script from localStorage 'th-business-<id>': a stale key would send a former owner to /isletmem and then /profilim?erisim=yok (RequireBusiness.tsx:19). Ship in the same package as E33-1 and only once if the D5 item also covers it.",
+     "files": [
+      "src/app/(panel)/hizmet-sec/page.tsx"
+     ],
+     "test": "Probe: owner opens / and /hizmet-sec, both end on /isletmem and 'Hizmet seç' is never shown. Account request returns 500: stays on /hizmet-sec with 'Tekrar dene'.",
+     "risk": "Low. selection.browser.cjs --role-links may open /hizmet-sec as an owner; check and adapt it. An owner sees one extra status line for the length of the account request."
+    },
+    {
+     "id": "E33-3",
+     "title": "Sign-in on / with a query or hash leaves the user on the landing; sign-in there adds a history entry",
+     "status": "open",
+     "mobile": "_layout.tsx:276-280 and index.tsx:22-24: a signed-in user never stays on the entry screen, and navigation is router.replace.",
+     "web": "src/lib/loginDestination.ts:8: pathname === '/' && !search && !hash ? '/hizmet-sec' : null. LoginModal.tsx:121 uses location.assign. LoginModal.tsx:525 (closing the welcome step) has the same bare-/ condition and also uses assign.",
+     "change": "loginDestination: return pathname === '/' ? '/hizmet-sec' : null for a customer; keep the signature so callers do not change. finishLogin: if (destination) location[location.pathname === '/' ? 'replace' : 'assign'](destination). closeWelcome: else if (location.pathname === '/') location.replace('/hizmet-sec'). Leave IntroModal.tsx:414 alone: that visitor is a guest.",
+     "files": [
+      "src/lib/loginDestination.ts",
+      "src/components/shared/LoginModal.tsx",
+      "scripts/panel-guards.test.cjs"
+     ],
+     "test": "panel-guards.test.cjs:312-313 currently expect null for '/?ref=1' and '/#sss'; change both to '/hizmet-sec'. The order regex at 318 still matches. Probe: sign in on /?utm=x and land on /hizmet-sec.",
+     "risk": "Low. Customers on any other page still stay in place, so pending booking and favourite intents are kept."
+    },
+    {
+     "id": "E33-4",
+     "title": "Panel shell links to / while signed in: phone brand, desktop rail icon, footer 'Normal Site'",
+     "status": "open",
+     "mobile": "No counterpart: the app has no public site. User decision D3 (PANEL_PARITY_PLAN.md:266): these links are hidden or go to the role home when signed in.",
+     "web": "src/components/panel/PanelHeader.tsx:32 (href=\"/\", tab roots, <lg); src/components/panel/PanelRail.tsx:38 (href=\"/\", ≥lg); src/components/panel/PanelShell.tsx:43-45 ('Normal Site', in a server component).",
+     "change": "Add one function to src/lib/panelTabs.ts: roleHome(role) => role === 'owner' ? '/isletmem' : role === 'customer' ? '/hizmet-sec' : '/'. PanelHeader and PanelRail use href={roleHome(role)}; both already call usePanelNav(), which returns role. For a customer this is also the rail's only way to the service hub, since the 'Ana Sayfa' tab goes to /oto-yikama. While the session is checked role is 'guest', so the link is / and E33-1 still sends the user on. Footer: move the 'Normal Site' <li> into a small client leaf that returns null unless role === 'guest' && !checking.",
+     "files": [
+      "src/lib/panelTabs.ts",
+      "src/components/panel/PanelHeader.tsx",
+      "src/components/panel/PanelRail.tsx",
+      "src/components/panel/PanelShell.tsx",
+      "src/components/panel/PanelNav.tsx (or a new leaf for the footer link)",
+      "scripts/panel-shell.test.cjs"
+     ],
+     "test": "Unit test for roleHome with three roles. Update panel-shell.test.cjs:169-171, 291 and 294, which assert the literal href=\"/\" and 'Normal Site' in PanelShell. Probe at 390/820/1366: no a[href=\"/\"] in the panel for customer and owner; a guest still has the brand link and 'Normal Site'.",
+     "risk": "Low. For guests the footer link appears after the session check, a small shift at the bottom of the page. Rendering it with 'invisible' while checking avoids the shift."
+    },
+    {
+     "id": "E33-5",
+     "title": "Public chrome links to / while signed in",
+     "status": "open",
+     "mobile": "No counterpart; public pages are web-only. Same D3 rule.",
+     "web": "Header.tsx:255-258 (logo) and 468-477 ('Normal Site', only inside the owner menu, so always signed in). Sidebar.tsx:174 (phone logo), 243-250 ('Normal Site', owner block only), 48 ('Ana Sayfa' in navLinks, rendered at 253 and 413), 389 and 397 (vertical slogan and brand). Footer.tsx:107 (logo). Plain page links: not-found.tsx:24, arac/2-el-parca:22, arac/workshop-kilavuzlari:22, arac/ansiklopedi/[system]:178, ariza-bul:129, hata-bildir:106 and 125, iletisim:145, obd/[code]:224 and 249, teklif-al:184.",
+     "change": "Header and Sidebar already hold useAccount(): compute home = account ? roleHome(account.service ? 'owner' : 'customer') : '/' and use it for the logo, vertical links and the 'Ana Sayfa' item (map link.href === '/' ? home : link.href). Delete both 'Normal Site' entries, their divider and the unused Globe import. Leave Footer, not-found and the breadcrumb links as href=\"/\": E33-1 redirects them, and changing 11 server-rendered links would alter SEO HTML for no visible gain.",
+     "files": [
+      "src/components/layout/Header.tsx",
+      "src/components/layout/Sidebar.tsx"
+     ],
+     "test": "Probe on /kurumsal at 390 and 1366: customer logo href is /hizmet-sec, owner /isletmem, guest /. No 'Normal Site' text for an owner. Footer logo click as a customer ends on /hizmet-sec with no landing frame.",
+     "risk": "Low. Both components load with ssr:false (ClientChrome.tsx:7-8), so server HTML does not change. isActive('/') and handleNavClick keep working for guests."
+    },
+    {
+     "id": "E33-6",
+     "title": "/ref/[code] opened by a signed-in user",
+     "status": "web-adaptation",
+     "mobile": "Z:/my-strapi-v4-frontend/app/ref/[code].tsx:15-33: stores pending_referral_code and router.replace to /(auth)/SignUp with no session check. Text 'Davet kontrol ediliyor...'.",
+     "web": "src/app/(public)/ref/[code]/page.tsx:13-28: also no session check. It replaces to / and asks for the register modal up to 40 times. After E33-1 a signed-in user would get the sign-up form on top of /hizmet-sec.",
+     "change": "First lines of the effect: if (token()) { router.replace('/hizmet-sec'); return }. The code is not stored and no modal opens. Guest flow stays as is. Copying mobile would be worse: a code only counts for a new account, and completing that form would replace the current session.",
+     "files": [
+      "src/app/(public)/ref/[code]/page.tsx"
+     ],
+     "test": "Probe: customer opens /ref/ABC123 -> /hizmet-sec, no [data-modal-card], pending_referral_code absent. Guest -> / with the register form prefilled (existing behaviour).",
+     "risk": "Low."
+    },
+    {
+     "id": "E33-7",
+     "title": "Stale or expired token on /",
+     "status": "closed",
+     "mobile": "_layout.tsx:276 only checks that the token exists. Expiry is handled later in contexts/AuthContext.tsx:1213-1228: Alert 'Oturum Süresi Doldu' / 'Güvenliğiniz için lütfen tekrar giriş yapın.', logout, router.replace SignIn.",
+     "web": "SessionGates lives in the root layout and calls legal-consent/status on load (SessionGates.tsx:47). A 401 runs confirmExpired (src/lib/mobil.ts:15-25,41), which rechecks the account, removes th_user and fires th-session-expired. SessionGates.tsx:80-84,154-161 then shows the same text and opens the login window. An unreadable th_user gives an empty token (mobil.ts:3-8), so the landing is shown.",
+     "change": "None. With E33-1 the expired session is handled on /hizmet-sec, which guests can use, instead of on the landing. Do not add an account request before redirecting: it would bring the flash back and strand users when the network is down.",
+     "files": [],
+     "test": "Add to the new probe group: / with a token the fixture answers 401 for -> /hizmet-sec, 'Oturum Süresi Doldu' visible, login window open, th_user removed; opening / again shows the landing.",
+     "risk": "The page may show 'Oturum doğrulanamadı. Yeniden giriş yapın.' (mobil.ts:100) for a moment before th_user is cleared. Read from the code, not run."
+    },
+    {
+     "id": "E33-8",
+     "title": "Logout",
+     "status": "closed",
+     "mobile": "app/(tabs)/ProfileTab.tsx:343-370: navigation reset to (auth)/SignIn.",
+     "web": "src/app/(panel)/profilim/page.tsx:124-128 removes th_user, fires th-auth and th-logout, and opens the login window in place. Account deletion replaces to /profilim and opens login ((hesap)/gizlilik/page.tsx:176-180). Header.tsx:192-197 stays on the public page. Nothing navigates to /.",
+     "change": "None. After logout / shows the landing because no token is left, and E33-4 turns the panel links back into / through the role.",
+     "files": [],
+     "test": "Add to the probe: log out on /profilim, open /, landing visible and no redirect.",
+     "risk": "None."
+    },
+    {
+     "id": "E33-9",
+     "title": "IntroModal for signed-in users on /",
+     "status": "closed",
+     "mobile": "_layout.tsx:276-286: the authenticated check returns before the onboarding check, so a signed-in user never sees Onboarding.",
+     "web": "src/components/shared/IntroModal.tsx:369 returns when token() exists. It checks again when the 800 ms timer fires (379) and closes on th-auth, another tab's sign-in and open-login-modal (374-387).",
+     "change": "None.",
+     "files": [],
+     "test": "intro-flags.browser.cjs scenario E (433-441) covers it; adapt it to the redirect.",
+     "risk": "None."
+    },
+    {
+     "id": "E33-10",
+     "title": "A guest who has already seen the intro gets the landing",
+     "status": "web-adaptation",
+     "mobile": "_layout.tsx:287-289 and index.tsx:28-31: seen but not signed in -> ServiceTypeSelection.",
+     "web": "/ shows the landing. 'Geç' on the first visit goes to /hizmet-sec (IntroModal.tsx:414).",
+     "change": "None. D3 keeps the landing for guests because it is the public and SEO entry. Tick the SCREEN-STATUS E33 line as intended.",
+     "files": [],
+     "test": "Guest with tamirhanem-intro-seen=1 stays on / (in the new probe group).",
+     "risk": "None."
+    },
+    {
+     "id": "E33-11",
+     "title": "Guest token and splash screen",
+     "status": "web-adaptation",
+     "mobile": "_layout.tsx:275-276 excludes guest tokens through userType === \"authenticated\". app/index.tsx:40-44 shows a full-screen ActivityIndicator.",
+     "web": "No guest token was found: th_user is written in LoginModal.tsx:116, 316 and 484, after sign-in or sign-up. There is no splash.",
+     "change": "None. On the web the page itself is the first paint, so a splash would only delay it. For signed-in users the hidden page in E33-1 takes its place.",
+     "files": [],
+     "test": "None needed.",
+     "risk": "None."
+    },
+    {
+     "id": "E33-12",
+     "title": "SSR and SEO output of / stays the same",
+     "status": "open",
+     "mobile": "Not applicable.",
+     "web": "page.tsx is a static server component with no metadata of its own (it uses src/app/layout.tsx:29-56). Header, Sidebar and IntroModal are ssr:false.",
+     "change": "Constraint on E33-1: no cookies(), headers(), middleware or dynamic rendering for /. HomeRedirect renders null on the server. The only HTML difference is the longer head script (on every page) plus the client reference in the flight data. Crawlers without th_user are not redirected.",
+     "files": [
+      "src/app/layout.tsx",
+      "src/app/(public)/page.tsx"
+     ],
+     "test": "Compare the old and new built index.html: same title, meta tags, visible text and link list after removing <script>. Build output still marks / as static. curl / returns 200, not 3xx.",
+     "risk": "Low."
+    },
+    {
+     "id": "E33-13",
+     "title": "Hidden S:0 stream on public pages",
+     "status": "open",
+     "mobile": "Not applicable.",
+     "web": "The plan blames (public)/loading.tsx; that is only half the cause. React outlines any completed Suspense boundary once the flushed bytes plus the boundary exceed progressiveChunkSize, default 12800 (node_modules/next/dist/compiled/react-dom/cjs/react-dom-server.edge.development.js:4512, 4565-4566, 7875-7888). I found no Next setting for it. This fits 47 of 80 pages being affected: the large ones. There are two boundaries: loading.tsx and the bare <Suspense> in SiteChrome.tsx:19.",
+     "change": "No code change in P10; measure first. Deleting loading.tsx alone would not help: the content would then be outlined by the SiteChrome boundary, with an empty fallback instead of a spinner. Removing that one too brings back the React #418 redraw noted at SiteChrome.tsx:18. The reveal script is inline at the end of the same HTML and runs on the next frame, so it waits for the HTML download, not for the JS bundles; the expected cost is small (inferred, not measured). E33-1 does not depend on it because its script is in <head>. Worth doing now: fix the visible fallback text 'Yukleniyor...' to 'Yükleniyor...'.",
+     "files": [
+      "src/app/(public)/loading.tsx"
+     ],
+     "test": "Measure FCP and LCP of / on slow 4G from the production build, against a copy with both boundaries removed; act only if LCP differs clearly. route-groups.test.cjs:63 requires loading.tsx in both groups.",
+     "risk": "Changing the boundaries risks hydration errors on all public pages. The text fix has none."
+    },
+    {
+     "id": "E33-14",
+     "title": "Duplicate home search box seen twice",
+     "status": "open",
+     "mobile": "Not applicable.",
+     "web": "Ids at src/components/home/Hero.tsx:643 and 660. Likely mechanism from React's inline runtime (react-dom-server.edge.production.js:2551): $RC only queues the reveal, and $RV removes the hidden S:0 copy in requestAnimationFrame or a later timeout. If React client-renders the boundary before that frame, the new copy and the hidden copy exist together until $RV runs. requestAnimationFrame is late in throttled or background pages, which matches 'only under parallel load'. Inferred from the code, not reproduced.",
+     "change": "None. The state is temporary, the second copy is hidden, and $RV removes it even when the original boundary is gone. Keep the probes' wait for a single copy (industrial-search.browser.cjs:511, 593, 690) and record this explanation in the plan.",
+     "files": [],
+     "test": "Optional check: delay requestAnimationFrame by about 2 s in an init script, open / and count #home-service-search over time. Expected: at most 2, then 1.",
+     "risk": "A script or test that uses getElementById in that window can get the hidden copy. No user-visible effect expected."
+    }
+   ],
+   "bugs": [
+    "src/components/layout/Sidebar.tsx:362-378: the phone drawer on public pages always shows 'Giriş Yap' and 'Kayıt Ol', also when signed in (no account check), and offers no profile or logout there. Smallest fix: render the block only when !businessAccount, otherwise a link to /profilim.",
+    "src/app/(public)/ref/[code]/page.tsx:13-28: a signed-in user who opens a referral link gets the sign-up window and the code is stored in pending_referral_code; completing the form replaces the current session (see E33-6).",
+    "src/lib/loginDestination.ts:8 and LoginModal.tsx:525: a customer who signs in or signs up on /?anything or /#anything stays on the landing (see E33-3).",
+    "src/app/(public)/loading.tsx:6: 'Yukleniyor...' lacks the Turkish character. It is the first text shown on every public page whose content is outlined (47 of 80 by the plan's count), so it is more visible than the plan suggests. The plan notes the same defect in (panel)/loading.tsx and (panel)/error.tsx.",
+    "docs/panel-parity/SCREEN-STATUS.md E33 says /hizmet-sec sends owners to /isletmem at page.tsx:177. It does so only after a category tap (page.tsx:178); opening the page as an owner shows the customer hub.",
+    "docs/panel-parity/PANEL_PARITY_PLAN.md:305 names only (public)/loading.tsx as the cause of the S:0 stream. The Suspense in SiteChrome.tsx:19 would do the same if loading.tsx were removed.",
+    "Minor: a tab already open on / does not leave the landing when the user signs in from another tab; it does so on the next load. Reacting to th-auth or storage would break the sign-up welcome step, so I suggest accepting it."
+   ],
+   "existingTests": [
+    "scripts/panel-guards.test.cjs:295-320 - loginDestination table and finishLogin order; lines 312-313 must change for E33-3",
+    "scripts/panel-shell.test.cjs:169-171, 291, 294 - assert the literal href=\"/\" in PanelHeader and PanelRail and 'Normal Site' in PanelShell; must change for E33-4",
+    "scripts/route-groups.test.cjs:60-75 - both groups must keep loading.tsx; the root layout must not contain chrome",
+    "scripts/intro-flags.test.cjs:124 - IntroModal keeps location.assign('/hizmet-sec'); unaffected",
+    "scripts/intro-flags.browser.cjs:433-441 - scenario E opens / signed in; must be adapted",
+    "scripts/hero-flags.browser.cjs:167-200 - scenario G uses the landing hero signed in; no longer reachable, retire it",
+    "scripts/service-entry.browser.cjs:213-216 - the init script signs in on every load, and / is opened at 407, 495, 557, 578, 597, 1091, 1129, 1161, 1195, 1218; must run as a guest on /",
+    "scripts/industrial-search.browser.cjs:505-593, 684-690 - opens /, waits for a single search box; no th_user use found, so expected to be unaffected",
+    "scripts/auth-lifecycle.browser.cjs:262-282, 431 and scripts/social-registration.browser.cjs:485 - write th_user after / has loaded; pass only if HomeRedirect does not react to storage or th-auth",
+    "scripts/selection.browser.cjs:711-713 - guest / -> 'Geç' -> /hizmet-sec; unaffected. Its --role-links option needs a check for D5",
+    "scripts/panel-guards.browser.cjs - the natural place for the new 'home' group; run-probes.sh:15 lists its groups and must get the new name"
+   ]
+  },
+  {
+   "part": "service-select",
+   "items": [
+    {
+     "id": "E38-1",
+     "title": "Başlık: logo, 'Merhaba 👋' ve 'Hangi hizmeti arıyorsunuz?'",
+     "status": "open",
+     "mobile": "Z:/my-strapi-v4-frontend/app/(auth)/ServiceTypeSelection.tsx:2055-2089. Yellow gradient (#FFD32E to #FFC507), 42px rounded icon-inapp.png, 'Merhaba 👋' (14px, #7A7A7A), 'Hangi hizmeti arıyorsunuz?' (18px bold, #5A5A5A, one line), bot button on the right.",
+     "web": "src/app/(panel)/hizmet-sec/page.tsx:181-184 shows only <h1>Hizmet seç</h1> and a text 'Asistan' button. The fixed yellow PanelHeader (h-14, below lg) sits above it. public/brand-logo.png is byte-identical to the mobile icon-inapp.png (checked with cmp), so no new asset is needed.",
+     "change": "Replace the content of the header div at 181-184 with: <img alt=\"\" src=\"/brand-logo.png\" className=\"size-11 shrink-0 rounded-xl\"/>, a min-w-0 flex-1 block holding <p className=\"text-sm\">Merhaba 👋</p> and <h1 className=\"truncate font-display text-lg md:text-2xl font-extrabold\">Hangi hizmeti arıyorsunuz?</h1>, then the assistant button. Yellow band: on the phone '-mx-4 -mt-4 px-4 py-3 bg-[#FFC507] text-[#5A5A5A]' so it continues the PanelHeader; from md 'md:m-0 md:rounded-2xl'. The search stays the second grid cell; add md:self-center to it. Keep the link text 'Hizmet seç' on other pages: only this h1 changes.",
+     "files": [
+      "src/app/(panel)/hizmet-sec/page.tsx",
+      "scripts/wash-entry.browser.cjs",
+      "scripts/intro-flags.browser.cjs"
+     ],
+     "test": "Source assert in scripts/selection.test.cjs for both strings. Browser: update the h1 locator at wash-entry.browser.cjs:263 and intro-flags.browser.cjs:391 from 'Hizmet seç' to 'Hangi hizmeti arıyorsunuz?'. inbox.browser.cjs --selection then checks scrollWidth and that the last card ends above the tab bar (selection.browser.cjs:717-720).",
+     "risk": "Low. Two browser probes break if their h1 locator is not updated. By calculation (not measured), about 65px of spare height remains at 390x844, so the band must stay close to the present header height."
+    },
+    {
+     "id": "E38-2",
+     "title": "Asistan girişi: bot ikonu ve 'Nasıl yardımcı olabilirim?' balonu",
+     "status": "open",
+     "mobile": "ServiceTypeSelection.tsx:2093-2119. Floating bot button in the header; tooltip 'Nasıl yardımcı olabilirim?' while the chat is closed (white, 1.5px yellow border, above the icon, right aligned: styles 2969-2986).",
+     "web": "src/app/(panel)/hizmet-sec/page.tsx:183 is a yellow button with the text 'Asistan'. A search of src found no such tooltip and no lottie use; package.json has no lottie dependency.",
+     "change": "Make the button icon-only: relative, size-11, rounded-full, bg-white/25, aria-label=\"Asistan\", <Bot/>. While !chat render inside it <span aria-hidden className=\"absolute right-0 bottom-full mb-1 whitespace-nowrap rounded-xl border border-[#FFC507] bg-th-bg px-3 py-1 text-xs font-semibold text-th-fg\">Nasıl yardımcı olabilirim?</span>. The bubble must not be clipped by the fixed PanelHeader; if it does not fit above, place it left of the icon on the 'Merhaba' line.",
+     "files": [
+      "src/app/(panel)/hizmet-sec/page.tsx"
+     ],
+     "test": "selection.browser.cjs already opens it with the exact button name 'Asistan' (lines 739 and 802), so keep that aria-label. Add: tooltip text visible when closed and absent when open; its boundingBox is inside the viewport and below the 56px bar at 390.",
+     "risk": "Low. The only real risk is overlap with the title at 320-390px; check with a screenshot."
+    },
+    {
+     "id": "E38-3",
+     "title": "Asistan: Lottie robot ve bağlı yüzen balon yerine Bot ikonu ve Modal",
+     "status": "web-adaptation",
+     "mobile": "ServiceTypeSelection.tsx:2100-2106 LottieView tamirhanembot.json; 2183-2293 inline bubble under the icon, title 'Tamirhanem Asistan', input 'Mesajınızı yazın...', text only.",
+     "web": "src/app/(panel)/hizmet-sec/page.tsx:223 opens Modal with <AssistantChat compact>; compact mode hides the attachment button and quick chips. The greeting is the same text ('Merhaba! Ben Tamirhanem AI asistanıyım. Size nasıl yardımcı olabilirim?', assistantRules.ts:4). The login prompt and AI consent flow exist in both.",
+     "change": "None. Reason: a Lottie player is a new dependency for one decorative icon, and the existing Modal (bottom sheet on the phone, centred dialog from sm) already gives the same chat. The title 'TamirHanem Asistan' equals the mobile Assistant tab title (Assistant.tsx:842), so keep it. The audit statement that the bubble 'routes actions (1773-1870)' is wrong: those lines send the chat message and handle search result taps.",
+     "files": [],
+     "test": "Covered by selection.browser.cjs:739-746 and 802-815.",
+     "risk": "None."
+    },
+    {
+     "id": "E38-4",
+     "title": "Asistan kapatılınca konuşma kayboluyor",
+     "status": "open",
+     "mobile": "ServiceTypeSelection.tsx:1035 and 2184. chatMessages is screen state, so closing the bubble (2097, 2206) and opening it again keeps the conversation.",
+     "web": "src/app/(panel)/hizmet-sec/page.tsx:223 '{chat&&<Modal ...><AssistantChat/></Modal>}' unmounts the chat on close. AssistantChat keeps messages in useState and aborts the pending request on unmount.",
+     "change": "Keep it mounted after the first open: add const [opened,setOpened]=useState(false), set it in the button click, and render {opened&&<div hidden={!chat}><Modal ...>...</Modal></div>}. The hidden parent also hides the fixed child.",
+     "files": [
+      "src/app/(panel)/hizmet-sec/page.tsx"
+     ],
+     "test": "selection.browser.cjs after 'Yerel yanıt' (about line 811): close, reopen, assert 'Yerel yanıt' is still visible. Existing user-change checks still pass because Selection is keyed by account id (line 231).",
+     "risk": "Low. Modal keeps its Escape listener while hidden, which only sets chat to false again. The hidden wrapper takes no grid cell because it is display:none."
+    },
+    {
+     "id": "E38-5",
+     "title": "Arka plan deseni (typeback.png)",
+     "status": "open",
+     "mobile": "ServiceTypeSelection.tsx:2161-2166 ImageBackground typeback.png behind slider and grid; styles contentBackgroundImage: top scale(270), opacity 0.1. The image is a yellow star pattern, 1024x1024, 137476 bytes.",
+     "web": "src/app/(panel)/hizmet-sec/page.tsx:193-221 has no background; the asset is not in public/.",
+     "change": "Convert the asset to public/typeback.webp and paint it behind the 'Hizmetlerimiz' section only: section className=\"relative\", first child <span aria-hidden className=\"pointer-events-none absolute -inset-4 -z-10 bg-[url('/typeback.webp')] bg-[length:512px] opacity-10\"/>, plus 'isolate' on the section so -z-10 stays above the page background. Purely cosmetic: do it last.",
+     "files": [
+      "src/app/(panel)/hizmet-sec/page.tsx",
+      "public/typeback.webp"
+     ],
+     "test": "Screenshots at 390/820/1366 in light and dark; the existing scrollWidth<=innerWidth assert in selection.browser.cjs:720 also proves the negative inset adds no sideways scroll.",
+     "risk": "Very low. At 10% opacity it is hardly visible; negative inset must not exceed the px-4 page padding."
+    },
+    {
+     "id": "E38-6",
+     "title": "Arama kutusu metni",
+     "status": "open",
+     "mobile": "ServiceTypeSelection.tsx:2136 placeholder 'Hizmet, Servis veya Kampanya Ara...'",
+     "web": "src/app/(panel)/hizmet-sec/page.tsx:188 placeholder 'Hizmet, servis veya kampanya ara'",
+     "change": "Replace the placeholder with the exact mobile text. Keep aria-label 'Hizmet ara'.",
+     "files": [
+      "src/app/(panel)/hizmet-sec/page.tsx"
+     ],
+     "test": "Source assert in scripts/selection.test.cjs. A grep found no script that uses the old placeholder; the probe finds the field by 'Hizmet ara'.",
+     "risk": "None."
+    },
+    {
+     "id": "E38-7",
+     "title": "Ana kart alt başlığı 'Premium Parlaklık'",
+     "status": "closed",
+     "mobile": "ServiceTypeSelection.tsx:247 SERVICE_TYPE_CONFIGS.car_wash.subtitle 'Premium Parlaklık', shown at 682. Only the big card shows a subtitle; small cards show only the label (612-633).",
+     "web": "src/app/(panel)/hizmet-sec/page.tsx:212 'Premium Parlaklık', main card only.",
+     "change": "None. Text and scope are identical; hard-coding is fine for one use. Card order, 'Hizmetlerimiz', 'KEŞFET', 'AKTİF', 'Yakında' and all six labels also match. Remaining styling difference: the mobile 'Yakında' pill is yellow with #5A5A5A text (896-920) and the web pill is bg-slate-800 with white text (page.tsx:214); a one-class change to 'bg-[#FFC507] text-[#5A5A5A]' matches it if wanted.",
+     "files": [],
+     "test": "selection.browser.cjs:716 checks 6 cards and uses the names '... · Aktif' / '... · Yakında'.",
+     "risk": "None. The yellow pill has lower text contrast than the current one."
+    },
+    {
+     "id": "E38-8",
+     "title": "Slider: görünüm ve yedek içerik",
+     "status": "web-adaptation",
+     "mobile": "ServiceTypeSelection.tsx:287-532. Full-width 260pt slider with parallax, oval mask and text beside the cut, 5 s autoplay, tap opens Campaigns (330). Data: /home-page-sliders?populate=* (1060). Fallback: partner slides Albaraka Türk, Filtre Bakım, Maxima (113-142), shown only on an empty answer or an error.",
+     "web": "src/app/(panel)/hizmet-sec/page.tsx:25-66. Rounded card, 5 s autoplay, swipe, dots, link to /firsatlar. Data is the same endpoint through /api/home?kind=slides (api/home/route.ts:78,113-115), with the same 'Özel Kampanya' default badge. Fallback: two own slides (20-23).",
+     "change": "Keep the card. Reason: a masked, full-bleed parallax slider would be cropped and oversized on a wide screen and pushes the service cards off a 390x844 phone. Do not copy the partner fallback: it would show hard-coded third-party campaigns when the API fails. The height on desktop is handled in E38-9 and the first-paint flash is listed under bugs.",
+     "files": [],
+     "test": "selection.browser.cjs:713-722 checks real slides and the second dot.",
+     "risk": "None."
+    },
+    {
+     "id": "E38-9",
+     "title": "Duyarlı düzen 390 / 820 / 1366",
+     "status": "open",
+     "mobile": "Phone only: header, search, slider (height/width = 260/375), then a 3-column grid with a 2x2 main card (ServiceTypeSelection.tsx:535-540, 652-706). When searching, the results take the full width under the search and replace slider and grid (2155-2180).",
+     "web": "The old narrow column is closed: page.tsx:180 uses PanelPage variant=grid columns={2} (max-w-6xl, two columns from md) and the tab bar is hidden from lg. Still open: (a) alert (191), loading line (192) and Results (193) are normal grid cells, so Results fills only the left half at 820 and 1366, and an alert moves the slider up beside it and leaves 'Hizmetlerimiz' alone in the left half of the next row; (b) the slider is md:min-h-44 (176px) next to a services block of about 410px (calculated from its classes), leaving an empty area below it.",
+     "change": "(a) Add md:col-span-2 to the alert <p>, the loading <p> and the Results <section>. From lg, Results can also use the width inside: 'lg:grid lg:grid-cols-2 lg:gap-x-6 lg:space-y-0' with lg:col-span-2 on its status line. (b) Change the slider link from md:min-h-44 to md:min-h-96 (384px, close to the mobile 0.69 ratio at the 1366 column width). 390 stays as it is. Keep <PanelPage variant=\"grid\" columns={2}: panel-shell.test.cjs:379 asserts it.",
+     "files": [
+      "src/app/(panel)/hizmet-sec/page.tsx",
+      "scripts/inbox.browser.cjs"
+     ],
+     "test": "inbox.browser.cjs:255 runs --selection only at 390 and 1366: add 820. Add asserts for width>=768: results width is at least 90% of the page content width; slider and services share the same top y, also while the 'Hizmet durumu doğrulanamadı' alert is shown; no sideways scroll.",
+     "risk": "Low. Slide images are cropped differently at the new height. selection.browser.cjs:18 uses height 910 for wide screens, so its last-card assert should still hold, but run it at 820."
+    },
+    {
+     "id": "E38-10",
+     "title": "D5: işletme sahibi /hizmet-sec açınca /isletmem'e gitmeli",
+     "status": "open",
+     "mobile": "Mobile shows the hub to an owner too; the user chose D5(b) = /isletmem (PANEL_PARITY_PLAN.md:271).",
+     "web": "Not implemented on page load. src/app/(panel)/hizmet-sec/page.tsx:227-232 renders Selection for an owner; only a card tap goes to /isletmem (178), and a wash category goes to the customer list. The slider has an owner link (53).",
+     "change": "In ServiceSelectionPage add const owner=!!account?.service; useEffect(()=>{if(owner)router.replace('/isletmem')},[owner,router]); and return the existing 'Hesap kontrol ediliyor…' line while checking||owner. Then delete the owner prop and its two branches (25, 53, 143, 178, 194, 231). Also hide the '/hizmet-sec' link of ServiceModePicker for owners (components/ServiceMode.tsx:98, rendered at profilim/page.tsx:236), otherwise it bounces back to the panel.",
+     "files": [
+      "src/app/(panel)/hizmet-sec/page.tsx",
+      "src/components/ServiceMode.tsx",
+      "src/app/(panel)/profilim/page.tsx",
+      "scripts/selection.browser.cjs"
+     ],
+     "test": "panel-guards.browser.cjs login group: an owner opening /hizmet-sec lands on /isletmem and never sees the 'Hizmetlerimiz' region; a customer and a guest stay. The owner part of roleLinks (selection.browser.cjs, --role-links) searches on /hizmet-sec as an owner and must be rewritten to expect the redirect.",
+     "risk": "Medium-low. A user with a business loses hub search, which is what D5 decided. Use account.service, not role from storage, so an unverified session is not redirected."
+    },
+    {
+     "id": "E38-11",
+     "title": "Bekleme listesi penceresi metinleri",
+     "status": "open",
+     "mobile": "ServiceTypeSelection.tsx:2332-2357. Title = card label (for insurance 'Sigorta'), badge 'Yakında Aktif', text 'Bu hizmet çok yakında aktif olacak.\\nAçıldığında size haber vermemizi ister misiniz?', icon and colour of the selected service.",
+     "web": "src/components/ServiceWaitlist.tsx: title from serviceLabels ('Sigorta / Kasko'), no badge, text 'Bu hizmet yakında açılacak. Açıldığında size haber vermemizi ister misiniz?', one bell icon. Joined text, button texts and 'Kapat' already match.",
+     "change": "Import serviceNames from '@/lib/serviceSelection' for the title, add <span className=\"inline-block rounded-full bg-[#FFC507]/20 px-3 py-1 text-xs font-semibold\">Yakında Aktif</span> under it, and use the exact mobile sentence. Leave the bell icon: passing icons in is not worth a new prop.",
+     "files": [
+      "src/components/ServiceWaitlist.tsx",
+      "scripts/selection.browser.cjs"
+     ],
+     "test": "Update the dialog name 'Sigorta / Kasko' to 'Sigorta' in selection.browser.cjs (two places after login(userA)), and assert 'Yakında Aktif'. Run --selection and --waitlist-concurrency.",
+     "risk": "Low. The component is also used by oto-yikama/MobileExtras.tsx:164, whose buttons say 'Sigorta / Kasko', so title and button would differ there unless it also uses serviceNames."
+    },
+    {
+     "id": "E38-12",
+     "title": "Arama sonucu başlıkları ve boş durum metni",
+     "status": "open",
+     "mobile": "ServiceTypeSelection.tsx:1931-1961 headings 'HİZMET TİPLERİ', 'OTO YIKAMA HİZMETLERİ', 'SERVİSLER', 'RANDEVULARIM', 'ARAÇLARIM', 'KAMPANYALAR'; 1925 'Aranıyor...'; 1974 '\"<query>\" için sonuç bulunamadı'; wash rows have the subtitle 'Oto Yıkama Hizmeti' (1365).",
+     "web": "src/app/(panel)/hizmet-sec/page.tsx:112 'Hizmet türleri', 121 'Oto yıkama hizmetleri', 108 mixed-case group titles, 138 'Aranıyor…', 139 'Sonuç bulunamadı.'; wash rows have no subtitle. Groups and order match.",
+     "change": "Change 112 to 'HİZMET TİPLERİ' and write the other five headings in the mobile capitals as literals (not CSS uppercase, so İ is always right); change 139 to {'\"'+query+'\" için sonuç bulunamadı'}. The 'Oto Yıkama Hizmeti' subtitle is optional.",
+     "files": [
+      "src/app/(panel)/hizmet-sec/page.tsx"
+     ],
+     "test": "selection.browser.cjs: search a nonsense word and assert '\"zzzz\" için sonuç bulunamadı'. The greps found no existing assert on these headings.",
+     "risk": "None."
+    },
+    {
+     "id": "E38-13",
+     "title": "Oto Yıkama dışındaki açık hizmetin hedefi",
+     "status": "needs-user-decision",
+     "mobile": "ServiceTypeSelection.tsx:1687-1694: every type other than car_wash goes to /(tabs)/Home, and app/(tabs)/Home.tsx only redirects to CarWashHome. In the current app every open card therefore ends on the wash home.",
+     "web": "src/lib/serviceMode.ts:12-20: industrial to /oto-sanayi, insurance to /oto-sigorta, car_rental to /oto-kiralama (all in the (public) group, so the user leaves the panel shell); roadside and all to /servis-ara?tip=...",
+     "change": "Recommended: leave it. The mobile redirect is a stub of the wash-only release and would open car wash after choosing 'Oto Sanayi'. If the user must stay in the panel, change the three public targets to '/servis-ara?tip=industrial|insurance|car_rental' (servis-ara already filters by tip). Without readable flags the code falls back to car_wash only, so nothing is visible until another type is enabled.",
+     "files": [
+      "src/lib/serviceMode.ts",
+      "scripts/selection.test.cjs",
+      "scripts/selection.browser.cjs"
+     ],
+     "test": "The targets map in scripts/selection.test.cjs (about line 63) and landed()/PAGES in selection.browser.cjs hold the current targets and must change with it.",
+     "risk": "Low now. When a type is enabled, a logged-in customer is moved from the panel to a public guide page. The home Hero uses the same gate, so check it if targets change."
+    },
+    {
+     "id": "E38-14",
+     "title": "D1 yıkama kapısı, seçim kaydı ve arama kapsamı",
+     "status": "closed",
+     "mobile": "ServiceTypeSelection.tsx:601-608 and 1697-1709 (closed type opens the waitlist, from grid and from search); 1373-1640 (personal results only when signed in, limits 5 and 8).",
+     "web": "src/app/(panel)/hizmet-sec/page.tsx:153-179 re-reads the flags and opens ServiceWaitlist for a closed type; serviceSelection.ts personalResults uses the same groups, limits and general/wash scoping.",
+     "change": "None. The web also gates a wash category result when Oto Yıkama is closed; mobile does not (1868-1876). That fits D1 because it is on /hizmet-sec.",
+     "files": [],
+     "test": "scripts/selection.test.cjs, scripts/wash-gate-booking.test.cjs, scripts/wash-entry.browser.cjs.",
+     "risk": "None."
+    }
+   ],
+   "bugs": [
+    "src/app/(panel)/hizmet-sec/page.tsx:191 - from md up, the alert 'Hizmet durumu doğrulanamadı...' takes one grid cell. The slider moves up beside it and 'Hizmetlerimiz' drops alone to the left half of the next row. Fix: md:col-span-2 (E38-9).",
+    "src/app/(panel)/hizmet-sec/page.tsx:193 - from md up, search results and the loading line fill only the left half of the page. Same fix (E38-9).",
+    "src/app/(panel)/hizmet-sec/page.tsx:26,34 - the slider starts with the fallback slides and swaps when /api/home?kind=slides answers, so every load flashes 'Oto Yıkama / Fırsatları keşfet' before the real campaign. Mobile shows no slide until the answer. Small fix: start with an empty list, render a min-height placeholder, and set the fallback on an empty answer or an error.",
+    "src/app/(panel)/hizmet-sec/page.tsx:223 - closing the assistant loses the conversation and aborts a pending answer (E38-4).",
+    "src/app/(panel)/hizmet-sec/page.tsx:227-232 - decision D5 is recorded as 'keep today's /isletmem redirect', but there is no redirect on page load; only a card tap goes there (E38-10).",
+    "src/app/(panel)/hizmet-sec/page.tsx:126 - minor: in a wash row marked 'Yakında' both the label and the chevron have ml-auto, so the free space is split and the label sits in the middle instead of next to the chevron.",
+    "scripts/inbox.browser.cjs:255 - the --selection probe has no 820 run, so the tablet layout of this page is not covered.",
+    "Logged-in links to '/' that D3 requires to hide or retarget and that appear on this page: src/components/panel/PanelHeader.tsx (brand link, tab roots, including /hizmet-sec), src/components/panel/PanelRail.tsx (Home icon at the top), src/components/panel/PanelShell.tsx PanelFooter ('Normal Site'). All three are still unconditional.",
+    "Audit corrections for SCREEN-STATUS.md E38: the path is now src/app/(panel)/hizmet-sec/page.tsx; the 'narrow max-w-3xl column with bottom bar at 1366' finding is closed; mobile lines 1773-1870 are chat sending and search result taps, not assistant action routing."
+   ],
+   "existingTests": [
+    "scripts/selection.test.cjs - modes, targets, local and personal search, service-flags proxy, waitlist writes, outage rules",
+    "scripts/selection.browser.cjs - run as: node scripts/inbox.browser.cjs --selection (390 and 1366; options such as --role-links); covers guest, waitlist, search, assistant, outage, targets",
+    "scripts/wash-entry.browser.cjs - line 263 locates h1 'Hizmet seç' on /hizmet-sec (must change with E38-1)",
+    "scripts/intro-flags.browser.cjs - line 391 waits for h1 'Hizmet seç' (must change with E38-1)",
+    "scripts/wash-entry.test.cjs - line 68 asserts the wash home link text 'Hizmet seç' (stays unchanged)",
+    "scripts/panel-shell.test.cjs - lines 182, 330, 370, 376-379 assert that hizmet-sec is a tab root and uses PanelPage variant=grid columns={2} with space-y",
+    "scripts/hero-flags.test.cjs - lines 73-74 assert the choose/notice code in hizmet-sec/page.tsx",
+    "scripts/business-routes.test.cjs - line 465 reads the /isletmem/* links in hizmet-sec/page.tsx; removing the owner link does not break it",
+    "scripts/panel-guards.browser.cjs and panel-guards.test.cjs - /hizmet-sec is in the guest-open list; loginDestination table",
+    "scripts/waitlist-concurrency.browser.cjs - duplicate waitlist registrations",
+    "None of these were run: this task was read-only."
+   ]
+  },
+  {
+   "part": "signin-social",
+   "items": [
+    {
+     "id": "E13-1",
+     "title": "Identity card (avatar, name, e-mail, provider) above the profile form",
+     "status": "open",
+     "mobile": "app/(auth)/CompleteGoogleProfile.tsx:453-471: 48px round avatar or a person placeholder; fullName || 'Apple Kullanıcısı' / 'Facebook Kullanıcısı' / 'Google Kullanıcısı' (464); email (465); provider badge (468). Fed from googleProfile/facebookProfile (SignIn.tsx:176-187, 299-311). Apple: picture is always '' (hooks/useAppleAuth.ts:64), and the backend already blanks relay or unverified e-mail (apple-auth.js:126).",
+     "web": "src/app/api/auth/social/route.ts:31-37: the isNewUser reply returns only success/isNewUser/message (Apple also kayitBileti), so the profile is dropped. src/components/shared/LoginModal.tsx:306-312 keeps only the credential. src/components/shared/SocialRegistration.tsx:100-110 shows only the title and subtitle, no card.",
+     "change": "PRIVACY: the proxy adds only `profile:{fullName,email,picture}` to the isNewUser reply. Never return googleId, facebookId, appleId, sub, name/surname or the raw object.\n1) route.ts: p = j.googleProfile || j.facebookProfile || j.appleProfile. fullName and email: strings only, sliced to about 100/254 chars. picture: only if new URL() is https and the host is *.googleusercontent.com, *.fbcdn.net or *.fbsbx.com, otherwise ''. Add the `profile` key only when p is an object; the existing ticket-only deepEqual then still passes. Keep Cache-Control no-store.\n2) LoginModal: keep the profile in socialPending state (memory only, never storage). At onSubmit strip it: `const {profile:_,...credential}=socialPending; socialLogin({...credential,...v})`. The e-mail and photo are then not posted back. abandonPending already clears it.\n3) SocialRegistration: optional `profile` prop and one card row above 'Hesap bilgilerinizi tamamlayın'. Use a plain <img> with referrerPolicy='no-referrer', alt='' and an onError fallback to the User icon. Do not use next/image: these hosts are not in next.config.js remotePatterns. Do not log the profile.",
+     "files": [
+      "src/app/api/auth/social/route.ts",
+      "src/components/shared/LoginModal.tsx",
+      "src/components/shared/SocialRegistration.tsx",
+      "scripts/apple-social.test.cjs",
+      "scripts/social-registration.browser.cjs"
+     ],
+     "test": "scripts/apple-social.test.cjs:45-52 pins the opposite today (deepEqual without a profile) and must be changed deliberately. The fixture should use the real keys (googleId, email, name, surname, fullName, picture). Assert Object.keys(profile) is exactly fullName,email,picture; no googleId/facebookId/appleId in the JSON; http, foreign-host and javascript: pictures become ''; Apple gets a profile plus the ticket and still returns 502 without a ticket. Browser probe social-registration: card text visible, fallback name when fullName is empty, register body has no `profile` key, th_user and storage do not contain it. Its fixture picture host img.example must fall back to the placeholder, otherwise the no-external-request check fails.",
+     "risk": "Low. Exposure is small: the data goes only to the person who just authenticated, and a Google ID token already carries name, e-mail and picture. The image request shows the visitor's IP to Google/Facebook, whose SDKs are already loaded in this window. Facebook picture hosts were not checked live; the fallback icon covers a wrong allowlist. An existing test forbids the profile, so this is a conscious contract change."
+    },
+    {
+     "id": "E13-2",
+     "title": "Phone field: +90 prefix and live 5XX XXX XX XX format",
+     "status": "open",
+     "mobile": "CompleteGoogleProfile.tsx:524-534: '+90' prefix box, placeholder '5XX XXX XX XX', maxLength 13. formatPhoneNumber at 63-75. The OTP step gets the formatted number (637).",
+     "web": "SocialRegistration.tsx:119 shows raw digits without a prefix; :97 passes the raw phone to OtpStep. A matching formatter exists twice: LoginModal.tsx:366-372 and src/app/(public)/sifremi-unuttum/page.tsx:34 (with a '+90' span at :132).",
+     "change": "Move the LoginModal formatPhone into src/lib/authRules.ts as an export and import it in LoginModal and SocialRegistration. In SocialRegistration keep the state as raw 10 digits (availability, SMS binding and submit stay unchanged) and change only the display: value={formatPhone(phone)}, a '+90' box in a flex row, and OtpStep phone={formatPhone(phone)}. No new component.",
+     "files": [
+      "src/lib/authRules.ts",
+      "src/components/shared/LoginModal.tsx",
+      "src/components/shared/SocialRegistration.tsx",
+      "scripts/auth-rules.test.cjs",
+      "scripts/social-error.test.cjs"
+     ],
+     "test": "auth-rules.test.cjs: formatPhone cases '5321234567' -> '532 123 45 67', '05321234567', '+905321234567', '532', ''. social-error.test.cjs SMS-binding test looks for the literal 'value={phone}' inside the fieldset: update that needle. social-registration.browser.cjs:409 must still see {phone:'5321234567'} in the OTP body.",
+     "risk": "Low. The caret can jump when editing in the middle, the same as the current register tab. authRules.ts and LoginModal are also touched by the E41 work, so do both in one package."
+    },
+    {
+     "id": "E13-3",
+     "title": "Consent texts open in a new tab instead of an in-app window",
+     "status": "web-adaptation",
+     "mobile": "CompleteGoogleProfile.tsx:561-604 uses ConsentCheckbox, whose links open LegalModal in place (components/legal/ConsentCheckbox.tsx:45,93,107). The openPolicySheet cited by the audit (180-191) is never called: it is dead placeholder code.",
+     "web": "SocialRegistration.tsx:123-126 links to /kullanim-sartlari, /kvkk, /acik-riza and /etk with target=_blank. All four routes exist under src/app/(public). The visible consent sentences match mobile.",
+     "change": "None. Reason: a new tab shows the canonical, current legal page and keeps the half-filled form intact.",
+     "files": [],
+     "test": "Existing social-registration.browser.cjs covers the four checkboxes and the agreements payload. No new test.",
+     "risk": "None."
+    },
+    {
+     "id": "E13-4",
+     "title": "'Kayıt Başarılı!' message before the add-vehicle step",
+     "status": "web-adaptation",
+     "mobile": "CompleteGoogleProfile.tsx:390-395 'Kayıt Başarılı!' / 'Hesabınız oluşturuldu, yönlendiriliyorsunuz...' for 1.5 s, then router.replace AddVehiclePostRegister (415-418).",
+     "web": "LoginModal.tsx:316-318 and 571-590: a welcome step with a green check, 'Hoş Geldin, …', 'Aracımı Ekle' (/profilim/araclar?ekle=1) and 'Şimdilik Geç'.",
+     "change": "None for this message. Reason: the welcome step already confirms success and offers the same next action; a timed overlay before it only delays the user. The add-vehicle screen itself belongs to E04/E41.",
+     "files": [],
+     "test": "social-registration.browser.cjs:455-466 already asserts the welcome text and 'Şimdilik Geç'.",
+     "risk": "See the D3 race in bugs: a landing redirect that reacts to th-auth would skip this step."
+    },
+    {
+     "id": "E13-5",
+     "title": "Core profile completion flow (validation, availability, OTP, register)",
+     "status": "closed",
+     "mobile": "CompleteGoogleProfile.tsx:197-204 availability and canContinue; 306-333 validation order and texts; 336-420 OTP and register with {service: terms&&kvkk, explicit, marketing}; confirm label 'Doğrula ve Kayıt Ol' (649).",
+     "web": "SocialRegistration.tsx:61-93 same rules, same payload and same confirm label. route.ts:20-23 whitelists the fields and posts to the same {provider}-auth/register.",
+     "change": "None. The extra 'Vazgeç' button replaces mobile's back button.",
+     "files": [],
+     "test": "Existing: auth-rules.test.cjs:139, social-error.test.cjs:244, apple-social.test.cjs, social-registration.browser.cjs (mocked SDKs only).",
+     "risk": "Real Google/Facebook OAuth is not verified; every probe uses stub SDKs. Apple is out of scope."
+    },
+    {
+     "id": "E40-1",
+     "title": "Business picker: photo, type, location, chevron",
+     "status": "open",
+     "mobile": "SignIn.tsx:809-888: header 'Hoş Geldiniz, {ad soyad}!' / 'Hoş Geldiniz!' and 'Servisinizi Seçin'. Each row has the ProfilePicture or a business icon, the name, a type icon and label, item.district || item.location, and a chevron. Labels (66-81): Oto Yıkama, Sanayi, Yol Yardım, Araç Kiralama, Sigorta, default Servis. Data: /users/me?populate[services][populate]=ProfilePicture (452).",
+     "web": "LoginModal.tsx:559-570 shows only service.name. src/app/api/mobil/route.ts:257-258 requests users/me?populate=services and :316-327 returns id, name, service_type. Type in src/lib/business-selection.ts:1.",
+     "change": "1) route.ts, 'account' branch only: request users/me?populate[services][populate]=ProfilePicture and return two more whitelisted fields per service: location (string) and picture (the url string only, from ProfilePicture.url or ProfilePicture.data.attributes.url). Return nothing else: no phone, IBAN or media object.\n2) business-selection.ts: Service gets location?: string; picture?: string.\n3) LoginModal picker row: <img src={mediaUrl(picture)}> with mediaUrl from src/lib/campaignRules.ts (it accepts a string), or a Building2 icon; name; type label from a five-entry map with mobile's short texts (serviceLabels differs: 'Oto Sanayi', 'Sigorta / Kasko'); location; ChevronRight.\nThe service schema has no `district` or `city`, so location alone is enough.",
+     "files": [
+      "src/app/api/mobil/route.ts",
+      "src/lib/business-selection.ts",
+      "src/components/shared/LoginModal.tsx",
+      "scripts/review-checks.test.cjs",
+      "scripts/social-error.test.cjs"
+     ],
+     "test": "review-checks.test.cjs 'business menu gets the type of each owned service without returning private fields': extend with location and ProfilePicture in both the flat and the attributes shape, keep the private phone assertion, and assert picture is a string. social-error.test.cjs loads LoginModal with a fixed require map: add '@/lib/campaignRules'. Browser: two-business owner at 390/1366 sees photo or icon, type and location, and choosing one lands on /isletmem.",
+     "risk": "Low to medium. `account` is called by useAccount on every panel page, so its reply grows by one populated image per business. Leave the separate ownership-check calls (populate=services, pinned in panel-guards.test.cjs:346 and service-discounts.test.cjs:56) unchanged. Nested populate was not run live; mobile uses the same query."
+    },
+    {
+     "id": "E40-2",
+     "title": "'Misafir olarak devam et' button",
+     "status": "open",
+     "mobile": "SignIn.tsx:792-796 'Misafir olarak devam et' with an eye icon -> handleGuestContinue (569-572) -> ServiceTypeSelection.",
+     "web": "No such button in the login form (LoginModal.tsx:653-766); only X, the backdrop or Escape closes the window.",
+     "change": "Add a text button with the Eye icon under the 'Kayıt Ol' line: requestClose(); then `const to=loginDestination(location.pathname,location.search,location.hash,false); if(to)location.assign(to)`. On the landing page it opens /hizmet-sec as on mobile; elsewhere it closes and the guest stays on the current page.",
+     "files": [
+      "src/components/shared/LoginModal.tsx",
+      "scripts/panel-guards.browser.cjs"
+     ],
+     "test": "Browser (guest, 390/1366): from / the button lands on /hizmet-sec with no th_user; from /servis-ara it closes the window and the URL is unchanged; login-modal-closed fires so a pending service-detail intent is dropped (AuthHost.tsx:38).",
+     "risk": "Low. Staying on the page outside / is a deliberate web difference because the window opens over content. On a guarded account page the guest sees the sign-in card again, which is correct."
+    },
+    {
+     "id": "E40-3",
+     "title": "Header subtitle and sign-up sentence",
+     "status": "open",
+     "mobile": "SignIn.tsx:577-578 'Giriş Yap' / 'Hesabınıza güvenle erişin'; :786 'Hesabınız yok mu? ' + 'Kayıt Ol'.",
+     "web": "LoginModal.tsx:594-600 shows the logo only, no subtitle. :756 says 'Hesabın yok mu?'. The audit called these texts equal; they are not.",
+     "change": "Add <p>Hesabınıza güvenle erişin</p> under the logo when tab==='login' && !socialPending, and change the sentence to 'Hesabınız yok mu?'. Keep the two tabs; they are the web form of mobile's two screens.",
+     "files": [
+      "src/components/shared/LoginModal.tsx"
+     ],
+     "test": "One source or browser assertion for both texts. No existing script uses 'Hesabın yok mu'.",
+     "risk": "None."
+    },
+    {
+     "id": "E40-4",
+     "title": "Window fills the screen on a phone",
+     "status": "open",
+     "mobile": "SignIn.tsx:574-606 and CompleteGoogleProfile.tsx:430-452 are full-screen pages.",
+     "web": "LoginModal.tsx:531 'flex items-center justify-center p-4' and :548 'max-w-md max-h-[92vh] rounded-2xl' give a floating card at every width.",
+     "change": "CSS only, below md: outer 'max-md:p-0 max-md:items-stretch'; card 'max-md:max-w-none max-md:max-h-none max-md:h-full max-md:rounded-none max-md:border-0'. Keep the 448 px centred card from 768 up. Enlarge the X hit area on phones (now w-8 h-8, 32 px; plan 4.7 asks min-h-11), because the backdrop is no longer tappable there.",
+     "files": [
+      "src/components/shared/LoginModal.tsx"
+     ],
+     "test": "Browser at 390/820/1366: card width 390 at 390, 448 at 820 and 1366, no horizontal overflow, last button reachable by scroll. Check login, register, OTP, social profile, picker and welcome steps.",
+     "risk": "Low. It also changes the window on public pages on phones. Any probe that closes by clicking the backdrop at 390 must use 'Kapat'."
+    },
+    {
+     "id": "E40-5",
+     "title": "Destination after customer login",
+     "status": "web-adaptation",
+     "mobile": "SignIn.tsx:496-509: a customer always goes to ServiceTypeSelection.",
+     "web": "src/lib/loginDestination.ts:6-9: a customer moves to /hizmet-sec only from a bare '/', otherwise stays; an owner goes to /isletmem unless already on /isletmem* or /profilim*.",
+     "change": "Keep staying in place outside '/'. Reason: the window opens over an action (booking, question, favourite) that resumes after login. With D3 the '/' rule must ignore query and hash: `return pathname === '/' ? '/hizmet-sec' : null`, and closeWelcome (LoginModal.tsx:525) should call loginDestination instead of repeating the old condition.",
+     "files": [
+      "src/lib/loginDestination.ts",
+      "src/components/shared/LoginModal.tsx",
+      "scripts/panel-guards.test.cjs"
+     ],
+     "test": "panel-guards.test.cjs:295 table: ['/','?ref=1','',false] and ['/','','#sss',false] change from null to '/hizmet-sec'; the other rows stay.",
+     "risk": "Low. Coordinate with whoever implements the D3 redirect (E33) so there is one rule."
+    },
+    {
+     "id": "E40-6",
+     "title": "Loading and success feedback",
+     "status": "web-adaptation",
+     "mobile": "SignIn.tsx:371-396: 'Giriş Yapılıyor...' / 'Hesabınıza erişiliyor, lütfen bekleyin.', then 'Giriş Başarılı!' / 'Hoş geldiniz, yönlendiriliyorsunuz...' for 1.2 s.",
+     "web": "LoginModal.tsx:741-745: button spinner 'Giriş yapılıyor...'; on success the window closes at once.",
+     "change": "None. Reason: the button already shows progress and the signed-in page is the confirmation; an artificial 1.2 s wait only slows the user and widens the window for a session change.",
+     "files": [],
+     "test": "None needed.",
+     "risk": "None."
+    },
+    {
+     "id": "E40-7",
+     "title": "Network and unexpected-error messages",
+     "status": "open",
+     "mobile": "SignIn.tsx:431-439: network: 'Bağlantı Hatası' / 'İnternet bağlantınızı kontrol edip tekrar deneyin.'; other errors: 'Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin.' Google network error: 'Bağlantı hatası. Lütfen tekrar deneyin.' (hooks/useGoogleAuth.ts:156-161).",
+     "web": "The network text itself is equal (src/lib/authRules.ts:86). But LoginModal.tsx:359-360 shows it for every exception, including an account-check failure or 'Oturum doğrulanamadı.' thrown at :127. Social login shows 'Beklenmeyen bir hata oluştu.' when the request fails (:304).",
+     "change": "In handleLogin: `catch(e){ if(!stale()) setError(e instanceof TypeError ? LOGIN_NETWORK_ERROR : 'Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin.') }`. In socialLogin: when r is null throw 'Bağlantı hatası. Lütfen tekrar deneyin.', otherwise keep the current text. No separate modal and no 'Tekrar Dene' button: the form and its submit button stay visible.",
+     "files": [
+      "src/components/shared/LoginModal.tsx",
+      "scripts/auth-lifecycle.browser.cjs"
+     ],
+     "test": "Browser: abort /api/auth/login -> network text; login 200 but /api/mobil?path=account 500 -> unexpected-error text, th_user not written; abort /api/auth/social -> connection text.",
+     "risk": "Low. Mobile stays signed in as a customer when the service lookup fails (503-508); web refuses the login. Keep the web rule: it prevents an owner from being treated as a customer."
+    },
+    {
+     "id": "E40-8",
+     "title": "Web-only 'Beni Hatırla' checkbox",
+     "status": "needs-user-decision",
+     "mobile": "Not present in SignIn.tsx: only 'Şifremi Unuttum' is between password and button (693-695).",
+     "web": "LoginModal.tsx:707-717 checkbox; :140 state; :260-263 reads and :343-344 writes th_remember_user (username only).",
+     "change": "Recommendation: remove it. It only pre-fills the username, while the session persists in localStorage either way, so an unticked box wrongly suggests a temporary session. autoComplete='username' already lets the browser fill the name. Delete the state, the checkbox and the read/write, right-align 'Şifremi Unuttum', and keep one localStorage.removeItem('th_remember_user') to clean old values.",
+     "files": [
+      "src/components/shared/LoginModal.tsx"
+     ],
+     "test": "Browser: no such checkbox, and th_remember_user is absent after login. No existing script refers to it.",
+     "risk": "Low. Some web users lose the pre-filled username."
+    },
+    {
+     "id": "E40-9",
+     "title": "Social buttons: labels and Facebook visibility",
+     "status": "web-adaptation",
+     "mobile": "SignIn.tsx:735-782: icon-only buttons; Facebook hidden on iOS (768) because of a native SDK limit; Apple only on supported iOS.",
+     "web": "SocialLogin.tsx:47 renders Google's official 'continue_with' button; :82 'Facebook ile devam et'; Apple appears only when its public config is present.",
+     "change": "None. Reason: Google's web SDK draws its own button, text labels are clearer, and the iOS Facebook limit is native-only. Apple code stays as it is.",
+     "files": [],
+     "test": "Existing social-registration.browser.cjs and auth-lifecycle.browser.cjs.",
+     "risk": "None."
+    },
+    {
+     "id": "E40-10",
+     "title": "Form fields, API error mapping, single/last business selection",
+     "status": "closed",
+     "mobile": "SignIn.tsx:361-368 input checks, 407-421 error mapping, 478-494 one business auto-selected and last choice reused.",
+     "web": "authRules.ts loginInputError and loginErrorMessage return the same texts; src/app/api/auth/login/route.ts:14-32; business-selection.ts:7-19; LoginModal.tsx:124-134.",
+     "change": "None.",
+     "files": [],
+     "test": "Existing: auth-rules.test.cjs:24 and :100, auth-lifecycle.browser.cjs.",
+     "risk": "None."
+    }
+   ],
+   "bugs": [
+    "D3 race (design risk, not live yet): LoginModal dispatches th-auth BEFORE showing the welcome step after registration (LoginModal.tsx:316-318 social, :484-492 standard). If the new '/' redirect listens to th-auth, a user who registers on the landing page is sent to /hizmet-sec and never sees 'Aracımı Ekle'. The redirect should check the session on page load only (plus loginDestination after login), or skip while [data-modal-card] is present.",
+    "Social login loses the surname and first name: src/app/api/auth/social/route.ts:39-40 reads firstName from the Strapi user, but Strapi stores name + surname, so firstName is undefined and name is only the first name. Effects: the business picker greets with the username instead of the name (LoginModal.tsx:561), and Header.tsx:520 and profilim/page.tsx:162 show only the first name, while password login shows the full name. Fix: firstName: firstName||name, lastName: lastName||surname, name: [name, surname].filter(Boolean).join(' ')||username. Test in apple-social.test.cjs. The welcome text stays 'Hoş Geldin, Ayşe!' because it prefers firstName.",
+    "The business picker greets with the first name only (LoginModal.tsx:561, firstName || username); mobile shows name + surname (SignIn.tsx:386-387, 818). After the social fix above, use choice.user.name || username.",
+    "handleLogin's catch reports every exception as an internet problem, including backend 5xx on the account check and an identity mismatch (LoginModal.tsx:359-360). See E40-7.",
+    "src/app/api/auth/login/route.ts and src/app/api/auth/social/route.ts have no app-level rate limit, while availability, otp/send, recovery, referral and register do. The 'auth' preset (10/min) already exists in src/lib/rate-limit.ts and LoginModal's errorText already handles its 429 body. For social, the 429 text is in `error` but LoginModal.tsx:305 reads d.message, so it must also read d.error. Shared IPs (mobile operators) can hit 10/min, so choose the limit deliberately.",
+    "src/app/api/auth/login/route.ts:20 and :38 send credentials and the JWT without redirect:'error', cache:'no-store' or a timeout, unlike the social and mobil proxies, and the reply carrying the JWT has no Cache-Control: no-store.",
+    "src/app/api/auth/login/route.ts:60 returns the user's postal address (`adress`) to the browser although LoginModal never uses it. Remove the field if no other caller needs it (only LoginModal was checked).",
+    "src/app/api/auth/login/route.ts:28-32 turns a Strapi 5xx into 401 with 'Giriş yapılamadı. Lütfen bilgilerinizi kontrol edin.', so an outage looks like wrong credentials. Mobile shows the same text, so this is a quality issue, not a parity gap.",
+    "Accessibility: the login, register and profile states of LoginModal have no role=dialog, aria-modal or label (only the picker does, :560); the login labels are not linked to their inputs (:667, :685); the login error has no role=alert (:728)."
+   ],
+   "existingTests": [
+    "scripts/apple-social.test.cjs: social proxy whitelist, new-user reply (forbids the profile today, must change for E13-1), Apple ticket and config gate",
+    "scripts/social-error.test.cjs: safe error text, stale-answer guards, SMS bound to the phone, locked tabs; many regex checks on LoginModal and SocialRegistration source (needle value={phone} changes with E13-2; its require map needs new imports for E40-1)",
+    "scripts/auth-rules.test.cjs: login and social validation texts, OTP timers, availability mapping",
+    "scripts/auth-host.test.cjs: one LoginModal mount in AuthHost, event detail mapping",
+    "scripts/panel-guards.test.cjs: loginDestination table (line 295) and mobil proxy ownership checks (line 343)",
+    "scripts/review-checks.test.cjs: account reply returns no private service fields",
+    "scripts/service-discounts.test.cjs: ownership check URL users/me?populate=services (line 56)",
+    "scripts/social-registration.browser.cjs: full first social sign-in flow with stub SDKs at several widths",
+    "scripts/auth-lifecycle.browser.cjs: session change, late replies, close and reopen",
+    "scripts/apple-login.browser.cjs: Apple flow (out of scope, keep passing)",
+    "scripts/panel-guards.browser.cjs and scripts/notification-panel.browser.cjs: guest and login behaviour on panel pages",
+    "No test was run in this audit (read-only)"
+   ]
+  },
+  {
+   "part": "signup-vehicle",
+   "items": [
+    {
+     "id": "E41-1",
+     "title": "Sign-up field order",
+     "status": "open",
+     "mobile": "Z:/my-strapi-v4-frontend/app/(auth)/SignUp.tsx:1155-1465. Order: 'Ad' + 'Soyad' row (1163,1174), 'Kullanıcı adı' (1194), 'Şifre' + 'Şifre tekrar' row (1215,1230), 'Telefon (5XX XXX XX XX)' (1257), optional toggle (1274), 'Doğum Tarihi *' (1356), 4 consents (1411), 'Kayıt Ol' (1488), 'Zaten hesabınız var mı? Giriş Yap' (1500), 'veya' + social (1508).",
+     "web": "src/components/shared/LoginModal.tsx:836-980. Order: Referans kodu (836), Ad/Soyad (859), Kullanıcı Adı (872), Cep Telefonu (882), E-posta (892), Doğum Tarihi (902), Şifre (910), Şifre Tekrar (924), Onaylar (934).",
+     "change": "Move JSX blocks only. Put the two password blocks right after Kullanıcı Adı inside one `grid grid-cols-2 gap-2`, then Cep Telefonu, then the E41-2 toggle block (e-mail and referral), then Doğum Tarihi, then the consents. In the narrow password columns use the mobile placeholders 'Şifre' and 'Şifre tekrar'; 'En az 6 karakter' is cut off at about 150px, so show the length rule as an inline error (E41-4). Drop the lock icon on the repeat field, as mobile does. State, handlers and registrationError stay unchanged.",
+     "files": [
+      "src/components/shared/LoginModal.tsx"
+     ],
+     "test": "New assertion in scripts/auth-host.browser.cjs at the REGISTER step: collect the autocomplete attributes of the form inputs in DOM order and expect given-name, family-name, username, new-password, new-password, tel-national, bday. Existing fills use autocomplete selectors, so auth-lifecycle, discovery and auth-host survive the reorder itself.",
+     "risk": "Low. Check for clipping or overflow at 390px (inner width about 310px)."
+    },
+    {
+     "id": "E41-2",
+     "title": "Collapsible optional section (e-mail, referral)",
+     "status": "open",
+     "mobile": "SignUp.tsx:148 `showMoreInfo` starts false. Lines 1274-1276: 'Opsiyonel bilgiler ekle' / 'Opsiyonel bilgileri gizle' with a chevron. Content, in order: photo (1288), 'E-posta (opsiyonel)' (1308), 'Referans kodu (opsiyonel)' (1328).",
+     "web": "LoginModal.tsx:836-858 (referral, always visible, first) and 892-900 (e-mail, always visible, with the extra text 'Üyeliğin telefon numarana bağlı; e-posta yalnızca bildirim için isteğe bağlıdır.').",
+     "change": "Add `const [moreInfo, setMoreInfo] = useState(false)` and a type=button toggle with aria-expanded and the two mobile texts. Render e-mail, then referral, inside `{moreInfo && ...}`. Label the e-mail 'E-posta (opsiyonel)' and drop the extra sentence. In the open effect (238-265) call setMoreInfo(pending.length >= REFERRAL_MIN || !!defaultEmail). This is one deliberate difference from mobile, which hides a prefilled /ref code: a code from /ref/[code], or the e-mail from /bakim-takvimi:305, stays visible to the user. Add defaultEmail to the effect logic or set it in the existing defaultEmail effect (152-154).",
+     "files": [
+      "src/components/shared/LoginModal.tsx",
+      "scripts/discovery.browser.cjs",
+      "scripts/intro-flags.browser.cjs"
+     ],
+     "test": "Update three waits on '#reg-referral': discovery.browser.cjs:163 and :306, intro-flags.browser.cjs:349. They should wait for input[autocomplete=\"given-name\"] instead. In discovery, click 'Opsiyonel bilgiler ekle' before field('email').fill. Add: closed by default means #reg-referral count 0; with localStorage pending_referral_code set, it is visible and filled. auth-host.browser.cjs:176-177 (e-mail prefilled) must still pass, which proves the auto-open.",
+     "risk": "Medium, tests only: these probes hang if the section is collapsed and the selectors are not updated in the same change."
+    },
+    {
+     "id": "E41-3",
+     "title": "Profile photo 'Fotoğraf Ekle' in sign-up",
+     "status": "web-adaptation",
+     "mobile": "SignUp.tsx:1289-1297 shows the picker 'Fotoğraf Ekle' and stores it in `profileImage` (149, 901), but registrationData (1111-1122) has no photo field and nothing in the file uploads it. The chosen photo is silently lost. The separate Onboarding.tsx form does upload it (1794-1830, POST /upload then PUT users/:id avatar).",
+     "web": "No picker in LoginModal.tsx. The avatar upload already exists at src/app/api/user/avatar/route.ts:34 (POST multipart, field 'files') and is used by profile edit.",
+     "change": "None. Reason: copying SignUp.tsx 1:1 would add a control that throws the user's photo away. If the user wants it anyway, the smallest working version is a file input in the optional section, validated with the existing avatarError, and a best-effort POST to /api/user/avatar with data.jwt after register succeeds. It must not block the welcome step.",
+     "files": [],
+     "test": "None needed. If built: one browser case that picks a file and asserts a single POST to /api/user/avatar after register, and that the welcome step still shows when the upload fails.",
+     "risk": "None if skipped."
+    },
+    {
+     "id": "E41-4",
+     "title": "Titles, labels, button text and inline field errors",
+     "status": "open",
+     "mobile": "SignUp.tsx:1130 'Hesap Oluştur' / 'Bilgilerinizi girerek hızlıca kayıt olun'; 1150 'Yeni Hesap Oluşturun'; 1184 'Ad en az 2 karakter olmalı'; 1204 'En az 5 karakter'; 1244 'Şifre en az 6 karakter olmalı'; 1247 'Şifreler eşleşmiyor'; 909 'Telefon numarası gerekli' / 'Geçerli bir telefon numarası girin' on blur; 1376 '{userAge} yaş' chip; 1382 'Doğum tarihi zorunlu' / '18 yaşından küçükler kayıt olamaz'; 1386 'TamirHanem 18+ yaş kullanıcılar için hizmet vermektedir.'; 1488 'Kayıt Ol'; 1500 'Zaten hesabınız var mı?'.",
+     "web": "LoginModal.tsx has tabs only, no title (602-632). No inline errors: only one error box (966). 903 'Doğum Tarihi' without '*'; 907 'Kayıt için 18 yaşını doldurmuş olmanız gerekir.'; 977 'Doğrulama Kodu Gönder'; 997 'Zaten hesabın var mı?'.",
+     "change": "In the owner form step add the heading 'Yeni Hesap Oluşturun' with subtitle 'Bilgilerinizi girerek hızlıca kayıt olun'. Add the inline error lines as plain conditional <p> from existing state; use onBlur for the phone, and the existing ageOn() for the age chip and birth-date error. Change 903, 907, 977 and 997 to the mobile texts. Keep the tabs: they are the web form of mobile's two screens. Keep 'Kod gönderiliyor...' as the busy text.",
+     "files": [
+      "src/components/shared/LoginModal.tsx",
+      "scripts/discovery.browser.cjs",
+      "scripts/auth-lifecycle.browser.cjs"
+     ],
+     "test": "Button renames: discovery.browser.cjs:321 and :326, auth-lifecycle.browser.cjs:503. 'Kayıt Ol' is also the tab name, so scope the selector to `form button[type=\"submit\"]`. Add one browser check: typing 'abcd' as username shows 'En az 5 karakter'.",
+     "risk": "Low. Ambiguous 'Kayıt Ol' role selector in the probes."
+    },
+    {
+     "id": "E41-5",
+     "title": "Consent texts",
+     "status": "needs-user-decision",
+     "mobile": "SignUp.tsx:1421-1428 'Kullanıcı Sözleşmesi, Gizlilik Politikası ve İptal ve İade Politikası'nı okudum, kabul ediyorum.'; 1440-1443 \"KVKK Aydınlatma Metni'ni okudum. Kişisel verilerimin burada belirtilen amaçlarla işleneceğini anladım.\"; 1450-1453 'Açık Rıza Metni kapsamında kişiselleştirilmiş kampanya önerileri için randevu geçmişim ve tercihlerimin pazarlama amaçlı profillemeye tabi tutulmasına rıza veriyorum (opsiyonel).'; 1460-1463 'Kampanya ve bilgilendirme mesajları (SMS, e-posta, bildirim) almayı kabul ediyorum.'",
+     "web": "LoginModal.tsx:938-943 adds 'Mesafeli Hizmet Sözleşmesi'; 948 \"...'ni okudum, anladım.\"; 954 'isteğe bağlı kişisel verilerimin işlenmesine açık rıza veriyorum.'; 960 'Ticari elektronik ileti (kampanya, duyuru) almak istiyorum.' SocialRegistration.tsx:123-126 already uses the mobile texts.",
+     "change": "Copy the KVKK, explicit and marketing sentences verbatim from SocialRegistration.tsx:124-126; this also makes the two web forms consistent. Question for the user: keep the extra 'Mesafeli Hizmet Sözleşmesi' link, or drop it as on mobile. Recommendation: keep it until legal confirms. It is an extra disclosure, and buildConsents (authRules.ts:189-196) writes no consent row for it, so no record depends on it.",
+     "files": [
+      "src/components/shared/LoginModal.tsx"
+     ],
+     "test": "discovery.browser.cjs:308 pins the 7 document links in order. It stays green if the mesafeli link is kept, and needs '/mesafeli-satis-sozlesmesi' removed otherwise.",
+     "risk": "Legal wording. The explicit-consent sentence names the processing purpose, which the current web sentence does not."
+    },
+    {
+     "id": "E41-6",
+     "title": "Role chooser before the form",
+     "status": "needs-user-decision",
+     "mobile": "SignUp.tsx opens the customer form directly. A search for 'Hizmet sağlayıcı', 'Araç sahibi', 'Servis Başvuru' and 'register.html' in app/(auth)/*.tsx, HelpCenter.tsx and ProfileTab.tsx returned nothing.",
+     "web": "LoginModal.tsx:778-827 'Nasıl kayıt olmak istiyorsunuz?', 'Araç sahibiyim', 'Hizmet sağlayıcıyım' and 'Servis Başvurusu Yap' linking to app.tamirhanem.com/register.html. Skipped only for intro or a pending referral (255). The same link also exists on the landing page (src/components/home/Benefits.tsx:19) and is mentioned in /sss:49.",
+     "change": "For 1:1, set the initial regRole to 'owner' (143, 201, 255), so the form opens at once, and move the provider link to one small line under the form: 'İşletme sahibi misiniz? Servis Başvurusu Yap'. Recommendation: do this. It removes one step for customers and keeps the business lead path. The minimal alternative is to leave the chooser as a web-only feature.",
+     "files": [
+      "src/components/shared/LoginModal.tsx",
+      "scripts/auth-host.browser.cjs",
+      "scripts/auth-lifecycle.browser.cjs",
+      "scripts/social-registration.browser.cjs"
+     ],
+     "test": "Probes that click /Araç sahibiyim/ or wait for the question: auth-host.browser.cjs:174-175, auth-lifecycle.browser.cjs:490-491 and 542-543. social-registration.browser.cjs counts registerRolePicker, so check that assertion too.",
+     "risk": "Business acquisition path. That is why it needs the user."
+    },
+    {
+     "id": "E41-7",
+     "title": "Validation messages and order, OTP, endpoints, referral rules",
+     "status": "closed",
+     "mobile": "SignUp.tsx:1017-1062: ad, soyad, username, password length, repeat, phone, birth date, 18+, terms, kvkk. OTP text 971 'Lütfen 6 haneli doğrulama kodunu girin.' E-mail fallback `${username}@temp.com` (1113). Referral sent only if valid, else null (1120).",
+     "web": "src/lib/authRules.ts:152-168 has the same texts and order (tested in scripts/auth-rules.test.cjs:13-21). Extra web rules: letters-only names (154,156) and username characters (160), taken from mobile Onboarding. OtpStep.tsx, api/auth/register/route.ts:121,133,178 use the same Strapi endpoints. REFERRAL_MAX 11 instead of mobile's 10 (authRules.ts:26) is deliberate, because Strapi issues codes of up to 11 characters.",
+     "change": "None.",
+     "files": [],
+     "test": "scripts/auth-rules.test.cjs (existing).",
+     "risk": "None."
+    },
+    {
+     "id": "E41-8",
+     "title": "Closing the welcome step with X, backdrop or Escape",
+     "status": "open",
+     "mobile": "SignUp.tsx:1592-1598: the welcome modal has no X and onRequestClose is a no-op. The only exits are 'Aracımı Ekle' (1713) and 'Şimdilik Geç' (1725), and the latter always goes to ServiceTypeSelection (1721).",
+     "web": "LoginModal.tsx:538 (backdrop), 550-557 (X) and 270 (Escape) call requestClose, not closeWelcome. On '/' the new, logged-in user is left on the landing page. 'Şimdilik Geç' (521-526) goes to /hizmet-sec only on a bare '/'.",
+     "change": "Route all three close paths through one expression: `welcomeName !== null ? closeWelcome(false) : requestClose()`. Keep closeWelcome(false) staying in place on other pages. That part is a web adaptation: a visitor who registers from a booking or service page must not lose it. Its condition duplicates loginDestination(), so call loginDestination(pathname, search, hash, false) instead.",
+     "files": [
+      "src/components/shared/LoginModal.tsx"
+     ],
+     "test": "discovery.browser.cjs or auth-host.browser.cjs: register on '/', press X at the welcome step, expect URL /hizmet-sec. The same action on /oto-yikama stays there (already asserted for 'Şimdilik Geç' at discovery:340-342).",
+     "risk": "Interaction with D3: register dispatches 'th-auth' (LoginModal.tsx:484 and 316) BEFORE the welcome step is shown. If the new '/' redirect listens to th-auth, it will navigate away and the welcome step will never be seen. The D3 redirect must run only on page load, or skip while [data-modal-card] is open."
+    },
+    {
+     "id": "E41-9",
+     "title": "Welcome step after a social registration",
+     "status": "open",
+     "mobile": "CompleteGoogleProfile.tsx:414-418: after success there is a short feedback, then router.replace('/(auth)/AddVehiclePostRegister') with no welcome modal. The welcome modal belongs to password sign-up only (SignUp.tsx:942).",
+     "web": "LoginModal.tsx:315-318 shows the same welcome step ('Aracımı Ekle' / 'Şimdilik Geç') after social registration too.",
+     "change": "Replace setWelcomeName(...) at line 318 with closeWelcome(true), so the user lands on /profilim/araclar?ekle=1, where 'Şimdilik Atla' (E04-1) is the skip. Do this together with E04-1 and E04-2, not before: today that form has no skip link.",
+     "files": [
+      "src/components/shared/LoginModal.tsx",
+      "scripts/social-registration.browser.cjs"
+     ],
+     "test": "social-registration.browser.cjs waits for 'Hoş Geldin, Ayşe!' and then clicks 'Şimdilik Geç' (about line 466). Change it to waitForURL('/profilim/araclar?ekle=1') and keep the storage assertions. Check scripts/apple-login.browser.cjs for the same wait.",
+     "risk": "Medium: full navigation in the middle of the probe, and a visitor who registers from a booking page leaves it, as on mobile. If that is unwanted, keep the current welcome step and mark this web-adaptation. Coordinate with the E13 package."
+    },
+    {
+     "id": "E04-1",
+     "title": "Where the add-vehicle step ends",
+     "status": "open",
+     "mobile": "AddVehiclePostRegister.tsx:215 router.replace('/(auth)/ServiceTypeSelection'), called after save (288) and by 'Şimdilik Atla' (590-591). The password sign-up sheet ends in the same place: X (SignUp.tsx:1777), 'Şimdilik Geç, Sonra Eklerim' (2025) and 'Devam Et' (389). No verification, claim or preference prompt in either.",
+     "web": "src/app/(panel)/profilim/(hesap)/araclar/page.tsx:411-417: after save it closes the modal and shows 'Araç Eklendi!' or the preference/verify dialog, and the user stays on /profilim/araclar?ekle=1. closeModal (312-317) also stays. The URL keeps ?ekle=1, so a refresh opens an empty add form again after a successful save.",
+     "change": "In createVehicle, after uploadImage: `if (postRegister) { router.replace('/hizmet-sec'); return }`, before loadVehicles/closeModal. In closeModal: `if (postRegister) router.replace('/hizmet-sec')`; this covers skip, X and Escape. Do not close on backdrop click when postRegister (702), because mobile is a full screen and a stray click would drop the form. In handleSubmit (455) and validatePlate (350), skip the plate check for postRegister in every mode, not only wash, because AddVehiclePostRegister makes no such call; Strapi still validates the plate on create (vehicle.js:460). `?ekle=1` is produced only by LoginModal.tsx:524, so no other caller changes.",
+     "files": [
+      "src/app/(panel)/profilim/(hesap)/araclar/page.tsx"
+     ],
+     "test": "Extend the 390 branch of discovery.browser.cjs:335-338: fill the form, save, expect one POST /vehicles, then waitForURL('/hizmet-sec'). Second case: 'Şimdilik Atla' gives /hizmet-sec and no POST. panel-guards.browser.cjs:249-255 (ADD CAR) must still see the dialog open after an in-place login.",
+     "risk": "Low to medium. closeModal is shared with the normal garage flow; the postRegister condition keeps that unchanged. Read postRegister before it is reset to false."
+    },
+    {
+     "id": "E04-2",
+     "title": "Fields, order, title and buttons of the post-register form",
+     "status": "open",
+     "mobile": "AddVehiclePostRegister.tsx: title 'Araç Ekle' (298); 'Aracınızı Ekleyin' (320); 'Size özel bakım hatırlatmaları ve servis önerileri almak için aracınızın bilgilerini girin.' (322). Fields in order: 'Marka *' (382), 'Model *' (400), 'Yıl *' (418), 'Plaka *' (481), 'Kilometre *' + 'Son Bakım Km' row (494,505), 'Muayene Geçerlilik Tarihi' with minimum today (518,531), 'Yakıt Türü *' (536). Buttons: 'Kaydet ve Devam Et' (574), 'Şimdilik Atla' (591).",
+     "web": "araclar/page.tsx:696-939 shows the garage form 'Yeni Araç Ekle' for both cases, with additional photo (725), package (788), 'Yabancı Plaka' (818), and 'Şase No (VIN)' (898). Labels are 'Plaka Bilgisi', 'Kilometre' and 'Muayene Tarihi'; buttons are 'İptal' and 'Ekle' (933-935). Order is km + muayene, then son bakım + VIN.",
+     "change": "No new screen: use the existing `postRegister` flag in the same modal. Hide photo, package, foreign plate and VIN. Swap the title and aria-label, add the two hero lines, use the starred mobile labels, and set min={today()} on the date. Merge the two 2-column grids (860, 886) into one so that, with postRegister, son bakım sits next to km and muayene takes col-span-2 below. Swap the DOM order in JSX rather than using CSS order, so Tab order stays right. Footer: 'Kaydet ve Devam Et' and a text button 'Şimdilik Atla' that calls closeModal. Web adaptation inside this item: keep native selects instead of the step-by-step pickers with removable pills (329-475), because a select already shows and changes the choice in place.",
+     "files": [
+      "src/app/(panel)/profilim/(hesap)/araclar/page.tsx",
+      "scripts/discovery.browser.cjs",
+      "scripts/panel-guards.browser.cjs"
+     ],
+     "test": "Both probes look for the name 'Yeni Araç Ekle' in the ?ekle=1 case (discovery.browser.cjs:338, panel-guards.browser.cjs:254): change to 'Araç Ekle'; use exact match, as the page button has the same text. Add: with ?ekle=1 there are no 'Fotoğraf eklemek için dokunun', '#arac-sase-no' or 'Yabancı Plaka'; opened from the normal 'Araç Ekle' button, all are present.",
+     "risk": "Low. The normal add and edit forms must stay identical (E21 owns them)."
+    },
+    {
+     "id": "E04-3",
+     "title": "Validation and server error texts of the post-register form",
+     "status": "open",
+     "mobile": "AddVehiclePostRegister.tsx:222 'Lütfen marka, model ve yıl seçin.', 227 'Lütfen aracınızın plakasını girin.', 232 'Lütfen aracınızın kilometresini girin.', 237 'Lütfen yakıt türü seçin.', 243 'Kilometre alanı sadece rakamlardan oluşmalıdır.'; server failure shows the plain Strapi message or 'Araç kaydı sırasında bir hata oluştu.' (278-281); network 'Araç bilgileri kaydedilirken bir sorun oluştu. Lütfen tekrar deneyin.' (290). The error sits just above the save button (554).",
+     "web": "The field messages are already the same (src/lib/vehicleRules.ts:108-116; closed). Server and network errors are not: araclar/page.tsx:404 `Araç eklenemedi: ${data.error || 'Hata'}` and 419 'Araç eklenemedi: Hata'. The error box is at the top of a scrolling modal (718).",
+     "change": "With postRegister, setFormError(data.error && data.error !== 'Hata' ? data.error : 'Araç kaydı sırasında bir hata oluştu.') and use the mobile network text in catch. The 'Hata' check is needed because /api/user/vehicles/route.ts:97 sends that word as its own fallback. Render the existing error box above the footer for postRegister.",
+     "files": [
+      "src/app/(panel)/profilim/(hesap)/araclar/page.tsx"
+     ],
+     "test": "scripts/vehicle-rules.test.cjs:37 covers the field messages. Add a browser case where the mock POST /vehicles returns 400 with a message, and expect the bare message without the 'Araç eklenemedi:' prefix.",
+     "risk": "Low."
+    },
+    {
+     "id": "E04-4",
+     "title": "Default values in the vehicle payload",
+     "status": "closed",
+     "mobile": "AddVehiclePostRegister.tsx:254-263: brand, model, year, plate trimmed and upper-cased, mileage int, last_maintenance_mileage 0 when empty or NaN, inspection_date = today by default, fuelType in Turkish ('Benzin', 'Benzin&LPG', 'Dizel', 'Hibrit', 'Elektrik').",
+     "web": "src/lib/profileRules.ts:94-112 (vehiclePayload) and araclar/page.tsx:231 (inspectionDate: today()): same values, last maintenance `|| 0`, same fuel list (profileRules.ts:2). Extra keys paket:null, chassisNumber:null, countryCode:'TR', isForeign:false. For paket, countryCode and isForeign these equal the backend defaults (vehicle.js:452,514); chassisNumber is ignored there. The web date is local; mobile uses toISOString, which gives yesterday between 00:00 and 03:00 in Turkey. Do not copy that.",
+     "change": "None. Only difference: the web user can clear the date, which sends null. Accept it, since the field is optional.",
+     "files": [],
+     "test": "Optional: assert the POST body in the E04-1 browser case (last_maintenance_mileage 0, inspection_date today, countryCode 'TR').",
+     "risk": "None."
+    },
+    {
+     "id": "E04-5",
+     "title": "Password sign-up uses a different vehicle sheet on mobile",
+     "status": "web-adaptation",
+     "mobile": "SignUp.tsx:1732-2028 is a second form, 'Aracını Ekle': 'Kilometre' optional (0 when empty, 608), no maintenance or inspection field, plate check on blur (334-365) with 'Bu plaka başka bir hesapta da kayıtlı. Bu, aracınızı eklemenizi veya randevu almanızı engellemez; hesaplar birbirinin bilgilerini görmez.' (354), 'Aracı Kaydet', 'Şimdilik Geç, Sonra Eklerim' (2027), then 'Aracın Eklendi!' / 'Artık yıkama randevunu dakikalar içinde oluşturabilirsin.' / 'Devam Et'. It saves fuel as 'gasoline', 'diesel', 'lpg', 'electric', 'hybrid' (404-410).",
+     "web": "One form for both sign-up types: LoginModal.tsx:524 to /profilim/araclar?ekle=1.",
+     "change": "Keep one form, modelled on AddVehiclePostRegister (E04-1 to E04-3). Reason: the sheet stores English fuel codes that the mobile garage's own options (MyVehicles.tsx:283) and the web FUEL_TYPES do not contain, so copying it would create vehicles whose fuel cannot be shown as selected when edited. Both flows end at the same place.",
+     "files": [],
+     "test": "None beyond E04-1.",
+     "risk": "Kilometre is required here but optional in the mobile sheet; the user can still press 'Şimdilik Atla'."
+    },
+    {
+     "id": "E04-6",
+     "title": "Brand and model source",
+     "status": "closed",
+     "mobile": "AddVehiclePostRegister.tsx:135 GET /arac-dataveri/unique-brands, 178 GET /arac-dataveri/models/:brand; bundled brands.json as instant fallback (118-127).",
+     "web": "src/app/api/user/vehicles/catalog/route.ts:16-21 proxies the same two endpoints (plus paketler). Contrary to the audit, it has no bundled brand list: if the endpoint fails, the brand select stays empty and no error is shown (araclar/page.tsx:244-247).",
+     "change": "None for parity of endpoints. See the bugs list for the silent brand failure.",
+     "files": [],
+     "test": "None.",
+     "risk": "None."
+    }
+   ],
+   "bugs": [
+    "WEB, garage: vehicles saved from mobile password sign-up have fuelType 'gasoline', 'diesel', 'lpg', 'electric' or 'hybrid' (mobile SignUp.tsx:404-410,609). On web, editing one (araclar/page.tsx:300) shows no selected fuel chip, and saving fails vehicleError (profileRules.ts:75, FUEL_TYPES.includes) with 'Lütfen tüm zorunlu alanları doldurunuz.' until the user picks a fuel again. The card also shows the raw English code (araclar/page.tsx:673). Smallest fix: map the 5 codes to the Turkish labels in loadVehicles (gasoline=Benzin, diesel=Dizel, electric=Elektrik, hybrid=Hibrit; lpg has no exact label, 'Benzin&LPG' is the nearest).",
+    "WEB + MOBILE + BACKEND: 'Şase No (VIN)' is never saved on create. Backend vehicle.js:452-525 does not read chassisNumber and content-types/vehicle/schema.json has no such attribute. A VIN typed in araclar/page.tsx:900 or MyVehicles.tsx:1393 is lost with no message. Needs a backend change, so report only; hiding the field on the post-register form (E04-2) avoids it there.",
+    "WEB: after a successful save from the sign-up flow the URL stays /profilim/araclar?ekle=1, so a refresh reopens an empty add form (araclar/page.tsx:235-241). Fixed by E04-1.",
+    "WEB: a bad optional e-mail is caught too late. LoginModal.tsx handleRegisterForm (387-432) does not check it, and the browser's own check accepts 'a@b', so the SMS is sent and only then /api/auth/register/route.ts:97 answers 'Geçerli bir e-posta girin.' in the OTP step. Once the optional section can be collapsed (E41-2) even the browser check is skipped. Fix: apply the same regex in handleRegisterForm before sending the SMS.",
+    "WEB: the brand list failing to load is silent (araclar/page.tsx:244-247 has an empty catch and ignores success:false), so the user sees an empty 'Marka Seçiniz' and cannot continue. The models request does show 'Modeller yüklenemedi.'. Mobile falls back to bundled brands.",
+    "WEB: the error box of the add-vehicle modal is at the top of a scrolling panel (araclar/page.tsx:718) while the button is at the bottom, so on a phone a validation error can be off screen. Derived from the layout code, not measured in a browser.",
+    "WEB, D3 risk: register and social register dispatch 'th-auth' before the welcome step (LoginModal.tsx:484, 316). A '/' redirect that listens to th-auth would skip the welcome step.",
+    "MOBILE: the photo chosen in SignUp.tsx:1289 is never uploaded (not in registrationData 1111-1122).",
+    "MOBILE: SignUp builds `consents` (1071-1108) but AuthContext.register (contexts/AuthContext.tsx:486-501) does not include it in the request body, so the consent evidence rows are not sent. The web route does send them (register/route.ts:150). Worth telling the user because of KVKK.",
+    "MOBILE: birthDate (SignUp.tsx:1119) and inspection_date (AddVehiclePostRegister.tsx:261) use toISOString().slice(0,10). In Turkey (UTC+3) a date at local midnight becomes the previous day. The web uses local or plain date strings and is right; do not copy."
+   ],
+   "existingTests": [
+    "scripts/auth-rules.test.cjs: registration messages and order, referral states, consents, OTP clock",
+    "scripts/vehicle-rules.test.cjs:37: postRegisterError messages; also plate, year and after-create rules",
+    "scripts/discovery.browser.cjs:163, 306-342: full sign-up, consent links, OTP, 'Aracımı Ekle' to /profilim/araclar?ekle=1 (390) and 'Şimdilik Geç' (other widths). Must be updated for E41-2, E41-4, E04-2",
+    "scripts/auth-host.browser.cjs:171-181: register tab with a prefilled e-mail",
+    "scripts/auth-lifecycle.browser.cjs:485-580: sign-up form, register 429, stale answers. Must be updated for E41-4 and E41-6",
+    "scripts/intro-flags.browser.cjs:349: intro CTA opens the owner form through #reg-referral. Must be updated for E41-2",
+    "scripts/social-registration.browser.cjs (about 456-466): welcome step after social registration. Must be updated for E41-9",
+    "scripts/apple-login.browser.cjs, scripts/apple-social.test.cjs: Apple flow (out of scope, keep green)",
+    "scripts/social-error.test.cjs:270-295: source-text assertions on LoginModal.tsx (tabs block between the '{/* Sekmeler */}' and '{/* Form alanı */}' comments, switchTab, onCancel); do not rename these comments",
+    "scripts/panel-guards.test.cjs:290-320: loginDestination table and finishLogin order",
+    "scripts/panel-guards.browser.cjs:249-255: /profilim/araclar?ekle=1 opens the add form after an in-place login. Must be updated for E04-2",
+    "scripts/panel-shell.test.cjs:330, 451: page structure of profilim/araclar",
+    "Note: discovery, notification-panel and some other browser probes only run through `inbox.browser.cjs --<option>`; started alone they exit 0 without testing (project memory, not re-checked here). No tests were run for this audit (read-only)."
+   ]
+  },
+  {
+   "part": "onboarding",
+   "items": [
+    {
+     "id": "E24-1",
+     "title": "Slide texts: four copy differences (journey subtitle, journey banner, first-wash desc, last roadmap label)",
+     "status": "open",
+     "mobile": "Z:\\my-strapi-v4-frontend\\app\\(auth)\\Onboarding.tsx:301 'Araç bakım ihtiyaçlarınız için tek adres. Şimdi oto yıkama ile başlıyoruz!'; :2768-2769 'Oto Yıkama şimdi aktif!' / 'Hemen randevu almaya başla'; :117 'İlk randevuna özel hoş geldin indirimi kazan!' (with '!'); :2959-2960 'Hazır' / 'Başla!'",
+     "web": "src/components/shared/IntroModal.tsx:74 only 'Araç bakım ihtiyaçlarınız için tek adres.'; :123 'Açık hizmetler burada' (line 124 already says 'Hemen randevu almaya başla'); :228 '...indirimi kazan' without '!'; :273 'Hazırsın!'. All other slide titles, descriptions, feature, step and campaign texts match word for word: mobile :102-105, :109-112, :117-120, :307-329 against web :136-139, :183-186, :228-231, :152-154, :198-199, :243-244, :285-288.",
+     "change": "1) :228 add '!'. 2) :273 label 'Hazır Başla!'. 3) In Slide1 derive from the services prop (no new prop): `const washActive = !loading && services.some(s => s.mode==='car_wash' && s.active)` and `const washOnly = washActive && services.filter(s => s.active).length===1`. Append ' Şimdi oto yıkama ile başlıyoruz!' to the subtitle when washOnly. Banner title = 'Oto Yıkama şimdi aktif!' when washActive, else the current text. When flags cannot be read, the default is wash only, so visitors then see the exact mobile text, and a closed wash still promises nothing.",
+     "files": [
+      "src/components/shared/IntroModal.tsx",
+      "scripts/intro-flags.test.cjs",
+      "scripts/intro-flags.browser.cjs"
+     ],
+     "test": "intro-flags.test.cjs: the last test bans the strings 'şimdi aktif', 'başlıyoruz' and 'Şimdi oto yıkama' in the source; replace that with checks that both strings sit behind washActive/washOnly. intro-flags.browser.cjs: change banner asserts C (:368) and D (:405) to 'Oto Yıkama şimdi aktif!', and assert the full subtitle in D. Keep A (:299), B and I unchanged: they prove no wash claim appears while the wash is closed.",
+     "risk": "Low, copy only. An earlier round removed these promises on purpose because they were hardcoded; the flag condition keeps that protection."
+    },
+    {
+     "id": "E24-2",
+     "title": "Journey list: service order and two labels",
+     "status": "open",
+     "mobile": "Onboarding.tsx:93-99 order and names: 'Oto Yıkama', 'Oto Sanayi', 'Çekici', 'Araç Kiralama', 'Sigorta/Kasko'. Badges 'Aktif' (:273) and 'Yakında' (:2696, :2746).",
+     "web": "IntroModal.tsx:41 order is car_wash, industrial, roadside, insurance, car_rental (the last two are swapped). :98 and :110 use serviceLabels from src/lib/serviceMode.ts:4 'Yol Yardım' and :6 'Sigorta / Kasko'.",
+     "change": "Swap the last two entries of introModes (:41). Add a local `const introLabels = {...serviceLabels, roadside:'Çekici', insurance:'Sigorta/Kasko'}` and use it at :98 and :110. Do not edit the shared serviceLabels: mobile ServiceTypeSelection.tsx:279 itself says 'Yol Yardım', and the hub and waitlist use the shared map.",
+     "files": [
+      "src/components/shared/IntroModal.tsx",
+      "scripts/intro-flags.test.cjs"
+     ],
+     "test": "intro-flags.test.cjs: update the `modes` constant and the literal arrays in the 'all-only' and '\"Tüm Hizmetler\" row' tests to the mobile order (the positional `.map(s=>s.active)` assert keeps the same values). intro-flags.browser.cjs ROWS (:29-30) already accepts 'Çekici' and 'Sigorta/Kasko'; drop the alternatives so it proves the mobile labels.",
+     "risk": "Low. The 'aria-label agrees with visible text' probe assert needs :98 and :110 to use the same map."
+    },
+    {
+     "id": "E24-3",
+     "title": "Signing in must mark the intro as seen",
+     "status": "open",
+     "mobile": "app/(auth)/SignIn.tsx:500, 507, 537, 570 and SignUp.tsx:777, 806, 861 set hasSeenOnboarding='true' on sign-in or guest continue. contexts/AuthContext.tsx:773 says it must not be cleared on logout, so a user who logs out is not shown onboarding again.",
+     "web": "IntroModal.tsx:369 `if (token()) return` and :370-373 stop() close the intro without writing tamirhanem-intro-seen; only finish() (:411) writes it. A user who signs in from the header or a login card on a new browser and later logs out gets the first-visit intro on the next page load.",
+     "change": "At :369: `if (token()) { try { localStorage.setItem(seenKey,'1') } catch {} return }`. Also write the key in the 'th-auth' handler when token() is set, for sign-ins that keep the visitor on the same page.",
+     "files": [
+      "src/components/shared/IntroModal.tsx",
+      "scripts/intro-flags.browser.cjs"
+     ],
+     "test": "intro-flags.browser.cjs scenario E (:432-440) currently asserts seen === null for a signed-in visit: change it to '1', then clear th_user, reload and assert the intro stays closed. Also re-run inbox.browser.cjs --discovery, which removes the key while signed in and sets it back (discovery.browser.cjs:233-238).",
+     "risk": "Low. HomeTutorial.tsx:40 uses the same key to allow the guest tour, so a logged-out user can now see that tour directly, which fits mobile."
+    },
+    {
+     "id": "E24-4",
+     "title": "Intro registration: no 'Şimdilik geç' exit to the service hub",
+     "status": "open",
+     "mobile": "Onboarding.tsx:3428-3429 'Şimdilik geç' on the register slide -> skipRegister (:2209) -> vehicle slide -> without a token the 'Hesap Gerekli' modal (:2379-2383) -> 'Şimdilik Geç' (:3893-3898) -> completeOnboarding -> /(auth)/ServiceTypeSelection (:1577).",
+     "web": "IntroModal.tsx:415 opens LoginModal with intro:true. The register form (LoginModal.tsx:830-982) has no skip link; X, Escape and backdrop only call requestClose (:88), so the visitor stays on the landing page, although 'Geç' one step earlier goes to /hizmet-sec (IntroModal.tsx:414).",
+     "change": "In LoginModal, when introRegistration && regRole==='owner' && regStep==='form', add under the form a text button 'Şimdilik geç' with onClick={()=>closeWelcome(false)}. closeWelcome (:521-526) already closes the modal and goes from bare '/' to /hizmet-sec. Leave X and Escape as plain close.",
+     "files": [
+      "src/components/shared/LoginModal.tsx",
+      "scripts/intro-flags.browser.cjs"
+     ],
+     "test": "intro-flags.browser.cjs scenario B: after the last CTA, click 'Şimdilik geç' and wait for /hizmet-sec (move the current closeLogin assert to another scenario). Add an assert that the link is absent when register is opened without intro:true.",
+     "risk": "Low. LoginModal is also edited by E40/E41 in P10; make this change in the same turn."
+    },
+    {
+     "id": "E24-5",
+     "title": "'Hesap Gerekli' warning modal",
+     "status": "web-adaptation",
+     "mobile": "Onboarding.tsx:3886-3910 title 'Hesap Gerekli', text 'Aracınızı kaydedebilmek ve TamirHanem'in tüm özelliklerinden faydalanabilmek için hesap oluşturmanız gerekmektedir.', buttons 'Şimdilik Geç' / 'Hesap Oluştur'. It opens only when the vehicle slide (index 6) is reached without a token (:2379-2383).",
+     "web": "There is no vehicle step for guests. The add-vehicle form exists only at /profilim/araclar?ekle=1, reached after registration (LoginModal.tsx:524) and protected by the P06 account guard.",
+     "change": "None. Reason: the modal only repairs a mobile dead end (vehicle form shown without an account) that the web flow never creates. E24-4 gives the same outcome: skip leads to the service hub.",
+     "files": [],
+     "test": "Already covered: panel-guards.browser.cjs:251 opens /profilim/araclar?ekle=1.",
+     "risk": "None."
+    },
+    {
+     "id": "E24-6",
+     "title": "Location consent prompt",
+     "status": "closed",
+     "mobile": "Onboarding.tsx:1662-1706 defines askLocationPermission ('Konum Bilgisi Kullanım İzni', 'Vazgeç' / 'Manuel Adres Girerim' / 'İzin Veriyorum'), but nothing in the file calls it. setShowPermissionWarning is only ever called with false (:1648, :3932), so the 'Konum İzni Gerekli' modal (:3921) cannot open either. 'Geç' only reads the permission state (:1871), it does not ask.",
+     "web": "IntroModal asks for no location, same as the live mobile behavior. The browser prompt appears on use: oto-yikama/page.tsx:147-163 (asked by the visitor) and :164-171 (silent only when already granted).",
+     "change": "None. The SCREEN-STATUS item describes dead mobile code; close it there. The web counterpart of the consent switch in mobile PrivacySettings.tsx:85-115 belongs to E29.",
+     "files": [
+      "docs/panel-parity/SCREEN-STATUS.md"
+     ],
+     "test": "No code test. Evidence: grep for askLocationPermission in Onboarding.tsx returns only its definition at :1662.",
+     "risk": "None. Adding the prompt would make web differ from mobile."
+    },
+    {
+     "id": "E24-7",
+     "title": "Success state after registration",
+     "status": "web-adaptation",
+     "mobile": "Onboarding.tsx:4006-4007 'Kayıt tamamlandı!' / 'Bir sonraki adıma yönlendiriliyorsun.' shown for 1.7 s (:1840-1846), then the vehicle slide. The other mobile registration screen, SignUp.tsx:1651-1725, shows 'Hoş Geldin, {ad}! 🎉', 'TamirHanem ailesine katıldın!', 'Aracını ekle, yıkama randevunu dakikalar içinde oluştur.', 'Aracımı Ekle' / 'Şimdilik Geç'.",
+     "web": "LoginModal.tsx:571-590 shows the SignUp welcome step with the same texts and buttons. 'Aracımı Ekle' goes to /profilim/araclar?ekle=1, 'Şimdilik Geç' goes from bare '/' to /hizmet-sec (:521-526).",
+     "change": "None. Reason: web has one registration form for both entries and already uses mobile's richer success screen; a 1.7 s timed notice in front of it would only add delay.",
+     "files": [],
+     "test": "discovery.browser.cjs:332-342 covers both buttons of the welcome step.",
+     "risk": "None."
+    },
+    {
+     "id": "E24-8",
+     "title": "After the post-registration vehicle step the user stays in the garage",
+     "status": "open",
+     "mobile": "Onboarding.tsx:3787 'Kaydet ve Bitir' and :3796 / :3807 'Daha sonra ekleyeceğim' both run completeOnboarding -> ServiceTypeSelection (:1577). AddVehiclePostRegister.tsx:214-216 and SignUp.tsx:1777, :2022 also end at ServiceTypeSelection.",
+     "web": "src/app/(panel)/profilim/(hesap)/araclar/page.tsx:237-240 opens the form with postRegister for ?ekle=1. closeModal (:312-317) only clears state, 'İptal' (:933) and 'Tamam' (:960) leave the user on /profilim/araclar. No code in the file links to /hizmet-sec.",
+     "change": "Read the ?ekle=1 origin into a ref when it opens the form. When it is set: a cancel (İptal, X, Escape, backdrop) does router.replace('/hizmet-sec'), and so does closing the final dialog ('Tamam' at :960, and 'Sonra' at :986 outside wash mode). Do not put the redirect inside closeModal: the successful save calls it at :412 before setAdded, so the success dialog would be lost. Show 'Daha sonra ekleyeceğim' instead of 'İptal' while postRegister. Do this once, together with E04.",
+     "files": [
+      "src/app/(panel)/profilim/(hesap)/araclar/page.tsx"
+     ],
+     "test": "Extend discovery.browser.cjs:336-338: after 'Yeni Araç Ekle' opens from ?ekle=1, click the skip button and expect /hizmet-sec; second case, save with the fixture, press 'Tamam', expect /hizmet-sec. Also assert that a normal 'Araç Ekle' in the garage still stays on /profilim/araclar.",
+     "risk": "Medium: several dialogs can follow a save (added, preference, registration, verify prompt). Redirect only from the last one closed. Overlaps E04 and E21."
+    },
+    {
+     "id": "E24-9",
+     "title": "Swiping left on the last slide starts registration",
+     "status": "open",
+     "mobile": "Onboarding.tsx:2042-2043: on the cta slide a left swipe with dx < -50 calls handleNext(), the same as 'Haydi Başlayalım'.",
+     "web": "IntroModal.tsx:460-469: the swipe calls go(currentSlide+1), and go() (:428) ignores an index past the end, so nothing happens.",
+     "change": "In onPointerUp, before the go() branch: `if(last && !pending && event.pointerType!=='mouse' && dx<-50) return finish('register')`. Mouse is excluded so that dragging over text on desktop does not open registration.",
+     "files": [
+      "src/components/shared/IntroModal.tsx",
+      "scripts/discovery.browser.cjs"
+     ],
+     "test": "discovery.browser.cjs already sends CDP touch swipes at 320 px (:141-149); add one left swipe on the 5th slide and expect #reg-referral.",
+     "risk": "Low. The `pending` check is required: before the flags resolve the deck has one slide, so `last` is true there."
+    },
+    {
+     "id": "E24-10",
+     "title": "Buttons: CTA labels, 'Geç', 'Giriş yap', back, dots",
+     "status": "closed",
+     "mobile": "Onboarding.tsx:4036 'Keşfet' (journey), 'Anladım' (how), otherwise 'Devam Et'; :4024 'Haydi Başlayalım'; 'Geç' on all five slides (:2646, :2890); 'Zaten hesabın var mı?' / 'Giriş yap' (:3435-3439). 'İlerle' (:3020) belongs to the 'info' variant, which no slide uses.",
+     "web": "IntroModal.tsx:319-323 has the same five labels, 'Geç' at :450, login link at :494-495. The SCREEN-STATUS claim that mobile has a single 'İlerle' button is wrong.",
+     "change": "None. Deliberate web extras to keep: back button (:486), arrow keys (:439-443), clickable dots (:477), login link on the last slide instead of the register slide (LoginModal also has its own at :996-1000). Mobile shows 7 dots because register and vehicle are slides; web has 5 because those are separate screens.",
+     "files": [
+      "docs/panel-parity/SCREEN-STATUS.md"
+     ],
+     "test": "intro-flags.browser.cjs CTA array (:34) and scenarios C and D.",
+     "risk": "None."
+    },
+    {
+     "id": "E24-11",
+     "title": "Skip and resume rules",
+     "status": "web-adaptation",
+     "mobile": "Step is saved on every change and restored (Onboarding.tsx:1603-1606, :1746, :2021). 'Geç' sets hasSeenOnboarding, removes onboardingStep and opens ServiceTypeSelection (:1861-1878). 'Seen' is written only on skip or completion, so leaving at the register slide resumes there. CarWashHome.tsx:804-813 forces onboarding if not seen.",
+     "web": "Step saved at IntroModal.tsx:431 and restored after flags at :358-366. 'Geç' = finish('guest') :408-416 writes seen, removes step, goes to /hizmet-sec only from bare '/'. The CTA and 'Giriş yap' also write seen before registration is finished. Escape and backdrop close without navigation.",
+     "change": "None. Reason: a visitor on a deep link (service page, /oto-yikama, article) must keep the page they asked for, and reopening a modal after the visitor closed the register form would nag on every page. The core rules (resume, skip, once only) match.",
+     "files": [],
+     "test": "intro-flags.browser.cjs B, C, D, G, H and intro-flags.test.cjs 'a saved step resumes only when inside the deck'.",
+     "risk": "None."
+    },
+    {
+     "id": "E24-12",
+     "title": "Registration and vehicle form inside the deck",
+     "status": "web-adaptation",
+     "mobile": "Onboarding.tsx:333-352 slides 6 and 7, 'Hızlıca Kaydolun' and 'Aracınızı Ekleyin', with the full forms inside the pager; Google/Apple/Facebook buttons at :3445-3490.",
+     "web": "IntroModal.tsx:415 opens the shared LoginModal owner form; the vehicle form is /profilim/araclar?ekle=1. Social buttons are present in the register form (LoginModal.tsx:980).",
+     "change": "None in IntroModal. Reason: a second copy of both forms would duplicate validation, OTP and consent code that already exists. Field-by-field gaps are E41 scope: the web register form has no profile photo or gender field, while mobile has them (photo at :3279, gender in the payload at :1777).",
+     "files": [],
+     "test": "auth-host.test.cjs:79 (introRegistration) and discovery.browser.cjs registration run.",
+     "risk": "None here; check the missing fields in E41."
+    },
+    {
+     "id": "E24-13",
+     "title": "Flag-driven deck, 'Tüm Hizmetler' row, artwork and desktop width",
+     "status": "web-adaptation",
+     "mobile": "Onboarding.tsx:93-99 hardcodes wash active and the rest 'Yakında'; five intro slides always show; Lottie car wash, blinking badges and a rocket flight (:1889-1954).",
+     "web": "IntroModal.tsx:49-56 drops the wash slides when the wash is closed and adds 'Tüm Hizmetler' when that flag is on; :436 is a centered dialog, max-w-md; :470 respects reduced motion.",
+     "change": "None. Reason: with the default flags the deck equals mobile, and hardcoded promises would be false when a flag changes. A centered dialog is right on tablet and desktop, since this is a modal and not a panel page.",
+     "files": [],
+     "test": "intro-flags.test.cjs and intro-flags.browser.cjs at 390 and 1366.",
+     "risk": "None."
+    }
+   ],
+   "bugs": [
+    "D3 implementation trap (LoginModal.tsx:484 and :316): registration writes th_user and fires 'th-auth' BEFORE the welcome step ('Aracımı Ekle' / 'Şimdilik Geç') is shown. If the new '/' redirect for signed-in users also listens to 'th-auth', a visitor registering from the intro on '/' is sent to /hizmet-sec and never sees the welcome step or the vehicle offer. Redirect on page load only (finishLogin already handles normal sign-in at :120-121), or skip while [data-modal-card] is open. Add a browser test: intro -> register on '/' -> the welcome step stays visible.",
+    "LoginModal.tsx:552, :538 and :270: closing the welcome step with X, backdrop or Escape calls requestClose, not closeWelcome(false), so a newly registered user stays on the guest landing page at '/'. With a load-only D3 redirect this stays until the next page load. Fix: when welcomeName !== null, these three paths should call closeWelcome(false).",
+    "IntroModal opens on every route for an unseen guest: there is no pathname check (IntroModal.tsx:368-384, mounted in the root layout at src/app/layout.tsx:97). Example from code reading, not run: a new visitor opens login (which stops the intro without marking it seen, :387), clicks 'Şifremi Unuttum' (LoginModal.tsx:721, full page load), and after 800 ms the intro covers the password reset form. Mobile never shows onboarding over ForgetPassword. Smallest fix: return early in the effect when location.pathname is '/sifremi-unuttum'; the legal pages could be added to the same check.",
+    "SCREEN-STATUS.md E24 has two wrong items: the location consent prompt is dead code on mobile (askLocationPermission is never called), and 'İlerle' is not a live mobile button (it belongs to the unused 'info' variant)."
+   ],
+   "existingTests": [
+    "scripts/intro-flags.test.cjs - introPlan deck and services per flag set, resume bounds, source checks; bans the strings 'şimdi aktif', 'başlıyoruz', 'Şimdi oto yıkama' (must change for E24-1) and pins the service order (must change for E24-2)",
+    "scripts/intro-flags.browser.cjs - scenarios A-I: badges, banner, deck size, resume, Geç, last CTA, Giriş yap, Escape, backdrop, held flags; E asserts seen === null when signed in (must change for E24-3)",
+    "scripts/discovery.browser.cjs (run as: node scripts/inbox.browser.cjs --discovery) - intro at 320/390/1366, touch swipe, resume, register/login exits, guest tour, registration with OTP, welcome step",
+    "scripts/selection.browser.cjs:711-713 - 'Geç' on '/' leads to /hizmet-sec",
+    "scripts/auth-host.test.cjs:79 - intro:true reaches LoginModal as introRegistration",
+    "scripts/panel-guards.browser.cjs:251 and scripts/panel-guards.test.cjs:303 - /profilim/araclar?ekle=1 behavior",
+    "No tests were run in this audit (read-only task)"
+   ]
+  },
+  {
+   "part": "tabbar",
+   "items": [
+    {
+     "id": "P17-01",
+     "title": "Tab order, items, labels and URLs per role (E42) and Home redirect (E52)",
+     "status": "closed",
+     "mobile": "app/(tabs)/_layout.tsx:252-279 and 636-640. Customer: 'Ana Sayfa','Randevular',(centre),'Fırsatlar','Profil'. Owner: 'Panel','Randevular',(centre),'Kazanç','İşletmem'. Home.tsx:8-9 always redirects to CarWashHome.",
+     "web": "src/lib/panelTabs.ts:10-29. Same order and labels, apart from the centre label (P17-02). homeTarget: customer /oto-yikama, owner /isletmem. The service-flags branch (P09), the ?bolum= URLs and location.assign (P07) are gone. The customer Randevular tab maps to /profilim/randevular, the only appointment list on the web.",
+     "change": "No code. Close the stale E42 and E52 remainders in SCREEN-STATUS.md.",
+     "files": [
+      "docs/panel-parity/SCREEN-STATUS.md"
+     ],
+     "test": "Existing scripts/panel-shell.test.cjs ('role → the five tabs…', 'selection rule…') and scripts/wash-entry.test.cjs.",
+     "risk": "None."
+    },
+    {
+     "id": "P17-02",
+     "title": "Centre tab label is 'TamirAsistan', not 'Asistan'",
+     "status": "open",
+     "mobile": "app/(tabs)/_layout.tsx:242-244 shows 'TamirAsistan'. The label is the same for both roles.",
+     "web": "src/lib/panelTabs.ts:18 and 26: title 'Asistan'.",
+     "change": "Change both titles to 'TamirAsistan'. The public site bar reads the same list, so it changes too. Check fit: phone bar text is 11px in a 64px cell at 320px wide; rail text is 10px in a w-16 button (PanelRail.tsx:35,60). Add whitespace-nowrap, and use text-[9px] in the rail if it overflows.",
+     "files": [
+      "src/lib/panelTabs.ts",
+      "src/components/panel/PanelRail.tsx",
+      "src/components/layout/MobileTabs.tsx",
+      "scripts/panel-shell.test.cjs"
+     ],
+     "test": "Change the CUSTOMER and OWNER arrays in scripts/panel-shell.test.cjs:20-21. Check 320/390/1366 screenshots for wrapping or overflow.",
+     "risk": "Low. selection.browser.cjs:739 and 802 call tap('Asistan'); I did not trace which element that is, so run inbox.browser.cjs --selection after the change."
+    },
+    {
+     "id": "P17-03",
+     "title": "Inactive icons and labels use the wrong colour",
+     "status": "open",
+     "mobile": "app/(tabs)/_layout.tsx:137-141: the icon colour is always COLORS.iconActive (#5A5A5A), focused or not. tabLabel (791-801) is also always #5A5A5A; only the weight changes, 600 to 700. iconInactive '#7A7A7A' is defined at :58 but never used.",
+     "web": "src/components/layout/MobileTabs.tsx:117 and 137, and src/components/panel/PanelRail.tsx:15, 59 and 60, use #7A7A7A for inactive tabs.",
+     "change": "Use #5A5A5A for every non-centre icon and label in the bar and the rail. Remove INACTIVE_ICON. Selected label gets font-bold, others font-semibold.",
+     "files": [
+      "src/components/layout/MobileTabs.tsx",
+      "src/components/panel/PanelRail.tsx",
+      "scripts/panel-shell.test.cjs"
+     ],
+     "test": "In panel-shell.test.cjs ('rail and bar use the mobile colours'), remove the required '#7A7A7A' token and assert that it appears in neither file.",
+     "risk": "Low. Contrast on yellow also improves."
+    },
+    {
+     "id": "P17-04",
+     "title": "Active state: 64px circle behind icon and label, icon 26px, scale 1.08",
+     "status": "open",
+     "mobile": "app/(tabs)/_layout.tsx:88-89 (scale 1.08, 200ms fade), 137-141 (size 26), 685-694 (circleBackground 64x64, radius 32, rgba(255,255,255,0.35), top -8; it covers icon and label).",
+     "web": "src/components/layout/MobileTabs.tsx:110-118: a w-14 h-11 pill behind the icon only, icon size 22, no scale.",
+     "change": "Panel tone, non-centre tabs: put an absolute w-16 h-16 rounded-full bg-white/35 span behind icon and label, with opacity 0/1 and transition-opacity. Set icon size 26 and scale-[1.08] when selected. Keep the 11px label; mobile's scaleFont(9) is about 9px, which is too small on the web. Leave the desktop rail pill as it is.",
+     "files": [
+      "src/components/layout/MobileTabs.tsx"
+     ],
+     "test": "In panel-shell.test.cjs assert 'w-16 h-16' and size 26 in the panel branch. Take a 390px screenshot per role on /oto-yikama, /isletmem and /profilim.",
+     "risk": "Low, visual only. Give the circle pointer-events-none and keep the icon and label above it."
+    },
+    {
+     "id": "P17-05",
+     "title": "Bar shape: horizontal gradient, rounded top corners, centre notch",
+     "status": "open",
+     "mobile": "app/(tabs)/_layout.tsx:352-357: gradient x1=0% to x2=100%, y constant, so it runs left to right, #FFD32E to #FFC507. Path 302-313: top corners 20x10, and a notch 140 wide and 45 deep at the centre (110 wide and 35 deep on the assistant screen).",
+     "web": "src/components/layout/MobileTabs.tsx:81: flat rectangle with bg-gradient-to-b. The fallback in PanelNav.tsx:35 is the same.",
+     "change": "Step 1 (one class): bg-gradient-to-r on the bar and its fallback. Step 2: move the yellow from the nav to an aria-hidden absolute background: left flex-1 block (rounded-tl), a fixed 140x65 SVG with path 'M0,0 C30,0 30,45 70,45 C110,45 110,0 140,0 V65 H0Z', right flex-1 block (rounded-tr), plus a yellow filler for the safe area. No JS width is needed. Keep the vertical gradient on the desktop rail, which is a vertical element.",
+     "files": [
+      "src/components/layout/MobileTabs.tsx",
+      "src/components/panel/PanelNav.tsx",
+      "scripts/panel-shell.test.cjs"
+     ],
+     "test": "Update the panel-shell.test.cjs regex that requires 'lg:hidden fixed bottom-0 inset-x-0 z-40 bg-gradient-to-b'. Take 320/390/820 screenshots, light and dark, with content scrolled behind the notch.",
+     "risk": "Medium-low. Gradient seams between the three pieces are possible, so match the end colours at the joins. Do not put a mask on the nav itself: it would clip the raised button and the badge."
+    },
+    {
+     "id": "P17-06",
+     "title": "Centre button: robot image, size and position",
+     "status": "open",
+     "mobile": "app/(tabs)/_layout.tsx:200-229: 59px dark circle (#5A5A5A, scaled by width/375) with the 44px robot testbott.webp and the rotating airound.webp ring at opacity 0.8. It is raised by 35% of the bar height (413-416). There is no white highlight when active.",
+     "web": "src/components/layout/MobileTabs.tsx:110-118: 44px dark circle, ring-2 yellow, lucide Bot 24px in yellow, -mt-5.",
+     "change": "Copy assets/images/testbott.webp (248,430 bytes, 81 frames) into public/. In the panel bar draw it at 44px inside a 59px #5A5A5A circle with the yellow ring, raised into the notch. Use the same image in the rail at about 28px. Do not copy airound.webp (1,142,394 bytes, 384 frames); keep the CSS ring, or use motion-safe:animate-spin-slow on a conic-gradient ring.",
+     "files": [
+      "public/testbott.webp",
+      "src/components/layout/MobileTabs.tsx",
+      "src/components/panel/PanelRail.tsx",
+      "scripts/panel-shell.test.cjs"
+     ],
+     "test": "In panel-shell.test.cjs assert that the centre slot uses /testbott.webp, that the file exists and that airound is not referenced. Take 390 and 1366 screenshots.",
+     "risk": "Medium. Adds about 248 KB once per visitor on panel pages. The animated WebP ignores prefers-reduced-motion. If that is not acceptable, export a single still frame. The site bar must stay unchanged; a test asserts its centre button."
+    },
+    {
+     "id": "P17-07",
+     "title": "airound.webp rotating ring",
+     "status": "web-adaptation",
+     "mobile": "app/(tabs)/_layout.tsx:206-219 (assets/images/airound.webp, 1,142,394 bytes, 150x148, 384 frames).",
+     "web": "Static yellow ring: MobileTabs.tsx:113 and PanelRail.tsx:57.",
+     "change": "Do not ship the file. Use a CSS ring (P17-06). Reason: a 1.1 MB decoration on every panel page would hurt load time on mobile data.",
+     "files": [],
+     "test": "Covered by the P17-06 assertion.",
+     "risk": "None."
+    },
+    {
+     "id": "P17-08",
+     "title": "Centre tab on the assistant page: 'Hazır Mesajlar' toggles the quick messages panel",
+     "status": "open",
+     "mobile": "app/(tabs)/_layout.tsx:399-407 toggles setQuickMessagesOpen when already on the assistant; 237-240 shows the label 'Hazır Mesajlar' and shrinks the button to 0.78 (172-173). Panel in app/(tabs)/Assistant.tsx:641-743: title 'Hızlı Mesajlar', subtitle 'Aşağıdaki seçeneklerden birini seçebilirsiniz', six cards, backdrop and close button. It starts closed (285, 295) and closes on selection (343).",
+     "web": "src/components/layout/MobileTabs.tsx:98-138 always renders a Link to /asistan labelled 'Asistan'. src/components/AssistantChat.tsx:297-303 always shows the six chips inline.",
+     "change": "Phone bar only: when tone is panel, i===2 and path is /asistan, render a button (label 'Hazır Mesajlar', circle scale-[0.78]) that dispatches window event 'th-assistant-quick'. AssistantChat, when not compact, listens and toggles a state. Below lg the existing chips move into a fixed card above the bar with the mobile title, subtitle, backdrop and close button. From lg the chips stay inline and the rail stays a link. quick() closes the card.",
+     "files": [
+      "src/components/layout/MobileTabs.tsx",
+      "src/components/AssistantChat.tsx",
+      "scripts/panel-shell.test.cjs",
+      "scripts/assistant-rules.test.cjs"
+     ],
+     "test": "Browser probe at 390 on /asistan: no chips at first; tapping 'Hazır Mesajlar' shows six; tapping again, the backdrop or a chip closes it. At 1366 the chips are visible and the rail item is a link. Static test: the event name matches in both files.",
+     "risk": "Medium. AssistantChat belongs to E06 in P15, so one package must own this edit. The compact embed must not change. The card needs a z-index above page content and must leave the centre button clickable."
+    },
+    {
+     "id": "P17-09",
+     "title": "Badge look: colour, border, position, pulse",
+     "status": "open",
+     "mobile": "app/(tabs)/_layout.tsx:803-831: #EF4444, white 10px bold, minWidth 18, height 18, 2px #FFC507 border, top -6 and right -4 of the icon, zIndex 20. Pulse 1 to 1.2, 800ms each way, endless while count > 0 (93-103). Cap '99+' (146).",
+     "web": "src/components/layout/MobileTabs.tsx:132-136: bg-red-600, text-xs, no border, positioned from the cell (top-0 left-1/2 ml-2), no pulse. PanelRail.tsx:63-65: bg-red-600, 10px, no border, no pulse. The 99+ cap already matches.",
+     "change": "Panel tone: move the badge inside a relative icon wrapper with 'absolute -top-1.5 -right-1 z-20 min-w-[18px] h-[18px] px-1 rounded-full bg-[#EF4444] border-2 border-[#FFC507] text-[10px] font-bold text-white flex items-center justify-center'. Add one 'badge-pulse' keyframe and animation in tailwind.config.ts (scale 1 to 1.2, 800ms, alternate, infinite), used as motion-safe:animate-badge-pulse. Use the same classes in the rail, inside the Link (see bugs). Leave the site bar unchanged.",
+     "files": [
+      "src/components/layout/MobileTabs.tsx",
+      "src/components/panel/PanelRail.tsx",
+      "tailwind.config.ts",
+      "scripts/panel-shell.test.cjs"
+     ],
+     "test": "Keep the existing '{i === 1 && count > 0 && (' and 99+ assertions. Add the colour, border and motion-safe class. Take 390 and 1366 screenshots with counts 5 and 120; the badge must not sit under the centre button.",
+     "risk": "Low."
+    },
+    {
+     "id": "P17-10",
+     "title": "Badge counts bookings that are not car wash",
+     "status": "open",
+     "mobile": "store/appointmentBadgeStore.ts:265-271: filterAppointmentsByServiceType(all, 'car_wash') runs before isActionRequired. Rule in utils/serviceTypeFilter.ts:117-168: service_type is car_wash or all, or the service has category 3142; with no service, the booking's own category decides. CarWashMyAppointments.tsx:1271 filters the list the same way.",
+     "web": "src/lib/panelRules.ts:203-207 has no wash filter. src/app/api/user/appointments/route.ts:160-163 and 192 already computes 'carWash', but nothing in src reads it. The route populates only ProfilePicture on service (:86), so the 3142 fallback cannot match a booking that has a service.",
+     "change": "Add carWash?: boolean to the Appointment type and 'a.carWash !== false &&' to the appointmentBadge filter. In the route use populate[service][populate][0]=ProfilePicture and [1]=categories, exactly as the mobile query does (appointmentBadgeStore.ts:217). Same endpoint, no backend change.",
+     "files": [
+      "src/lib/panelRules.ts",
+      "src/app/api/user/appointments/route.ts",
+      "scripts/business-panel.test.cjs"
+     ],
+     "test": "In business-panel.test.cjs: a carWash:false row is not counted for customer or owner; undefined still counts. Route test: a service with service_type null and category 3142 gives carWash true, and the URL asks for categories.",
+     "risk": "Medium. AppointmentList.tsx:463 does not filter by carWash either, so apply both together (P13); otherwise the list shows an action the badge ignores. The appointments route is shared with P13."
+    },
+    {
+     "id": "P17-11",
+     "title": "Badge action rules, polling and live refresh",
+     "status": "closed",
+     "mobile": "store/appointmentBadgeStore.ts:81-135 (owner and customer rules), 288-333 (socket events and 60000 ms interval), _layout.tsx:590-595 (refresh on sign-in), AuthContext.tsx:687 (reset on sign-out).",
+     "web": "src/lib/panelRules.ts:178-201 has the same rules in Turkey time (15-minute window, estimated-duration exception, no-show 24h window). MobileTabs.tsx:24-46: 60s poll, th-booking, th-inbox-push and socket refresh. appointmentEvents.ts:10-20 covers every mobile badge event. Reset on account change. The query is scoped with serviceId for owners.",
+     "change": "None for the rules. The web skips polling while the tab is hidden and refreshes on focus, which suits a browser. Fix the flicker listed in bugs (P17-12).",
+     "files": [],
+     "test": "Existing scripts/business-panel.test.cjs:220-236.",
+     "risk": "None."
+    },
+    {
+     "id": "P17-12",
+     "title": "Badge drops to 0 on every page change",
+     "status": "open",
+     "mobile": "store/appointmentBadgeStore.ts:194-285: the count lives in a global store and is only replaced by a new result. Changing tabs never clears it.",
+     "web": "src/components/layout/MobileTabs.tsx:19-47: the effect depends on 'path' and starts with badge(0), so every navigation clears the badge until the request returns. If that request fails, the badge stays 0, although the comment at line 33 says the last confirmed count is kept.",
+     "change": "Move badge(0) into its own effect: useEffect(() => badge(0), [account]). Keep the refetch on path, because only two actions dispatch 'th-booking' (AppointmentList.tsx:712 and 1000). Correct the comment at line 14: it is one request per page change, not per session.",
+     "files": [
+      "src/components/layout/MobileTabs.tsx",
+      "scripts/panel-shell.test.cjs"
+     ],
+     "test": "Browser probe: count 2, delay /api/user/appointments, click Profil: the badge stays 2; a failed request also keeps 2; sign-out clears it. The regex at panel-shell.test.cjs ('the badge is queried once') pins the first lines of the hook, so place the new effect after the main one or update the regex.",
+     "risk": "Low. Declare the reset so that it cannot overwrite a fresh answer; the request is asynchronous, so same-commit effects are safe."
+    },
+    {
+     "id": "P17-13",
+     "title": "Pressing the active tab",
+     "status": "web-adaptation",
+     "mobile": "app/(tabs)/_layout.tsx:380-396: navigates only when !isFocused. No tabPress listener or useScrollToTop was found in app, components or hooks, so pressing the active tab does nothing (except on the assistant, P17-08).",
+     "web": "src/components/layout/MobileTabs.tsx:98-108 and PanelRail.tsx:52-58: a normal Link. On /profilim/araclar the selected Profil tab opens /profilim.",
+     "change": "Keep. Reason: on the web the bar is also present on sub pages, so the selected tab must lead back to its root; blocking it would leave a dead control.",
+     "files": [],
+     "test": "None needed.",
+     "risk": "None."
+    },
+    {
+     "id": "P17-14",
+     "title": "Bottom bar on sub pages (phone)",
+     "status": "needs-user-decision",
+     "mobile": "The bar belongs only to the (tabs) navigator (_layout.tsx:629-655). Screens in app/(screens) and app/(user), such as CarWashAppointment, PaymentScreen, service-detail, Wallet and MyVehicles, and (auth)/ServiceTypeSelection, are stack screens without it.",
+     "web": "src/components/panel/PanelShell.tsx:28 draws the bar on every panel page below lg. Plan section 4.7 also says the phone keeps the tab bar and does not mention sub pages.",
+     "change": "Options: (a) keep the bar everywhere, as the plan has it; (b) match mobile below 768px: hide the bar when !isTabRoot(path) or path is /hizmet-sec, and drop the 65px bottom padding there. PanelHeader already shows Geri on sub pages, so no route is lost. I recommend (b) if strict phone parity is wanted, starting with /randevu and payment, with the bar kept at md and wider. PanelShell is a server component, so the padding has to follow a client-side flag, for example a data attribute set by PanelNav.",
+     "files": [
+      "src/components/layout/MobileTabs.tsx",
+      "src/components/panel/PanelShell.tsx",
+      "src/components/panel/PanelNav.tsx",
+      "scripts/panel-shell.test.cjs"
+     ],
+     "test": "Unit test for the path rule. Browser at 390: bar absent on /randevu, /servis-ara/1 and /profilim/araclar, present on the five tab roots; at 820 present everywhere.",
+     "risk": "Medium for (b): probes that use the bar on sub pages and the pinned bottom-padding test need updating. No risk for (a)."
+    },
+    {
+     "id": "P17-15",
+     "title": "Selected tab on /firsatlar sub pages",
+     "status": "web-adaptation",
+     "mobile": "campaign-detail and AllDiscounts are stack screens without a bar, so there is no reference state.",
+     "web": "src/lib/panelTabs.ts:37-42: /profilim/* and /isletmem/* keep their tab selected, but /firsatlar/kampanya/[id] selects none. parentPath (:68) already treats /firsatlar as its section.",
+     "change": "If the bar stays on sub pages, and for the desktop rail in any case, add: if (tab.id === 'offers' && path.startsWith('/firsatlar/')) return true. For owners the offers tab is Kazanç, so limit the rule to tab.url === '/firsatlar'. Reason: a rail with nothing selected loses the user's place.",
+     "files": [
+      "src/lib/panelTabs.ts",
+      "scripts/panel-shell.test.cjs"
+     ],
+     "test": "panel-shell.test.cjs selection rule: a customer on /firsatlar/kampanya/5 selects Fırsatlar; an owner selects none.",
+     "risk": "Low."
+    },
+    {
+     "id": "P17-16",
+     "title": "Links to / in the panel for signed-in users (D3)",
+     "status": "open",
+     "mobile": "There is no landing page; the home is the role's Home tab ((tabs)/Home.tsx:9).",
+     "web": "src/components/panel/PanelRail.tsx:38-40 (house icon to '/'), PanelHeader.tsx:32 in the file (brand 'TamirHanem' to '/'), PanelShell.tsx:43-45 ('Normal Site' to '/'). All three are shown to everyone.",
+     "change": "Header brand and rail top link: href = role === 'guest' && !checking ? '/' : homeTarget(role === 'owner'), both read from usePanelNav. 'Normal Site': a small client leaf exported from PanelNav that renders only for guests, because PanelShell is a server component. While checking, use the role home for a neutral link and hide 'Normal Site'.",
+     "files": [
+      "src/components/panel/PanelRail.tsx",
+      "src/components/panel/PanelHeader.tsx",
+      "src/components/panel/PanelShell.tsx",
+      "src/components/panel/PanelNav.tsx",
+      "scripts/panel-shell.test.cjs"
+     ],
+     "test": "Update the three panel-shell.test.cjs assertions that require href=\"/\". Browser: guest links go to '/'; customer to /oto-yikama; owner to /isletmem; 'Normal Site' absent when signed in.",
+     "risk": "Low. The plan assigns this to P10 (decision table D3). P10 and P17 must agree who edits these files. An account error leaves role guest while a token exists, so the P10 redirect rule decides what '/' does then."
+    },
+    {
+     "id": "P17-17",
+     "title": "Duplicate rail entries on desktop",
+     "status": "web-adaptation",
+     "mobile": "Five entries only; no separate account or home button.",
+     "web": "src/components/panel/PanelRail.tsx:38-40: a house icon directly above the 'Ana Sayfa' house icon. :75-78: 'Hesabım' opens /profilim, the same page as the fifth tab (Profil or İşletmem).",
+     "change": "Remove the signed-in 'Hesabım' link and keep only the guest 'Giriş Yap' button. Replace the top house icon with a text or logo brand mark so there are not two identical icons. Reason: once D3 is applied, both extra links duplicate tabs. Bell and theme stay, because the rail replaces the phone header.",
+     "files": [
+      "src/components/panel/PanelRail.tsx",
+      "scripts/panel-shell.test.cjs"
+     ],
+     "test": "Update the panel-shell.test.cjs assertion that requires aria-label=\"Hesabım\"; assert exactly one /profilim target in the rendered rail.",
+     "risk": "Low. Optional cleanup; the current state works."
+    },
+    {
+     "id": "P17-18",
+     "title": "Hidden while loading, and keyboard behaviour",
+     "status": "web-adaptation",
+     "mobile": "app/(tabs)/_layout.tsx:322-329 hides the bar once, at first launch, until home data loads. No keyboard hide rule exists in _layout.tsx; Assistant.tsx:231-278 lifts only its own input.",
+     "web": "src/components/layout/MobileTabs.tsx:72 and 87-91 shows an unlabelled skeleton while the role is unknown; sized fallback in PanelNav.tsx:35. No keyboard rule.",
+     "change": "Keep. Reason: a hidden bar would cause a layout jump on every full page load, and the skeleton already avoids showing the wrong role's labels. Mobile has no keyboard rule to copy.",
+     "files": [],
+     "test": "Existing panel-shell.test.cjs ('while the role is unknown…'). Keyboard overlap was not tested on a real phone.",
+     "risk": "None."
+    },
+    {
+     "id": "P17-19",
+     "title": "Dark mode and icon set",
+     "status": "web-adaptation",
+     "mobile": "app/(tabs)/_layout.tsx has no dark variant; one fixed yellow palette. Icons are filled Ionicons: home/calendar/pricetag/person and grid/calendar/wallet/storefront.",
+     "web": "MobileTabs.tsx:81 and PanelRail.tsx:37 use fixed yellow in both themes. Icons are lucide outlines: Home/CalendarDays/Tag/User and LayoutGrid/CalendarDays/Wallet/Store.",
+     "change": "Keep. The bar is the same in light and dark, which matches mobile. The P04 scope decision keeps lucide icons; the meanings match, and another icon set would be a new dependency.",
+     "files": [],
+     "test": "Existing icon-name assertions. Take one dark screenshot at 390 and 1366.",
+     "risk": "None."
+    },
+    {
+     "id": "P17-20",
+     "title": "Guest behaviour",
+     "status": "closed",
+     "mobile": "The tab bar does not check guest state: labels use isServiceOwner only (_layout.tsx:430-431) and onPress has no login check (380-396). Without a token the badge is not fetched (appointmentBadgeStore.ts:203-207).",
+     "web": "panelTabs('guest') returns the customer tabs (panelTabs.ts:32-34). The links are not blocked (MobileTabs.tsx:96). Without an account the badge is 0 and nothing is requested (:22-23).",
+     "change": "None.",
+     "files": [],
+     "test": "Existing panel-shell.test.cjs ('guests see the customer tabs').",
+     "risk": "None."
+    }
+   ],
+   "bugs": [
+    "src/components/layout/MobileTabs.tsx:19-47: the effect depends on path and starts with badge(0), so the Randevular badge disappears on every page change and stays 0 if that request fails. See P17-12.",
+    "src/lib/panelRules.ts:203-207: the badge counts bookings of every service type; mobile counts only car wash. The route already returns carWash (src/app/api/user/appointments/route.ts:192) but no client code reads it. See P17-10.",
+    "src/app/api/user/appointments/route.ts:86 with 158-163: service categories are read but never populated in the query, so the category 3142 fallback cannot match a booking that has a service. Such a booking gets carWash=false when service_type is missing or different.",
+    "src/app/(panel)/profilim/randevular/AppointmentList.tsx:463: the list is not limited to car wash bookings, while mobile CarWashMyAppointments.tsx:1271 is. Belongs to P13; change it together with the badge.",
+    "src/components/panel/PanelRail.tsx:63-65: the badge is an absolute element outside the Link, on top of it, with no pointer-events-none. Clicking the badge itself does not open Randevular. The link's aria-label (:56) also leaves the count out. Move the badge inside the Link and add the count to the label.",
+    "src/components/layout/MobileTabs.tsx:117,137 and PanelRail.tsx:15: #7A7A7A was copied from a mobile constant that the mobile bar never uses (COLORS.iconInactive, _layout.tsx:58). See P17-03.",
+    "Comment at src/components/layout/MobileTabs.tsx:14 says 'one request per session change', but the hook sends one request per page change.",
+    "Site tone only, minor: MobileTabs.tsx:72 waits for the role only on the panel, so an owner opening a public page sees the customer tabs until the account loads."
+   ],
+   "existingTests": [
+    "scripts/panel-shell.test.cjs: tab lists, icons, URLs, selection rule, role skeleton, one badge query, rail and bar classes, links to /. Many source regexes here must change with P17-02, 03, 05, 06, 09, 12, 16 and 17.",
+    "scripts/business-panel.test.cjs:207-236: appointmentBadge for owner and customer, hidden and archived rows, no-show deadline. No car wash case.",
+    "scripts/wash-entry.test.cjs:42-90: homeTarget by role only, no flag argument.",
+    "scripts/wash-entry.browser.cjs:272: the Home tab, found by nav[aria-label=\"Uygulama\"] a[data-tour=\"home\"].",
+    "scripts/general-campaigns.browser.cjs:156-168: Fırsatlar for a customer and Kazanç for an owner in the Uygulama navigation. Run with inbox.browser.cjs --general-campaigns.",
+    "scripts/discovery.browser.cjs:187 and 227: the tutorial binds to the data-tour targets on the tabs. Run with inbox.browser.cjs --discovery.",
+    "scripts/selection.browser.cjs:739 and 802: tap('Asistan'); check after the label change. Run with inbox.browser.cjs --selection.",
+    "scripts/assistant-rules.test.cjs: assistant texts and errors.",
+    "scripts/design-tokens.test.cjs, scripts/panel-guards.test.cjs, scripts/route-groups.test.cjs and scripts/business-routes.test.cjs also mention these navigation files; I did not read their assertions.",
+    "No tests were run for this audit (read-only)."
+   ]
+  }
+ ]
+}

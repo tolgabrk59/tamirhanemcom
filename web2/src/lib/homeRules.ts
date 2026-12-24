@@ -96,8 +96,10 @@ export function categoryStartingPrice(services: { pricing?: Pricing }[], key: st
   return min
 }
 export type HomeCategory = { id: number; key: string; name: string; icon: string | null; startingPrice: number | null }
+/** Only ids with a pricing key are linked (a card without one would open the wrong list); no such id at all: the 15 defaults, as on mobile. */
 export function homeCategories(fromApi: { id: number; name?: string; icon?: string | null }[], services: { pricing?: Pricing }[]): HomeCategory[] {
-  return HOME_CATEGORIES.filter((c) => !fromApi.length || fromApi.some((a) => a.id === c.id)).map((c) => {
+  const known = HOME_CATEGORIES.filter((c) => fromApi.some((a) => a.id === c.id))
+  return (known.length ? known : HOME_CATEGORIES).map((c) => {
     const api = fromApi.find((a) => a.id === c.id)
     return { id: c.id, key: c.key, name: api?.name || c.name, icon: api?.icon || null, startingPrice: categoryStartingPrice(services, c.key) }
   })
@@ -246,6 +248,18 @@ export function happyWindow(c: Campaign): string | null {
   const daysText = days.length > 0 && days.length < 7 ? days.map((d) => DAY_LABELS[d] || d).join(', ') : 'Her gün'
   return daysText + (start && end ? ` ${start}-${end}` : '')
 }
+/** Live state of a happy-hours campaign on the Turkish clock: inside today's window, before it, or neither. */
+export function happyState(c: Campaign, at = Date.now()): 'active' | 'soon' | null {
+  if (c.campaignType !== 'happy_hours' || (c.endDate && !(Date.parse(c.endDate) > at))) return null
+  const local = new Date(at + 3 * 3600000)
+  const days = c.happyHoursDays || []
+  if (days.length > 0 && !days.includes(DAY_NAMES[local.getUTCDay()])) return null
+  const s = minutesOf(c.happyHoursStart), e = minutesOf(c.happyHoursEnd)
+  if (s == null || e == null) return 'active'
+  const cur = local.getUTCHours() * 60 + local.getUTCMinutes()
+  if (e >= s ? cur >= s && cur <= e : cur >= s || cur <= e) return 'active'
+  return cur < s ? 'soon' : null
+}
 export function serviceNames(keys: string[] | undefined): string {
   return (keys || []).map((k) => SERVICE_LABELS[k] || k).join(', ')
 }
@@ -314,6 +328,12 @@ export function recommendedServices(w: Weather): string[] {
   if (w.temperature > 30) return ['pasta_cila', 'dis_yikama']
   if ((w.humidity || 0) > 70) return ['ic_temizlik', 'koku_giderme']
   return ['dis_yikama']
+}
+/** Keys the booking page knows, for its `hizmet` parameter; the mobile app spells one of them differently. */
+export function bookingKeys(services: string[]): string[] {
+  const keys = services.map((key) => key === 'jant_temizlik' ? 'jant_temizligi' : key)
+  const known = [...new Set(keys)].filter((key) => HOME_CATEGORIES.some((c) => c.key === key))
+  return known.length ? known : ['dis_yikama']
 }
 export function weatherEmoji(w: Weather): string {
   if (w.temperature < 0) return '❄️'
@@ -498,7 +518,7 @@ export function searchHome(query: string, services: SearchService[], campaigns: 
       return byText || byKey
     })
     .slice(0, 5)
-    .map((c) => ({ id: String(c.id), title: c.title || 'Kampanya', subtitle: c.serviceName || '', href: c.serviceId ? `/servis-ara/${c.serviceId}` : '/firsatlar#tum-indirimler' }))
+    .map((c) => ({ id: String(c.id), title: c.title || 'Kampanya', subtitle: c.serviceName || '', href: c.serviceId ? `/servis-ara/${c.serviceId}` : '/firsatlar/indirimler' }))
   return out
 }
 

@@ -1,3 +1,4 @@
+const { appPath } = require('./_paths.cjs')
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
 const ts = require('typescript')
@@ -21,12 +22,12 @@ const row = (service=12,id=31) => ({id,attributes:{
   is_featured:true,is_active:true,views:5,clicks:2,createdBy:'private',
 }})
 function compile(name){
-  const code=fs.readFileSync(path.join(__dirname,name),'utf8')
+  const code=fs.readFileSync(path.isAbsolute(name)?name:path.join(__dirname,name),'utf8')
   const result=ts.transpileModule(code,{reportDiagnostics:true,compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}})
   assert.deepEqual(result.diagnostics,[])
   return result.outputText
 }
-const source=compile('../src/app/api/user/service-discounts/route.ts')
+const source=compile(appPath('api/user/service-discounts/route.ts'))
 const authSource=compile('../src/lib/auth.ts')
 function fixture(...answers){
   const calls=[], route={}, authLib={}

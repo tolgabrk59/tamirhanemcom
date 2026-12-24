@@ -48,7 +48,6 @@ module.exports=async function discovery(browser,origin,width,state,observe){
     const req=r.request(),u=new URL(req.url()),p=u.pathname,path=u.searchParams.get('path'),kind=u.searchParams.get('kind')
     const json=json=>r.fulfill({json})
     if(u.origin!==origin||(p==='/_next/image'&&!/^\/(?!\/)/.test(u.searchParams.get('url'))))return r.abort()
-    if(p==='/api/services/summary')return json({success:true,summary:'Servis özeti'})
     if(p==='/api/auth/availability')return json({available:true})
     if(p==='/api/auth/otp/send'&&req.method()==='POST'){codes++;return json({success:true})}
     if(p==='/api/auth/register'&&req.method()==='POST'){
@@ -87,6 +86,16 @@ module.exports=async function discovery(browser,origin,width,state,observe){
     else localStorage.removeItem('th_user')
     window.dispatchEvent(new Event('th-auth'))
   },user)
+  // The sign-up form opens directly; e-mail and referral code wait in a closed optional section.
+  const openOptional=async()=>{
+    await card.getByRole('heading',{name:'Yeni Hesap Oluşturun'}).waitFor()
+    const more=btn('Opsiyonel bilgiler ekle',card)
+    assert.equal(await more.getAttribute('aria-expanded'),'false')
+    assert.equal(await card.locator('#reg-referral,[autocomplete="email"]').count(),0)
+    await more.click()
+    await card.locator('#reg-referral').waitFor()
+    assert.equal(await btn('Opsiyonel bilgileri gizle',card).getAttribute('aria-expanded'),'true')
+  }
   const shot=async name=>{await pause(290);await page.screenshot({path:out+'/'+name+'-'+width+'.png'})}
   try{
     await page.goto(origin+'/oto-yikama')
@@ -130,8 +139,10 @@ module.exports=async function discovery(browser,origin,width,state,observe){
       const ring=guide.locator('[data-tour-highlight="'+target+'"]')
       await ring.waitFor()
       await pause(150)
-      const rect=await page.locator('[data-tour="'+target+'"]').boundingBox()
+      const rect=await page.locator('[data-tour="'+target+'"]').filter({visible:true}).boundingBox()
       const highlight=await ring.boundingBox()
+      // The bell and the sign-in button sit in the phone header below lg and in the rail from lg.
+      if(['login','notification'].includes(target))assert.equal(await page.locator('header [data-tour="'+target+'"]').filter({visible:true}).count(),width<1024?1:0)
       const tip=await guide.getByRole('heading').evaluate(el=>el.parentElement.parentElement.getBoundingClientRect().toJSON())
       assert.ok(rect && highlight && Math.abs(rect.x-highlight.x-4)<4 && Math.abs(rect.y-highlight.y-4)<4,JSON.stringify({target,rect,highlight}))
       assert.ok(tip.y>=0 && tip.bottom<=page.viewportSize().height+1 && (tip.bottom<rect.y || tip.top>rect.y+rect.height),JSON.stringify({target,tip,rect}))
@@ -160,7 +171,7 @@ module.exports=async function discovery(browser,origin,width,state,observe){
       assert.ok(box.y>=0 && box.y+box.height<=page.viewportSize().height && box.height>=44,JSON.stringify(box))
     }
     await btn('Haydi Başlayalım',intro).click()
-    await card.locator('#reg-referral').waitFor()
+    await openOptional()
     await pause(650)
     assert.equal(await guide.count(),0)
     await shot('register')
@@ -245,7 +256,7 @@ module.exports=async function discovery(browser,origin,width,state,observe){
     await option(/^Parlak/).waitFor()
     assert.equal(services().length,requests+1)
     assert.match(await option(/^Parlak/).innerText(),/İç Temizlik hizmeti sunar/)
-    assert.equal(await option(/Kış kampanyası/).getAttribute('href'),'/firsatlar#tum-indirimler')
+    assert.equal(await option(/Kış kampanyası/).getAttribute('href'),'/firsatlar/indirimler')
     await shot('results')
     const area=await results.evaluate(el=>el.parentElement.getBoundingClientRect().toJSON())
     assert.ok(area.bottom<page.viewportSize().height-64 && area.top>=64,JSON.stringify(area))
@@ -253,10 +264,9 @@ module.exports=async function discovery(browser,origin,width,state,observe){
     await input.fill('Atatürk Sokak')
     assert.equal(await option(/İç Temizlik/).count(),0)
     await option(/^Parlak/).waitFor()
-    await page.locator('#wash-city').selectOption('İzmir')
-    await input.press('Escape')
-    await page.getByRole('link',{name:'Yıkama Bul',exact:true}).click()
-    await page.waitForURL(/\/servis-ara\?tip=car_wash/)
+    // The city list and 'Yıkama Bul' left the home; a link with an address and a city still searches both.
+    assert.equal(await page.locator('#wash-city').count()+await page.getByRole('link',{name:'Yıkama Bul',exact:true}).count(),0)
+    await page.goto(origin+'/servis-ara?tip=car_wash&q=Atat%C3%BCrk%20Sokak&konum=%C4%B0zmir')
     await page.getByRole('heading',{name:'Parlak',exact:true}).waitFor()
     assert.equal(routes.at(-1).get('city'),'İzmir')
     assert.equal(routes.at(-1).get('q'),'Atatürk Sokak')
@@ -286,7 +296,7 @@ module.exports=async function discovery(browser,origin,width,state,observe){
     await goHome()
     await input.fill('olmayanarama')
     await page.getByText(/için sonuç bulunamadı/).waitFor()
-    await page.locator('#wash-city').focus()
+    await page.getByRole('link',{name:'Hizmet seç',exact:true}).focus()
     await results.waitFor({state:'hidden'})
     const n=services().length
     gate=new Promise(r=>{release=r})
@@ -303,7 +313,9 @@ module.exports=async function discovery(browser,origin,width,state,observe){
     await resetIntro()
     await btn('5. slayt',intro).click()
     await btn('Haydi Başlayalım',intro).click()
-    await card.locator('#reg-referral').waitFor()
+    await openOptional()
+    const submit=card.locator('form button[type="submit"]') // the tab is called 'Kayıt Ol' too
+    assert.equal((await submit.innerText()).trim(),'Kayıt Ol')
     const field=name=>card.locator('[autocomplete="'+name+'"]')
     const docs=await card.locator('form label a[target="_blank"]').evaluateAll(links=>links.map(link=>link.getAttribute('href')))
     assert.deepEqual(docs,['/kullanim-sartlari','/gizlilik','/mesafeli-satis-sozlesmesi','/iptal-iade','/kvkk','/acik-riza','/etk'])
@@ -318,12 +330,12 @@ module.exports=async function discovery(browser,origin,width,state,observe){
     await field('email').fill('ada@example.invalid')
     await field('bday').fill('2000-01-01')
     for(const password of await field('new-password').all())await password.fill('FixtureOnly123')
-    await btn('Doğrulama Kodu Gönder',card).click()
+    await submit.click()
     await card.getByText(/Kullanıcı Sözleşmesi.*onaylamalısınız/).waitFor()
     assert.equal(codes,0)
     await card.getByRole('checkbox').nth(0).check()
     await card.getByRole('checkbox').nth(1).check()
-    await btn('Doğrulama Kodu Gönder',card).click()
+    await submit.click()
     await field('one-time-code').waitFor()
     assert.equal(codes,1)
     assert.ok(await btn('Doğrula',card).isDisabled())
@@ -335,7 +347,10 @@ module.exports=async function discovery(browser,origin,width,state,observe){
     if(width===390){
       await btn('Aracımı Ekle',card).click()
       await page.waitForURL(origin+'/profilim/araclar?ekle=1')
-      await page.getByRole('dialog',{name:'Yeni Araç Ekle'}).waitFor()
+      const add=page.getByRole('dialog',{name:'Araç Ekle',exact:true})
+      await add.waitFor()
+      await btn('Kapat',add).click()
+      await page.waitForURL(origin+'/hizmet-sec')
     }else{
       await btn('Şimdilik Geç',card).click()
       await card.waitFor({state:'hidden'})
@@ -348,7 +363,7 @@ module.exports=async function discovery(browser,origin,width,state,observe){
     assert.equal(await input.count()+await guide.count()+await intro.count(),0)
     assert.deepEqual(writes,[])
     assert.deepEqual(state.errors,[])
-    console.log(width,'PASS intro skip/login/register, mocked OTP and registration, welcome',width===390?'add vehicle':'skip','step restore, banner, guest 5 and customer 6 targets, two intercepted consent checks, signed in, Enter, groups, real offered subtitle, address + city, retry both, keyboard and category targets, stale account, business, no backend writes, menu bottom',area.bottom)
+    console.log(width,'PASS intro skip/login/register, mocked OTP and registration, welcome',width===390?'add vehicle, closed to the service hub':'skip','step restore, banner, guest 5 and customer 6 targets, two intercepted consent checks, signed in, Enter, groups, real offered subtitle, address + city, retry both, keyboard and category targets, stale account, business, no backend writes, menu bottom',area.bottom)
   }catch(e){
     console.error(page.url(),calls.slice(-8),writes,state.errors,(await page.locator('body').innerText()).slice(0,640))
     await shot('failed')

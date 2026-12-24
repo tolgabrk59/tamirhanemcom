@@ -1,4 +1,4 @@
-import { telafiPlan, telafiRight } from '@/lib/telafi'
+import { telafiPlan, telafiRight, telafiRoot } from '@/lib/telafi'
 import { NextRequest, NextResponse } from 'next/server'
 import { getJwtFromRequest } from '@/lib/auth'
 
@@ -7,9 +7,12 @@ const FIELDS =
   '&populate[replacedByAppointment][fields][0]=id&populate[createdFromAppointment][fields][0]=id' +
   '&populate[createdFromAppointment][fields][1]=paymentMethod&populate[createdFromAppointment][fields][2]=total_price'
 const REMINDER = '&filters[hidden_by_user][$ne]=true&sort=updatedAt:desc&pagination[pageSize]=40'
+// The current Strapi find ignores filters[id] and answers with every row; the chain root is
+// therefore resolved from this same actor-filtered response (no second fetch).
+const DETAIL = (id: number) => '&filters[id][$eq]=' + id + '&includeArchived=true'
 
-function describe(a: any) {
-  const right = telafiRight(a)
+function describe(a: any, rows: any[]) {
+  const right = telafiRight(a, Date.now(), telafiRoot(a, rows), rows)
   if (!right) return null
   const service = a.service?.data || a.service
   return {
@@ -39,7 +42,7 @@ export async function GET(request: NextRequest) {
     } as const
     const [me, r] = await Promise.all([
       fetch(base + '/users/me', options),
-      fetch(base + FIELDS + (originId ? '&filters[id][$eq]=' + originId + '&includeArchived=true' : REMINDER), options),
+      fetch(base + FIELDS + (originId ? DETAIL(originId) : REMINDER), options),
     ])
     if (!me.ok) return NextResponse.json({ error: 'Unauthorized' }, { status: me.status, headers })
     const userId = Number((await me.json()).id)
@@ -55,14 +58,17 @@ export async function GET(request: NextRequest) {
 
     if (!originId) {
       const rights = list
-        .flatMap((a: any) => describe(a) || [])
+        .flatMap((a: any) => describe(a, list) || [])
         .filter((right: NonNullable<ReturnType<typeof describe>>) => right.source !== 'servis_iptal')
         .sort((a: any, b: any) => (a.deadline || Infinity) - (b.deadline || Infinity))
       return NextResponse.json({ data: rights[0] || null }, { headers })
     }
 
     const origin = list.find((a: any) => Number(a.id) === originId)
-    const right = origin ? describe(origin) : null
+    if (!origin) return NextResponse.json({ data: null }, { headers })
+    // Root resolved from the same customer-owned list; unverifiable → null and the quote fails closed.
+    const root = telafiRoot(origin, list)
+    const right = describe(origin, list)
     if (!right) return NextResponse.json({ data: null }, { headers })
     const own = telafiPlan(origin, {
       serviceId: Number(right.serviceId),
@@ -70,7 +76,7 @@ export async function GET(request: NextRequest) {
       keys: right.keys,
       net: 0,
       campaign: false,
-    })
+    }, Date.now(), root, list)
     const plan = params.has('serviceId')
       ? telafiPlan(origin, {
           serviceId: Number(params.get('serviceId')),
@@ -78,7 +84,7 @@ export async function GET(request: NextRequest) {
           keys: (params.get('keys') || '').split(',').filter(Boolean),
           net: Number(params.get('net')),
           campaign: params.get('campaign') === '1',
-        })
+        }, Date.now(), root, list)
       : null
     const quote =
       plan &&

@@ -1,0 +1,103 @@
+'use client'
+
+import { cn } from '@/lib/utils'
+import { useGoBack } from './useGoBack'
+
+export type PanelVariant = 'list' | 'grid' | 'form' | 'split'
+
+type Props = {
+  /** list/grid/split: the content area (max-w-6xl); form: a readable column, widened when an aside is given. */
+  variant?: PanelVariant
+  /** Side column (summary, help); stacked under the content below lg (tablet is one flow, §4.7). */
+  aside?: React.ReactNode
+  /** Grid for the direct children: 1 column, 2 from md, 3 from xl. */
+  columns?: 1 | 2 | 3
+  title?: string
+  /** Lets a long title take a second line instead of being cut (narrow phone with an action beside it). */
+  wrapTitle?: boolean
+  subtitle?: string
+  icon?: React.ReactNode
+  back?: boolean
+  onBack?: () => void
+  actions?: React.ReactNode
+  className?: string
+  children: React.ReactNode
+}
+
+const WIDTH: Record<PanelVariant, string> = {
+  list: 'max-w-6xl',
+  grid: 'max-w-6xl',
+  split: 'max-w-6xl',
+  // A form stays readable; with an aside the page width is used by the two columns.
+  form: 'max-w-3xl',
+}
+// Grid items keep their own height (items-start): a short slider or card does not stretch over its row.
+const COLUMNS = { 1: '', 2: 'md:grid md:grid-cols-2 md:items-start md:gap-4', 3: 'md:grid md:grid-cols-2 xl:grid-cols-3 md:items-start md:gap-4' }
+const isPad = (token: string) => /^(md:)?(p|px|py|pt|pb)-/.test(token)
+const isTop = (token: string) => /^(md:)?(p|py|pt)-/.test(token)
+const isBottom = (token: string) => /^(md:)?(p|py|pb)-/.test(token)
+
+/**
+  Vertical padding of the page box. Defaults: 16px top and bottom on the phone, 24px from md. A given
+  class overrides only its own side (pt-4 keeps the default bottom, pb-0 the default top), and a
+  phone-side class is repeated for md so the md default does not win over it (pt-0 stays 0 on md).
+*/
+export function paddingClasses(tokens: string[]): string {
+  const pad = tokens.filter(isPad)
+  const top = pad.filter(isTop)
+  const bottom = pad.filter(isBottom)
+  const repeat = (list: string[]) => list.filter(token => !token.startsWith('md:')).map(token => 'md:' + token)
+  return [...new Set([
+    ...(top.length ? [...top, ...(top.some(token => token.startsWith('md:')) ? [] : repeat(top))] : ['pt-4 md:pt-6']),
+    ...(bottom.length ? bottom : ['pb-4 md:pb-6']),
+  ])].join(' ')
+}
+
+/**
+  Page container of the panel (DESIGN-SYSTEM.md §4.7). It adds no outer offset: PanelShell owns the top
+  bar, the rail and the bottom bar. Phone: one column, px-4; 768–1023: two columns where asked; ≥1024: max-w-6xl.
+*/
+export default function PanelPage({
+  variant = 'list', aside, columns = 1, title, wrapTitle, subtitle, icon, back, onBack, actions, className, children,
+}: Props) {
+  const header = title || actions || back
+  const goBack = useGoBack()
+  // Padding stays on the outer box; everything else (space-y-*, ...) belongs to the children's direct
+  // parent. Without an aside or a column grid the children are rendered directly, so page classes reach
+  // the blocks as they did before the shell.
+  const tokens = (className ?? '').split(/\s+/).filter(Boolean)
+  const padding = paddingClasses(tokens)
+  const rest = tokens.filter(token => !isPad(token))
+  const direct = !aside && columns === 1
+  // With space-y on the box the header's own margin would double the gap to the first block.
+  const spaced = direct && rest.some(token => token.startsWith('space-y-'))
+  return (
+    <div data-panel-page className={cn('mx-auto w-full px-4 md:px-6 xl:px-8', padding, aside ? 'max-w-6xl' : WIDTH[variant], direct && rest)}>
+      {header && (
+        <div className={cn('flex items-center gap-3', !spaced && 'mb-4')}>
+          {back && (
+            <button type="button" onClick={onBack ?? goBack} aria-label="Geri" className={cn('w-11 h-11 items-center justify-center text-th-fg', onBack ? 'flex' : 'hidden lg:flex')}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 18l-6-6 6-6" /></svg>
+            </button>
+          )}
+          {icon && <div className="w-9 h-9 rounded-[10px] bg-mobile-icon dark:bg-brand-500/15 flex items-center justify-center">{icon}</div>}
+          {title && (
+            <div className="min-w-0 flex-1">
+              <h1 className={cn('font-display text-2xl font-extrabold tracking-tight text-th-fg', !wrapTitle && 'truncate')}>{title}</h1>
+              {subtitle && <p className="text-sm text-th-fg-muted">{subtitle}</p>}
+            </div>
+          )}
+          {actions && <div className="flex items-center gap-2 ml-auto">{actions}</div>}
+        </div>
+      )}
+      {direct ? children : aside ? (
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+          <div className={cn('min-w-0', rest)}>{children}</div>
+          <aside className="lg:sticky lg:top-6 self-start min-w-0">{aside}</aside>
+        </div>
+      ) : (
+        <div className={cn('min-w-0', COLUMNS[columns], rest, rest.some(token => token.startsWith('space-y-')) && 'md:space-y-0')}>{children}</div>
+      )}
+    </div>
+  )
+}

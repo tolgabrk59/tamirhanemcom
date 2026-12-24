@@ -6,10 +6,13 @@ import remarkGfm from 'remark-gfm'
 import remarkBreaks from 'remark-breaks'
 import { getActiveLegalDocument, resolveLegalPlaceholders, type LegalSlug } from '@/lib/legal'
 import { foldTr } from '@/lib/tr-text'
+import PanelPage from '@/components/panel/PanelPage'
 
 interface LegalDocumentProps {
   slug: LegalSlug
   icon: LucideIcon
+  /** Inside the panel shell: its page container and card instead of the public offset, glow and glass; the title stays the only h1. */
+  panel?: boolean
 }
 
 interface TocItem {
@@ -73,40 +76,38 @@ function structure(md: string): { content: string; toc: TocItem[] } {
 }
 
 /** Strapi'deki aktif yasal belge sürümünü sayfa olarak gösterir (uzun belgelerde içindekiler tablosuyla). */
-export default async function LegalDocument({ slug, icon: Icon }: LegalDocumentProps) {
+export default async function LegalDocument({ slug, icon: Icon, panel = false }: LegalDocumentProps) {
   const doc = await getActiveLegalDocument(slug)
   // Pages built before the placeholder fix can be revalidated; resolve again at render time.
   const { content, toc } = doc ? structure(resolveLegalPlaceholders(doc.content)) : { content: '', toc: [] as TocItem[] }
   const showToc = toc.length >= 4
+  const card = panel ? 'rounded-2xl border border-mobile-line bg-white dark:border-th-border/30 dark:bg-th-bg' : 'glass-card'
 
   const Heading = (Tag: 'h2' | 'h3') =>
     function H({ children }: { children?: React.ReactNode }) {
       return <Tag id={slugify(textOf(children))}>{children}</Tag>
     }
 
-  return (
-    <div className="min-h-screen pt-24 pb-16">
-      <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
-
-      <section className={`section-container mx-auto px-4 sm:px-6 lg:px-8 ${showToc ? 'max-w-6xl' : 'max-w-4xl'}`}>
+  const body = (
+    <>
         {doc ? (
           <>
-            <div className="text-center mb-10">
+            <div className={panel ? 'text-center mb-6' : 'text-center mb-10'}>
               <div className="w-16 h-16 rounded-full bg-brand-500/10 border-2 border-brand-500 flex items-center justify-center mx-auto mb-5">
                 <Icon className="w-8 h-8 text-brand-500" />
               </div>
-              <h1 className="text-3xl md:text-4xl font-display font-extrabold mb-3">{doc.title}</h1>
+              <h1 className={panel ? 'text-2xl font-display font-extrabold mb-2' : 'text-3xl md:text-4xl font-display font-extrabold mb-3'}>{doc.title}</h1>
               <p className="text-th-fg-muted text-sm">
                 Sürüm {doc.version.replace(/^v/i, '')}
                 {doc.effectiveDate && <> · Yürürlük: {formatDate(doc.effectiveDate)}</>}
               </p>
             </div>
 
-            <div className={showToc ? 'lg:grid lg:grid-cols-[250px_minmax(0,1fr)] lg:gap-8 lg:items-start' : ''}>
+            <div className={showToc ? 'lg:grid lg:grid-cols-[250px_minmax(0,1fr)] lg:gap-8 lg:items-start' : panel ? 'mx-auto max-w-4xl' : ''}>
               {showToc && (
                 <>
                   {/* Mobil: açılır liste */}
-                  <details className="lg:hidden glass-card mb-4 p-4 group">
+                  <details className={`lg:hidden ${card} mb-4 p-4 group`}>
                     <summary className="flex items-center gap-2 cursor-pointer font-display font-bold text-sm text-th-fg list-none">
                       <ListTree className="w-4 h-4 text-brand-500" />
                       İçindekiler
@@ -122,7 +123,7 @@ export default async function LegalDocument({ slug, icon: Icon }: LegalDocumentP
                   </details>
 
                   {/* Masaüstü: yapışkan yan menü */}
-                  <nav aria-label="İçindekiler" className="hidden lg:block glass-card p-4 sticky top-24 max-h-[calc(100vh-8rem)] overflow-auto">
+                  <nav aria-label="İçindekiler" className={`hidden lg:block ${card} p-4 sticky ${panel ? 'top-6' : 'top-24'} max-h-[calc(100vh-8rem)] overflow-auto`}>
                     <p className="flex items-center gap-2 font-display font-bold text-sm text-th-fg mb-3">
                       <ListTree className="w-4 h-4 text-brand-500" />
                       İçindekiler
@@ -138,15 +139,15 @@ export default async function LegalDocument({ slug, icon: Icon }: LegalDocumentP
                 </>
               )}
 
-              <article className="glass-card p-6 md:p-10 text-sm leading-relaxed text-th-fg-sub legal-md min-w-0">
-                <ReactMarkdown remarkPlugins={[remarkGfm, remarkBreaks]} components={{ h2: Heading('h2'), h3: Heading('h3') }}>
+              <article className={`${card} ${panel ? 'p-4' : 'p-6'} md:p-10 text-sm leading-relaxed text-th-fg-sub legal-md min-w-0`}>
+                <ReactMarkdown remarkPlugins={[remarkGfm, remarkBreaks]} components={{ h2: Heading('h2'), h3: Heading('h3'), ...(panel && { h1: Heading('h2') }) }}>
                   {content}
                 </ReactMarkdown>
               </article>
             </div>
           </>
         ) : (
-          <div className="glass-card p-8 text-center">
+          <div className={`${card} p-8 text-center`}>
             <AlertCircle className="w-8 h-8 text-red-400 mx-auto mb-3" />
             <p className="text-th-fg">Bu belge şu anda yüklenemedi.</p>
             <p className="text-th-fg-muted text-sm mt-1">
@@ -154,6 +155,15 @@ export default async function LegalDocument({ slug, icon: Icon }: LegalDocumentP
             </p>
           </div>
         )}
+    </>
+  )
+  if (panel) return <PanelPage variant="list" back>{body}</PanelPage>
+  return (
+    <div className="min-h-screen pt-24 pb-16">
+      <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
+
+      <section className={`section-container mx-auto px-4 sm:px-6 lg:px-8 ${showToc ? 'max-w-6xl' : 'max-w-4xl'}`}>
+        {body}
       </section>
     </div>
   )

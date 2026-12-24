@@ -64,7 +64,7 @@ function updateCaches(data: VehicleRecord[]): void {
   const redis = getRedis()
   if (redis) {
     redis.set(REDIS_KEY, { data, ts: Date.now() } satisfies RedisMasterCache, { ex: REDIS_TTL })
-      .catch((err) => console.warn('[VehicleData] Redis SET hatası:', err instanceof Error ? err.message : err))
+      .catch((err) => console.warn('[VehicleData] Redis SET hatası:', err instanceof Error ? err.name : 'Hata'))
   }
 }
 
@@ -111,13 +111,13 @@ async function loadData(): Promise<VehicleRecord[]> {
           // Yarısından fazla geçmiş — arka planda yenile
           fetchAllFromStrapi()
             .then(updateCaches)
-            .catch((err) => console.warn('[VehicleData] Background refresh hatası:', err instanceof Error ? err.message : err))
+            .catch((err) => console.warn('[VehicleData] Background refresh hatası:', err instanceof Error ? err.name : 'Hata'))
         }
 
         return cached.data
       }
     } catch (err) {
-      console.warn('[VehicleData] Redis GET hatası:', err instanceof Error ? err.message : err)
+      console.warn('[VehicleData] Redis GET hatası:', err instanceof Error ? err.name : 'Hata')
     }
   }
 

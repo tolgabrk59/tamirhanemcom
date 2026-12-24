@@ -32,6 +32,23 @@ const config: Config = {
         'th-fg-invert': 'rgb(var(--th-fg-invert) / <alpha-value>)',
         'th-overlay': 'rgb(var(--th-overlay) / <alpha-value>)',
         'th-border': 'rgb(var(--th-border) / <alpha-value>)',
+        // Mobile app palette (docs/panel-parity/DESIGN-SYSTEM.md). Fixed values so a token used on the
+        // public site renders the same there; the panel routes them through the mobile CSS variables.
+        mobile: {
+          brand: '#FFC507',
+          'brand-light': '#FFD32E',
+          ink: '#353535',
+          text: '#5A5A5A',
+          sub: '#6B7280',
+          muted: '#9CA3AF',
+          line: '#E7E7E7',
+          field: '#E3E3E3',
+          'line-soft': '#F3F4F6',
+          bg: '#FAFBFC',
+          icon: '#FFFBEB',
+          danger: '#EF4444',
+          'danger-bg': '#FEF2F2',
+        },
       },
       fontFamily: {
         display: ['var(--font-jakarta)', 'Inter', 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', 'sans-serif'],
@@ -70,8 +87,13 @@ const config: Config = {
         'counter': 'counter 2s ease-out forwards',
         'marquee': 'marquee 30s linear infinite',
         'grain': 'grain 8s steps(10) infinite',
+        'badge-pulse': 'badgePulse 800ms ease-in-out infinite alternate',
       },
       keyframes: {
+        badgePulse: {
+          '0%': { transform: 'scale(1)' },
+          '100%': { transform: 'scale(1.2)' },
+        },
         fadeUp: {
           '0%': { opacity: '0', transform: 'translateY(30px)' },
           '100%': { opacity: '1', transform: 'translateY(0)' },
@@ -123,7 +145,6 @@ const config: Config = {
       },
       screens: {
         xs: '475px',
-        tablet: '900px',
       },
       spacing: {
         18: '4.5rem',

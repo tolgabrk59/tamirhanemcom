@@ -88,7 +88,6 @@ export function useInbox(owner: boolean, panelUser?: number, navigate?: (url: st
   const toggle = (id: number) => pick(old => old.includes(id) ? old.filter(v => v !== id) : [...old, id])
   async function update(ids: number[], remove = false) {
     if (writing.current || loading || !ids.length || !active.current || jwt !== token()) return false
-    if (remove && panelUser === undefined && !window.confirm(ids.length + ' bildirim silinsin mi?')) return false
     writing.current = true
     lock(true)
     notice('')

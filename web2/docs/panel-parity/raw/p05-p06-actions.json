@@ -1,0 +1,206 @@
+{
+  "items": [
+    {
+      "name": "1. Notification bell (icon, unread badge, link or panel trigger)",
+      "roles": "customer, owner (guest: none)",
+      "evidence": "src/components/layout/NotificationBell.tsx:13-31; mounted at Header.tsx:500 (>=lg, inside thUser branch 425) and Sidebar.tsx:179 (<lg, compact); in-page link src/app/(panel)/oto-yikama/page.tsx:201; src/lib/profileMenu.ts:55",
+      "detail": "LOST AS UI - MUST BE REHOMED. The only unread badge in the panel. On /oto-yikama, and on /isletmem when the account has a service, it is a button that opens NotificationPanel; elsewhere it is a link to /profilim/bildirimler. Badge cap is 9+ on the business panel, 99+ elsewhere. Remaining routes without it: the text link 'Bildirimler' on /oto-yikama (no count) and 'Gelen Bildirimler' under DİĞER in the profile menu (no count). Those reach the page but not the dialog. The owner's /isletmem has no other direct bell entry; its settings tab only links to /profilim ('Hesap ve bildirimler', isletmem/page.tsx:224).",
+      "mobile": "Customer: components/homePage/Header.tsx:753-795 (bell, badge 99+). Owner: components/servisPaneli/ServisPaneli.tsx:642-652 (bell, badge 9+). Mobile shows it on the home and panel screens only; the ProfileTab bell (ProfileTab.tsx:617) opens notification SETTINGS."
+    },
+    {
+      "name": "2. NotificationPanel dialog",
+      "roles": "customer on /oto-yikama; owner on /isletmem",
+      "evidence": "NotificationPanel.tsx:120-180 (dialog), 38-97 (card), 99-118 (delete-all confirm); opened only from NotificationBell.tsx:45; src/lib/useInbox.ts:20-142",
+      "detail": "LOST IF THE BELL IS NOT REHOMED: NotificationBell is its only mount. Actions: back, refresh, select mode, select all/none, mark selected read, delete selected, mark all read, delete all with confirm, single delete, 500 ms long-press select, expand/collapse, open item (marks read, then navigates through destination()), 'Bildirim merkezini aç' to /profilim/bildirimler. It uses the owner-aware view=panel read. The full page /profilim/bildirimler (bildirimler/page.tsx:119-279) offers equivalent list actions plus filters, but not long press, and it uses the preference-filtered list, so counts can differ.",
+      "mobile": "components/homePage/modal/NotificationModal.tsx:596-781 (same titles: Seç, Tümü/Hiçbiri, Sil, Tümü Okundu, Tümünü Sil, confirm); mounted at CarWashHome.tsx:3221 and ServisPaneli.tsx:922."
+    },
+    {
+      "name": "3. Unread-count polling and listeners (useUnreadCount)",
+      "roles": "customer, owner",
+      "evidence": "src/lib/notification-badge.ts:94-124 (60 s setInterval; listeners th-inbox-push, th-inbox-updated, th-notifications, th-auth, storage); only caller NotificationBell.tsx:16",
+      "detail": "BACKGROUND BEHAVIOUR LOST WITH THE BELL. The first mounted hook starts the timer and listeners; unmounting the last one clears the timer and resets the cached count. With no bell mounted, nothing polls and refreshBadge()/push events update no badge. The inbox page and dialog keep their own push listeners (useInbox.ts:69-86). A rehomed bell should be mounted by the shell on every width.",
+      "mobile": "store/notificationStore.ts supplies unreadCount to Header.tsx:158; socket newNotification/notificationUpdated handlers at CarWashHome.tsx:1152-1250."
+    },
+    {
+      "name": "4. Appointment socket bridge (useAppointmentEvents)",
+      "roles": "customer, owner",
+      "evidence": "MobileTabs.tsx:24 (only caller); src/lib/appointmentEvents.ts:22-85; consumers: AppointmentList.tsx:582, src/lib/useWashRewards.ts:43, notification-badge.ts:102-103, useInbox.ts:80-81",
+      "detail": "CRITICAL IF MobileTabs IS REPLACED OR CONDITIONALLY RENDERED. It opens the socket.io connection, joins the user/service room and turns about 25 events plus focus, online and visibilitychange into th-appointment-refresh, th-inbox-push and th-inbox-updated. Without it the live updates of the appointment list, wash rewards and notifications stop. The new shell must mount it exactly once for both the bottom bar and the desktop rail; two mounts would open two sockets, and mounting only the rail or only the bar by viewport would drop it at the other width.",
+      "mobile": "app/(tabs)/_layout.tsx TabLayout effect (socket.connect, joinUserAndServiceRooms, initSocketListeners); store/appointmentBadgeStore.ts:288-337."
+    },
+    {
+      "name": "5. Randevular badge count and 60 s polling",
+      "roles": "customer, owner",
+      "evidence": "MobileTabs.tsx:25-54, badge render 119-123; src/lib/panelRules appointmentBadge imported at line 8",
+      "detail": "KEPT ONLY IF MOVED TO THE NEW SHELL. Reads /api/user/appointments (with ?serviceId for owners) at mount, on path change, every 60 s, and on th-appointment-refresh, th-inbox-push and th-booking; skips hidden tabs and keeps the last count on error. No other panel element shows this count. Rail and bottom bar should share one state so requests are not doubled.",
+      "mobile": "appointmentBadgeStore.ts:288-337 (events plus 60 s interval); rendered in app/(tabs)/_layout.tsx CustomTabBar on the MyAppointment tab."
+    },
+    {
+      "name": "6. Five app tabs",
+      "roles": "guest, customer, owner",
+      "evidence": "MobileTabs.tsx:55-73; desktop visibility regex 79; owner full reload 99-103",
+      "detail": "MUST BE CARRIED INTO THE SHELL (plan section 4.4, PANEL_PARITY_PLAN.md:105-106). Guest/customer: Ana Sayfa /oto-yikama, Randevular, Asistan, Fırsatlar, Profil. Owner: Panel /isletmem, Randevular, Asistan, Kazanç /isletmem?bolum=kazanc, İşletmem /isletmem?bolum=ayarlar. Already visible at >=lg on panel routes through the regex. Side effect: owner tabs 0, 3 and 4 use location.assign (full reload). Guests are not blocked. While the role loads, owner=false, so an owner briefly sees customer labels.",
+      "mobile": "app/(tabs)/_layout.tsx ICON_MAP/LABEL_MAP and ISLETME_* maps, CustomTabBar."
+    },
+    {
+      "name": "7. Tour anchors data-tour on tabs",
+      "roles": "guest, customer (owner: undefined)",
+      "evidence": "MobileTabs.tsx:95; HomeTutorial.tsx:13-22 and 42; page anchors: oto-yikama/page.tsx:201 (notification), 203 (login), FavoritePanel.tsx:233 (favourite)",
+      "detail": "home, appointments, assistant, campaigns, profile live on the tabs; the tour needs appointments, assistant, campaigns, profile. HomeTutorial uses querySelector (first match) and starts only if EVERY target has a client rect. If both a hidden bottom bar and a visible rail carry the same data-tour, the first match may be hidden and the tour never starts. The notification, favourite and login anchors are in page content and survive. If the bell is rehomed with data-tour=\"notification\", remove or keep unique the one on the page.",
+      "mobile": "_layout.tsx GlobalTutorialHost and onTabLayout; header icon refs at components/homePage/Header.tsx:756 and 800."
+    },
+    {
+      "name": "8. Theme toggle (light/dark)",
+      "roles": "guest, customer, owner",
+      "evidence": "Header.tsx:398-420; Sidebar.tsx:180-187; ThemeProvider.tsx:26-32 writes localStorage tamirhanem-theme; src/app/layout.tsx:65-76 applies it on load",
+      "detail": "LOST - NO OTHER toggleTheme CALLER in src. The stored preference is still applied by the root script, so a user in dark mode would stay dark in the panel with no way back except visiting a public page. Needs either a panel control (for example in Profil > AYARLAR) or a decision to force light in the panel. The plan keeps dark mode as a web-only extra (PANEL_PARITY_PLAN.md:193).",
+      "mobile": "Not offered: no useColorScheme match in app/ or components/. userInterfaceStyle in app config not checked (unverified)."
+    },
+    {
+      "name": "9. Çıkış Yap in the profile dropdown",
+      "roles": "customer, owner (>=lg only)",
+      "evidence": "Header.tsx:566-572, handler 192-197; alternative src/app/(panel)/profilim/page.tsx:118-133 and 320-326",
+      "detail": "AVAILABLE ELSEWHERE: /profilim has ÇIKIŞ YAP. Behaviour differs: the header logs out at once, removes th_user and fires th-auth only, and stays on the page; /profilim asks for confirmation, also fires th-logout, goes to / and opens the login window. The /profilim version matches mobile better. Below lg the drawer never had logout. Owners reach /profilim from İşletmem > 'Hesap ve bildirimler' (isletmem/page.tsx:224), so it is two steps away until the owner's İşletmem tab points to /profilim as planned.",
+      "mobile": "ProfileTab.tsx:792-797 button and 811-824 confirm modal."
+    },
+    {
+      "name": "10. Profile dropdown links: Profilim, Favorilerim, Tekliflerim",
+      "roles": "customer, owner (>=lg)",
+      "evidence": "Header.tsx:536-564; src/lib/profileMenu.ts:53, 104, 107",
+      "detail": "Customer: all available in the profile menu (favoriler line 104, teklifler line 53). Owner: LOST for Favorilerim and Tekliflerim, because profileMenu(owner=true) contains neither; the URLs still work. This is consistent with mobile, where owners do not get these entries. The avatar, name and role label (Header.tsx:515-522) are repeated on /profilim.",
+      "mobile": "ProfileTab.tsx:710 and 716 (customer only); owner lists at 292-319 have no favourites or personal offers."
+    },
+    {
+      "name": "11. Tekliflerim counter",
+      "roles": "customer, owner (>=lg)",
+      "evidence": "Header.tsx:145-160 (60 s poll of /api/user/notifications), badge 559-563; route src/app/api/user/notifications/route.ts:47-75",
+      "detail": "LOST: Header is the only caller of this endpoint in src. The value is the total number of answered offers, not unread ones, so it never clears. Dropping it also removes one 60 s poll; the API route then becomes unused by the panel (it stays used by the Header on public pages).",
+      "mobile": "No equivalent offer counter found in the tab bar or ProfileTab."
+    },
+    {
+      "name": "12. Wallet balance chip",
+      "roles": "customer, owner (>=lg)",
+      "evidence": "Header.tsx:162-176 (fetch /api/user/wallet on th_user change), 486-497; profileMenu.ts:98; profilim/page.tsx:199 (BAKİYE stat)",
+      "detail": "Customer: reachable through 'TamirHanem Cüzdan' and the BAKİYE stat, both only when paymentMode is enabled. Owner: the entry is LOST, since the owner menu has no wallet item; only notification destination() leads to /profilim/cuzdanim (notification-actions.ts:62). The header chip ignores paymentMode, so in lead_gen it shows a balance that the menu hides; removing it fixes that mismatch.",
+      "mobile": "ProfileTab.tsx:702 (customer, hidden in lead-gen); balance on the home screen through WalletVehiclesSection, CarWashHome.tsx:2643. Owner menu has none."
+    },
+    {
+      "name": "13. İşletmem business menu",
+      "roles": "owner",
+      "evidence": "Header.tsx:427-483 with BUSINESS_LINKS 92-97; Sidebar.tsx:224-251 with BUSINESS_LINKS 17-22",
+      "detail": "FULLY COVERED for its four business links by the owner tabs (MobileTabs.tsx:55-73) and by the in-page tab strip (isletmem/page.tsx:151-164). Only 'Normal Site' is not covered, see next item.",
+      "mobile": "Owner tab labels in app/(tabs)/_layout.tsx."
+    },
+    {
+      "name": "14. Links to the public landing (logo, Normal Site, Ana Sayfa, vertical brand text)",
+      "roles": "guest, customer, owner",
+      "evidence": "Header.tsx:255-268 and 469-477; Sidebar.tsx:47, 173-176, 242-249, 388-403; Footer.tsx:128-136",
+      "detail": "LOST: no in-panel link to / was found in the panel pages checked; only redirects to / exist (for example profilim/page.tsx:121). The plan calls for a landing logo at the bottom of the rail (PANEL_PARITY_PLAN.md:106); that covers >=lg only, so <lg needs its own entry or an explicit decision. On / itself the click handler scrolls to top, which is irrelevant in the panel.",
+      "mobile": "Not applicable (no public site)."
+    },
+    {
+      "name": "15. Login and register buttons",
+      "roles": "guest",
+      "evidence": "Header.tsx:579-600; Sidebar.tsx:361-377; host src/components/layout/AuthHost.tsx:20-31 in root layout.tsx:95; alternatives profilim/page.tsx:234-243, oto-yikama/page.tsx:203, HomeCards.tsx:64-96, isletmem/page.tsx:140-144, src/lib/mobil.ts:10",
+      "detail": "The window itself survives (AuthHost is in the root layout). A persistent guest entry is LOST on every panel page; guests use the Profil tab banner, the /oto-yikama button and dismissible banner, or per-action login() prompts. Register is offered only by those two banners, or inside the login window. The Sidebar buttons are shown even to signed-in users, so that existing flaw disappears in the panel.",
+      "mobile": "components/GuestBanner.tsx:85-157 (home and ProfileTab.tsx:668); Header.tsx:799-802 sends guests to SignIn from the heart/login icon."
+    },
+    {
+      "name": "16. Public navigation: Servis Ara, Randevu Al, Teklif Al, Şarj İstasyonları, Hizmetler menu",
+      "roles": "guest, customer, owner",
+      "evidence": "Sidebar.tsx:46-68 (drawer 252-333, desktop bottom bar 410-515); alternatives oto-yikama/page.tsx:194-196 and 232, servis-ara/[id]/page.tsx:548, profilim/teklifler/page.tsx:179, hizmet-sec/page.tsx:170, src/lib/serviceMode.ts:14-16",
+      "detail": "Covered: Servis Ara, Randevu Al, Hizmet seç and Oto Yıkama from /oto-yikama; Teklif Al from service detail and from /profilim/teklifler; Oto Sanayi, Sigorta and Kiralama through /hizmet-sec, subject to service flags. LOST: Şarj İstasyonları (no other link found in src outside Sidebar and the sitemap). Teklif Al is no longer a top-level link.",
+      "mobile": "Service type choice in app/(auth)/ServiceTypeSelection.tsx; search and booking on CarWashHome. No charging-station screen in the app/ route listing."
+    },
+    {
+      "name": "17. Araç Bilgi Bankası, Araç Rehberi, Kurumsal, İletişim",
+      "roles": "guest, customer, owner",
+      "evidence": "Header.tsx:35-89 and 272-393; Sidebar.tsx:69-112 and 126-129",
+      "detail": "About 19 vehicle-content links are LOST from the panel, as intended for public content. Partial routes: /yardim (profile menu) links to /sss, /iletisim, /kurumsal, /obd, /arac, /blog (yardim/page.tsx:23-30); /iletisim is also directly in DİĞER (profileMenu.ts:57). /arac/plaka-kayit and /arac/park-mesaj have no direct panel link. Hover timers and the outside-click mousedown listener (Header.tsx:179-190, 233-240) go away harmlessly.",
+      "mobile": "No matches for these pages; not offered. Own vehicles: ProfileTab.tsx:700 (MyVehicles)."
+    },
+    {
+      "name": "18. Desktop yellow bottom bar extras: WhatsApp Destek, Hatalı Park, Sorun Bildir, AI Soru Sor",
+      "roles": "guest, customer, owner (>=lg)",
+      "evidence": "Sidebar.tsx:410 (visibility regex), 519-531 wa.me, 534-541, 544-553 /hata-bildir, 557-574 /ai/sohbet",
+      "detail": "On panel routes this bar already renders only on /asistan and /hizmet-sec, because the regex excludes the others but omits those two; there it shares the bottom area and z-40 with MobileTabs. LOST from the panel: support WhatsApp link (the only one to the company number in src), /arac/park-mesaj and /hata-bildir (no other in-app link found besides Sidebar and, for park-mesaj, Header and /arac/plaka-kayit). Substitutes: Bize Ulaşın /profilim/destek (profileMenu.ts:40); AI is covered by the Asistan tab.",
+      "mobile": "Support: ProfileTab.tsx:783 and 317. Company WhatsApp, wrong-parking and site bug report: no matches in app/ or components/. 'Sorun Bildir' in mobile is a per-appointment issue report, a different feature."
+    },
+    {
+      "name": "19. AI Asistan menu",
+      "roles": "guest, customer, owner",
+      "evidence": "Sidebar.tsx:113-123; MobileTabs.tsx:62",
+      "detail": "/ai/sohbet and /ai/ariza-tespit links go away; the Asistan tab opens /asistan inside the panel. The fault-detection page has no direct panel link afterwards. The plan moves /ai/sohbet out of the panel (PANEL_PARITY_PLAN.md:197).",
+      "mobile": "app/(tabs)/Assistant.tsx, centre tab."
+    },
+    {
+      "name": "20. Footer legal links",
+      "roles": "guest, customer, owner",
+      "evidence": "Footer.tsx:32-42 and 230-246; alternative profilim/page.tsx:273-310 with src/lib/profileMenu.ts:8-16 (open to guests, line 19)",
+      "detail": "Covered through Profil > Yasal Dokümanlar: mesafeli satış, iptal-iade, gizlilik, kvkk, kullanım şartları (plus açık rıza and ETK, which the footer lacks). LOST: /on-bilgilendirme-formu, /teslimat-kosullari, /cerez-politikasi. LEGAL_DOCUMENTS names the distance contract 'and Ön Bilgilendirme Formu' but links only to /mesafeli-satis-sozlesmesi. The plan wants legal links in the lower part of the shell (line 106); including these three closes the gap.",
+      "mobile": "ProfileTab.tsx:785 and 319 to app/(user)/LegalPolicies.tsx."
+    },
+    {
+      "name": "21. Footer contact, company identity, payment logos, social links",
+      "roles": "guest, customer, owner",
+      "evidence": "Footer.tsx:50-71, 187-210, 221-227, 256-270; iletisim/page.tsx:27-33; profilim/page.tsx:301-306",
+      "detail": "Phone and e-mail: reachable via /iletisim. Company name, MERSİS and support/KVKK e-mails: in the Yasal Dokümanlar section. LOST in the panel: the payment/partner logo strip, trade registry and tax numbers, copyright year, and the Twitter, Instagram and Telegram links. Whether /iletisim shows the address was not checked (unverified).",
+      "mobile": "LegalPolicies.tsx:108 (support e-mail). No instagram.com, twitter.com or t.me links in app/ or components/."
+    },
+    {
+      "name": "22. Footer Hizmetler and Kaynaklar columns",
+      "roles": "guest, customer, owner",
+      "evidence": "Footer.tsx:17-30; yardim/page.tsx:23-30; profileMenu.ts:39",
+      "detail": "SSS, Blog, OBD and /arac remain one step away through Yardım Merkezi. /api-docs and /kronik-sorunlar are LOST from the panel. No functional loss for app tasks.",
+      "mobile": "Help: ProfileTab.tsx:782 and 316."
+    },
+    {
+      "name": "23. Header session sync and localStorage",
+      "roles": "guest, customer, owner",
+      "evidence": "Header.tsx:127-143 (th_user read, th-auth and storage listeners), 192-197; independent equivalents src/lib/mobil.ts:112-127, SessionGates.tsx:88-92, BrowserPush.tsx:38-39",
+      "detail": "NO LOSS: Header's listeners feed only its own display. Account state, expired-session handling, re-consent and push cleanup each have their own listeners in useAccount or root-level hosts. Theme storage is written only by ThemeProvider through the toggle.",
+      "mobile": "contexts/AuthContext.tsx."
+    },
+    {
+      "name": "24. Body scroll lock and scroll listener",
+      "roles": "all",
+      "evidence": "Header.tsx:199-218; Sidebar.tsx:148-151; also ServiceDetailPanel.tsx:97-102",
+      "detail": "Header and Sidebar set and clear document.body.style.overflow; Header listens to scroll for its background. Removal has no functional loss and removes a competing writer to body overflow. Dialogs using useHomePanel lock documentElement instead (useHomePanel.ts:25-33).",
+      "mobile": "Not applicable."
+    },
+    {
+      "name": "25. Shared modules that must not be deleted with the chrome",
+      "roles": "all",
+      "evidence": "ClientChrome.tsx:9 IntroModal, imported by src/app/layout.tsx:6; NotificationPanel.module.css imported by profilim/favoriler/FavoritePanel.tsx:15; useHomePanel.ts imported by FlashStories.tsx:5, FavoritePanel.tsx:14, DiscountPanel.tsx:5, ServiceCampaigns.tsx:6; SiteChrome used by (public)/layout.tsx:4 and not-found.tsx:7",
+      "detail": "Removing Header, Sidebar and Footer must happen only in the (panel) layout. The components stay for public pages and for the 404 page. ClientChrome, NotificationPanel.module.css and useHomePanel are used beyond the header.",
+      "mobile": "Not applicable."
+    },
+    {
+      "name": "26. Page wrapper: <main>, offsets and sticky positions",
+      "roles": "all",
+      "evidence": "SiteChrome.tsx:16-19; sticky top-16 at isletmem/Settings.tsx:247 and profilim/randevular/AppointmentList.tsx:789; pt-24 at oto-yikama/page.tsx:187, randevu/page.tsx:1585 and 1716, servis-ara/page.tsx:784, servis-ara/[id]/page.tsx:457, AssistantChat.tsx:253; HomeCards.tsx:427 bottom-24",
+      "detail": "SiteChrome gives the only <main>, the header padding (pt-14, lg:pt-16), rail padding (lg:pl-16) and tab-bar padding. The panel shell must supply one <main> and bottom padding. The sticky top-16 status lines and scroll-mt-20/24 values were sized for the 64 px header, and pt-24 pages would keep a large empty top. The loyalty bubble at bottom-24 assumes the bottom bar at all widths.",
+      "mobile": "Screen-level headers; no shared web-style header."
+    },
+    {
+      "name": "27. Tests and probes that query this chrome",
+      "roles": "test suite",
+      "evidence": "All under scripts/: route-groups.test.cjs:64; design-tokens.test.cjs:70 and 127; wash-entry.test.cjs:16, 82-88; auth-host.browser.cjs:109, 133 (page DETAIL, line 74); notification-panel.browser.cjs:92-97, 116, 162, 201, 281; inbox.browser.cjs:114, 127-199, 343-349; general-campaigns.browser.cjs:156-168; wash-entry.browser.cjs:261, 272; discovery.browser.cjs:128-137",
+      "detail": "WILL BREAK OR NEED UPDATING. (a) Two static tests require <SiteChrome>{children}</SiteChrome> in the panel layout. (b) auth-host expects a visible 'Giriş' header button at >=1024 on /servis-ara/<id>. (c) notification-panel needs a visible button[aria-haspopup=dialog][aria-label^=Bildirimler] with the count in the label on /oto-yikama and /isletmem, focus return to it, and a visible a[aria-label=Bildirimler] on /servis-ara/51. (d) inbox needs a visible a[aria-label=Bildirimler] whose text is the count on the inbox page, and a <footer> containing 'TamirHanem' and the new year on /profilim and /profilim/tercihler. (e) general-campaigns and wash-entry need nav[aria-label=Uygulama] with the Fırsatlar, Kazanç and data-tour=home links. (f) wash-entry.test pins MobileTabs source strings including the regex. (g) many probes read <main>. Login helpers in apple-login.browser.cjs:97-101, auth-lifecycle.browser.cjs:238-258 and social-registration.browser.cjs:184-188 use Giriş/Menü, but their page.goto calls go to /, so they should be unaffected (not run).",
+      "mobile": "Not applicable."
+    }
+  ],
+  "risks": [
+    "Highest risk: useAppointmentEvents and the appointment badge poll live only in MobileTabs (MobileTabs.tsx:24-54). If the desktop rail replaces it without mounting them once in the shell, live appointment, reward and notification updates stop; if both bar and rail mount them, sockets and polls double.",
+    "The bell is the only mount of NotificationPanel and the only caller of useUnreadCount. Dropping Header and Sidebar without rehoming it removes the dialog, the unread badge and its 60 s refresh for customers and owners. Mobile has the bell on both the customer home and the business panel.",
+    "The theme toggle has no other entry. Users with tamirhanem-theme=dark would be stuck in dark mode inside the panel.",
+    "Duplicate or hidden data-tour anchors (bottom bar plus rail) can stop the home tour from ever starting, because HomeTutorial takes the first match and requires a client rect for each target (HomeTutorial.tsx:20-22, 42).",
+    "No panel link to the public landing remains, and /sarj-istasyonlari, /hata-bildir, the support WhatsApp link, /teslimat-kosullari, /cerez-politikasi and /on-bilgilendirme-formu lose their panel entry. The plan's rail logo and legal links address part of this at >=lg only.",
+    "Payment logos, tax and registry identity, and the pre-information and delivery terms disappear from /randevu and the payment-related pages. Whether they are legally or contractually required there is unverified; ask the owner before removing.",
+    "Owners have no wallet, favourites or personal offers entry in profileMenu once the header is gone. This matches mobile, but it is a change for web owners, so it should be a recorded decision.",
+    "Removing the header leaves sticky top-16, scroll-mt-20/24 and pt-24 values that were sized for it; expect gaps and floating status lines unless they are adjusted.",
+    "At least route-groups, design-tokens and wash-entry static tests, and the auth-host, notification-panel and inbox probes, depend on the current chrome. This is from reading the scripts; none were run.",
+    "All web findings come from the snapshot. The live web2/src already contains src/lib/panelTabs.ts and src/components/panel/{PanelShell,PanelHeader,PanelPage}.tsx (seen by file listing only, contents not read), so some gaps may already be handled there.",
+    "Statements that a link has no other entry rest on literal text searches of src; links built dynamically, or from backend content, could have been missed."
+  ]
+}

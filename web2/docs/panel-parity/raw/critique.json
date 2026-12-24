@@ -1,0 +1,118 @@
+{
+ "corrections": [
+  {
+   "area": "Eski URL'ler / redirect tasarımı (§5)",
+   "problem": "`bolum=ayarlar` için next.config redirect'i ile isletmem/page.tsx içindeki hash→rota tablosu birbiriyle çelişiyor. Sunucu redirect'i önce çalıştığından `/isletmem?bolum=ayarlar#fiyatlar` isteği /isletmem sayfası hiç yüklenmeden `/profilim#fiyatlar` adresine gider. Tarayıcı fragment'ı Location'a taşır ve hash tablosu hiç devreye girmez. Ayrıca `#gecmis` ve `#yasal` /profilim/randevular ile /profilim üzerinde; isletmem/page.tsx'teki bir tablo bunları göremez.",
+   "evidence": "profileMenu.ts:71-85 linkleri ?bolum=ayarlar#<anchor> biçiminde. PanelDashboard.tsx:26-27 (`settings='/isletmem?bolum=ayarlar#'`), AppointmentList.tsx:220, notification-actions.ts:64 de aynı biçimi kullanıyor. #gecmis AppointmentList.tsx:607'de, #yasal gizlilik/page.tsx:260'ta işleniyor. next.config.js'de şu an redirects() yok (grep boş).",
+   "fix": "`bolum=ayarlar` için sunucu redirect'i yazılmasın. /isletmem (Panel) sayfasına yalnız istemci tarafında bir tablo konsun: `bolum` ve `hash` → yeni rota (`#fiyatlar`→/isletmem/fiyatlar, hash yoksa →/profilim) eşlemesi `router.replace` ile yapılsın. #gecmis ve #yasal eşlemeleri ilgili sayfalara, yani AppointmentList ve profilim/page'e konsun. `bolum=kazanc` için sunucu redirect'i kalabilir."
+  },
+  {
+   "area": "Uygulama içi eski URL kullanımları (kırık link)",
+   "problem": "Tasarım yalnız profileMenu.ts, MobileTabs ve PanelDashboard linklerini güncellemeyi öngörüyor. Oysa bazı yerler `history.pushState`/`replaceState` ile sunucuya gitmeden ?bolum=… yazıyor. Bu yollarda redirect de, ayrı rota da hiç tetiklenmiyor. Public chrome'daki sahip linkleri ve bildirim yönlendirmeleri de eski URL'de kalıyor.",
+   "evidence": "PanelExtras.tsx:137 `history.pushState(null,'','?bolum=ayarlar#imkanlar')`, PanelSetup.tsx:74 `history.pushState(... '?bolum=ayarlar#'+...)`, isletmem/page.tsx:158 `history.replaceState(null,'','?bolum='+k)`, Header.tsx:96-97 ve Sidebar.tsx:20-21 (`/isletmem?bolum=kazanc|ayarlar`), hizmet-sec/page.tsx:52, notification-actions.ts:64-65, AppointmentList.tsx:220.",
+   "fix": "§7 adım 5'e bu dosyaların tam listesi eklensin ve hepsi yeni rotalara `router.push` ile çevrilsin. Kalan `?bolum=` kullanımını sıfır olarak doğrulayan bir grep testi scripts/panel-routes.test.cjs'e konsun."
+  },
+  {
+   "area": "Sahip alt rotalarına bölme (§5 'yeni mantık yazılmaz')",
+   "problem": "Bölümler bağımsız değil. PanelStaff, PanelClosedHours ve PanelDashboard'un verisi (service, people, counts, slots, rows, settlements, ratings, unanswered) ile `save()`/`refresh()` fonksiyonları isletmem/page.tsx içindeki tek bir `refresh` yükleyicisinden prop olarak geliyor. Ayrı rotalara bölünce her sayfa ya bu yükleyiciyi kopyalar ya da veri kaybolur. İşletme seçici (`setSelected`, `generation`, `reset`) de bu sayfada duruyor.",
+   "evidence": "isletmem/page.tsx:43-88 (tek refresh ve 8 paralel api çağrısı), :98-119 (save), :150 (çoklu işletme select), :200-221 (PanelStaff ve PanelClosedHours parent state'iyle besleniyor).",
+   "fix": "(panel)/isletmem/layout.tsx içinde istemci tarafında bir `BusinessProvider` (context) kurulsun. refresh, save, reset, seçili işletme ve generation buraya taşınsın; alt rotalar context'ten okusun. Yükleme rota başına daraltılabilir ama aynı uçlar kullanılmalı. 'Yeni mantık yok' ifadesi 'yükleyici layout'a taşınır' olarak düzeltilsin."
+  },
+  {
+   "area": "RequireAccount guard semantiği (SSR ve oturum hatası)",
+   "problem": "Tasarım yalnız `checking` ve `account yok` durumlarını ayırıyor. useAccount, token olduğu halde /account çağrısı başarısız olursa (ağ hatası veya 10 sn timeout) `account=null, checking=false, error='Oturum doğrulanamadı…'` döner. Bu durumda RequireAccount, oturumu açık kullanıcıya 'Giriş Gerekli' kartı gösterip login() açar. Ayrıca guard'ın sunucuda ve ilk istemci render'ında hep iskelet göstermesi gerekiyor; `checking` başlangıçta true olduğu için bu doğru, ama token() render sırasında okunursa hydration mismatch çıkar.",
+   "evidence": "mobil.ts:61 (`checking` başlangıç değeri true), :94-101 (catch dalında account=null, checking=false, error dolu). Mevcut doğru örnekler: profilim/page.tsx:146-151 ve tercihler/page.tsx:18-21 `error` için 'Tekrar dene' (retryAccount) gösteriyor.",
+   "fix": "RequireAccount şu üç dalı kurmalı: (1) checking → iskelet; (2) error → 'Hesap bilgileri alınamadı' + retryAccount + Çıkış; (3) yalnızca account==null ve error=='' olduğunda LOGIN_REQUIRED. Render sırasında localStorage/token() okunmasın; yalnızca useAccount state'i kullanılsın. RequireBusiness de checking ve error bitmeden yönlendirme yapmasın, aksi halde sahip /profilim'e atılır."
+  },
+  {
+   "area": "Guard kapsamı: eksik dosya",
+   "problem": "§3'teki `router.replace('/')` listesinde /profilim/gizlilik eksik. Bu sayfa misafiri '/' adresine atıyor ve hesap ekranı olduğu halde (hesap) grubuna alınmamış.",
+   "evidence": "profilim/gizlilik/page.tsx:161-164 `goHome(){ router.replace('/'); login() }`, :193 `if (!token()) return login()`. Mobil PrivacySettings.tsx'te kendi 'Giriş/SignIn' kontrolü var (grep eşleşti).",
+   "fix": "gizlilik (hesap) grubuna eklensin ya da goHome içindeki replace('/') kaldırılıp RequireAccount kullanılsın. Liste 9 değil 10 dosya olmalı."
+  },
+  {
+   "area": "Giriş sonrası yönlendirme ve derin link",
+   "problem": "LoginModal.finishLogin, sahibi bulunduğu sayfadan bağımsız olarak her zaman `/isletmem`'e `location.assign` ediyor. Yeni sahip alt rotalarında (ör. /isletmem/fiyatlar) RequireAccount 'sayfa olduğu yerde açılır' diyor ama sahip Panel'e fırlatılıyor; derin link kayboluyor.",
+   "evidence": "LoginModal.tsx:118-26 (dosya satırı ~112-120): `if (business) location.assign('/isletmem')`.",
+   "fix": "Yönlendirme koşula bağlansın: `business && !location.pathname.startsWith('/isletmem')`. Sahip /profilim altındaysa da yerinde kalsın."
+  },
+  {
+   "area": "Route matrix: AddVehiclePostRegister yanlış 'missing'",
+   "problem": "Web'de karşılığı var. Kayıt sonrası LoginModal bir hoş geldin adımı gösteriyor ve araç ekle seçilirse /profilim/araclar?ekle=1 açılıyor.",
+   "evidence": "LoginModal.tsx:316 ('A new account sees the welcome step (add a vehicle / skip)'), LoginModal.tsx:523 `window.location.assign('/profilim/araclar?ekle=1')`.",
+   "fix": "Durum 'exists-diverges' olsun; web_route 'LoginModal hoş geldin adımı → /profilim/araclar?ekle=1' olsun. RequireAccount bu sayfada token yeni yazılmışken checking'i beklemeli."
+  },
+  {
+   "area": "Route matrix: TopRated yanlış 'missing'",
+   "problem": "'En Beğenilenler' satırının web karşılığı var: CarWashHome eşdeğerindeki satır /servis-ara'ya sıralama parametresiyle gidiyor.",
+   "evidence": "oto-yikama/page.tsx:275 `href=\"/servis-ara?tip=car_wash&sirala=puan\"`; servis-ara/page.tsx:453 `SORT_PARAMS[searchParams.get('sirala')]`. Mobil: CarWashHome.tsx:2244 `pathname: '/(screens)/TopRated'`.",
+   "fix": "Durum 'exists-diverges' olsun; web_route `/servis-ara?tip=car_wash&sirala=puan` olsun (ayrı ekran değil, filtreli liste)."
+  },
+  {
+   "area": "Owner ProfileTab menüsü paritesi",
+   "problem": "Matris sahip menüsünü 'doğru sırada' sayıyor. Ancak mobil sahip görünümünde DİĞER bölümü ve 'Profili Düzenle' yok; web sahibe webOnly(true) ekliyor. 'Servis İndirimleri' mobilde service_type'a göre CarWashDiscounts ya da ServiceDiscounts ekranına gidiyor; tasarımdaki `indirimler/` rotası bu dallanmayı yalnız 'ya da' diye geçiyor.",
+   "evidence": "Mobil ProfileTab.tsx:277-322 (serviceManagementItems, feedbackItems, settingsItems; discountLink :280-282), ProfileTab.tsx:726-789 (sahip için yalnız İŞLETME, MÜŞTERİLER, AYARLAR). Web profileMenu.ts:89-90 `SETTINGS, webOnly(true, payments)`, :51 sahibe 'Profili Düzenle'. Settings.tsx:510 `service_type !== 'car_wash' ? <ServiceDiscounts/>`.",
+   "fix": "Sahip için webOnly bölümü 1:1 modda kaldırılsın ya da karar listesine eklensin. /isletmem/indirimler tek rota olsun ve Settings.tsx:510'daki service_type dallanması korunsun; 'Yeni/Düzenle' alt rotaları yalnız car_wash dalında olsun (CreateCarWashCampaign karşılığı)."
+  },
+  {
+   "area": "Web-only bildirimler sayfasını modala katlama önerisi",
+   "problem": "Karar listesinde '/profilim/bildirimler mobil karşılığına (modal/zil) katlansın' öneriliyor. Ancak tarayıcı push servis worker'ı bildirime tıklanınca sabit olarak bu URL'i açıyor; sayfa kalkarsa push tıklamaları 404 ya da boş sayfaya düşer.",
+   "evidence": "public/th-push.js:5 `const url=appointment?'/profilim/randevular':'/profilim/bildirimler'`, th-push.js:17 aynı sabit.",
+   "fix": "/profilim/bildirimler rotası korunsun (gerekirse zil/modal ile aynı Inbox bileşenini render etsin), ya da th-push.js aynı commit'te güncellensin. Engellenenler zaten PrivacySettings karşılığından linkli (profilim/gizlilik/page.tsx:232); 'katlama' için yalnız DİĞER menüsünden kaldırmak yeterli."
+  },
+  {
+   "area": "'STRAPI_API_TOKEN kullanan rotalar panelde kullanılmaz' kuralı",
+   "problem": "Kural, panele atanmış mevcut akışları kırar. service-detail (/servis-ara/[id]) /api/services/[id]'e, arama /api/services/search'e, SignUp ise /api/auth/register'a bağlı; üçü de admin token kullanıyor. Backend, noktasız ve 64 karakterden uzun API anahtarını kapali-uclar'dan ayrı ele alıyor. Kullanıcı JWT'sine geçişin misafir (JWT'siz) service-detail için çalışıp çalışmadığı doğrulanmadı.",
+   "evidence": "api/services/[id]/route.ts:5,43-53 (STRAPI_TOKEN), api/services/search/route.ts:12,318-320, api/auth/register/route.ts:18,39. Backend kapali-uclar.js `apiAnahtariMi` (kapali-uclar.js:~53-57).",
+   "fix": "Kural 'yeni çağrı eklenmez, mevcut admin-token proxy'leri mobilin aynı Strapi yolunu public veya JWT ile çağırıp çağırmadığı uç uç doğrulanana kadar kalır' olarak yumuşatılsın. Her biri için mobil eşdeğer çağrı (service-detail ve SignUp) okunup tabloya yazılsın; misafir 403 riski test edilmeden değiştirilmesin."
+  },
+  {
+   "area": "campaign-detail veri kaynağı",
+   "problem": "Matris /firsatlar/kampanya/[id] için yalnız washOpen farkını yazıyor. Mobil campaign-detail kampanyayı route param olarak JSON alıyor ve ağ çağrısı yapmıyor; web ise /campaigns/:id çağırıyor. Bu, mobilin bu ekranda kullanmadığı bir uç (yeni backend değil ama veri akışı farklı).",
+   "evidence": "Mobil Campaigns.tsx:155 `params: { campaign: JSON.stringify(item) }`, service-detail.tsx:1880. Web firsatlar/kampanya/[id]/page.tsx:43 `api('/api/campaigns/'+id)` → api/campaigns/[id]/route.ts:13 `base+'/campaigns/'+id`.",
+   "fix": "Matrise 'veri akışı farklı (derin link için gerekli)' notu düşülsün. /campaigns/:id'nin kapali-uclar listesinde olmadığı ve public okunabildiği ayrıca doğrulansın; doğrulanamazsa listeden gelen nesne state/sessionStorage ile taşınsın."
+  },
+  {
+   "area": "Public/panel sınıflandırması: /yardim ve yasal sayfalar",
+   "problem": "HelpCenter ve LegalPolicies mobilde (user) stack ekranları; panel menüsünden açılıyorlar. Tasarım /yardim'i ve 7 yasal sayfayı (public)'e koyuyor. Panel menüsünden tıklanınca kabuk landing chrome'una geçer (rail/tab kaybolur, Header ve Footer gelir) ve 1:1 hiyerarşi bozulur.",
+   "evidence": "profileMenu.ts:39,42 ('/yardim', LEGAL_HREF), LEGAL_DOCUMENTS hrefleri /kullanim-sartlari, /kvkk vb. (profileMenu.ts:8-16). Mobil ProfileTab.tsx:316-322 (HelpCenter, LegalPolicies (user) ekranları).",
+   "fix": "Ya bu içerik bileşenleri iki kabukta da render edilsin (ör. (panel)/profilim/yardim ve (panel)/profilim/yasal/[slug], aynı bileşen, canonical public URL'e işaret eder), ya da chrome geçişi bilinçli bir fark olarak karar listesine yazılsın. Yeni backend gerektirmez."
+  },
+  {
+   "area": "Route group taşıma: kök not-found, error ve loading",
+   "problem": "Header, Sidebar ve Footer kök layout'tan (public)/layout.tsx'e taşınınca kökteki not-found.tsx, error.tsx ve loading.tsx chrome'suz render olur. Eşleşmeyen her URL (404) landing menüsü ve footer'ı olmadan çıkar. Yasal/çerez linkleri de footer'la birlikte /oto-yikama, /servis-ara ve /randevu gibi sitemap'teki, indekslenen panel sayfalarından kalkar.",
+   "evidence": "layout.tsx:96-106 (chrome şu an kökte), src/app/not-found.tsx, error.tsx, loading.tsx kökte. sitemap.ts:10-11,29.",
+   "fix": "not-found.tsx kendi içinde PublicChrome sarmalayıcısını kullansın (Header ve Footer'ı import eden bir istemci bileşeni). Panel kabuğunun rail ya da profil alt kısmında yasal linkler bulunsun."
+  },
+  {
+   "area": "PanelShell rol etiketleri: SSR ve ilk render",
+   "problem": "Rol (owner) localStorage'daki JWT'den sonra /account ile belirleniyor. PanelShell sunucuda ve ilk render'da müşteri sekmelerini (Ana Sayfa, Fırsatlar, Profil) basar; sahip için sonradan Panel, Kazanç, İşletmem'e döner ve sekme hedefleri de değişir. Mismatch hatası olmaz ama yanlış rol menüsü bir an görünür ve tıklanabilir. useSearchParams kullanan rail Suspense dışında kalırsa Next 15 build hatası verir.",
+   "evidence": "MobileTabs.tsx:24-26,58-76 (owner=!!account?.service, ilk render'da null). MobileTabs.tsx:18-19 Suspense sarmalı. mobil.ts:59-61.",
+   "fix": "PanelShell `checking` true iken etiketsiz bir iskelet tab bar ya da rail göstersin, rol belli olunca öğeleri render etsin. Rail ve tab bar aynı Suspense sınırında kalsın."
+  },
+  {
+   "area": "Rol ayrımının güvenlik sınırı (doğrulama notu)",
+   "problem": "Tasarım rol sızıntısı riskini yalnız istemci guard'ıyla ele alıyor. Kontrol edilen kritik uçta backend sahipliği zaten doğruluyor; diğer sahip uçları (business-settlements/:id, business-reviews/:id, saat-kapatmalari, technicians) için bu doğrulanmadı. Ayrıca /isletmem/sorular ile /profilim/sorular aynı rol-agnostik bileşen.",
+   "evidence": "Backend appointment.js:380-394 (serviceId sahibi değilse 403). Web api/user/appointments/route.ts:92-96 serviceId'yi iletiyor. isletmem/sorular/page.tsx:1-4 ve Questions.tsx:42 `owner = !!selected`.",
+   "fix": "RequireBusiness yalnız UX olarak tanımlansın. scripts'e müşteri JWT'siyle business-settlements, business-reviews, saat-kapatmalari ve technicians?service= çağrılarının 403 döndüğünü doğrulayan bir test eklensin. /isletmem/sorular tek bir QuestionsAndAnswers rotasına (/profilim/sorular) yönlendirilebilir; mobilde tek ekran."
+  },
+  {
+   "area": "Sahip için PastAppointments rotası tekrarı",
+   "problem": "Tasarım hem /isletmem/gecmis hem /profilim/randevular/gecmis öneriyor. Mobilde PastAppointments tek ekran, rolüne göre davranıyor ve BUSINESS_ROUTES'ta değil. İki rota 1:1'den sapma ve gereksiz kod.",
+   "evidence": "Mobil (user)/_layout.tsx:14-26 (PastAppointments, QuestionsAndAnswers, PastOffers listede yok). ProfileTab.tsx:306 sahip 'Geçmiş Randevular' → /(user)/PastAppointments.",
+   "fix": "Tek rota /profilim/randevular/gecmis olsun; rol AppointmentList'teki serviceId kapsamıyla belirlensin. /isletmem/gecmis kaldırılsın."
+  },
+  {
+   "area": "LoginModal'ı AuthHost'a taşıma: kapsam",
+   "problem": "Header yalnız dinleyiciyi değil `handleModalLogin → setThUser` ve `introRegistration` state'ini de taşıyor. Ayrıca servis-ara/[id] kendi ayrı satır içi giriş modalını barındırıyor. Bu ikinci modal 1:1 SignIn akışından sapıyor ve AuthHost'a dahil değil.",
+   "evidence": "Header.tsx:125-149 (state ve listener), Header.tsx:632-639 (LoginModal props: onLogin, introRegistration, defaultEmail). servis-ara/[id]/page.tsx:53,315-351,1111-1178 (yerel showLoginModal).",
+   "fix": "AuthHost tüm prop'ları (defaultTab, defaultEmail, introRegistration) taşısın. Header th-auth/storage dinleyicisiyle kendi thUser'ını güncellesin (zaten yapıyor: Header.tsx:151-160). servis-ara/[id]'deki yerel modal `login()` olayına çevrilsin."
+  },
+  {
+   "area": "Test etkisi (§7 adım 2)",
+   "problem": "'scripts/*.test.cjs src/app yolu import ediyorsa güncellenir' ifadesi etkiyi küçümsüyor. 27 test dosyası src/app/ altındaki yolları doğrudan referans alıyor; git mv ile (public) ve (panel) altına taşınca hepsi kırılır.",
+   "evidence": "`grep -ln 'src/app/' scripts/*.cjs | wc -l` → 27. Panel klasörlerine yapılan referanslar: servis-ara 22, profilim 12, randevu 6, firsatlar 4, oto-yikama 1, hizmet-sec 1 (api/ hariç).",
+   "fix": "Adım 2'ye testlerdeki yolları tek bir yardımcıdan (ör. `appPath('profilim/...')` ile route group'u çözen) okumaya geçirme işi ve 639 testin taşımadan önce ve sonra koşturulması eklensin."
+  }
+ ]
+}

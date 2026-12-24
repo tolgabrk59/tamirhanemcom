@@ -5,11 +5,10 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Menu, X, ChevronRight, ChevronDown, Sun, Moon, Car, BookOpen, Building2, Phone, LogIn, UserPlus, UserCircle, Heart, Tag, LogOut, Wallet, Store, LayoutDashboard, CalendarDays, Coins, Settings, Globe } from 'lucide-react'
+import { Menu, X, ChevronRight, ChevronDown, Sun, Moon, Car, BookOpen, Building2, Phone, LogIn, UserPlus, UserCircle, Heart, Tag, LogOut, Wallet, Store, LayoutDashboard, CalendarDays, Coins, Settings } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useTheme } from '@/components/providers/ThemeProvider'
-import LoginModal from '@/components/shared/LoginModal'
 
 interface ThUser { id: number; username: string; jwt: string; name?: string; email?: string; phone?: string; firstName?: string; lastName?: string }
 
@@ -93,8 +92,8 @@ const SCROLL_THRESHOLD = 20
 const BUSINESS_LINKS: { href: string; label: string; Icon: LucideIcon }[] = [
   { href: '/isletmem', label: 'İşletme Paneli', Icon: LayoutDashboard },
   { href: '/profilim/randevular', label: 'Randevular', Icon: CalendarDays },
-  { href: '/isletmem?bolum=kazanc', label: 'Kazanç', Icon: Coins },
-  { href: '/isletmem?bolum=ayarlar', label: 'İşletme Ayarları', Icon: Settings },
+  { href: '/isletmem/kazanc', label: 'Kazanç', Icon: Coins },
+  { href: '/profilim', label: 'İşletme Ayarları', Icon: Settings },
 ]
 
 
@@ -104,6 +103,8 @@ import NotificationBell from './NotificationBell'
 
 export default function Header() {
   const { account: businessAccount } = useAccount()
+  // Oturum açıkken ana sayfa paneldir; hesap yanıtı gelene kadar '/' kalır, onu da HomeRedirect yönlendirir.
+  const home = businessAccount ? (businessAccount.service ? '/isletmem' : '/hizmet-sec') : '/'
   const pathname = usePathname()
   const { theme, toggleTheme } = useTheme()
   const [isScrolled, setIsScrolled] = useState(false)
@@ -121,32 +122,9 @@ export default function Header() {
   const [bizOpen, setBizOpen] = useState(false)
   const bizRef = useRef<HTMLDivElement>(null)
 
-  // ─── Login Modal ──────────────────────────────
-  const [loginModalOpen, setLoginModalOpen] = useState(false)
-  const [loginModalTab, setLoginModalTab] = useState<'login' | 'register'>('login')
-  const [loginModalEmail, setLoginModalEmail] = useState('')
-  const [introRegistration, setIntroRegistration] = useState(false)
-
-  const openLogin = () => { setIntroRegistration(false); setLoginModalTab('login'); setLoginModalEmail(''); setLoginModalOpen(true) }
-  const openRegister = () => { setIntroRegistration(false); setLoginModalTab('register'); setLoginModalEmail(''); setLoginModalOpen(true) }
-
-  const handleModalLogin = (user: ThUser) => {
-    setThUser(user)
-  }
-
-  // Global event listener — Sidebar ve diğer bileşenler tetikleyebilir
-  useEffect(() => {
-    const onOpen = (e: Event) => {
-      const detail = (e as CustomEvent<{ tab?: 'login' | 'register'; email?: string; intro?:boolean }>).detail
-      const tab = detail?.tab
-      setIntroRegistration(tab==='register' && detail?.intro===true)
-      setLoginModalTab(tab === 'register' ? 'register' : 'login')
-      setLoginModalEmail(typeof detail?.email === 'string' ? detail.email : '')
-      setLoginModalOpen(true)
-    }
-    window.addEventListener('open-login-modal', onOpen)
-    return () => window.removeEventListener('open-login-modal', onOpen)
-  }, [])
+  // Giriş penceresi kök layout'taki AuthHost'ta yaşar; oturum değişimi `th-auth` dinleyicisiyle buraya ulaşır.
+  const openLogin = () => window.dispatchEvent(new CustomEvent('open-login-modal', { detail: { tab: 'login' } }))
+  const openRegister = () => window.dispatchEvent(new CustomEvent('open-login-modal', { detail: { tab: 'register' } }))
 
   useEffect(() => {
     function sync() {
@@ -277,8 +255,8 @@ export default function Header() {
           <div className="flex h-16 items-center">
             {/* Logo */}
             <Link
-              href="/"
-              onClick={(e) => handleNavClick(e, '/')}
+              href={home}
+              onClick={(e) => handleNavClick(e, home)}
               className="relative z-10 flex items-center gap-2 group"
             >
               <motion.span
@@ -489,16 +467,6 @@ export default function Header() {
                                   {label}
                                 </Link>
                               ))}
-                              <div className="mx-3 my-1 border-t border-th-border/[0.06]" />
-                              <Link
-                                href="/"
-                                role="menuitem"
-                                onClick={() => setBizOpen(false)}
-                                className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-th-fg-sub hover:text-th-fg hover:bg-th-overlay/5 transition-colors"
-                              >
-                                <Globe className="w-4 h-4" />
-                                Normal Site
-                              </Link>
                             </div>
                           </motion.div>
                         )}
@@ -628,15 +596,6 @@ export default function Header() {
           </div>
         </nav>
       </header>
-
-      <LoginModal
-        isOpen={loginModalOpen}
-        onClose={() => setLoginModalOpen(false)}
-        onLogin={handleModalLogin}
-        defaultTab={loginModalTab}
-        introRegistration={introRegistration}
-        defaultEmail={loginModalEmail}
-      />
     </>
   )
 }

@@ -1,3 +1,5 @@
+import type { ServiceMode } from './serviceMode'
+
 // Mobile reference: app/(tabs)/Assistant.tsx, utils/asistanHata.ts; Strapi src/api/assistant (max 4 media, 2 MB JSON body).
 export const ASSISTANT_GREETING = 'Merhaba! Ben Tamirhanem AI asistanıyım. Size nasıl yardımcı olabilirim?'
 export const ASSISTANT_TYPING = 'Yanıt hazırlanıyor...'
@@ -10,14 +12,24 @@ export const MAX_MEDIA_CHARS = 1900000
 export const RAW_IMAGE_TYPES = ['image/heic', 'image/heif']
 export const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', ...RAW_IMAGE_TYPES]
 
-export const QUICK_MESSAGES = [
+export type QuickMessage = { id: string; text: string; message: string }
+
+/** Chips 3/4/5 read the selected service type (mobile Assistant.tsx:134-145); the flag is never consulted. */
+const quick = (wash: boolean): QuickMessage[] => [
   { id: '1', text: 'Randevularımı göster', message: 'Randevularımı göster' },
   { id: '2', text: 'Araçlarımı göster', message: 'Kayıtlı araçlarımı göster' },
-  { id: '3', text: 'Oto yıkama kampanyaları', message: 'Oto yıkama kampanyalarını göster' },
-  { id: '4', text: 'Yakın oto yıkamalar', message: 'Yakınımdaki oto yıkama servislerini göster' },
-  { id: '5', text: 'Favori yıkamalarım', message: 'Favori oto yıkama servislerimi göster' },
+  { id: '3', text: wash ? 'Oto yıkama kampanyaları' : 'Aktif kampanyalar', message: wash ? 'Oto yıkama kampanyalarını göster' : 'Aktif kampanyaları göster' },
+  { id: '4', text: wash ? 'Yakın oto yıkamalar' : 'Yakın servisler', message: wash ? 'Yakınımdaki oto yıkama servislerini göster' : 'Yakınımdaki servisleri göster' },
+  { id: '5', text: wash ? 'Favori yıkamalarım' : 'Favorilerim', message: wash ? 'Favori oto yıkama servislerimi göster' : 'Favori servislerimi göster' },
   { id: '6', text: 'Cüzdanım', message: 'Cüzdan bilgilerimi göster' },
 ]
+
+export const QUICK_MESSAGES: QuickMessage[] = quick(true)
+
+/** Six chips always; the wash wording only while the selected service type is car_wash (undefined = general). */
+export function quickMessages(mode?: ServiceMode | null): QuickMessage[] {
+  return mode === 'car_wash' ? QUICK_MESSAGES : quick(false)
+}
 
 const SAFE_SERVER_MESSAGES = [
   'Asistanı kullanmak için giriş yapmalısınız.',

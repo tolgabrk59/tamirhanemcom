@@ -92,10 +92,12 @@ function Canvas({ items, origin, interactive, select, selected }: {
   </div>
 }
 
-function FullMap({ pins, origin, close }: {pins:Pin[]; origin:LatLng|null; close:()=>void}) {
+function FullMap({ pins, origin, close, tipOf, washKey }: {pins:Pin[]; origin:LatLng|null; close:()=>void; tipOf?:(id:number)=>string; washKey?:string}) {
   const dialog=useRef<HTMLDialogElement>(null)
   const [id, pick] = useState<number>()
   const selected = pins.find(p=>p.id===id)
+  // Same link as the list cards: the service's booking tip, then the wash key.
+  const bookingTip = selected ? (tipOf?.(selected.id) ?? '') : ''
   useEffect(()=>{
     const node=dialog.current!
     node.showModal()
@@ -107,7 +109,7 @@ function FullMap({ pins, origin, close }: {pins:Pin[]; origin:LatLng|null; close
     onCancel={close} onClick={e=>{if(e.target===e.currentTarget)close()}}>
     <div className="flex h-full flex-col">
       <div className="flex items-center justify-between bg-[#FFC507] px-4 py-2 text-slate-900">
-        <h2 className="text-lg font-bold">Servis haritası · {pins.length}</h2>
+        <h2 className="text-lg font-bold">Harita · {pins.length}</h2>
         <button autoFocus className="grid size-11 place-items-center" onClick={close} aria-label="Haritayı kapat"><X/></button>
       </div>
       <div className="min-h-0 flex-1">
@@ -119,7 +121,7 @@ function FullMap({ pins, origin, close }: {pins:Pin[]; origin:LatLng|null; close
           {pins.map((p,i)=><option key={p.id} value={p.id}>{i+1}. {p.name} {distanceText(p.distance,p.byRoad)}</option>)}
         </select>
         {selected && <div className="flex flex-wrap items-center justify-between gap-3">
-          <a className="btn-gold rounded-lg px-3 py-2" href={'/servis-ara/'+selected.id}>Detayları Gör</a>
+          <a className="btn-gold rounded-lg px-3 py-2" href={'/servis-ara/'+selected.id+(bookingTip ? '?tip='+encodeURIComponent(bookingTip) : '')+(washKey ? (bookingTip ? '&' : '?')+'hizmet='+encodeURIComponent(washKey) : '')}>Detayları Gör</a>
           <a className="underline" href={drivingLink(selected)!} target="_blank" rel="noreferrer">Yol tarifi</a>
         </div>}
       </div>
@@ -127,20 +129,30 @@ function FullMap({ pins, origin, close }: {pins:Pin[]; origin:LatLng|null; close
   </dialog>
 }
 
-export default function ServiceMap({services, origin=null, single=false}: {services:Place[]; origin?:LatLng|null; single?:boolean}) {
-  const [open, show] = useState(false)
+// `tipOf`: the booking tip the list computes for a service (its selected enabled type); the detail
+// link keeps it so the booking does not fall back to the provider's first type.
+// `washKey`: the list's wash service filter, carried to the detail link exactly like the cards do.
+// `summary` replaces the pin count under the preview; `expanded`/`onExpand` let the page open the full map itself.
+export default function ServiceMap({services, origin=null, single=false, tipOf, washKey, summary, expanded, onExpand, className=''}: {services:Place[]; origin?:LatLng|null; single?:boolean; tipOf?:(id:number)=>string; washKey?:string; summary?:string; expanded?:boolean; onExpand?:(open:boolean)=>void; className?:string}) {
+  const [own, setOwn] = useState(false)
+  const open = expanded ?? own
+  const show = onExpand ?? setOwn
   const pins = services.filter((s):s is Pin=>validPoint(s)).slice(0,20)
   if (!pins.length) return null
   return <div className="mb-5 overflow-hidden rounded-2xl border border-th-border/20 bg-th-bg">
-    <div className="relative h-44">
+    <div className={'relative h-44 '+className}>
       <Canvas items={pins.slice(0,15)} origin={origin} interactive={false}/>
       {single ? <a className="absolute inset-0 bottom-6" aria-label="Haritadan yol tarifi al" href={drivingLink(pins[0])!} target="_blank" rel="noreferrer"/> :
         <button className="absolute inset-0 bottom-6" aria-label="Harita önizlemesini büyüt" onClick={()=>show(true)}/>}
     </div>
-    {!single && <button type="button" onClick={()=>show(true)} className="flex w-full items-center gap-2 p-4 text-sm font-bold">
-      <MapPinned size={19}/>Haritada görüntüle
-      <span className="ml-auto text-xs font-normal">{pins.length} servis</span>
+    {!single && <button type="button" onClick={()=>show(true)} className="flex w-full items-center gap-2 p-4 text-left text-sm font-bold">
+      <MapPinned size={19} className="shrink-0"/>
+      {/* Both texts stay whole; when they do not fit side by side the summary takes its own line. */}
+      <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-2">
+        <span className="whitespace-nowrap">Haritada görüntüle</span>
+        <span className="whitespace-nowrap text-xs font-normal">{summary ?? pins.length+' servis'}</span>
+      </span>
     </button>}
-    {open && <FullMap pins={pins} origin={origin} close={()=>show(false)}/>}
+    {open && <FullMap pins={pins} origin={origin} close={()=>show(false)} tipOf={tipOf} washKey={washKey}/>}
   </div>
 }

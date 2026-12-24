@@ -1,0 +1,127 @@
+'use client'
+
+import { useState } from 'react'
+import { CircleAlert, CircleCheck, Copy } from 'lucide-react'
+import { useGoBack } from '@/components/panel/useGoBack'
+import { workingHoursPayload } from '@/lib/businessRules'
+import { field, mobileButton as btn, panel } from '@/lib/mobil'
+import { cn } from '@/lib/utils'
+import { BusinessPage, DAYS, ServiceGate, useBusiness, useRouteData, type BusinessService } from '../BusinessProvider'
+import Switch from '../servis-bilgileri/Switch'
+
+const warning = 'flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300'
+
+export default function OpeningHours() {
+  useRouteData()
+  return (
+    <BusinessPage variant="list" title="Çalışma Saatleri" subtitle="Randevu alınabilecek saatler">
+      <ServiceGate errorText="Çalışma saatleri yüklenemedi.">{service => <WorkingHours data={service} />}</ServiceGate>
+    </BusinessPage>
+  )
+}
+
+function WorkingHours({ data }: { data: BusinessService }) {
+  const { s, busy, save } = useBusiness()
+  const goBack = useGoBack()
+  const [always, setAlways] = useState(data.is_open_24_7 === true)
+  const [week, setWeek] = useState(() => Object.entries(DAYS).map(([key, label]) => {
+    const day = data.working_hours?.[key]
+    return {
+      key, label, closed: day?.closed === true,
+      open: day?.open?.slice(0, 5) || '09:00',
+      close: day?.close?.slice(0, 5) || '18:00',
+    }
+  }))
+  // From the saved record: the form itself starts with default hours.
+  const defined = Object.keys(DAYS).some(key => !!data.working_hours?.[key])
+  function update(key: string, patch: Partial<Pick<typeof week[number], 'closed' | 'open' | 'close'>>) {
+    setWeek(current => current.map(day => day.key === key ? { ...day, ...patch } : day))
+  }
+  function copyMonday() {
+    const { open, close, closed } = week[0]
+    setWeek(week.map(day => ({ ...day, open, close, closed })))
+  }
+  let payload: object | undefined
+  let error = ''
+  try {
+    payload = always ? { is_open_24_7: true } : { is_open_24_7: false, working_hours: workingHoursPayload(week) }
+  } catch (err) {
+    error = (err as Error).message
+  }
+  const time = cn(field, 'min-h-11 flex-1 px-1 py-2 text-center text-base max-md:[&::-webkit-calendar-picker-indicator]:hidden')
+  return (
+    <div className="gap-6 lg:grid lg:grid-cols-[minmax(0,42rem)_minmax(0,1fr)] lg:items-start">
+      <form className="max-w-2xl" onSubmit={e => {
+        e.preventDefault()
+        if (payload) void save('services/' + s.id, 'PUT', { data: payload }, {
+          done: { title: 'Kaydedildi', message: 'Çalışma saatleriniz güncellendi.', tone: 'success', buttons: [{ text: 'Tamam', onPress: goBack }] },
+          errorTitle: 'Kaydedilemedi',
+        })
+      }}>
+        <fieldset disabled={busy} className="min-w-0 space-y-3">
+          {!defined && !always && (
+            <div role="note" className={warning}>
+              <CircleAlert aria-hidden className="mt-0.5 size-[18px] shrink-0" />
+              <span>Çalışma saatleriniz tanımlı değil. Tanımlanana kadar bu servise <strong>randevu alınamaz</strong>.</span>
+            </div>
+          )}
+          <label className={cn(panel, 'flex min-h-11 items-center gap-3 space-y-0')}>
+            <span className="min-w-0 flex-1">
+              <span className="block text-base font-bold text-th-fg">7/24 Açık</span>
+              <span id="always-hint" className="block text-xs">Her gün, tüm saatlerde randevu alınabilir</span>
+            </span>
+            <Switch name="always" aria-label="7/24 Açık" aria-describedby="always-hint" checked={always} onChange={e => setAlways(e.target.checked)} />
+          </label>
+          {!always && <>
+            <button type="button" onClick={copyMonday} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-mobile-brand/40 bg-mobile-icon px-4 text-sm font-semibold text-mobile-ink">
+              <Copy aria-hidden className="size-4 shrink-0" /> Pazartesi saatlerini tüm günlere uygula
+            </button>
+            <div className={cn(panel, 'divide-y divide-th-border/20 space-y-0 px-3 py-1')}>
+              {week.map(({ key, label, closed, open, close }) => (
+                <div key={key} data-day={key} className="flex min-h-14 items-center gap-1.5 py-1.5 md:gap-3">
+                  <span className={cn('w-[4.75rem] shrink-0 text-sm font-semibold md:w-28', closed ? 'text-th-fg-sub' : 'text-th-fg')}>{label}</span>
+                  {closed ? <span className="flex-1 text-center text-sm text-th-fg-sub">Kapalı</span> : (
+                    <span className="flex min-w-0 flex-1 items-center gap-1">
+                      <input className={time} type="time" aria-label={label + ' açılış'} name={key + 'Start'}
+                        value={open} onChange={e => update(key, { open: e.target.value })} />
+                      <span aria-hidden>–</span>
+                      <input className={time} type="time" aria-label={label + ' kapanış'} name={key + 'End'}
+                        value={close} onChange={e => update(key, { close: e.target.value })} />
+                    </span>
+                  )}
+                  <Switch name={key} aria-label={label + ' açık'} checked={!closed} onChange={e => update(key, { closed: !e.target.checked })} />
+                </div>
+              ))}
+            </div>
+            <span className="block text-xs text-th-fg-sub">Gece yarısını aşan saatler desteklenir (örn. 22:00 – 01:00).</span>
+          </>}
+          {error && (
+            <div role="alert" className={warning}>
+              <CircleAlert aria-hidden className="mt-0.5 size-[18px] shrink-0" />
+              <span>{error}</span>
+            </div>
+          )}
+        </fieldset>
+        {/* Phone: always in reach, above the tab bar. */}
+        <div className="sticky bottom-[calc(65px+env(safe-area-inset-bottom))] z-20 -mx-4 mt-3 bg-th-bg px-4 py-3 md:static md:mx-0 md:px-0">
+          <button disabled={busy || !payload} className={cn(btn, 'min-h-12 w-full gap-2')}>
+            <CircleCheck aria-hidden className="size-5" /> Kaydet
+          </button>
+        </div>
+      </form>
+      <section aria-labelledby="week-summary" className={cn(panel, 'hidden lg:sticky lg:top-6 lg:block')}>
+        <h2 id="week-summary">Haftalık özet</h2>
+        {always ? <p>Her gün 24 saat açık</p> : (
+          <dl className="space-y-2 text-sm">
+            {week.map(({ key, label, closed, open, close }) => (
+              <div key={key} className="flex justify-between gap-3">
+                <dt>{label}</dt>
+                <dd className="font-semibold">{closed ? 'Kapalı' : (open || '--:--') + ' – ' + (close || '--:--')}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </section>
+    </div>
+  )
+}

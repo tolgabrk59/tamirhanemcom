@@ -4,10 +4,59 @@ const ts=require('typescript')
 const code=ts.transpileModule(require('fs').readFileSync('src/lib/panelRules.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText
 const out={}
 new Function('exports',code)(out)
-const {setupSteps,setupMissing,hasPrice,hasHours,dayRange,startOptions,endOptions,nextDays,groupBlocks,blockLabel,staffPayload,staffSummary,deleteWarning,flowCounts,earnings,ratingValues,ratingDistribution,reviewerName,unansweredCount,panelWarnings,todayHours}=out
+const pastCode=ts.transpileModule(require('fs').readFileSync('src/lib/pastOffer.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText
+const past={}
+new Function('exports',pastCode)(past)
+const {setupSteps,setupMissing,hasPrice,hasHours,dayRange,startOptions,endOptions,nextDays,groupBlocks,blockLabel,staffPayload,staffSummary,deleteWarning,flowCounts,periodEarned,ratingValues,ratingDistribution,reviewerName,unansweredCount,panelWarnings,todayHours,listVisits}=out
 const now=new Date(2026,11,18,12,0,0)
 const offer={id:1,serviceId:701,status:'Onaylandı',offerPrice:150,primary:{date:'2026-12-18',timeSlot:'10:00-11:00'}}
 const cutoff=Date.parse('2026-12-18T11:00:00+03:00')
+test('past appointment summary mirrors the mobile wallet card',()=>{
+  const done={id:1,status:'Tamamlandı',price:300,serviceId:7,serviceName:'Motor Merkezi',panelSlot:{date:'2025-03-08'}}
+  const rows=[{id:2,status:'İptal',price:200},done,{...done,id:3,serviceId:8,serviceName:'Başka Servis',panelSlot:null,appointmentDate:'2024-12-01'},{...done,id:4},
+    {id:5,status:'Onaylandı',price:50},{id:6,status:'Reddedildi',price:70},{id:7,status:'Kullanıcı Gelmedi',price:80}]
+  const summary=past.pastAppointmentSummary(rows,false,{1:false,3:false,4:true})
+  assert.equal(summary.title,'Yıkama karnen')
+  assert.equal(summary.firstLabel,'Aralık 2024')
+  assert.equal(summary.completedCount,4)
+  assert.equal(summary.total,950)
+  assert.equal(summary.totalLabel,'harcama')
+  assert.equal(summary.extraLabel,'puan bekliyor')
+  assert.equal(summary.extraCount,1)
+  assert.deepEqual(summary.frequent,{id:7,name:'Motor Merkezi',count:2})
+  const owner=past.pastAppointmentSummary(rows,true,{})
+  assert.equal(owner.title,'Servis karnesi')
+  assert.equal(owner.totalLabel,'ciro')
+  assert.equal(owner.extraLabel,'iptal / gelmedi')
+  assert.equal(owner.extraCount,3)
+  assert.equal(owner.frequent,undefined)
+})
+test('a history visit is listed by its slot end; an archived one is listed whatever its slot',()=>{
+  const done={id:1,status:'Tamamlandı',panelSlot:{date:'2026-12-18',timeSlot:'10:00-11:00'}}
+  assert.equal(out.inVisitHistory(done,cutoff),false,'the slot has not ended')
+  assert.equal(out.inVisitHistory(done,cutoff+1),true,'the slot has ended')
+  assert.equal(out.inVisitHistory({...done,archivedByUser:true},0),true,'an archived visit is history at once')
+  assert.equal(out.inVisitHistory({...done,archivedByUser:true,panelSlot:null},0),false,'a slot is still required')
+  assert.equal(out.inVisitHistory({...done,status:'Beklemede'},Infinity),false,'not a history status')
+  assert.equal(out.inVisitHistory({...done,hiddenByUser:true},Infinity),true,'a hidden visit still counts until removed')
+})
+test('the past summary is computed from the whole list, not from the chosen filter',()=>{
+  const done={id:1,status:'Tamamlandı',price:100,serviceId:7,serviceName:'Motor Merkezi',panelSlot:{date:'2025-03-08'}}
+  const rows=[done,{...done,id:2},{...done,id:3,status:'İptal'}]
+  const all=past.pastAppointmentSummary(rows,false,{1:true,2:false,3:false})
+  const onlyDone=past.pastAppointmentSummary(rows.filter(row=>row.status==='Tamamlandı'),false,{1:true,2:false,3:false})
+  assert.equal(all.completedCount,2)
+  assert.equal(all.extraCount,1,'one visit still waits for a rating')
+  assert.equal(onlyDone.extraCount,1,'the "Tamamlanan" filter keeps the same pending rating')
+})
+test('the list keeps wash visits only, except a business with offers and the panel rows',()=>{
+  const wash={id:1,carWash:true}, other={id:2,carWash:false}, unknown={id:3}
+  const rows=[wash,other,unknown]
+  assert.deepEqual(listVisits(rows,false).map(a=>a.id),[1,3],'customer: carWash !== false')
+  assert.deepEqual(listVisits(rows,false,true).map(a=>a.id),[1,2,3],'panelRows keep their rows')
+  assert.deepEqual(listVisits(rows,true).map(a=>a.id),[1,2,3],'a business with offers is not filtered')
+  assert.deepEqual(listVisits([],false),[])
+})
 test('past offers use the first matched slot end strictly before now, including scalar dates',()=>{
   const scalar={...offer,id:2,primary:null,offerMatchedAt:new Date(cutoff).toISOString(),updatedAt:'2026-12-20'}
   assert.deepEqual(out.pastServiceOffers([offer,scalar],701,cutoff),[])
@@ -114,20 +163,12 @@ test('flow counts today, tomorrow, this week and pending',()=>{
   assert.equal(c.weekCompleted,3)
   assert.equal(c.pending,2)
 })
-test('earnings honour period, cancellations, free rebooks and transfers',()=>{
-  const rows=[
-    {servis_payi:100,durum:'hesaplandi',tamamlandi_at:'2026-12-18T09:00:00'},
-    {servis_payi:50,durum:'servise_odendi',createdAt:'2026-12-15T09:00:00'},
-    {servis_payi:70,durum:'hesaplandi',sgate_released_at:'2026-12-01',tamamlandi_at:'2026-11-20T09:00:00'},
-    {servis_payi:999,durum:'iptal',tamamlandi_at:'2026-12-18T09:00:00'},
-    {servis_payi:40,durum:'hesaplandi',senaryo:'free_rebook_noshow',tamamlandi_at:'2026-12-18T09:00:00'},
-    {servis_payi:0,durum:'hesaplandi',tamamlandi_at:'2026-12-18T09:00:00'},
-    {servis_payi:'25',durum:'beklemede',createdAt:'2026-01-02T09:00:00'},
-  ]
-  assert.deepEqual(earnings(rows,'gun',now),{period:100,pendingTransfer:125})
-  assert.equal(earnings(rows,'hafta',now).period,150)
-  assert.equal(earnings(rows,'ay',now).period,150)
-  assert.equal(earnings(rows,'yil',now).period,245)
+test('the period card shows the server amount of that period and adds nothing up',()=>{
+  // HAKEDIS.md §2 example, business 11.
+  const earned={bugun:0,hafta:192,ay:408,yil:408,toplam:408,adet:2}
+  assert.deepEqual(['gun','hafta','ay','yil'].map(period=>periodEarned(earned,period)),[0,192,408,408])
+  assert.equal(out.earnings,undefined,'the local sum of servis_payi is gone')
+  assert.doesNotMatch(require('fs').readFileSync('src/lib/panelRules.ts','utf8'),/servis_payi|sgate_released_at/)
 })
 test('ratings clamp, distribute and name the reviewer',()=>{
   const v=ratingValues([{id:1,value:5},{id:2,value:0},{id:3,value:9},{id:4,value:4.4}])
@@ -224,6 +265,9 @@ test('tab badge counts every eligible visit for the selected service, without th
   assert.equal(out.appointmentBadge(rows,12,now),6)
   assert.equal(out.appointmentBadge(rows,13,now),1)
   assert.equal(out.appointmentBadge(rows,undefined,now),0)
+  assert.equal(out.appointmentBadge([row,{...row,carWash:true},{...row,carWash:false}],12,now),2,'a visit that is no wash is not counted; an unknown one is')
+  const mine=appt({status:'Tarih Belirlendi'})
+  assert.equal(out.appointmentBadge([mine,{...mine,carWash:true},{...mine,carWash:false}],undefined,now),2)
 })
 test('customer badge respects no-show deadline and matched completion time',()=>{
   const date=appt({status:'Tarih Belirlendi'})
@@ -252,6 +296,13 @@ test('visit filters use matched time, 24h, start window and active replacement r
    assert.equal(matches(filter,{...right,rebookActionUntil:+at}),false)
  }
  assert.equal(matches('Tamamlanan',{status:'Tamamlandı',noShowMarked:true}),false)
+// Customer chips (mobile 397-405): Geçmiş is the completed, not no-show visits; Tümü is every visit.
+ assert.equal(matches('Geçmiş',{status:'Tamamlandı',noShowMarked:false}),true)
+ assert.equal(matches('Geçmiş',{status:'Tamamlandı',noShowMarked:true}),false)
+ assert.equal(matches('Geçmiş',{status:'İptal'}),false)
+ assert.equal(matches('Tümü',{status:'Onaylandı',archivedByUser:true}),true)
+ assert.deepEqual(out.customerFilters,['Tümü','Yaklaşan','Onaylı','Red/İptal','Geçmiş'])
+ assert.deepEqual(out.ownerFilters,['Tümü','Aksiyon Bekleyen','Yanıt Bekleyen','Yaklaşanlar','Onaylanan','İşlemde','Tamamlama/Telafi','Tamamlanan','İptal/Red'])
  assert.equal(matches('Red/İptal',{...right,rebookActionUntil:+at}),true)
  assert.equal(matches('İptal/Red',{status:'Tamamlandı',noShowMarked:true}),true)
  assert.equal(out.visitPriority({status:'Tarih Belirlendi'},false,at),0)
@@ -281,3 +332,67 @@ test('technician requires age 18–80 and experience 0–50',()=>{
   for(const age of ['','17','81','x'])assert.throws(()=>staffPayload({...valid,age},13,false),/yaş/i)
   for(const experience of ['','-1','51','x'])assert.throws(()=>staffPayload({...valid,experience},13,false),/tecrübe/i)
 })
+
+{
+  const page=require('fs').readFileSync('src/app/(panel)/profilim/(hesap)/teklifler/page.tsx','utf8')
+  const card=require('fs').readFileSync('src/app/(panel)/profilim/(hesap)/teklifler/PastOfferCard.tsx','utf8')
+  const route=require('fs').readFileSync('src/app/api/user/offers/route.ts','utf8')
+  const rating=require('fs').readFileSync('src/app/(panel)/profilim/randevular/RatingDialog.tsx','utf8')
+  const source=require('fs').readFileSync('src/lib/pastOffer.ts','utf8')
+  const js=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText
+  const lib={}; new Function('exports',js)(lib)
+  test('past offer history texts match mobile PastOffers (E26 16)',()=>{
+    for(const text of ['Geçmiş Teklifler','Aldığınız teklifler','Geçmiş Teklif Yok','Yeni Randevu Oluştur'])
+      assert.ok(page.includes(`history ? '${text}'`))
+  })
+  test('past offer note and rating texts follow mobile (E26 12,13)',()=>{
+    assert.match(card,/row\.pastnote \? 'Düzenle' : 'Not Ekle'/)
+    for(const text of ['Teklif Fiyatı','Randevu','Tutar','Puan','Değerlendirildi','Detayları Göster','Detayları Gizle','Model Yılı Belirtilmemiş','Yeniden Al'])
+      assert.ok(card.includes(text),text)
+    assert.match(page,/yıldızlık değerlendirmeniz başarıyla kaydedildi/)
+  })
+  test('past offer card follows the mobile order and carries no status chip, location or button role (E26 17)',()=>{
+    let at=-1
+    for(const part of ["row.serviceImage","{name}","'Hizmet'","aria-label=\"Randevuyu Sil\"","{car &&","row.offerPrice != null",'label="Randevu"','info?.total','label="Puan"','Değerlendirildi','row.pastnote &&','canRate &&','Not Ekle','Yeniden Al','Detayları Göster','<OfferInfo']){
+      const next=card.indexOf(part)
+      assert.ok(next>at,part+' out of order')
+      at=next
+    }
+    assert.doesNotMatch(card,/role="button"|STATUS_CONFIG|MapPin|t\.city|Onaylandı/)
+    assert.match(page,/\{detail && !history && \(/,'the detail window stays for the legacy web requests only')
+    assert.match(page,/md:grid-cols-2/)
+  })
+  test('past offer rating is one list read, fails closed and keeps the plain window (E26 12)',()=>{
+    assert.match(page,/api\('\/api\/user\/ratings', 'GET'/)
+    assert.doesNotMatch(page,/scope=offer/)
+    assert.match(page,/if \(current\(\)\) setRatingsFailed\(true\)/)
+    assert.match(card,/const canRate = !!given && !rated && !!row\.serviceId && userId > 0/)
+    assert.match(page,/\[jwt, history, revision, ratingsRevision\]/,'Yenile reads the ratings again')
+    assert.match(rating,/\{\(!plain\|\|open\)&&<form/,'the plain window is mounted only while open')
+    assert.match(card,/saved=\{onRated\} plain/)
+    assert.match(rating,/const offer=!owner&&plain/)
+    assert.match(rating,/\{!owner&&!offer&&<div className="flex flex-wrap justify-center gap-2">/)
+    assert.match(rating,/\{!owner&&!offer&&<div className="space-y-2">/)
+    assert.match(rating,/offer\?'Değerlendir':'Gönder'/)
+    assert.match(rating,/offer\?'Deneyiminizi paylaşın\.\.\.'/)
+  })
+  test('the offers route adds only what the mobile card reads: picture, rating, never per card (E26 17)',()=>{
+    for(const field of ['serviceImage','serviceRating']) assert.ok(route.includes(field+':'),field)
+    assert.doesNotMatch(route,/'\/services/,'the appointment row already carries the service')
+    assert.doesNotMatch(route,/totalCost:|CompletedDate|hide-history|ratings/)
+  })
+  test('past offer dialog titles and rating user (E26 12,15)',()=>{
+    for(const title of ['Yeniden Randevu Al','Randevuyu Sil','Tüm Geçmişi Sil']) assert.ok(page.includes(`title="${title}"`))
+    assert.match(page,/confirmLabel="Hepsini Sil"/)
+    assert.equal(lib.storedUserId('{"id":71}'),71)
+    assert.equal(lib.storedUserId('{bozuk'),null)
+  })
+  test('teklifler page uses RatingDialog, the note PUT target and no alert/confirm (E26 12,13,15)',()=>{
+    assert.match(card,/import RatingDialog from '\.\.\/\.\.\/randevular\/RatingDialog'/)
+    assert.match(page,/api\('appointment-note\/' \+ noteTarget\.id, 'PUT'/)
+    assert.match(page,/\{ data: \{ pastnote: value \} \}/)
+    assert.doesNotMatch(page,/\balert\(|\bconfirm\(/)
+    assert.match(page,/title="Değerlendirme Kaydedildi!"/)
+    assert.match(page,/title=\{noteTarget\.pastnote \? 'Notu Düzenle' : 'Not Ekle'\}/)
+  })
+}

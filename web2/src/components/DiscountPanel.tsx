@@ -1,12 +1,12 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, Clock, Tag, X } from 'lucide-react'
 import { useHomePanel } from '@/components/layout/useHomePanel'
 import { useDiscountRights } from '@/lib/useWashRewards'
 import { api, login, mobileButton as btn, token } from '@/lib/mobil'
 import { type CampaignContext } from '@/lib/discovery'
-import { happyWindow, normalizeCampaign } from '@/lib/homeRules'
+import { happyState, happyWindow, normalizeCampaign } from '@/lib/homeRules'
 import { discountAccess } from '@/lib/discountRights'
 import {
   discountBadge, firstWashUsedFromStatus, ineligibleHint, lastValidText, loyaltyProgress, money,
@@ -38,6 +38,17 @@ export default function DiscountPanel({id,name,subtitle,sample,campaigns,signedI
   const selected = visible.find(c=>c.id===info)
   const back = () => selected ? setInfo(null) : dismiss()
 
+  // Give focus back to the button that opened the sheet while the sheet is still in the page. A login window opened
+  // from here waits for the modal dialog to go and then takes the focused element as its own opener.
+  useLayoutEffect(()=>{
+    const dialog=ref.current
+    const opener=document.activeElement as HTMLElement|null
+    return ()=>{
+      dialog?.close()
+      if (opener?.isConnected && opener!==document.body) opener.focus({preventScroll:true})
+    }
+  },[ref])
+
   useEffect(()=>{
     const ends=campaigns.map(c=>Date.parse(c.endDate || '')).filter(t=>t>now)
     const nextMinute = now + (60000 - now % 60000)
@@ -58,7 +69,11 @@ export default function DiscountPanel({id,name,subtitle,sample,campaigns,signedI
     const state=discountAccess(c,id,!!sample,signedIn,rights,now)
     const progress=rights.status ? loyaltyProgress(c,rights.status.total_washes) : null
     const hint=state.eligible ? null : ineligibleHint(state.reason,progress)
-    const windowText=happyWindow(normalizeCampaign(c))
+    const campaign=normalizeCampaign(c)
+    const windowText=happyWindow(campaign)
+    const live=happyState(campaign,now)
+    // While the right is being checked, or could not be checked, the hint says so; "you cannot use it" would be a guess.
+    const unknown=(rights.loading || rights.failed) && (c.campaignType==='first_wash' || c.campaignType==='loyalty')
     function book(){
       if (action.current || session!==token() || !discountAccess(c,id,!!sample,signedIn,rights).eligible) return
       action.current=true
@@ -77,7 +92,7 @@ export default function DiscountPanel({id,name,subtitle,sample,campaigns,signedI
           {!selected && !!c.applicableServices?.length && <p className="text-sm text-th-fg-sub">{serviceNames(c.applicableServices)}</p>}
         </div>
       </div>
-      {windowText && <p className="flex items-center gap-2 text-sm"><Clock size={16}/>{windowText}</p>}
+      {windowText && <p className="flex items-center gap-2 text-sm"><Clock size={16}/><span>{windowText}{live && <span className="font-semibold" style={{color:live==='active'?'#10B981':'#FFB800'}}>{live==='active'?' · Şu an aktif':' · Yakında'}</span>}</span></p>}
       {selected && <div className="space-y-2 text-sm">
         <p>{termsText(c.campaignType)}</p>
         {!!c.applicableServices?.length && <p><strong className="block">Geçerli Hizmetler</strong>{serviceNames(c.applicableServices)}</p>}
@@ -86,7 +101,7 @@ export default function DiscountPanel({id,name,subtitle,sample,campaigns,signedI
         {Number(c.maxDiscountAmount)>0 && <p>En fazla {money(Number(c.maxDiscountAmount))} indirim</p>}
       </div>}
       {c.endDate && <p className="text-xs text-th-fg-sub">{selected ? lastValidText(c.endDate) : untilText(c.endDate)}</p>}
-      {hint && <p className="rounded-xl bg-th-fg/5 p-2 text-sm">{hint}</p>}
+      {hint && <p className="rounded-xl bg-th-fg/5 p-2 text-sm">{!unknown && <strong className="block">Bu fırsattan yararlanamıyorsun</strong>}{hint}</p>}
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         {!selected && <button type="button" className="min-h-11 font-semibold underline" onClick={()=>setInfo(c.id)}>Kullanım Koşulları</button>}
         {!signedIn && c.campaignType==='loyalty' && <button type="button" className="min-h-11 underline" onClick={()=>{dismiss(); login()}}>Giriş yap</button>}
@@ -112,7 +127,7 @@ export default function DiscountPanel({id,name,subtitle,sample,campaigns,signedI
         {rights.failed && <div role="alert" className="text-sm">Kampanya hakkınız doğrulanamadı. <button type="button" className="min-h-11 underline" onClick={rights.retry}>Tekrar dene</button></div>}
         {!visible.length ? <div className="py-4 text-center space-y-3">
           <strong>{used?'Kampanyayı daha önce kullandın':'Aktif kampanya bulunmuyor.'}</strong>
-          <p className="text-sm text-th-fg-sub">Bu servisin ilk yıkama fırsatı artık geçerli değil.</p>
+          <p className="text-sm text-th-fg-sub">{used?'Bu servisin ilk yıkama fırsatı artık geçerli değil. ':''}Yeni bir kampanya yayınlandığında burada görünecek.</p>
           <button type="button" className={btn} onClick={()=>dismiss()}>Diğer Kampanyaları Gör</button>
         </div> : <>
           {!selected && <p className="font-semibold">{sheetTitle({campaignCount:visible.length})}</p>}

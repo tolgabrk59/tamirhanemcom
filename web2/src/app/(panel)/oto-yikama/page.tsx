@@ -1,0 +1,226 @@
+'use client'
+// Car-wash home. Sections follow the mobile home screen (CarWashHome.tsx); rules live in src/lib/homeRules.ts.
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { MapPin, Star } from 'lucide-react'
+import { api, useAccount, mobileButton as btn } from '@/lib/mobil'
+import HomeTutorial from './HomeTutorial'
+import {
+  campaignContext, discountedStartingFrom, homeCategories, loyaltyInfo, nearestServices, retryDelay, topRatedServices, withDistances,
+  type Discounted, type ErrorKind, type HomeService, type LatLng,
+} from '@/lib/homeRules'
+import { useWashRewards } from '@/lib/useWashRewards'
+import { useRoadDistances } from '@/lib/useRoadDistances'
+import { RegionAlert } from './MobileExtras'
+import { FavoritesTrigger } from '../profilim/favoriler/FavoritePanel'
+import { ConnectionError, GuestBanner, HomeSearch, LiveAppointment, LoyaltyBubble, ReferralCard, WeatherCard, useSignedIn, type RoundData } from './HomeCards'
+import { Categories, DiscountedWashes, Favorites, Reviews, ServiceRow, Tips } from './HomeFeed'
+import FlashStories from './FlashStories'
+import SponsorBanner from './SponsorBanner'
+import ChargingStations from './ChargingStations'
+import PanelPage from '@/components/panel/PanelPage'
+
+type Feed = {
+  services: HomeService[]
+  discounted: Discounted[]
+  categories: { id: number; name: string; icon: string | null }[]
+  rounds: RoundData[]
+  favorites: HomeService[]
+}
+
+export default function OtoYikamaPage() {
+  const signedIn = useSignedIn()
+  const { account, checking, error, retryAccount } = useAccount()
+  const router=useRouter()
+  const business=!!account?.service
+  useEffect(()=>{
+    if(business) router.replace('/isletmem')
+  },[business,router])
+  if (error) return <div className="section-container py-12" role="alert">{error} <button className={btn} onClick={retryAccount}>Tekrar dene</button></div>
+  if (checking || signedIn===null || business) return <p role="status" className="section-container py-12">{business?'İşletme paneli açılıyor…':'Yükleniyor…'}</p>
+  return <WashHome key={account?.id ?? 'guest'} account={account} signedIn={signedIn} />
+}
+
+function WashHome({ account, signedIn }: {
+  account: ReturnType<typeof useAccount>['account']
+  signedIn: boolean | null
+}) {
+  const customerId = account && !account.service ? account.id : undefined
+  const rewards = useWashRewards(customerId, 'platform-loyalty/my-status')
+  const loyalty = rewards?.progress ? loyaltyInfo(rewards.progress) : null
+  const ctx = useMemo(() => rewards?.services ? campaignContext(rewards.services) : null, [rewards])
+  const [query, setQuery] = useState('')
+  const [feed, setFeed] = useState<Feed | null>(null)
+  const [error, setError] = useState<ErrorKind | null>(null)
+  const [failures, setFailures] = useState(0)
+  const [retrying, setRetrying] = useState(false)
+  const [location, setLocation] = useState<LatLng | null>(null)
+  const [locationNote, setLocationNote] = useState('')
+  const generation = useRef(0)
+
+  // Everything loads together; only the business list is required, the rest falls back to empty.
+  const load = useCallback(async () => {
+    if (signedIn === null) return
+    const mine = ++generation.current
+    const soft = <T,>(path: string, fallback: T): Promise<T> => api(path).then((r) => (r.data ?? fallback) as T).catch(() => fallback)
+    setRetrying(true)
+    try {
+      const [services, discounted, categories, rounds, favorites] = await Promise.all([
+        api('/api/home?kind=services').then((r) => (r.data || []) as HomeService[]),
+        soft<Discounted[]>('/api/home?kind=discounted', []),
+        soft<Feed['categories']>('/api/home?kind=categories', []),
+        soft<RoundData[]>('/api/home?kind=rounds', []),
+        account ? soft<HomeService[]>('/api/home?kind=favorites', []) : Promise.resolve([] as HomeService[]),
+      ])
+      if (mine !== generation.current) return
+      setFeed({ services, discounted, categories, rounds, favorites })
+      setError(null)
+      setFailures(0)
+    } catch (e) {
+      if (mine !== generation.current) return
+      setError(e instanceof TypeError || navigator.onLine === false ? 'network' : e instanceof SyntaxError ? 'unknown' : 'server')
+      setFailures((n) => n + 1)
+    } finally {
+      if (mine === generation.current) setRetrying(false)
+    }
+  }, [signedIn, account])
+  useEffect(() => {
+    const invalidate = () => { generation.current++ }
+    void load()
+    return invalidate
+  }, [load])
+
+  useEffect(() => {
+    if (!account) return
+    let active = true
+    let version = 0
+    function reloadFavorites() {
+      const request = ++version
+      api('/api/home?kind=favorites').then(result => {
+        if (active && request === version && Array.isArray(result.data))
+          setFeed(old => old ? {...old, favorites:result.data} : old)
+      }).catch(() => {})
+    }
+    window.addEventListener('th-favorites', reloadFavorites)
+    window.addEventListener('focus', reloadFavorites)
+    return () => {
+      active = false
+      window.removeEventListener('th-favorites', reloadFavorites)
+      window.removeEventListener('focus', reloadFavorites)
+    }
+  }, [account])
+
+  // Connection error: retry on its own after 4, 8, 15, then every 30 seconds, and when the tab comes back.
+  const showError = !!error && !(feed && feed.services.length > 0)
+  useEffect(() => {
+    if (!showError) return
+    const timer = setTimeout(load, retryDelay(failures - 1))
+    const again = () => {
+      if (document.visibilityState === 'visible') load()
+    }
+    document.addEventListener('visibilitychange', again)
+    window.addEventListener('online', again)
+    return () => {
+      clearTimeout(timer)
+      document.removeEventListener('visibilitychange', again)
+      window.removeEventListener('online', again)
+    }
+  }, [showError, failures, load])
+
+  // Location is read silently only when the browser already allows it; otherwise the visitor asks for it.
+  const locate = useCallback((asked: boolean) => {
+    if (!navigator.geolocation) {
+      if (asked) setLocationNote('Tarayıcınız konum paylaşımını desteklemiyor.')
+      return
+    }
+    navigator.geolocation.getCurrentPosition(
+      (p) => {
+        setLocation({ latitude: p.coords.latitude, longitude: p.coords.longitude })
+        setLocationNote('')
+      },
+      () => {
+        if (asked) setLocationNote('Konum alınamadı. Tarayıcınızın konum iznini kontrol edin.')
+      },
+      { timeout: 10000, maximumAge: 300000 },
+    )
+  }, [])
+  useEffect(() => {
+    navigator.permissions
+      ?.query({ name: 'geolocation' })
+      .then((status) => {
+        if (status.state === 'granted') locate(false)
+      })
+      .catch(() => {})
+  }, [locate])
+
+  const targets = useMemo(()=>feed ? [...feed.services,...feed.favorites] : [],[feed])
+  const roads = useRoadDistances(location,targets)
+  const view = useMemo(() => {
+    if (!feed) return null
+    const services = withDistances(feed.services, location, roads)
+    return {
+      nearest: nearestServices(services),
+      topRated: topRatedServices(services),
+      favorites: withDistances(feed.favorites, location, roads),
+      categories: homeCategories(feed.categories, feed.services),
+      discounted: withDistances(feed.discounted, location).map((d) => ({ ...d, startingFrom: discountedStartingFrom(d.pricing, d.campaigns, d.id, ctx) })),
+    }
+  }, [feed, location, ctx, roads])
+
+  return (
+    <PanelPage variant="grid">
+      <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
+
+      <h1 className="sr-only">Profesyonel Oto Yıkama</h1>
+      <section className="section-container mb-6 relative z-20">
+        <div className="flex flex-wrap items-center gap-2">
+          {/* The basis lets the buttons wrap under the field on a phone instead of squeezing it. */}
+          <div className="flex-1 min-w-0 basis-60">
+            <HomeSearch query={query} onChange={setQuery} signedIn={signedIn === true} categories={view?.categories}/>
+          </div>
+          {account && <FavoritesTrigger userId={account.id}/>}
+          <Link className="inline-flex min-h-11 items-center rounded-xl border border-th-border/25 px-4 font-semibold" href="/hizmet-sec">Hizmet seç</Link>
+        </div>
+      </section>
+
+      {signedIn === false && <GuestBanner />}
+
+      {showError ? (
+        <ConnectionError kind={error as ErrorKind} retrying={retrying} onRetry={load} />
+      ) : !feed || !view ? (
+        <section className="section-container mb-16" aria-busy="true">
+          <div className="glass-card p-8 text-center text-th-fg-sub">Yükleniyor...</div>
+        </section>
+      ) : (
+        <>
+          <HomeTutorial accountId={customerId}/>
+          {account && <LiveAppointment key={account.id} userId={account.id} />}
+          {signedIn && <WeatherCard />}
+          <SponsorBanner />
+          <RegionAlert userId={customerId}/>
+          <FlashStories rounds={feed.rounds} ctx={ctx} />
+          <Categories categories={view.categories} />
+          <DiscountedWashes items={view.discounted} ctx={ctx} signedIn={signedIn === true} />
+          {view.topRated.length > 0 && (
+            <ServiceRow title="En Beğenilenler" icon={<Star className="w-5 h-5 text-brand-500" />} href="/servis-ara?tip=car_wash&sirala=puan" services={view.topRated} />
+          )}
+          {view.nearest.length > 0 && (
+            <ServiceRow title="En Yakın Servisler" icon={<MapPin className="w-5 h-5 text-brand-500" />} href="/servis-ara?tip=car_wash&sirala=yakinlik" services={view.nearest} nearby>
+              {!location && (
+                <button type="button" onClick={() => locate(true)} className="text-sm font-semibold text-th-fg-sub hover:text-th-fg underline underline-offset-2">Konumumu kullan</button>
+              )}
+            </ServiceRow>
+          )}
+          {locationNote && <p role="status" className="section-container -mt-8 mb-10 text-sm text-th-fg-sub">{locationNote}</p>}
+          <Favorites services={view.favorites} />
+          <ChargingStations location={location} />
+          <ReferralCard signedIn={signedIn === true} />
+          <Reviews />
+          <Tips />
+          {customerId != null && loyalty && <LoyaltyBubble userId={customerId} loyalty={loyalty} />}
+        </>
+      )}
+    </PanelPage>
+  )
+}

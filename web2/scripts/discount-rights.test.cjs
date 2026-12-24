@@ -1,3 +1,4 @@
+const { appPath, srcFile } = require('./_paths.cjs')
 const test=require('node:test')
 const assert=require('node:assert/strict')
 const ts=require('typescript')
@@ -5,11 +6,11 @@ const fs=require('node:fs')
 const path=require('node:path')
 const cache=new Map()
 function load(file,fetch){
-  if(!cache.has(file))cache.set(file,ts.transpileModule(fs.readFileSync(file+'.ts','utf8'),{
+  if(!cache.has(file))cache.set(file,ts.transpileModule(fs.readFileSync(srcFile(file),'utf8'),{
     compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
   }).outputText)
   const out={}
-  const resolve=name=>name.startsWith('.')?load(path.posix.join(path.posix.dirname(file),name),fetch):require(name)
+  const resolve=name=>name.startsWith('.')?load(path.join(path.dirname(file), name),fetch):require(name)
   new Function('exports','require','fetch','process',cache.get(file))(out,resolve,fetch,{env:{STRAPI_API_URL:'https://mock.invalid/api'}})
   return out
 }
@@ -80,7 +81,7 @@ test('resolve missing coordinates only by opt-in and preserve zero road distance
 })
 test('personal discounts route forwards only the session and distinguishes 503, malformed and empty',async()=>{
   for(const [body,status,expected] of [[{},503,503],[{data:{}},200,502],[{success:false,data:[]},200,502],[{data:[]},200,200]]){
-    const {GET}=load('src/app/api/campaigns/wash-services/route',async(url,opts)=>{
+    const {GET}=load(appPath('api/campaigns/wash-services/route'),async(url,opts)=>{
       assert.equal(url,'https://mock.invalid/api/wash-home-campaigns/services-with-campaigns')
       assert.equal(opts.headers.Authorization,'Bearer fixture')
       assert.equal(opts.cache,'no-store')

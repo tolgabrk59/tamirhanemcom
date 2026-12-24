@@ -3,7 +3,9 @@ import { rateLimit } from '@/lib/rate-limit'
 import { normalizePhone } from '@/lib/phone'
 import { getActiveLegalVersions } from '@/lib/legal'
 import {
+  availabilityState,
   buildConsents,
+  CHECK_UNREACHABLE,
   cleanReferralCode,
   cleanUsername,
   CONSENT_SLUGS,
@@ -12,10 +14,10 @@ import {
   registerErrorMessage,
   registrationEmail,
   registrationError,
+  type Availability,
 } from '@/lib/authRules'
 
-const STRAPI_API = (process.env.STRAPI_API_URL || 'https://api.tamirhanem.net/api').trim()
-const STRAPI_TOKEN = process.env.STRAPI_API_TOKEN?.trim()
+const STRAPI_API = (process.env.STRAPI_API_URL || 'https://api.tamirhanem.net/api').trim().replace(/\/$/, '')
 
 interface RegisterBody {
   referralCode?: string | null
@@ -35,36 +37,34 @@ function fail(error: string, status = 400) {
   return NextResponse.json({ success: false, error }, { status })
 }
 
-function adminHeaders() {
-  return { 'Content-Type': 'application/json', Authorization: `Bearer ${STRAPI_TOKEN}` }
-}
-
 /** Kullanıcının kendi JWT'siyle yazma. API token'ı bu uç noktalarda kayıt oluşturmuyor (200 dönüp yazmıyor). */
 function userHeaders(jwt: string) {
   return { 'Content-Type': 'application/json', Authorization: `Bearer ${jwt}` }
 }
 
-async function userExists(filters: string) {
-  const res = await fetch(`${STRAPI_API}/users?${filters}&fields[0]=id`, { headers: adminHeaders() })
-  if (!res.ok) return false
-  const found: unknown = await res.json()
-  return Array.isArray(found) && found.length > 0
+/**
+ * Mobil uygulamanın kullandığı kimliksiz müsaitlik ucu (auth/check-phone, auth/check-username); sunucu anahtarı yok.
+ * Yanıt alınamazsa ya da biçimi beklenmedikse null: "doğrulanamadı" demektir, kayıt durur (2. adım).
+ */
+async function availability(type: 'phone' | 'username', value: string): Promise<Availability | null> {
+  try {
+    const res = await fetch(`${STRAPI_API}/auth/check-${type}?value=${encodeURIComponent(value)}`, {
+      cache: 'no-store',
+      redirect: 'error',
+      signal: AbortSignal.timeout(8000),
+    })
+    if (!res.ok) return null
+    const data = (await res.json()) as { available?: unknown } | null
+    return typeof data?.available === 'boolean' ? availabilityState(data) : null
+  } catch {
+    return null
+  }
 }
 
-/** Strapi kayıtta kullanıcı adını ve e-postayı çapraz karşılaştırır; aynı kural. */
-function identifierTaken(value: string) {
-  const v = encodeURIComponent(value)
-  return userExists(`filters[$or][0][username][$eqi]=${v}&filters[$or][1][email][$eqi]=${v}`)
-}
-
+const STRAPI_TAKEN = 'Email or Username are already taken'
 export async function POST(request: NextRequest) {
   const limited = await rateLimit(request, 'auth')
   if (limited) return limited
-
-  if (!STRAPI_TOKEN) {
-    console.error('[register] STRAPI_API_TOKEN tanımlı değil')
-    return fail('Sunucu yapılandırma hatası.', 500)
-  }
 
   try {
     const body = (await request.json()) as RegisterBody
@@ -107,15 +107,25 @@ export async function POST(request: NextRequest) {
       return fail('Kayıt tamamlanamadı, lütfen tekrar deneyin.', 503)
     }
 
-    // 2) Çakışmaları SMS kodu tüketilmeden önce yakala (kod tek kullanımlık)
-    const [phoneTaken, usernameTaken, emailTaken] = await Promise.all([
-      userExists(`filters[phone][$eq]=${encodeURIComponent(phone)}`),
-      identifierTaken(username),
-      rawEmail ? identifierTaken(rawEmail) : false,
-    ])
-    if (phoneTaken) return fail('Bu telefon numarası zaten kayıtlı. Giriş yapmayı deneyin.', 409)
-    if (usernameTaken) return fail('Bu kullanıcı adı zaten kullanılıyor', 409)
-    if (emailTaken) return fail('Bu e-posta adresi zaten kayıtlı', 409)
+    // 2) Telefon ve kullanıcı adı çakışmasını SMS kodu tüketilmeden önce yakala (kod tek kullanımlık).
+    // Form aynı soruyu SMS göndermeden önce sorar; burada yinelenir, çünkü Strapi'de telefon benzersiz alan değil
+    // ve kayıt ucu telefonu denetlemiyor (form atlanırsa ya da arada başkası kaydolursa tek engel bu).
+    // Fail-closed: yalnız kesin "müsait" yanıtında ilerlenir; kontrol yanıt veremezse (429, 5XX, ağ, beklenmedik
+    // biçim) kod tüketilmez ve hesap açılmaz, kullanıcı doğrulanamadığını görür.
+    // E-posta için kimliksiz bir uç yok: e-posta çakışmasını Strapi kayıt ucu bildirir (4. adım).
+    const [phoneState, nameState] = await Promise.all([availability('phone', phone), availability('username', username)])
+    if (phoneState?.status === 'unavailable') return fail(phoneState.reason, 409)
+    if (phoneState?.status === 'invalid') return fail(phoneState.reason)
+    if (nameState?.status === 'unavailable') return fail(nameState.reason, 409)
+    if (nameState?.status === 'invalid') return fail(`Kullanıcı adı: ${nameState.reason}`)
+    if (phoneState?.status !== 'available') {
+      console.error('[register] telefon müsaitliği doğrulanamadı')
+      return fail(CHECK_UNREACHABLE, 503)
+    }
+    if (nameState?.status !== 'available') {
+      console.error('[register] kullanıcı adı müsaitliği doğrulanamadı')
+      return fail(CHECK_UNREACHABLE, 503)
+    }
 
     // 3) Telefon doğrulama kodunu sunucuda doğrula (istemciye güvenme); Strapi kayıt için makbuz döner
     const otpRes = await fetch(`${STRAPI_API}/otp/verify`, {
@@ -152,7 +162,13 @@ export async function POST(request: NextRequest) {
     })
     const regData = await regRes.json().catch(() => ({}))
     if (!regRes.ok || !regData.jwt || !regData.user?.id) {
-      const msg = registerErrorMessage(regData?.error?.message)
+      const strapiMessage: unknown = regData?.error?.message
+      // Strapi kullanıcı adı ve e-posta çakışmasını aynı metinle bildirir. Kullanıcı adı az önce müsait bulunduysa
+      // çakışan, yazılan e-postadır; aksi halde mobildeki eşleme (kullanıcı adı metni) geçerli.
+      const msg =
+        strapiMessage === STRAPI_TAKEN && rawEmail && nameState?.status === 'available'
+          ? 'Bu e-posta adresi zaten kayıtlı'
+          : registerErrorMessage(strapiMessage)
       return fail(msg, regRes.status === 400 && msg.includes('zaten') ? 409 : 400)
     }
     const userId: number = regData.user.id
@@ -167,7 +183,7 @@ export async function POST(request: NextRequest) {
       })
       if (!profileRes.ok) console.error('[register] profil yazılamadı', profileRes.status)
     } catch (e) {
-      console.error('[register] profil yazılamadı', e instanceof Error ? e.message : e)
+      console.error('[register] profil yazılamadı', e instanceof Error ? e.name : 'Hata')
     }
 
     // Strapi's register accepts `referralCode` but does not act on it (no handler reads it), so the
@@ -197,7 +213,7 @@ export async function POST(request: NextRequest) {
       },
     })
   } catch (error: unknown) {
-    console.error('[register]', error instanceof Error ? error.message : error)
+    console.error('[register]', error instanceof Error ? error.name : 'Hata')
     return fail('Sunucu hatası.', 500)
   }
 }

@@ -132,6 +132,53 @@
     --shimmer-color: rgba(251, 201, 29, 0.06);
   }
 
+  /* Panel (route group (panel), marked with data-panel): the mobile palette in light mode only.
+     Only variables change here; the public :root/.light/.dark values above stay as they are. */
+  .light [data-panel] {
+    --brand-500: 255 197 7;
+    --brand-400: 255 211 46;
+    --th-fg: 90 90 90;
+    --th-fg-sub: 107 114 128;
+    --th-fg-muted: 156 163 175;
+    --th-bg: 250 251 252;
+    --brand: #FFC507;
+    --brand-light: #FFD32E;
+    --brand-dark: #FFC507;
+    --glass-hover-border: rgba(255, 197, 7, 0.4);
+    --glass-gradient-from: rgba(255, 197, 7, 0.08);
+    --glass-gradient-to: rgba(255, 197, 7, 0.03);
+    --input-focus-border: #FFC507;
+    --input-focus-ring: rgba(255, 197, 7, 0.15);
+    --badge-border: rgba(255, 197, 7, 0.3);
+    --ghost-border: rgba(255, 197, 7, 0.4);
+    --ghost-hover-bg: rgba(255, 197, 7, 0.08);
+    --ghost-hover-border: #FFC507;
+    --selection-bg: rgba(255, 197, 7, 0.25);
+    --glow-color: rgba(255, 197, 7, 0.2);
+    --divider-color: rgba(255, 197, 7, 0.15);
+    --divider-center: rgba(255, 197, 7, 0.3);
+    --shimmer-color: rgba(255, 197, 7, 0.06);
+    --glass-border: #E7E7E7;
+    --input-border: #E3E3E3;
+  }
+  .light [data-panel] .btn-gold {
+    background: #FFC507;
+    color: #353535;
+    box-shadow: 0 1px 2px rgba(53, 53, 53, 0.12);
+  }
+  .light [data-panel] .btn-gold:hover {
+    box-shadow: 0 2px 6px rgba(53, 53, 53, 0.16);
+  }
+  /* Panel typeface: Poppins (loaded in (panel)/layout.tsx) everywhere in scope, display headings and
+     font-body included; the public site keeps Inter/Jakarta. */
+  [data-panel] {
+    --font-jakarta: var(--font-poppins);
+    font-family: var(--font-poppins), Inter, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  }
+  [data-panel] .font-body {
+    font-family: var(--font-poppins), Inter, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  }
+
   * {
     margin: 0;
     padding: 0;
@@ -149,7 +196,7 @@
     background-color: var(--surface);
     color: rgb(var(--th-fg));
     font-family: var(--font-inter), system-ui, sans-serif;
-    overflow-x: hidden;
+    overflow-x: clip;
     transition: background-color 0.3s ease, color 0.3s ease;
   }
 

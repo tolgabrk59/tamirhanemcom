@@ -57,7 +57,7 @@ export function globalMean(list: { rating?: number | null; rating_count?: number
 }
 /** CarWashHome.tsx: a business without reviews shows "Yeni", never a number. */
 export function ratingLabel(rating?: number | null, count?: number | null): string {
-  return isRated({ rating, rating_count: count }) ? Number(rating).toFixed(1) : 'Yeni'
+  return isRated({ rating, rating_count: count }) ? Number(rating).toFixed(1).replace('.', ',') : 'Yeni'
 }
 /** CarWashServiceList.tsx: the business offers the wash service (an active price for any vehicle type). */
 export function offersWashKey(pricing: unknown, key: string): boolean {
@@ -84,6 +84,46 @@ export function sortServices<T extends Sortable>(list: T[], sortBy: SortKey, veh
     return (startingPrice(a.car_wash_pricing as Pricing, vehicleType) ?? Infinity) - (startingPrice(b.car_wash_pricing as Pricing, vehicleType) ?? Infinity)
   })
   return copy
+}
+
+// The /servis-ara view of a link. The wash lists (mobile CarWashServiceList, nearbyservices, TopRated) open only from a
+// plain wash link; a query, a place, a category or any other type is the filter search.
+export type ListView = 'search' | 'wash' | 'near' | 'top'
+export function listView(params: { get(key: string): string | null }): ListView {
+  const tip = params.get('tip'), sort = params.get('sirala')
+  const wash = tip ? tip === 'car_wash' : !!params.get('hizmet')
+  if (!wash || params.get('q') || params.get('konum') || params.get('kategori')) return 'search'
+  return sort === 'yakinlik' ? 'near' : sort === 'puan' ? 'top' : 'wash'
+}
+
+// TopRated.tsx: fair ranking plus the star distribution and the latest written review of the loaded ratings (newest first).
+export type WashReview = { serviceId: number; value: number; comment: string; createdAt: string; person: string; verified: boolean }
+type Rated = { id: number; rating: number | null; rating_count: number | null; distance?: number }
+export type TopRow<T> = T & { rank: number | null; bars: number[]; latest: WashReview | null }
+export type TopFilter = 'all' | 'four' | 'reviews' | 'near'
+export function topRated<T extends Rated>(services: T[], reviews: WashReview[]): { rated: TopRow<T>[]; fresh: TopRow<T>[] } {
+  const rows = services.map((s): TopRow<T> => {
+    const own = reviews.filter((r) => r.serviceId === s.id)
+    const bars = [1, 2, 3, 4, 5].map((star) => own.filter((r) => Math.round(r.value) === star).length)
+    return { ...s, rating_count: Number(s.rating_count) || own.length, rank: null, bars, latest: own.find((r) => r.comment) ?? null }
+  })
+  // The rank is the fair score over every rated business; no filter changes it.
+  const rated = sortServices(rows.filter(isRated), 'rating').map((s, i) => ({ ...s, rank: i + 1 }))
+  return { rated, fresh: rows.filter((s) => !isRated(s)) }
+}
+export function topFilter<T extends Rated>({ rated, fresh }: { rated: TopRow<T>[]; fresh: TopRow<T>[] }, filter: TopFilter): TopRow<T>[] {
+  if (filter === 'all') return [...rated, ...fresh]
+  if (filter === 'four') return rated.filter((s) => Number(s.rating) >= 4)
+  return sortServices(rated, filter === 'near' ? 'distance' : 'reviews')
+}
+export function relativeDate(iso: string, now = Date.now()): string {
+  const days = Math.floor((now - new Date(iso).getTime()) / 86400000)
+  if (!Number.isFinite(days)) return ''
+  if (days < 1) return 'bugün'
+  if (days < 7) return days + ' gün önce'
+  if (days < 30) return Math.floor(days / 7) + ' hafta önce'
+  if (days < 365) return Math.floor(days / 30) + ' ay önce'
+  return Math.floor(days / 365) + ' yıl önce'
 }
 
 // utils/campaign.ts isUserEligibleForCampaign; context from service-user-wash-counts/my-all-service-stats

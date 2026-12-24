@@ -18,6 +18,8 @@ export type SelectionData={
 
 export const serviceNames={...serviceLabels,insurance:'Sigorta'}
 export const generalEnabled=(enabled:ServiceMode[])=>enabled.includes('industrial') || enabled.includes('all')
+/** "Servisleri Keşfet" for the customer's open mode: the unfiltered list for "all" or no mode, else the mode's list. */
+export const searchHref=(mode:ServiceMode|undefined)=>mode && mode!=='all' ? '/servis-ara?tip='+mode : '/servis-ara'
 export function localChoices(query:string){
   const q=trSade(query)
   return {

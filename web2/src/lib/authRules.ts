@@ -16,6 +16,8 @@ export type Availability =
   | { status: 'available' }
   | { status: 'unavailable' | 'invalid'; reason: string }
 
+/** Fail-closed: telefon/kullanıcı adı müsaitliği doğrulanamayan kayıt ilerlemez, SMS kodu tüketilmez. */
+export const CHECK_UNREACHABLE = 'Kayıt şu an doğrulanamıyor. Lütfen birkaç dakika sonra tekrar deneyin.'
 export const cleanUsername = (value: string) => value.replace(/\s/g, '').toLowerCase()
 
 export const NAME_PATTERN = /^[a-zA-ZçÇğĞıİöÖşŞüÜ\s]+$/
@@ -33,6 +35,15 @@ export const OTP_VALIDITY_SECONDS = 120
 export const OTP_RESEND_SECONDS = 60
 /** Mobile ForgetPassword counts down from 3:00. */
 export const RECOVERY_VALIDITY_SECONDS = 180
+
+/** 5XX XXX XX XX while typing; a pasted +90 or a leading 0 is dropped. */
+export const formatPhone = (value: string) => {
+  const d = value.replace(/\D/g, '').replace(/^90/, '').replace(/^0/, '').slice(0, 10)
+  if (d.length <= 3) return d
+  if (d.length <= 6) return `${d.slice(0, 3)} ${d.slice(3)}`
+  if (d.length <= 8) return `${d.slice(0, 3)} ${d.slice(3, 6)} ${d.slice(6)}`
+  return `${d.slice(0, 3)} ${d.slice(3, 6)} ${d.slice(6, 8)} ${d.slice(8)}`
+}
 
 /** Mobile password inputs drop whitespace while typing. */
 export const cleanPassword = (value: string) => value.replace(/\s/g, '').slice(0, PASSWORD_MAX)

@@ -1,25 +1,42 @@
 'use client'
-import { Home, CalendarDays, Bot, Tag, User, LayoutGrid, Wallet, Store } from 'lucide-react'
+import Image from 'next/image'
 import Link from 'next/link'
-import { usePathname, useSearchParams } from 'next/navigation'
-import { Suspense, useEffect, useState } from 'react'
-import { api, useAccount } from '@/lib/mobil'
+import { usePathname } from 'next/navigation'
+import { Suspense, useEffect, useRef, useState } from 'react'
+import { api, useAccount, useRole } from '@/lib/mobil'
+import type { Account } from '@/lib/business-selection'
 import { appointmentRefresh, useAppointmentEvents } from '@/lib/appointmentEvents'
 import { appointmentBadge, type Appointment } from '@/lib/panelRules'
+import { homeTarget, isTabSelected, panelTabs, type PanelTab } from '@/lib/panelTabs'
+import { cn } from '@/lib/utils'
 
-export default function MobileTabs() {
-  return <Suspense fallback={null}><TabBar /></Suspense>
+// Customer Home tab: always the wash home (mobile Home.tsx redirects to CarWashHome unconditionally).
+export { homeTarget }
+
+/** The animated robot of the app; animated, so next/image must not re-encode it. */
+export const ASSISTANT_IMAGE = '/testbott.webp'
+/** detail: whether the quick messages of /asistan are open. Sent by the bar and by the chat, heard by both. */
+export const QUICK_EVENT = 'th-assistant-quick'
+export const QUICK_PANEL_ID = 'assistant-quick'
+
+export const tabLabel = (title: string, count: number) => count > 0 ? title + ', ' + count + ' işlem bekliyor' : title
+
+/** Count on Randevular; the link's label says it in words. */
+export function TabBadge({ count, className }: { count: number; className: string }) {
+  return (
+    <span aria-hidden className={cn('absolute z-10 flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full border-2 border-[#FFC507] bg-[#EF4444] text-white text-[10px] font-bold leading-none motion-safe:animate-badge-pulse', className)}>
+      {count > 99 ? '99+' : count}
+    </span>
+  )
 }
 
-function TabBar() {
-  const path = usePathname(),
-    { account } = useAccount(),
-    owner = !!account?.service
-  useAppointmentEvents(account)
+/** Pending-appointment badge; read on every page change, every minute and on booking/inbox events. The last count stays until the answer comes. */
+export function useAppointmentBadge(account: Account | null, owner: boolean, path: string, enabled = true) {
   const [count, badge] = useState(0)
-  const section = useSearchParams().get('bolum')
+  // Disabled: neither the request nor the live subscription (the panel runs both once, in PanelNav).
+  useAppointmentEvents(enabled ? account : null)
   useEffect(() => {
-    badge(0)
+    if (!enabled) return
     if (!account) return
     let active = true
     let request = 0
@@ -45,81 +62,174 @@ function TabBar() {
       window.removeEventListener('th-inbox-push', refresh)
       window.removeEventListener('th-booking', refresh)
     }
-  }, [account, path, owner])
-  const items = [
-    {
-      title: owner ? 'Panel' : 'Ana Sayfa',
-      url: owner ? '/isletmem' : '/oto-yikama',
-      Icon: owner ? LayoutGrid : Home,
-    },
-    { title: 'Randevular', url: '/profilim/randevular', Icon: CalendarDays },
-    { title: 'Asistan', url: '/asistan', Icon: Bot },
-    {
-      title: owner ? 'Kazanç' : 'Fırsatlar',
-      url: owner ? '/isletmem?bolum=kazanc' : '/firsatlar',
-      Icon: owner ? Wallet : Tag,
-    },
-    {
-      title: owner ? 'İşletmem' : 'Profil',
-      url: owner ? '/isletmem?bolum=ayarlar' : '/profilim',
-      Icon: owner ? Store : User,
-    },
-  ]
-  return (
+  }, [account, path, owner, enabled])
+  // Another account or business: the old count is not theirs.
+  useEffect(() => { badge(0) }, [account])
+  return [count, badge] as const
+}
+
+type Props = {
+  /** 'panel': the mobile tab bar look (yellow gradient, dark centre button). 'site': the public site bar, unchanged. */
+  tone?: 'site' | 'panel'
+  /** A count computed by the parent (PanelNav shares it with the rail); omitted → queried here. */
+  badge?: number
+  /** Suspense fallback of the bar while it loads: null by default, a sized bar on the panel. */
+  fallback?: React.ReactNode
+}
+
+export default function MobileTabs({ tone = 'site', badge: sharedBadge, fallback = null }: Props = {}) {
+  return <Suspense fallback={fallback}><TabBar tone={tone} sharedBadge={sharedBadge} /></Suspense>
+}
+
+function TabBar({ tone, sharedBadge }: { tone: 'site' | 'panel'; sharedBadge?: number }) {
+  const path = usePathname(),
+    { account } = useAccount(),
+    owner = !!account?.service
+  const { checking } = useRole()
+  const tabs = panelTabs(owner ? 'owner' : 'customer')
+  const panel = tone === 'panel'
+  // Panel: while the role is unknown no label is shown (the rail's rule).
+  const pending = panel && checking
+  // A shared count skips the query here: the parent already runs it once.
+  const [queried] = useAppointmentBadge(account, owner, path, sharedBadge === undefined)
+  const count = sharedBadge ?? queried
+  const bar = (
     <nav
       aria-label="Uygulama"
       className={
-        'fixed bottom-0 inset-x-0 lg:left-16 z-40 bg-th-bg border-t border-th-border/30 shadow-lg ' +
-        (/^\/(oto-yikama|servis-ara|randevu|profilim|isletmem|firsatlar|asistan|ai\/sohbet)(\/|$)/.test(path)
-          ? ''
-          : 'lg:hidden')
+        panel
+          ? 'lg:hidden fixed bottom-0 inset-x-0 z-40 '
+          : 'fixed bottom-0 inset-x-0 lg:hidden z-40 bg-th-bg border-t border-th-border/30 shadow-lg '
       }
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
-      <div className="grid grid-cols-5 max-w-3xl mx-auto">
-        {items.map(({ title, url, Icon }, i) => {
-          const selected =
-            (owner && path === '/isletmem'
-              ? i === (section === 'kazanc' ? 3 : section === 'ayarlar' ? 4 : 0)
-              : path === url) ||
-            (i === 4 && path.startsWith('/profilim/') && !path.startsWith('/profilim/randevular'))
+      {panel && <BarBackground />}
+      <div className={panel ? 'relative grid grid-cols-5' : 'grid grid-cols-5 max-w-3xl mx-auto'}>
+        {pending && tabs.map((tab: PanelTab) => (
+          <span key={tab.id} aria-hidden className="flex flex-col items-center justify-center h-[65px]">
+            <span className="w-10 h-10 rounded-full bg-white/35 animate-pulse" />
+          </span>
+        ))}
+        {!pending && tabs.map((tab: PanelTab, i) => {
+          const { title, url, Icon } = tab
+          const selected = isTabSelected(tabs, i, path)
+          const center = i === 2
+          // Like the mobile tab bar, guests are not stopped here; each page shows its own guest state.
+          if (panel) return <PanelItem key={tab.id} tab={tab} selected={selected} center={center} owner={owner} count={i === 1 ? count : 0} quick={center && path === '/asistan'} />
           return (
             <Link
               key={title}
-              data-tour={owner ? undefined : ['home','appointments','assistant','campaigns','profile'][i]}
+              data-tour={owner ? undefined : tab.tour}
               href={url}
               aria-current={selected ? 'page' : undefined}
-              onClick={(e) => {
-                if (owner && (i === 0 || i === 3 || i === 4)) {
-                  e.preventDefault()
-                  location.assign(url)
-                  return
-                }
-                // Like the mobile tab bar, guests are not stopped here; each page shows its own guest state.
-              }}
               className="relative flex flex-col items-center justify-center h-16 gap-1 text-[11px] font-semibold"
             >
               <span
                 className={
-                  i === 2
+                  center
                     ? 'bg-[#FFC507] text-[#353535] rounded-full p-2 -mt-3 shadow-md'
                     : selected
                       ? 'text-brand-500'
                       : ''
                 }
               >
-                <Icon size={i === 2 ? 25 : 21} />
+                <Icon size={center ? 25 : 21} />
               </span>
               {i === 1 && count > 0 && (
                 <span className="absolute top-0 left-1/2 ml-2 rounded-full bg-red-600 px-1.5 text-white text-xs">
                   {count > 99 ? '99+' : count}
                 </span>
               )}
-              {title}
+              {/* The public bar keeps its short label. */}
+              <span>{center ? 'Asistan' : title}</span>
             </Link>
           )
         })}
       </div>
     </nav>
+  )
+  // The notch and the rounded corners show the page colour, never page text. Under the fixed boxes of a page
+  // (z-30): those reach the screen edge themselves and fill the notch with their own colour.
+  return panel ? <><div aria-hidden className="lg:hidden pointer-events-none fixed inset-x-0 bottom-0 z-[29] h-[calc(65px+env(safe-area-inset-bottom))] bg-[var(--surface)]" />{bar}</> : bar
+}
+
+/**
+  Yellow bar with a notch under the centre button (mobile _layout.tsx svgPath). Three pieces, no mask or
+  clip on the nav: that would cut the raised button. The outer two meet the middle one at the gradient's mid colour.
+  The middle one is the 65px drawing plus a strip for the safe area: nothing is drawn below the nav.
+*/
+function BarBackground() {
+  return (
+    <div aria-hidden className="pointer-events-none">
+      <span className="absolute inset-y-0 left-0 right-[calc(50%+69px)] rounded-tl-[20px] bg-gradient-to-r from-[#FFD32E] to-[#FFCC1B]" />
+      <svg width="140" height="65" className="absolute top-0 left-1/2 -translate-x-1/2"><path fill="#FFCC1B" d="M0,0 C30,0 30,45 70,45 C110,45 110,0 140,0 V65 H0 Z" /></svg>
+      <span className="absolute top-16 bottom-0 left-1/2 w-[140px] -translate-x-1/2 bg-[#FFCC1B]" />
+      <span className="absolute inset-y-0 right-0 left-[calc(50%+69px)] rounded-tr-[20px] bg-gradient-to-r from-[#FFCC1B] to-[#FFC507]" />
+    </div>
+  )
+}
+
+const ITEM = 'relative flex flex-col items-center justify-end h-[65px] pb-1.5 text-[11px] leading-none font-semibold'
+
+/** One item of the panel bar. quick: on /asistan the phone's centre item opens the quick messages instead. */
+function PanelItem({ tab, selected, center, owner, count, quick }: { tab: PanelTab; selected: boolean; center: boolean; owner: boolean; count: number; quick: boolean }) {
+  const { Icon } = tab
+  const link = (
+    <Link
+      data-tour={owner ? undefined : tab.tour}
+      href={tab.url}
+      aria-current={selected ? 'page' : undefined}
+      aria-label={tabLabel(tab.title, count)}
+      className={cn(ITEM, quick && 'max-md:hidden')}
+    >
+      {center ? <><Robot /><span className={cn('whitespace-nowrap text-[#5A5A5A]', selected && 'font-bold')}>{tab.title}</span></> : <>
+        {selected && <span aria-hidden className="absolute top-0 left-1/2 -translate-x-1/2 w-16 h-16 rounded-full bg-white/35" />}
+        <span className={cn('relative flex flex-col items-center gap-1.5 text-[#5A5A5A] motion-safe:transition-transform', selected && 'font-bold motion-safe:scale-[1.08]')}>
+          <span className="relative">
+            <Icon size={26} color="#5A5A5A" />
+            {count > 0 && <TabBadge count={count} className="-top-1.5 left-4" />}
+          </span>
+          <span>{tab.title}</span>
+        </span>
+      </>}
+    </Link>
+  )
+  return quick ? <><QuickButton />{link}</> : link
+}
+
+function Robot() {
+  return (
+    <span className="flex shrink-0 items-center justify-center w-[59px] h-[59px] mb-1.5 rounded-full bg-[#5A5A5A] ring-[3px] ring-[#FFC507] shadow-md">
+      <Image src={ASSISTANT_IMAGE} alt="" width={44} height={44} unoptimized />
+    </span>
+  )
+}
+
+function QuickButton() {
+  const [open, setOpen] = useState(false)
+  const button = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    const changed = (event: Event) => setOpen((event as CustomEvent<boolean>).detail)
+    window.addEventListener(QUICK_EVENT, changed)
+    return () => window.removeEventListener(QUICK_EVENT, changed)
+  }, [])
+  // The open card holds the focus; it comes back here when the card closes.
+  useEffect(() => {
+    if (!open) return
+    const opener = button.current
+    return () => opener?.focus()
+  }, [open])
+  return (
+    <button
+      ref={button}
+      type="button"
+      aria-expanded={open}
+      aria-controls={QUICK_PANEL_ID}
+      className={cn(ITEM, 'md:hidden')}
+      onClick={() => window.dispatchEvent(new CustomEvent(QUICK_EVENT, { detail: !open }))}
+    >
+      <Robot />
+      <span className="whitespace-nowrap text-[10px] font-bold text-[#5A5A5A]">Hazır Mesajlar</span>
+    </button>
   )
 }

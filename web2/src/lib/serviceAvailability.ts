@@ -237,3 +237,73 @@ export function isUserEligibleForCampaign(
   }
   return { eligible: true, reason: null }
 }
+
+// ---- Service detail screen (mobile service-detail.tsx) ----
+export type DetailTab = 'overview' | 'services' | 'reviews' | 'photos'
+/** A link that carries wash keys (hizmet=) opens on the price list, every other link on the overview. */
+export const initialDetailTab = (wanted: string | null | undefined): DetailTab => wanted ? 'services' : 'overview'
+
+const DAY_LABELS: Record<typeof DAY_KEYS[number], string> = {
+  monday: 'Pazartesi', tuesday: 'Salı', wednesday: 'Çarşamba', thursday: 'Perşembe', friday: 'Cuma', saturday: 'Cumartesi', sunday: 'Pazar',
+}
+const hourText = (time: unknown) => String(time).slice(0, 5)
+const dayClosed = (day: any) => day.closed === true || day.isOpen === false
+
+/** What the business says about today. Unknown hours give null: nothing is invented. */
+export function openStatus(service: any, now: Date = new Date()): { text: string; open: boolean } | null {
+  if (service?.is_open_24_7 === true) return { text: '7/24 açık', open: true }
+  const day = service?.working_hours?.[DAY_NAMES[now.getDay()]]
+  if (!day || typeof day !== 'object') return null
+  if (dayClosed(day)) return { text: 'Bugün tatil', open: false }
+  const from = parseTimeToMinutes(day.open)
+  let to = parseTimeToMinutes(day.close)
+  if (from == null || to == null) return null
+  if (to <= from) to += 1440 // closes at or after midnight
+  const minute = now.getHours() * 60 + now.getMinutes()
+  if (minute < from) return { text: `Bugün ${hourText(day.open)}'da açılıyor`, open: false }
+  return minute < to ? { text: `Şu an açık · ${hourText(day.close)}'e kadar`, open: true } : { text: 'Bugünkü mesai bitti', open: false }
+}
+
+/** Rows of "Çalışma saatleri"; empty when the business has entered none. */
+export function weekHours(service: any, now: Date = new Date()): { key: string; label: string; text: string; today: boolean }[] {
+  if (!hasWorkingHours(service)) return []
+  if (service.is_open_24_7 === true) return [{ key: 'all', label: 'Her gün', text: '7/24 açık', today: false }]
+  return DAY_KEYS.map(key => {
+    const day = service.working_hours[key]
+    const text = !day ? '—' : dayClosed(day) ? 'Tatil' : day.open && day.close ? `${hourText(day.open)} – ${hourText(day.close)}` : '—'
+    return { key, label: DAY_LABELS[key], text, today: DAY_NAMES[now.getDay()] === key }
+  })
+}
+
+/** At most three performance figures, from real data only. */
+export function serviceMetrics(service: any): { label: string; value: string }[] {
+  const read = (value: unknown) => value == null || value === '' || !Number.isFinite(Number(value)) ? null : Number(value)
+  const success = read(service?.success_rate), reply = read(service?.avg_response_time_minutes)
+  const customers = read(service?.unique_customer_count), years = read(service?.experience_years)
+  const out: { label: string; value: string }[] = []
+  if (success != null) out.push({ label: 'Tamamlanma', value: `%${Math.round(success)}` })
+  if (reply != null) out.push({ label: 'Yanıt süresi', value: reply < 60 ? `${Math.round(reply)} dk` : `${Math.round(reply / 60)} sa` })
+  if (customers != null && customers > 0) out.push({ label: 'Müşteri', value: customers > 100 ? `${customers}+` : String(customers) })
+  if (years != null) out.push({ label: 'Deneyim', value: `${years} yıl` })
+  return out.slice(0, 3)
+}
+
+const POPULAR = ['dis_yikama', 'ic_dis_yikama', 'ic_temizlik']
+/** "Popüler hizmetler": the three common washes first, then the cheapest. */
+export function popularServices<T extends { key: string; price: number }>(rows: T[]): T[] {
+  const rank = (key: string) => POPULAR.includes(key) ? POPULAR.indexOf(key) : POPULAR.length
+  return [...rows].sort((a, b) => rank(a.key) - rank(b.key) || a.price - b.price).slice(0, 3)
+}
+
+/** Share of each star among the loaded reviews (mobile draws random widths; not copied). */
+export function ratingBars(reviews: { value?: unknown }[]): { average: number | null; total: number; bars: { star: number; count: number; percent: number }[] } {
+  const values = reviews.map(review => Math.round(Number(review.value))).filter(value => value >= 1 && value <= 5)
+  return {
+    average: values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null,
+    total: values.length,
+    bars: [5, 4, 3, 2, 1].map(star => {
+      const count = values.filter(value => value === star).length
+      return { star, count, percent: values.length ? Math.round(count / values.length * 100) : 0 }
+    }),
+  }
+}

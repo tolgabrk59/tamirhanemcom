@@ -13,6 +13,8 @@ import { motion, AnimatePresence } from 'framer-motion'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import { cn } from '@/lib/utils'
 import Link from 'next/link'
+import { useServiceMode } from '@/components/ServiceMode'
+import { categoryLinkType, categoryMatchesEnabled } from '@/lib/serviceCategory'
 
 // ─── Kategori → İkon eşleştirmesi ─────────────────
 const CATEGORY_ICON_MAP: Record<string, LucideIcon> = {
@@ -88,9 +90,9 @@ function getCategoryIcon(name: string): LucideIcon {
   return Wrench // varsayılan
 }
 
-// ─── 3 satır = mobil 6, tablet 9, desktop 12 ─────
+// ─── 3 satır = mobil 6, md 9, desktop 12 ─────
 const ROWS = 2
-const INITIAL_COUNTS = { mobile: 2 * ROWS, tablet: 3 * ROWS, desktop: 4 * ROWS }
+const INITIAL_COUNTS = { mobile: 2 * ROWS, md: 3 * ROWS, desktop: 4 * ROWS }
 
 interface CategoryData {
   id: number
@@ -106,6 +108,9 @@ export default function Categories() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [showAll, setShowAll] = useState(false)
+  // Shared service flags: cards of closed modes are hidden (nothing while the flags are pending);
+  // under the flags a card links to a matching open type instead of a possibly closed "all" entry.
+  const { enabled } = useServiceMode(0)
 
   useEffect(() => {
     fetch('/api/categories')
@@ -126,14 +131,16 @@ export default function Categories() {
   const buildHref = (cat: CategoryData) => {
     const params = new URLSearchParams()
     params.set('kategori', cat.name)
-    if (cat.category_type) params.set('tip', cat.category_type)
+    const tip = enabled ? categoryLinkType(cat, enabled) : (cat.category_type || '')
+    if (tip) params.set('tip', tip)
     return `/servis-ara?${params.toString()}`
   }
+  const openCategories = enabled ? categories.filter((cat) => categoryMatchesEnabled(cat, enabled)) : []
 
   // Desktop'ta 12, ama tüm breakpoint'ler için en büyüğü al
   const initialCount = INITIAL_COUNTS.desktop
-  const visibleCategories = showAll ? categories : categories.slice(0, initialCount)
-  const hasMore = categories.length > initialCount
+  const visibleCategories = showAll ? openCategories : openCategories.slice(0, initialCount)
+  const hasMore = openCategories.length > initialCount
 
   return (
     <section className="relative py-10 md:py-20">
@@ -170,7 +177,8 @@ export default function Categories() {
         )}
 
         {/* Category Grid */}
-        {!loading && !error && categories.length > 0 && (
+        {/* Closed modes (and the pending state) show no cards at all. */}
+      {!loading && !error && openCategories.length > 0 && (
           <>
             <motion.div
               layout
@@ -242,7 +250,7 @@ export default function Categories() {
                   href="/servis-ara"
                   className="md:hidden inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold bg-brand-500/10 border border-brand-500/20 text-brand-500"
                 >
-                  Tüm Kategoriler ({categories.length})
+                  Tüm Kategoriler ({openCategories.length})
                   <ArrowRight className="w-4 h-4" />
                 </Link>
                 <button
@@ -254,7 +262,7 @@ export default function Categories() {
                     'hover:bg-brand-500/20 hover:border-brand-500/40 hover:shadow-glow-sm'
                   )}
                 >
-                  {showAll ? 'Daha Az Göster' : `Tüm Kategorilere Göz At (${categories.length})`}
+                  {showAll ? 'Daha Az Göster' : `Tüm Kategorilere Göz At (${openCategories.length})`}
                   <ChevronDown className={cn('w-4 h-4 transition-transform duration-300', showAll && 'rotate-180')} />
                 </button>
               </AnimatedSection>
@@ -263,7 +271,7 @@ export default function Categories() {
         )}
 
         {/* Empty */}
-        {!loading && !error && categories.length === 0 && (
+        {!loading && !error && openCategories.length === 0 && enabled && (
           <div className="text-center py-20">
             <p className="text-th-fg-muted">Henüz kategori bulunmuyor</p>
           </div>

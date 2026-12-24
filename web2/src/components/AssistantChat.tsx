@@ -1,27 +1,46 @@
 'use client'
 
 // Mobile reference: app/(tabs)/Assistant.tsx. The conversation lives in memory only and no history is sent.
-import { useEffect, useRef, useState } from 'react'
-import { Loader2, Paperclip, Send, Wrench, X } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { CalendarDays, Car, Check, CheckCheck, Heart, Loader2, MapPin, Paperclip, Send, Tag, Wallet, Wrench, X, type LucideIcon } from 'lucide-react'
 import { api, login, token } from '@/lib/mobil'
+import { ASSISTANT_IMAGE, QUICK_EVENT, QUICK_PANEL_ID } from '@/components/layout/MobileTabs'
+import PanelPage from '@/components/panel/PanelPage'
 import { AI_CONSENT_TEXT, AI_CONSENT_TITLE, hasAiConsent, setAiConsent } from '@/lib/aiConsent'
+import { useStoredServiceType } from '@/components/ServiceMode'
+import { GuestBanner } from '../app/(panel)/oto-yikama/HomeCards'
 import {
   ASSISTANT_GREETING,
   ASSISTANT_NO_REPLY,
   ASSISTANT_TYPING,
   IMAGE_TYPES,
   MAX_TEXT,
-  QUICK_MESSAGES,
   assistantErrorText,
   canSend,
   mediaError,
   mediaTooLarge,
+  quickMessages,
   RAW_IMAGE_TYPES,
   splitBold,
   type ChatMedia,
 } from '@/lib/assistantRules'
 
-type Message = { id: string; text: string; type: 'user' | 'ai'; media?: ChatMedia[]; tool?: string; isError?: boolean }
+type Message = {
+  id: string; text: string; type: 'user' | 'ai'; media?: ChatMedia[]; tool?: string; isError?: boolean
+  /** Like the app: sending → sent (the request has left) → delivered (the answer came). An error leaves "sent". */
+  status?: 'sending' | 'sent' | 'delivered'
+}
+
+/** Mobile Assistant.tsx getQuickMessages: calendar, car, pricetag, location, heart, wallet. */
+const QUICK_ICONS: Record<string, LucideIcon> = {
+  '1': CalendarDays, '2': Car, '3': Tag, '4': MapPin, '5': Heart, '6': Wallet,
+}
+const STATUS_TEXT = { sending: 'Gönderiliyor', sent: 'Gönderildi', delivered: 'İletildi' } as const
+
+/** The page fills the phone screen (see "Phone column" below); the window in hizmet-sec keeps its own box. */
+function Frame({ compact, children }: { compact: boolean; children: ReactNode }) {
+  return compact ? children : <div className="flex h-[calc(100dvh_-_121px_-_env(safe-area-inset-bottom)_-_2rem)] flex-col md:contents [&>div]:flex [&>div]:h-full [&>div]:min-h-0 [&>div]:flex-col [&>div]:md:h-auto">{children}</div>
+}
 
 function session(): { id: number; phone: string } | null {
   try {
@@ -75,6 +94,12 @@ function toJpeg(file: File): Promise<ChatMedia> {
 
 const overlay = 'fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4'
 
+/** The app's TamirHanem bot (Lottie there, the still image here); decorative, alt stays empty. */
+function Avatar({ className }: { className: string }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={ASSISTANT_IMAGE} alt="" className={className + ' shrink-0 rounded-full object-cover'} />
+}
+
 /** Browsers cannot decode HEIC/HEIF; the bubble then shows a labelled tile instead of a broken image. */
 function Thumb({ item, className }: { item: ChatMedia; className: string }) {
   if (RAW_IMAGE_TYPES.includes(item.mimeType))
@@ -82,6 +107,8 @@ function Thumb({ item, className }: { item: ChatMedia; className: string }) {
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={item.data} alt={item.name} className={className + ' object-cover rounded-xl'} />
 }
+/** Heard by this chat and by the tab bar, so both agree. */
+const closeQuick = () => window.dispatchEvent(new CustomEvent(QUICK_EVENT, { detail: false }))
 const dialog = 'w-full max-w-md rounded-2xl bg-th-bg border border-th-border/30 p-6 space-y-4'
 
 export default function AssistantChat({compact=false,onLogin}:{compact?:boolean;onLogin?:()=>void}) {
@@ -92,6 +119,10 @@ export default function AssistantChat({compact=false,onLogin}:{compact?:boolean;
   const [showLogin, setShowLogin] = useState(false)
   const [showConsent, setShowConsent] = useState(false)
   const [notice, setNotice] = useState('')
+  const [accountId, setAccountId] = useState(() => session()?.id ?? 0)
+  // Phones: the quick messages are a card opened by the centre button of the tab bar.
+  const [quickOpen, setQuickOpen] = useState(false)
+  const mode = useStoredServiceType(accountId)
   const consentAnswer = useRef<((ok: boolean) => void) | null>(null)
   const end = useRef<HTMLDivElement>(null)
   const picker = useRef<HTMLInputElement>(null)
@@ -118,12 +149,14 @@ export default function AssistantChat({compact=false,onLogin}:{compact?:boolean;
     function changed(){
       if(jwt===token())return
       jwt=token()
+      setAccountId(session()?.id ?? 0)
       cancel()
       setInput('')
       setMedia([])
       setConverting(false)
       setLoading(false)
       setShowLogin(false)
+      closeQuick()
       setNotice('')
       setMessages([{id:'1',text:ASSISTANT_GREETING,type:'ai'}])
     }
@@ -137,9 +170,36 @@ export default function AssistantChat({compact=false,onLogin}:{compact?:boolean;
   },[])
 
   useEffect(() => {
+    if (compact) return
+    const changed = (event: Event) => setQuickOpen((event as CustomEvent<boolean>).detail)
+    window.addEventListener(QUICK_EVENT, changed)
+    return () => window.removeEventListener(QUICK_EVENT, changed)
+  }, [compact])
+  useEffect(() => {
+    if (!quickOpen) return
+    const key = (event: KeyboardEvent) => { if (event.key === 'Escape') closeQuick() }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [quickOpen])
+
+  useEffect(() => {
     const list=end.current?.parentElement
     if(list)list.scrollTop=list.scrollHeight
   }, [messages, loading])
+  // Hidden (/hizmet-sec keeps the closed chat mounted) the list cannot scroll: go to the end when it is shown again.
+  // Other size changes leave the reader's position alone.
+  useEffect(() => {
+    const list=end.current?.parentElement
+    if(!list)return
+    let shown=list.clientHeight>0
+    const observer=new ResizeObserver(()=>{
+      const visible=list.clientHeight>0
+      if(visible && !shown)list.scrollTop=list.scrollHeight
+      shown=visible
+    })
+    observer.observe(list)
+    return ()=>observer.disconnect()
+  }, [])
 
   async function signedIn() {
     let user = session()
@@ -214,10 +274,13 @@ export default function AssistantChat({compact=false,onLogin}:{compact?:boolean;
     }
     if(controller.signal.aborted || jwt!==token())return
     const sent = [...media]
-    setMessages((prev) => [...prev, { id: 'user-' + Date.now(), text, type: 'user', media: sent.length ? sent : undefined }])
+    const userMessage: Message = { id: 'user-' + Date.now(), text, type: 'user', media: sent.length ? sent : undefined, status: 'sending' }
+    setMessages((prev) => [...prev, userMessage])
     setInput('')
     setMedia([])
     setNotice('')
+    // Mobile: "sent" is given right before the request and stays when it fails.
+    setMessages((prev) => prev.map((m) => (m.id === userMessage.id ? { ...m, status: 'sent' as const } : m)))
     let reply: Message
     try {
       const data = await api('/api/assistant', 'POST', { text, media: sent },jwt,controller.signal)
@@ -229,7 +292,8 @@ export default function AssistantChat({compact=false,onLogin}:{compact?:boolean;
     }
     if(controller.signal.aborted || jwt!==token())return
     request.current=null
-    setMessages((prev) => [...prev, reply])
+    const delivered = !reply.isError
+    setMessages((prev) => [...prev.map((m) => (m.id === userMessage.id && delivered ? { ...m, status: 'delivered' as const } : m)), reply])
     setLoading(false)
   }
 
@@ -245,20 +309,32 @@ export default function AssistantChat({compact=false,onLogin}:{compact?:boolean;
     quickTimer.current=setTimeout(() => {if(jwt===token() && draft===revision.current)void send(message)}, 300)
   }
 
-  return (
-    <div className={compact?'':'min-h-screen pt-24 pb-10'}>
-      <div className={compact?'space-y-3':'max-w-2xl mx-auto px-4 space-y-4'}>
+  // Phone column when embedded; the panel page container when it is the page.
+  // Phones (the page, not the window): the remaining screen height under the 56 px top bar and the 65 px tab bar;
+  // the list takes what is left and scrolls, the input stays above the tab bar. From md the page flow as before.
+  const body = <>
+    <Frame compact={compact}>
+    <div className={compact?'space-y-3':'space-y-4'}>
         {!compact && <header>
-          <h1 className="text-2xl font-bold text-th-fg">TamirHanem Asistan</h1>
-          <p className="text-th-fg-sub text-sm">Size nasıl yardımcı olabilirim?</p>
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h1 className="text-2xl font-bold text-th-fg">TamirHanem Asistan</h1>
+              <p className="text-th-fg-sub text-sm">Size nasıl yardımcı olabilirim?</p>
+            </div>
+            <Avatar className="mt-1 size-9" />
+          </div>
         </header>}
+        {!compact && accountId === 0 && <GuestBanner className="mb-4" />}
 
-        <div className={'rounded-2xl border border-th-border/30 p-4 space-y-3 overflow-y-auto '+(compact?'h-[42dvh]':'min-h-[320px] max-h-[60vh]')} aria-live="polite">
+        <div className={'rounded-2xl border border-th-border/30 p-4 space-y-3 overflow-y-auto '+(compact?'h-[42dvh]':'min-h-0 flex-1 border-t-4 border-t-[#FFC507] md:flex-none md:min-h-[320px] md:max-h-[60vh] md:border-t md:border-t-th-border/30')} aria-live="polite">
           {messages.map((m) => (
-            <div key={m.id} className={'flex flex-col ' + (m.type === 'user' ? 'items-end' : 'items-start')}>
+            <div key={m.id} className={'flex gap-2 md:gap-3 ' + (m.type === 'user' ? 'justify-end' : 'justify-start')}>
+              {m.type === 'ai' && <Avatar className="mt-1 size-9" />}
+              <div className={'flex min-w-0 flex-col ' + (m.type === 'user' ? 'items-end' : 'items-start')}>
               <div
                 className={
-                  'max-w-[85%] rounded-2xl px-4 py-2 text-sm whitespace-pre-wrap break-words ' +
+                  // Mobile Assistant.tsx messageBubble: at most 75% of the screen width, a long message wraps.
+                  'max-w-[75%] rounded-2xl px-4 py-2 text-sm whitespace-pre-wrap break-words ' +
                   (m.type === 'user' ? 'bg-[#FFC507] text-[#353535]' : m.isError ? 'bg-red-500/10 border border-red-500/30 text-th-fg' : 'bg-th-border/10 text-th-fg')
                 }
               >
@@ -278,19 +354,31 @@ export default function AssistantChat({compact=false,onLogin}:{compact?:boolean;
                   {m.tool}
                 </span>
               )}
+              {m.type === 'user' && m.status && (
+                <span data-status className="mt-1 flex items-center justify-end gap-1 text-xs text-th-fg-sub">
+                  {m.status === 'sending' ? <Check className="w-3.5 h-3.5" /> : <CheckCheck className="w-3.5 h-3.5 text-emerald-600" />}
+                  {STATUS_TEXT[m.status]}
+                </span>
+              )}
+              </div>
             </div>
           ))}
           {loading && (
-            <div className="flex items-center gap-2 text-sm text-th-fg-sub" role="status">
-              <Loader2 className="w-4 h-4 animate-spin" />
-              {ASSISTANT_TYPING}
+            <div className="flex gap-2 md:gap-3" data-status>
+              <Avatar className="mt-1 size-9" />
+              <div className="flex items-center gap-3 rounded-2xl bg-th-border/10 px-4 py-3 text-sm text-th-fg-sub">
+                <span aria-hidden className="flex gap-1">
+                  {[0, 1, 2].map((dot) => <span key={dot} className="size-2 animate-bounce rounded-full bg-th-fg-sub motion-reduce:animate-none" style={{ animationDelay: dot * 150 + 'ms' }} />)}
+                </span>
+                {ASSISTANT_TYPING}
+              </div>
             </div>
           )}
           <div ref={end} />
         </div>
 
-        {!compact && <div className="flex flex-wrap gap-2">
-          {QUICK_MESSAGES.map((q) => (
+        {!compact && <div className="hidden md:flex flex-wrap gap-2">
+          {quickMessages(mode).map((q) => (
             <button key={q.id} type="button" disabled={busy} onClick={() => void quick(q.message)} className="rounded-full border border-th-border/40 px-3 py-1.5 text-sm text-th-fg disabled:opacity-50 hover:border-[#FFC507]">
               {q.text}
             </button>
@@ -340,17 +428,42 @@ export default function AssistantChat({compact=false,onLogin}:{compact?:boolean;
             placeholder="Mesajınızı yazın..."
             onChange={(e) => {cancelQuick();setInput(e.target.value)}}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
+              // An Enter that confirms an IME candidate (nativeEvent.isComposing, keyCode 229) is not a send.
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                 e.preventDefault()
                 void send()
               }
             }}
           />
-          <button type="button" aria-label="Gönder" disabled={!canSend(input, media.length, busy)} onClick={() => void send()} className="p-3 rounded-xl bg-[#FFC507] text-[#353535] disabled:opacity-50">
+          <button type="button" aria-label="Gönder" disabled={!canSend(input, media.length, busy)} onClick={() => void send()} className="shrink-0 p-3 rounded-full bg-[#FFC507] text-[#353535] disabled:opacity-50 md:rounded-xl">
             {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5" />}
           </button>
         </div>
       </div>
+    </Frame>
+
+      {quickOpen && <>
+        <div className="md:hidden fixed inset-0 z-30 bg-black/40" onClick={closeQuick} />
+        <div id={QUICK_PANEL_ID} role="dialog" aria-labelledby="assistant-quick-title" className="md:hidden fixed inset-x-4 bottom-[calc(65px+env(safe-area-inset-bottom)+32px)] z-30 max-h-[60dvh] overflow-y-auto rounded-2xl border border-th-border/30 bg-th-bg p-4 space-y-3 shadow-lg">
+          <div className="flex items-start gap-2">
+            <span aria-hidden className="w-11" />
+            <div className="flex-1 text-center">
+              <h2 id="assistant-quick-title" className="text-lg font-bold text-th-fg">Hızlı Mesajlar</h2>
+              <p className="text-sm text-th-fg-sub">Aşağıdaki seçeneklerden birini seçebilirsiniz</p>
+            </div>
+            <button type="button" aria-label="Kapat" onClick={closeQuick} className="grid size-11 shrink-0 place-items-center rounded-full text-[#FFC507] hover:bg-black/5"><X size={20} /></button>
+          </div>
+          <div className="grid grid-cols-1 gap-2">
+            {quickMessages(mode).map((q, i) => {
+              const Icon = QUICK_ICONS[q.id]
+              return <button key={q.id} type="button" autoFocus={i === 0} disabled={busy} onClick={() => { closeQuick(); void quick(q.message) }} className="flex min-h-11 items-center gap-3 rounded-xl border border-th-border/40 px-3 py-2 text-sm text-th-fg disabled:opacity-50 hover:border-[#FFC507]">
+                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-500/15 text-brand-500">{Icon ? <Icon size={18} /> : null}</span>
+                <span className="text-left">{q.text}</span>
+              </button>
+            })}
+          </div>
+        </div>
+      </>}
 
       {showLogin && (
         <div className={overlay} role="dialog" aria-modal="true" aria-labelledby="assistant-login-title">
@@ -377,6 +490,6 @@ export default function AssistantChat({compact=false,onLogin}:{compact?:boolean;
           </div>
         </div>
       )}
-    </div>
-  )
+  </>
+  return compact ? body : <PanelPage variant="list">{body}</PanelPage>
 }

@@ -1,5 +1,5 @@
 import { discountText, formatMoney, type Campaign, type Pricing } from './homeRules'
-import { conflictsWithSelection, SERVICE_LABELS } from './washCatalog'
+import { CAMPAIGN_SERVICE_LABELS, conflictsWithSelection, SERVICE_LABELS } from './washCatalog'
 import { bestWashOffer } from './wash'
 
 export const STORY_MS = 10000
@@ -59,9 +59,21 @@ export function storyAge(createdAt?:string, now=Date.now()) {
 }
 
 const days:Record<string,string>={monday:'Pazartesi',tuesday:'Salı',wednesday:'Çarşamba',thursday:'Perşembe',friday:'Cuma',saturday:'Cumartesi',sunday:'Pazar'}
-const shortNames:Record<string,string>={ic_dis_yikama:'İç + Dış',tavan_doseme:'Tavan Döşeme',jant_temizligi:'Jant Temizliği',pasta_cila:'Pasta Cila',boya_koruma:'Boya Koruma',koku_giderme:'Koku Giderme',antibakteriyel:'Antibakteriyel'}
+/** Only the fields the preview needs; the customer stories hand in their full Story. */
+export type StoryTextCampaign = {
+  campaignType:string
+  discountType:'percentage'|'fixed_amount'
+  discountValue:number
+  applicableServices:string[]
+  loyaltyWashCount?:number|null
+  happyHoursDays?:string[]|null
+  happyHoursStart?:string|null
+  happyHoursEnd?:string|null
+  prices?:ReturnType<typeof storyPrices>|null
+  packagePrice?:number|null
+}
 
-export function storyText(c:Story) {
+export function storyText(c:StoryTextCampaign) {
   const discount=discountText(c)
   const count=c.loyaltyWashCount || 5
   const hours=(c.happyHoursStart || '10:00').slice(0,5)+'–'+(c.happyHoursEnd || '14:00').slice(0,5)
@@ -73,7 +85,7 @@ export function storyText(c:Story) {
     vip_package:['Hizmet İndirimi','ÖZEL TEKLİF','Belirtilen hizmetlerde özel indirim fırsatı.'],
   }
   const [type,badge,description]=labels[c.campaignType] ?? ['Kampanya','KAMPANYA','Bu kampanyadan yararlanmak için randevu alın.']
-  const services=c.applicableServices.map(key=>shortNames[key] || SERVICE_LABELS[key] || key)
+  const services=c.applicableServices.map(key=>CAMPAIGN_SERVICE_LABELS[key] || key)
   const fallback=c.campaignType==='vip_package' && c.packagePrice ? formatMoney(c.packagePrice) : discount+' İndirim'
   return {type,badge,description,services,discount,fallback,
     priceLabel:c.campaignType==='loyalty'?'HER '+count+'. YIKAMADA':c.prices?'FIRSAT FİYATI':'KAMPANYA İNDİRİMİ'}

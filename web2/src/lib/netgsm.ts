@@ -70,7 +70,7 @@ export async function sendSMS(phone: string, message: string): Promise<SMSRespon
     }
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : 'Bilinmeyen hata'
-    console.error('NetGSM SMS gonderim hatasi:', msg)
+    console.error('NetGSM SMS gonderim hatasi:', error instanceof Error ? error.name : 'Hata')
     return { success: false, message: 'SMS gonderilemedi', error: msg }
   }
 }

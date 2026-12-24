@@ -67,8 +67,7 @@ export async function POST(request: NextRequest) {
       user: result.user,
     })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Unknown error'
-    console.error('Verify-register failed:', message)
+    console.error('Verify-register failed:', error instanceof Error ? error.name : 'Hata')
     return NextResponse.json({ success: false, error: 'Doğrulama işlemi başarısız' }, { status: 500 })
   }
 }

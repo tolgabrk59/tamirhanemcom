@@ -177,7 +177,7 @@ async function getAnalysisFromStrapi(brand: string, model: string, year: number)
       updatedAt,
     }
   } catch (err) {
-    console.warn('[Strapi] Okuma hatası:', err instanceof Error ? err.message : err)
+    console.warn('[Strapi] Okuma hatası:', err instanceof Error ? err.name : 'Hata')
     return null
   }
 }
@@ -206,13 +206,13 @@ async function saveAnalysisToStrapi(brand: string, model: string, year: number, 
     })
 
     if (!res.ok) {
-      const errText = await res.text()
-      console.warn('[Strapi] Kayıt hatası:', res.status, errText)
+      await res.text()
+      console.warn('[Strapi] Kayıt hatası:', res.status)
     } else {
       console.log('[Strapi] Kayıt başarılı:', brand, model, year)
     }
   } catch (err) {
-    console.warn('[Strapi] Kayıt hatası:', err instanceof Error ? err.message : err)
+    console.warn('[Strapi] Kayıt hatası:', err instanceof Error ? err.name : 'Hata')
   }
 }
 
@@ -225,13 +225,13 @@ async function updateAnalysisInStrapi(id: number, data: VehicleAnalysisData): Pr
     })
 
     if (!res.ok) {
-      const errText = await res.text()
-      console.warn('[Strapi] Güncelleme hatası:', res.status, errText)
+      await res.text()
+      console.warn('[Strapi] Güncelleme hatası:', res.status)
     } else {
       console.log('[Strapi] ✓ Güncelleme başarılı, id:', id)
     }
   } catch (err) {
-    console.warn('[Strapi] Güncelleme hatası:', err instanceof Error ? err.message : err)
+    console.warn('[Strapi] Güncelleme hatası:', err instanceof Error ? err.name : 'Hata')
   }
 }
 
@@ -261,7 +261,7 @@ async function saveAnalysisToRedis(brand: string, model: string, year: number, d
     const key = analysisKey(brand, model, year)
     await redis.set(key, { data, ts: Date.now() }, { ex: REDIS_ANALYSIS_TTL })
   } catch (err) {
-    console.warn('[Redis] Kayıt hatası:', err instanceof Error ? err.message : err)
+    console.warn('[Redis] Kayıt hatası:', err instanceof Error ? err.name : 'Hata')
   }
 }
 
@@ -488,7 +488,7 @@ Hiçbir markdown formatı kullanma, sadece saf JSON döndür.
       }
     } catch (err) {
       data.estimated_prices_source = 'estimate'
-      console.warn('[Research] Arabam.com scraping hatası:', err instanceof Error ? err.message : err)
+      console.warn('[Research] Arabam.com scraping hatası:', err instanceof Error ? err.name : 'Hata')
     }
 
     // 4. Her iki cache'e de kaydet
@@ -502,7 +502,7 @@ Hiçbir markdown formatı kullanma, sadece saf JSON döndür.
     return NextResponse.json(data)
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : 'Bilinmeyen hata'
-    console.error('[Research] Hata:', msg)
+    console.error('[Research] Hata:', error instanceof Error ? error.name : 'Hata')
     // Sağlayıcı yanıtını (anahtar/401 ayrıntıları) istemciye sızdırma; yapay zekâ servisi hatası 503 döner
     if (error instanceof ZaiError || /timed? ?out|aborted|fetch failed/i.test(msg)) {
       return NextResponse.json(

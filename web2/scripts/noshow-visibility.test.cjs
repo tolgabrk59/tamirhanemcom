@@ -1,3 +1,4 @@
+const { appPath } = require('./_paths.cjs')
 const {test} = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
@@ -24,8 +25,8 @@ const lib=name=>path.join(root,'src/lib/'+name+'.ts')
 const rules=load(lib('appointmentRules'))
 const visibility=load(lib('noShowVisibility'))
 const telafi=load(lib('telafi'))
-const list='src/app/profilim/randevular/AppointmentList.tsx'
-const route=path.join(root,'src/app/api/user/appointments/route.ts')
+const list=appPath('profilim/randevular/AppointmentList.tsx',root)
+const route=appPath('api/user/appointments/route.ts',root)
 const start=Date.parse('2026-12-21T10:00:00+03:00')
 const row={id:71,serviceId:12,status:'Onaylandı',appointmentDate:'2026-12-21',timeSlot:'10:00-11:00',
   services:[],issue:'none',servicePhone:'0 (212) 555 00 00',customerPhone:'+90 555 111 22 33'}
@@ -39,7 +40,7 @@ async function getRow(owner, nested, patch={}) {
   const requests=[]
   const {GET}=load(route,{
     'next/server':{NextResponse:Response},'@/lib/auth':{getJwtFromRequest:()=> 'mock'},
-    '@/lib/telafi':telafi,'@/lib/pastOffer':load(lib('pastOffer')),
+    '@/lib/telafi':telafi,'@/lib/pastOffer':load(lib('pastOffer')),'@/lib/dateProposal':load(lib('dateProposal')),
   },{fetch:async(url,init)=>{
     requests.push([url,init])
     return Response.json({data:[nested?{id:71,attributes:item}:{id:71,...item}]})
@@ -102,11 +103,13 @@ function card(visit,{owner=false,ms=31*60000,embedded=false,accept=true,respond}
       return {success:true,pendingPlatformReview:!!visit.claimed}
     }},
     '@/components/account/AccountPage':{default:accountPage},'next/link':{default:'a'},
+    // Shared service flags for the list: wash open (every mode enabled), so "Tekrar Al" renders as before.
+    '@/components/ServiceMode':{useServiceMode:()=>({enabled:['car_wash','industrial','roadside','car_rental','insurance','all']})},
     'lucide-react':{RefreshCw:blank},'./CustomerTrust':{default:blank},
     './PaymentStatus':{PaymentRow:blank,PaymentStrip:blank},
   }
-  imports['../teklifler/useOfferHistory']=load(path.join(root,'src/app/profilim/teklifler/useOfferHistory.ts'),imports)
-  const {default:List}=load(path.join(root,list),imports,{
+  imports['../teklifler/useOfferHistory']=load(appPath('profilim/teklifler/useOfferHistory.ts',root),imports)
+  const {default:List}=load(list,imports,{
     Date:class extends Date {static now(){return at}},
     confirm:message=>{prompts.push(message);return typeof accept==='function'?accept(message,()=>{jwt='other'}):accept},
     FormData:class {constructor(form){this.form=form} has(key){return !!this.form[key]}},

@@ -123,7 +123,7 @@ async function validateWithAI(brand: string, model: string, year: number): Promi
     })
     if (text) return parseValidationResponse(text)
   } catch (e) {
-    console.warn('[validate-vehicle] ZAI başarısız:', e instanceof Error ? e.message : e)
+    console.warn('[validate-vehicle] ZAI başarısız:', e instanceof Error ? e.name : 'Hata')
   }
 
   return {

@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getJwtFromRequest } from '@/lib/auth'
 import { flat, offerDetails, pastOfferTime, type OfferDetails } from '@/lib/pastOffer'
+import { mediaUrl } from '@/lib/vehicleRules'
 
 const base = (process.env.STRAPI_API_URL || 'https://api.tamirhanem.net/api').trim().replace(/\/$/, '')
+const origin = (() => { try { return new URL(base).origin } catch { return '' } })()
 const headers = {'Cache-Control':'private, no-store'}
 const order = (item: { details?: OfferDetails; createdAt: string; updatedAt: string }) =>
   Date.parse(item.details?.completedAt || (item.details?.slot && item.details.matched) || item.updatedAt || item.createdAt) || 0
@@ -41,6 +43,7 @@ export async function GET(request: NextRequest) {
           !Number.isFinite(Number(a.offerPrice)) || a.status !== 'Onaylandı' || !(pastOfferTime(a.matchedDate) < Date.now()))) continue
         const service = flat(a.service), vehicle = flat(a.vehicle)
         const details = mobile ? offerDetails(a) : undefined
+        const rating = Number(service.rating)
         data.push({
           details, pastnote: mobile && typeof a.pastnote === 'string' ? a.pastnote : undefined,
           id:a.id, city:String(a.city || service.location || ''), district:String(a.district || ''),
@@ -51,6 +54,9 @@ export async function GET(request: NextRequest) {
           vehicleInfo:[details?.vehicle?.brand || vehicle.brand,details?.vehicle?.model || vehicle.model].filter(Boolean).join(' '),
           vehiclePlate:details?.vehicle?.plate || String(vehicle.plate || ''),
           offerPrice:mobile ? Number(a.offerPrice) : undefined,
+          // What the mobile card reads from the service relation; empty when the server did not send it.
+          serviceImage:mobile ? mediaUrl(service.ProfilePicture, origin) : undefined,
+          serviceRating:mobile && service.rating != null && Number.isFinite(rating) ? rating : null,
         })
       }
     }

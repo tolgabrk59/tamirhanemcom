@@ -1,9 +1,10 @@
+const { appPath } = require('./_paths.cjs')
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const ts = require('typescript')
 const fs = require('node:fs')
 
-const source = fs.readFileSync('src/app/api/user/vehicles/route.ts', 'utf8')
+const source = fs.readFileSync(appPath('api/user/vehicles/route.ts'), 'utf8')
 const {outputText} = ts.transpileModule(source, {compilerOptions: {
   module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020,
 }})

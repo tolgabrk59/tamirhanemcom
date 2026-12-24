@@ -1,4 +1,4 @@
-export type Service = { id: number; name: string; service_type?: string }
+export type Service = { id: number; name: string; service_type?: string; location?: string; picture?: string }
 export type Account = { id: number; services?: Service[]; service: Service | null }
 
 const key = (id: number) => 'th-business-' + id

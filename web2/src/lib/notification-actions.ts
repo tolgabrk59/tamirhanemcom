@@ -61,8 +61,8 @@ export function destination(n: Notice, owner = false) {
   const text = (n.title + ' ' + n.message).toLocaleLowerCase('tr-TR')
   if (n.type === 'transaction' || /güvence|bloke|depozito/.test(text)) return '/profilim/cuzdanim'
   if (n.type === 'question') return owner ? '/isletmem/sorular' : '/profilim/sorular'
-  if (n.type === 'rating') return owner ? '/isletmem?bolum=ayarlar#yorumlar' : '/profilim/degerlendirmeler'
-  if (n.title === 'Hakedişiniz Oluştu' || n.title === 'Ödemeniz gönderildi') return '/isletmem?bolum=kazanc'
+  if (n.type === 'rating') return owner ? '/isletmem/yorumlar' : '/profilim/degerlendirmeler'
+  if (n.title === 'Hakedişiniz Oluştu' || n.title === 'Ödemeniz gönderildi') return '/isletmem/kazanc'
   const related = /^[1-9]\d{0,14}$/.test(n.relatedId || '')
   const appointment = ['appointment', 'offer', 'message', 'chat'].includes(n.type)
   if ((appointment && related) || /tarih|öneri|onay|iptal/.test(text))

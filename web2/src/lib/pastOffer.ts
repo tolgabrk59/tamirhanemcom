@@ -72,3 +72,60 @@ export function offerDetails(row: Row) {
   }
 }
 export type OfferDetails = ReturnType<typeof offerDetails>
+
+type SummaryAppointment = {
+  id: number
+  status: string
+  price?: number
+  serviceId?: number
+  serviceName?: string
+  panelSlot?: { date?: string } | null
+  appointmentDate?: string
+  createdAt?: string
+}
+
+export function pastAppointmentSummary(
+  rows: SummaryAppointment[],
+  owner: boolean,
+  reviewable: Record<number, boolean> = {},
+) {
+  // Mobile randevuTuru: a past visit counts unless it was cancelled, refused or missed.
+  const completed = rows.filter((row) => !['İptal', 'Reddedildi', 'Kullanıcı Gelmedi'].includes(row.status))
+  let firstStamp = Number.POSITIVE_INFINITY
+  for (const row of rows) {
+    const value = Date.parse(row.panelSlot?.date || row.appointmentDate || row.createdAt || '')
+    if (Number.isFinite(value) && value < firstStamp) firstStamp = value
+  }
+  const firstLabel = Number.isFinite(firstStamp)
+    ? new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'numeric', timeZone: 'Europe/Istanbul' }).format(firstStamp)
+    : ''
+  const counts = new Map<number, { name: string; count: number }>()
+  if (!owner) {
+    for (const row of completed) {
+      if (!row.serviceId) continue
+      const current = counts.get(row.serviceId)
+      counts.set(row.serviceId, { name: row.serviceName || 'Servis', count: (current?.count || 0) + 1 })
+    }
+  }
+  const frequent = [...counts.entries()].sort((left, right) =>
+    right[1].count - left[1].count || left[0] - right[0],
+  ).map(([id, value]) => ({ id, ...value }))[0]
+  return {
+    title: owner ? 'Servis karnesi' : 'Yıkama karnen',
+    firstLabel,
+    completedCount: completed.length,
+    total: completed.reduce((sum, row) => sum + (Number(row.price) || 0), 0),
+    totalLabel: owner ? 'ciro' : 'harcama',
+    extraCount: owner ? rows.length - completed.length : completed.filter((row) => reviewable[row.id] === true).length,
+    extraLabel: owner ? 'iptal / gelmedi' : 'puan bekliyor',
+    frequent,
+  }
+}
+
+export function storedUserId(value: unknown) {
+  try {
+    const user = typeof value === 'string' && value ? JSON.parse(value) : value
+    const id = Number(typeof user === 'object' && user ? (user as Row).id : value)
+    return Number.isSafeInteger(id) && id > 0 ? id : null
+  } catch { return null }
+}

@@ -2,7 +2,7 @@
  * Aylık Şarj İstasyonu Sync Script
  * 
  * Kullanım:
- * node scripts/sync-charging-stations.js
+ * STRAPI_API_TOKEN ve SERPER_API_KEY ortam değişkenleriyle: node scripts/sync-charging-stations.js
  * 
  * PM2 ile cron (her ayın 1'i saat 03:00):
  * pm2 start scripts/sync-charging-stations.js --name charging-sync --cron "0 3 1 * *"
@@ -11,8 +11,11 @@
 const https = require('https')
 
 const STRAPI_API_URL = 'https://api.tamirhanem.net/api'
-const STRAPI_API_TOKEN = '540f117558fc18755aaf9d668122b6155aa80cfd59377f718c4fbf5fcfc450f95e477d98b331148f36ab17453263859557eb4c1fa54a7fbe320a67849b9a35c4'
-const SERPER_API_KEY = 'c54a2c0b18f493218783bd24abef63aceb9c1b18'
+const { STRAPI_API_TOKEN, SERPER_API_KEY } = process.env
+if (!STRAPI_API_TOKEN || !SERPER_API_KEY) {
+  console.error('STRAPI_API_TOKEN ve SERPER_API_KEY ortam değişkenleri tanımlı olmalı. Hiçbir istek gönderilmedi.')
+  process.exit(1)
+}
 
 // Türkiye'nin tüm il ve ilçeleri
 const TURKEY_CITIES = [

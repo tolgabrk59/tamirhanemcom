@@ -1,5 +1,6 @@
 'use client'
 import {useEffect,useState} from 'react'
+import {BellRing,Check} from 'lucide-react'
 import {api,mobileButton,panel,token} from '@/lib/mobil'
 
 const ownerKey='th-browser-push-owner'
@@ -45,7 +46,8 @@ export function PushSession(){
   },[])
   return null
 }
-export function BrowserPush({id,onSubscription}:{id:number;onSubscription?:(enabled:boolean)=>void}){
+/** onSubscription: a row of the panel suggestions (mobile OneriKarti); tag is its small label during the setup. */
+export function BrowserPush({id,onSubscription,tag}:{id:number;onSubscription?:(enabled:boolean)=>void;tag?:string}){
   const [enabled,setEnabled]=useState(false)
   const [key,setKey]=useState('')
   const [busy,setBusy]=useState(false)
@@ -109,11 +111,22 @@ export function BrowserPush({id,onSubscription}:{id:number;onSubscription?:(enab
     } catch {setMessage('Bildirim ayarı değiştirilemedi. Tekrar deneyin.')}
     finally {setBusy(false)}
   }
-  if(onSubscription&&enabled)return <p>Bildirimler açık · Tamamlandı</p>
-  return <section className={onSubscription?'border-t border-th-border/10 pt-3 space-y-2':panel}><h2 className="font-bold">{onSubscription?'Bildirimleri açın':'Bu tarayıcıdaki bildirimler'}</h2>
+  const retryButton=message==='Bildirim servisine ulaşılamadı.'&&<button type="button" className="min-h-11 underline" onClick={()=>{setMessage('');setRetry(v=>v+1)}}>Tekrar dene</button>
+  if(onSubscription)return <div data-suggestion="bildirim" className="flex flex-wrap items-center gap-3 border-t border-th-border/10 pt-3">
+    <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#7DD3FC] to-[#0EA5E9] text-white">{enabled?<Check size={20}/>:<BellRing size={20}/>}</span>
+    <div className="min-w-40 flex-1">
+      {tag&&<span className="block text-xs font-bold tracking-wide text-th-fg-sub">{enabled?'TAMAMLANDI':tag}</span>}
+      <strong>Bildirimleri açın</strong>
+      {!enabled&&<p>Yeni randevu taleplerini kaçırmamak için tarayıcı bildirimlerine izin verin.</p>}
+      {message&&<p role="status">{message}</p>}
+      {retryButton}
+    </div>
+    {key&&!enabled&&<button type="button" disabled={busy} className={mobileButton} onClick={toggle}>İzin ver</button>}
+  </div>
+  return <section className={panel}><h2 className="font-bold">Bu tarayıcıdaki bildirimler</h2>
     <p className="text-sm">Bildirim içeriği kilit ekranında gizli kalır. Ayrıntılar için bildirime dokunun.</p>
-    {(key||enabled)&&<button type="button" disabled={busy} className={mobileButton} onClick={toggle}>{enabled?'Bu cihazda kapat':onSubscription?'İzin ver':'Tarayıcı bildirimlerini aç'}</button>}
+    {(key||enabled)&&<button type="button" disabled={busy} className={mobileButton} onClick={toggle}>{enabled?'Bu cihazda kapat':'Tarayıcı bildirimlerini aç'}</button>}
     {message&&<p role="status">{message}</p>}
-    {message==='Bildirim servisine ulaşılamadı.'&&<button type="button" onClick={()=>{setMessage('');setRetry(v=>v+1)}}>Tekrar dene</button>}
+    {retryButton}
   </section>
 }

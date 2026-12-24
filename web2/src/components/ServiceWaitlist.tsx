@@ -1,8 +1,9 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
-import { Bell, Check, X } from 'lucide-react'
+import { Bell, Check, Clock, X } from 'lucide-react'
 import { api, login, mobileButton, token } from '@/lib/mobil'
-import { serviceLabels, type ServiceMode } from '@/lib/serviceMode'
+import { serviceNames } from '@/lib/serviceSelection'
+import type { ServiceMode } from '@/lib/serviceMode'
 
 // Closing the dialog unmounts it while the server can still be saving the request.
 const registrations = new Map<string, Promise<void>>()
@@ -74,8 +75,10 @@ export function ServiceWaitlist({mode,userId,close}:{
     <div className="relative text-center p-6 space-y-4">
       <button className="absolute right-2 top-2 grid size-11 place-items-center" aria-label="Pencereyi kapat" onClick={close}><X size={18}/></button>
       <div className="mx-auto grid place-items-center size-16 bg-[#FFC507] text-slate-950 rounded-2xl">{joined?<Check/>:<Bell/>}</div>
-      <h2 className="font-bold text-xl" id="waiting-title">{serviceLabels[mode]}</h2>
-      <p role="status" className="text-sm text-th-fg-sub">{joined?'Listedesiniz. Bu hizmet açıldığında size bildirim göndereceğiz.':'Bu hizmet yakında açılacak. Açıldığında size haber vermemizi ister misiniz?'}</p>
+      <h2 className="font-bold text-xl" id="waiting-title">{serviceNames[mode]}</h2>
+      <p className="inline-flex items-center gap-1 rounded-full bg-[#FFC507] px-3 py-0.5 text-xs font-bold text-slate-950"><Clock size={14}/>Yakında Aktif</p>
+      {joined?<p role="status" className="text-sm text-th-fg-sub">Listedesiniz. Bu hizmet açıldığında size bildirim göndereceğiz.</p>
+        :<p role="status" className="text-sm text-th-fg-sub">Bu hizmet çok yakında aktif olacak.<br/>Açıldığında size haber vermemizi ister misiniz?</p>}
       {message && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{message}</p>}
       {checking && message ? <button className={mobileButton} onClick={()=>retry(n=>n+1)}>Tekrar dene</button>
         : <button type="button" className={mobileButton+' w-full disabled:!opacity-100'} disabled={busy || checking || joined} onClick={join}>

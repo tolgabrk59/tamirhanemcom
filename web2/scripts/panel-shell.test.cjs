@@ -1,0 +1,721 @@
+const { srcPath } = require('./_paths.cjs')
+// P05: panel shell (phone header + tab bar, desktop rail), the single tab source and the page container.
+// Run: node --test scripts/panel-shell.test.cjs
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const path = require('node:path')
+const ts = require('typescript')
+
+const APP = path.resolve(process.cwd(), 'src', 'app')
+const read = file => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n')
+const lib = name => {
+  const out = {}
+  new Function('exports', 'require', ts.transpileModule(read(srcPath('src/lib/' + name)), {
+    compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
+  }).outputText)(out, name => name === 'lucide-react' ? new Proxy({}, { get: (_, key) => ({ name: String(key) }) }) : require(name))
+  return out
+}
+const { panelTabs, isTabSelected, currentTabTitle, homeTarget, roleHome, isTabRoot, parentPath } = lib('panelTabs.ts')
+const CUSTOMER = ['Ana Sayfa', 'Randevular', 'TamirAsistan', 'Fırsatlar', 'Profil']
+const OWNER = ['Panel', 'Randevular', 'TamirAsistan', 'Kazanç', 'İşletmem']
+
+test('role → the five tabs, in the mobile order, with the mobile icons and hrefs', () => {
+  const customer = panelTabs('customer'), owner = panelTabs('owner')
+  assert.deepEqual(customer.map(tab => tab.title), CUSTOMER)
+  assert.deepEqual(owner.map(tab => tab.title), OWNER)
+  assert.deepEqual(customer.map(tab => tab.url), ['/oto-yikama', '/profilim/randevular', '/asistan', '/firsatlar', '/profilim'])
+  assert.deepEqual(owner.map(tab => tab.url), ['/isletmem', '/profilim/randevular', '/asistan', '/isletmem/kazanc', '/profilim'], 'P07: Kazanç is a page, İşletmem is the owner menu')
+  assert.deepEqual(customer.map(tab => tab.Icon.name), ['Home', 'CalendarDays', 'Bot', 'Tag', 'User'])
+  assert.deepEqual(owner.map(tab => tab.Icon.name), ['LayoutGrid', 'CalendarDays', 'Bot', 'Wallet', 'Store'])
+  assert.deepEqual(panelTabs('guest').map(tab => tab.title), CUSTOMER, 'guests see the customer tabs')
+  assert.deepEqual(customer.map(tab => tab.tour), ['home', 'appointments', 'assistant', 'campaigns', 'profile'], 'the tutorial targets stay on the customer tabs')
+  assert.ok(owner.every(tab => tab.tour === undefined), 'no tutorial target on owner tabs')
+  assert.ok(owner.every(tab => !('assign' in tab)), 'every owner tab is a normal page change')
+  assert.equal(homeTarget(false), '/oto-yikama')
+  assert.equal(homeTarget(true), '/isletmem')
+})
+
+test('selection rule: path, the profile tab for /profilim/* except randevular, and the owner pages under İşletmem except Kazanç', () => {
+  const customer = panelTabs('customer'), owner = panelTabs('owner')
+  assert.equal(isTabSelected.length, 3, 'the path alone decides')
+  const sel = (tabs, p) => tabs.map((_, i) => isTabSelected(tabs, i, p))
+  assert.deepEqual(sel(customer, '/oto-yikama'), [true, false, false, false, false])
+  assert.deepEqual(sel(customer, '/profilim/randevular'), [false, true, false, false, false], 'randevular is its own tab')
+  assert.deepEqual(sel(customer, '/profilim/araclar'), [false, false, false, false, true], 'every /profilim/* page sits under Profil')
+  assert.deepEqual(sel(customer, '/profilim'), [false, false, false, false, true])
+  assert.deepEqual(sel(customer, '/isletmem'), [false, false, false, false, false], 'a customer on /isletmem has no selected tab')
+  assert.deepEqual(sel(owner, '/isletmem'), [true, false, false, false, false])
+  assert.deepEqual(sel(owner, '/isletmem/kazanc'), [false, false, false, true, false])
+  for (const p of ['/profilim', '/isletmem/servis-bilgileri', '/isletmem/sorular', '/isletmem/indirimler/yeni', '/isletmem/indirimler/5']) assert.deepEqual(sel(owner, p), [false, false, false, false, true], p)
+  assert.deepEqual(sel(customer, '/isletmem/kazanc'), [false, false, false, false, false])
+  assert.deepEqual(sel(owner, '/profilim/randevular'), [false, true, false, false, false])
+  for (const tabs of [customer, owner]) {
+    assert.deepEqual(sel(tabs, '/profilim/randevular/gecmis'), [false, true, false, false, false], 'the history sits under Randevular')
+    for (const p of ['/profilim/yasal', '/profilim/yasal/kvkk']) assert.deepEqual(sel(tabs, p), [false, false, false, false, true], p)
+  }
+  assert.deepEqual(sel(customer, '/firsatlar/kampanya/5'), [false, false, false, true, false], 'a campaign sits under Fırsatlar')
+  assert.deepEqual(sel(owner, '/firsatlar/kampanya/5'), [false, false, false, false, false], 'the owner has no Fırsatlar tab')
+  assert.equal(currentTabTitle(customer, '/profilim/araclar'), 'Profil')
+  assert.equal(currentTabTitle(owner, '/isletmem/kazanc'), 'Kazanç')
+  assert.equal(currentTabTitle(customer, '/servis-ara'), null, 'a sub page has no tab title')
+})
+
+test('useRole derives the role from useAccount without another request', () => {
+  const source = read(srcPath('src/lib/mobil.ts'))
+  const hook = /export function useRole\(\)[\s\S]*?\n\}\n/.exec(source)
+  assert.ok(hook, 'useRole is exported')
+  assert.match(hook[0], /const \{ account, checking \} = useAccount\(\)/)
+  assert.doesNotMatch(hook[0], /api\(|fetch\(/, 'no request of its own')
+  const out = {}
+  new Function('exports', 'useAccount', ts.transpileModule(hook[0], { compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS } }).outputText)(out, () => state)
+  let state = { account: null, checking: true }
+  assert.deepEqual(out.useRole(), { role: 'guest', serviceId: undefined, checking: true })
+  state = { account: { id: 1, services: [] }, checking: false }
+  assert.deepEqual(out.useRole(), { role: 'customer', serviceId: undefined, checking: false })
+  state = { account: { id: 1, service: { id: 9 } }, checking: false }
+  assert.deepEqual(out.useRole(), { role: 'owner', serviceId: 9, checking: false })
+})
+
+test('while the role is unknown the rail shows unlabelled skeletons; the bar reads the same tabs', () => {
+  const shell = read(srcPath('src/components/panel/PanelShell.tsx'))
+  const rail = read(srcPath('src/components/panel/PanelRail.tsx'))
+  const tabs = read(srcPath('src/components/layout/MobileTabs.tsx'))
+  assert.match(read(srcPath('src/components/panel/PanelNav.tsx')), /const \{ role, checking \} = useRole\(\)/)
+  const skeleton = /\{checking \? \(([\s\S]*?)\) : \(/.exec(rail)
+  assert.ok(skeleton, 'a checking branch per rail item')
+  assert.match(skeleton[1], /aria-hidden/)
+  assert.doesNotMatch(skeleton[1], /tab\.title|<tab\.Icon/, 'no label and no icon before the role is known')
+  const barSkeleton = /\{pending && tabs\.map\(\(tab: PanelTab\) => \(([\s\S]*?)\)\)\}/.exec(tabs)
+  assert.ok(barSkeleton, 'the bar has a pending branch too')
+  assert.match(barSkeleton[1], /aria-hidden/)
+  assert.doesNotMatch(barSkeleton[1], /tab\.title|<tab\.Icon/, 'no label on the bar before the role is known')
+  assert.match(tabs, /const pending = panel && checking/, 'only the panel bar waits for the role; the site bar is unchanged')
+  assert.doesNotMatch(rail, /<h1/, 'the header never draws an h1')
+  assert.match(shell, /<PanelTabBar \/>/)
+  assert.match(read(srcPath('src/components/panel/PanelNav.tsx')), /<MobileTabs\s+tone="panel"\s+badge=\{count\}/, 'the bar takes the shared count')
+})
+
+test('the page, main and the legal footer are server-rendered outside Suspense; only the nav leaves are client', () => {
+  const shell = read(srcPath('src/components/panel/PanelShell.tsx'))
+  assert.doesNotMatch(shell, /^'use client'/m, 'PanelShell is a server component')
+  assert.doesNotMatch(shell, /useSearchParams|useRole|useAccount/, 'no hook in the shell')
+  assert.equal((shell.match(/<Suspense>/g) || []).length, 1, 'exactly one Suspense in the shell: under main')
+  const nav = read(srcPath('src/components/panel/PanelNav.tsx'))
+  assert.match(nav, /^'use client'/m)
+  assert.doesNotMatch(nav, /Suspense/, 'the context wrapper does not suspend the page')
+  assert.match(nav, /<PanelNavContext\.Provider value=\{\{ role, checking, count, path \}\}>\{children\}<\/PanelNavContext\.Provider>/)
+  assert.match(shell, /<main className="flex-1"><Suspense>\{children\}<\/Suspense><\/main>/, 'main renders children behind a Suspense boundary (React #418)')
+  assert.match(shell, /React #418/, 'the reason is written next to the boundary')
+  for (const leaf of ['PanelRail.tsx', 'PanelHeader.tsx']) {
+    const text = read(srcPath('src/components/panel/' + leaf))
+    assert.match(text, /^'use client'/m, leaf + ' is a client leaf')
+    if (/useSearchParams\(/.test(text)) assert.match(text, /<Suspense fallback=\{[^\n]*\}\}?>/, leaf + ' has its own sized fallback')
+  }
+  assert.match(read(srcPath('src/components/panel/PanelNav.tsx')), /fallback=\{<div aria-hidden className="lg:hidden fixed bottom-0 inset-x-0 h-\[65px\]/, 'the bar fallback keeps the 65px height')
+  assert.match(read(srcPath('src/components/panel/PanelRail.tsx')), /<Suspense fallback=\{<nav aria-hidden className=\{cn\('hidden lg:flex fixed top-0 left-0 bottom-0', RAIL_WIDTH/, 'the rail fallback keeps its width')
+  assert.match(shell, /<PanelFooter \/>/, 'the legal footer is part of the server tree')
+})
+
+test('one live subscription: a disabled badge neither queries nor opens the socket', () => {
+  const tabs = read(srcPath('src/components/layout/MobileTabs.tsx'))
+  assert.match(tabs, /useAppointmentEvents\(enabled \? account : null\)/, 'no socket while disabled')
+  assert.match(tabs, /useAppointmentBadge\(account, owner, path, sharedBadge === undefined\)/, 'the bar queries only without a shared count')
+  const nav = read(srcPath('src/components/panel/PanelNav.tsx'))
+  assert.equal((nav.match(/useAppointmentBadge\(/g) || []).length, 1, 'one query in the panel')
+  for (const leaf of ['PanelRail.tsx', 'PanelHeader.tsx']) assert.doesNotMatch(read(srcPath('src/components/panel/' + leaf)), /useAppointmentBadge\(|useAppointmentEvents\(/, leaf + ' reads the count from the context')
+})
+
+test('the badge is queried once: PanelNav hands its count to the rail and the bar, which skip their own query', () => {
+  const shell = read(srcPath('src/components/panel/PanelNav.tsx'))
+  const tabs = read(srcPath('src/components/layout/MobileTabs.tsx'))
+  assert.equal((shell.match(/useAppointmentBadge\(/g) || []).length, 1, 'one query in the panel navigation')
+  assert.match(shell, /const \[count\] = useAppointmentBadge\(account, role === 'owner', path\)/)
+  assert.match(tabs, /useAppointmentBadge\(account, owner, path, sharedBadge === undefined\)/, 'the bar queries only without a shared count')
+  assert.match(tabs, /export function useAppointmentBadge\([^)]*enabled = true\) \{\n\s*const \[count, badge\] = useState\(0\)\n\s*\/\/[^\n]*\n\s*useAppointmentEvents\(enabled \? account : null\)\n\s*useEffect\(\(\) => \{\n\s*if \(!enabled\) return/)
+  assert.match(tabs, /const count = sharedBadge \?\? queried/)
+  const rail = read(srcPath('src/components/panel/PanelRail.tsx'))
+  assert.match(rail, /\{i === 1 && count > 0 && \(/, 'the rail shows the badge on Randevular')
+  assert.match(rail, /const \{ role, checking, count, path \} = usePanelNav\(\)/)
+  assert.match(rail, /const tabs = panelTabs\(role\)/)
+})
+
+test('desktop rail: labels under the icons, w-20 with the content clearing it, data-tour and "Uygulama" on both navigations', () => {
+  const rail = read(srcPath('src/components/panel/PanelRail.tsx'))
+  const tabs = read(srcPath('src/components/layout/MobileTabs.tsx'))
+  const shell = read(srcPath('src/components/panel/PanelShell.tsx'))
+  assert.match(rail, /aria-label="Uygulama"/, 'rail nav label')
+  assert.match(tabs, /aria-label="Uygulama"/, 'bar nav label (never visible together)')
+  assert.match(rail, /data-tour=\{owner \? undefined : tab\.tour\}/, 'the tutorial target is on the rail too')
+  assert.match(tabs, /data-tour=\{owner \? undefined : tab\.tour\}/, 'the tutorial target is on the bar too')
+  assert.match(rail, /<tab\.Icon size=\{20\}[^\n]*\n\s*<span className=\{cn\('text-\[10px\] font-semibold leading-none'[^\n]*\{tab\.title\}<\/span>/, 'icon with its label under it')
+  assert.match(rail, /export const RAIL_WIDTH = 'w-20'/, 'rail width constant lives in the rail')
+  assert.doesNotMatch(rail, /from '.\/PanelShell'/, 'no rail → shell import (cycle)')
+  assert.doesNotMatch(shell, /RAIL_WIDTH =/, 'the shell no longer defines it')
+  assert.match(shell, /lg:pl-20/, 'content clears the w-20 rail')
+  assert.match(rail, /hidden lg:flex fixed top-0 left-0 bottom-0/, 'rail from lg')
+  for (const text of [rail, tabs]) assert.doesNotMatch(text, /location\.assign|useSearchParams\(/, 'P07: tabs are plain links chosen by the path')
+})
+
+test('every account action of the old Header/Sidebar is reachable at 390 (header) and 1366 (rail)', () => {
+  const header = read(srcPath('src/components/panel/PanelHeader.tsx'))
+  const rail = read(srcPath('src/components/panel/PanelRail.tsx'))
+  for (const [name, text] of [['PanelHeader', header], ['PanelRail', rail]]) {
+    assert.match(text, /<NotificationBell account=\{account\} compact \/>/, name + ': bell')
+    assert.match(text, /onClick=\{toggleTheme\}/, name + ': theme')
+    assert.match(text, /<NotificationBell account=\{account\} compact \/>|account \? \(|\{!account && \(/, name + ': signed-in branch')
+  }
+  assert.match(header, /onClick=\{login\}/, 'guest: Giriş on the phone')
+  assert.match(rail, /onClick=\{login\}/, 'guest: Giriş on the desktop')
+  assert.match(rail, /<Link href="\/profilim" [^>]*aria-label="Hesabım"/, 'desktop: profile menu (wallet, favourites, offers, logout) through /profilim')
+  for (const [name, text] of [['phone', header], ['desktop', rail]]) {
+    assert.match(text, /<Link href=\{roleHome\(role\)\} [^>]*aria-label="TamirHanem ana sayfa"/, name + ': the brand leads to the start page of the role')
+    assert.doesNotMatch(text, /href="\/"/, name + ': no fixed way out to the public site')
+  }
+  assert.match(read(srcPath('src/components/panel/PanelNav.tsx')), /href="\/" className="font-semibold[^>]*>Normal Site</, 'the legal footer keeps the public site link, for guests')
+  assert.match(read(srcPath('src/components/panel/PanelShell.tsx')), /<PublicSiteLink \/>/)
+})
+
+test('PanelHeader: no h1, no repeated brand in the middle, a back button on sub pages', () => {
+  const header = read(srcPath('src/components/panel/PanelHeader.tsx'))
+  assert.doesNotMatch(header, /<h1/, 'the page keeps its own h1')
+  assert.equal((header.match(/TamirHanem/g) || []).length, 2, 'the brand appears once (link text + aria-label), not again in the middle')
+  assert.match(header, /const tabRoot = isTabRoot\(path\)/, 'the header decides with the pure path rule, independent of the role and of checking')
+  assert.doesNotMatch(header, /import \{ (panelTabs|isTabSelected)/, 'no tab/role import in the header rule')
+  assert.equal(isTabRoot('/oto-yikama'), true, 'customer home')
+  assert.equal(isTabRoot('/oto-yikama?x=1'), true, 'query ignored')
+  assert.equal(isTabRoot('/hizmet-sec'), true, 'customer service picker is a root')
+  assert.equal(isTabRoot('/profilim'), true, 'profile root (customer tab and owner root)')
+  assert.equal(isTabRoot('/isletmem'), true, 'owner panel root')
+  assert.equal(isTabRoot('/isletmem/kazanc'), true, 'Kazanç is a tab root')
+  assert.equal(isTabRoot('/isletmem/fiyatlar'), false, 'a business page gets Geri')
+  assert.equal(isTabRoot('/profilim/araclar'), false, 'profile sub page gets Geri')
+  assert.equal(isTabRoot('/servis-ara/12'), false, 'detail gets Geri')
+  assert.equal(isTabRoot('/'), false)
+  assert.match(header, /\{!tabRoot \? \(\n\s*<button type="button" className=\{iconButton\} aria-label="Geri" onClick=\{goBack\}>/, 'sub pages get a back button')
+  assert.match(header, /const goBack = useGoBack\(\)/, 'the header uses the shared back helper')
+  assert.doesNotMatch(header, /router\.back/, 'no bare router.back in the header')
+  assert.match(header, /lg:hidden fixed top-0 inset-x-0 z-40 h-14/, 'phone only')
+})
+
+test('bottom space is counted once: 65px bar + safe area; the bar button overflow is not added', () => {
+  const shell = read(srcPath('src/components/panel/PanelShell.tsx'))
+  assert.match(shell, /pb-\[calc\(65px\+env\(safe-area-inset-bottom\)\)\] lg:pb-8/)
+  assert.doesNotMatch(shell, /4rem\+65px/, 'no double bottom space')
+})
+
+test('support ways (WhatsApp, Hata Bildir, Hatalı Park) come from one shared constant and sit in the panel footer', () => {
+  const legal = read(srcPath('src/components/layout/legal.ts'))
+  assert.match(legal, /export const SUPPORT = \{\s*whatsapp: 'https:\/\/wa\.me\/\d+',\s*wrongPark: '\/arac\/park-mesaj',\s*report: '\/hata-bildir',?\s*\}/)
+  const sidebar = read(srcPath('src/components/layout/Sidebar.tsx'))
+  assert.doesNotMatch(sidebar, /https:\/\/wa\.me\//, 'the sidebar no longer carries the literal number')
+  for (const key of ['whatsapp', 'wrongPark', 'report']) assert.match(sidebar, new RegExp('href=\\{SUPPORT\\.' + key + '\\}'), 'sidebar reads SUPPORT.' + key)
+  const shell = read(srcPath('src/components/panel/PanelShell.tsx'))
+  assert.match(shell, /<nav aria-label="Destek"[^>]*>\s*<a href=\{SUPPORT\.whatsapp\}[^>]*>WhatsApp Destek<\/a>/)
+  assert.match(shell, /<Link href=\{SUPPORT\.wrongPark\}[^>]*>Hatalı Park Bildirimi<\/Link>/)
+  assert.match(shell, /<Link href=\{SUPPORT\.report\}[^>]*>Hata Bildir<\/Link>/)
+})
+
+test('the panel home shows the charging stations where the mobile home does: after the favourites, before the invitation', () => {
+  const home = read(path.join(APP, '(panel)', 'oto-yikama', 'page.tsx'))
+  assert.match(home, /<Favorites [^\n]*\n\s*<ChargingStations [^\n]*\n\s*<ReferralCard /)
+  assert.match(read(path.join(APP, '(panel)', 'oto-yikama', 'ChargingStations.tsx')), /<Link href="\/sarj-istasyonlari"/, 'the section leads to the full page')
+})
+
+test('exactly one bell is visible per width: the phone header below lg, the rail from lg, both the shared NotificationBell', () => {
+  const header = read(srcPath('src/components/panel/PanelHeader.tsx'))
+  const rail = read(srcPath('src/components/panel/PanelRail.tsx'))
+  // The header's own classes: the drawn check in "no panel link leads a signed-in user to …".
+  assert.match(rail, /<nav aria-label="Uygulama" className=\{cn\('hidden lg:flex/, 'rail from lg')
+  for (const [name, text] of [['PanelHeader', header], ['PanelRail', rail]]) {
+    assert.equal((text.match(/<NotificationBell /g) || []).length, 1, name + ': one bell mount')
+    assert.doesNotMatch(text, /aria-label="Bildirimler"/, name + ': the label comes from the shared component, not copied')
+  }
+})
+
+test('sticky and scroll offsets follow the shell: 56px phone bar, no bar from lg; the data-panel wrapper stays plain', () => {
+  const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => entry.isDirectory() ? walk(path.join(dir, entry.name)) : [path.join(dir, entry.name)])
+  const offenders = []
+  for (const file of walk(path.join(APP, '(panel)')).filter(file => /\.tsx$/.test(file))) {
+    if (/\b(sticky top-16|scroll-mt-20|scroll-mt-24)\b/.test(read(file))) offenders.push(path.relative(APP, file))
+  }
+  assert.deepEqual(offenders, [], 'no old 64px/80px/96px offsets in the panel')
+  const shell = read(srcPath('src/components/panel/PanelShell.tsx'))
+  assert.match(shell, / pt-14 lg:pl-20/, 'phone content starts under the 56px bar')
+  assert.match(shell, /<main className="flex-1">/, 'main carries no offset class')
+  const layout = read(path.join(APP, '(panel)', 'layout.tsx'))
+  assert.match(layout, /<div data-panel className=\{`\$\{poppins\.variable\} min-h-screen bg-th-bg text-th-fg antialiased`\}>/)
+  assert.doesNotMatch(layout, /transform|filter|contain|overflow|backdrop/, 'the portal root keeps the plain wrapper')
+})
+
+test('the tutorial binds to the visible one of the two data-tour carriers', () => {
+  const tutorial = read(path.join(APP, '(panel)', 'oto-yikama', 'HomeTutorial.tsx'))
+  assert.match(tutorial, /querySelectorAll<HTMLElement>\('\[data-tour="'\+id\+'"\]'\)\]\.find\(el=>el\.getClientRects\(\)\.length>0\) \?\? null/, 'first rendered target, not the first match')
+  assert.doesNotMatch(tutorial, /return document\.querySelector</, 'querySelector (first match, possibly display:none) is gone')
+})
+
+test('PanelPage: no form variant without an aside is left on a panel page', () => {
+  const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => entry.isDirectory() ? walk(path.join(dir, entry.name)) : [path.join(dir, entry.name)])
+  const files = [...walk(path.join(APP, '(panel)')).filter(file => /page\.tsx$|View\.tsx$/.test(file)), srcPath('src/components/account/AccountPage.tsx'), srcPath('src/components/AssistantChat.tsx'), srcPath('src/components/shared/Questions.tsx')]
+  const offenders = []
+  for (const file of files) {
+    const text = read(file)
+    for (const m of text.matchAll(/<PanelPage variant="form"[^>]*>/g)) if (!/\baside=/.test(m[0])) offenders.push(path.relative(process.cwd(), file) + ': ' + m[0])
+  }
+  assert.deepEqual(offenders, [], 'form only with an aside; otherwise list/grid/split')
+  assert.match(read(path.join(APP, '(panel)', 'firsatlar', 'kampanya', '[id]', 'page.tsx')), /<PanelPage variant="split" className="space-y-4" aside=\{service \? \(/, 'the campaign page moves its existing service block to the aside')
+})
+
+test('rail and bar use the mobile colours; the public bar is unchanged and hidden from lg', () => {
+  const nav = read(srcPath('src/components/panel/PanelNav.tsx'))
+  const tabs = read(srcPath('src/components/layout/MobileTabs.tsx'))
+  for (const token of ['from-[#FFD32E] to-[#FFC507]', 'from-[#FFD32E] to-[#FFCC1B]', 'from-[#FFCC1B] to-[#FFC507]', 'bg-white/35', 'color="#5A5A5A"', 'bg-[#5A5A5A]', 'ring-[3px] ring-[#FFC507]']) assert.ok(tabs.includes(token) || nav.includes(token), 'mobile colour ' + token)
+  assert.match(tabs, /h-\[65px\]/, 'bar height 65')
+  assert.match(tabs, /env\(safe-area-inset-bottom\)/, 'safe area kept')
+  assert.match(tabs, /aria-label="Uygulama"/)
+  assert.match(tabs, /aria-current=\{selected \? 'page' : undefined\}/)
+  assert.match(tabs, /data-tour=\{owner \? undefined : tab\.tour\}/, 'the tutorial binds to the visible tab item')
+  const rail = read(srcPath('src/components/panel/PanelRail.tsx'))
+  assert.match(tabs, /'lg:hidden fixed bottom-0 inset-x-0 z-40 '/, 'panel bar below lg only; its yellow is drawn behind the links, so the notch stays open')
+  assert.doesNotMatch(tabs, /clip-path:|clipPath|\[mask|mask-/, 'nothing cuts the raised button')
+  assert.match(tabs, /'fixed bottom-0 inset-x-0 lg:hidden z-40 bg-th-bg border-t/, 'site bar: same classes as before plus lg:hidden')
+  assert.match(tabs, /bg-\[#FFC507\] text-\[#353535\] rounded-full p-2 -mt-3/, 'site centre button unchanged')
+})
+
+test('the panel layout draws PanelShell only; the public chrome is gone from the panel', () => {
+  const layout = read(path.join(APP, '(panel)', 'layout.tsx'))
+  assert.doesNotMatch(layout, /SiteChrome|Header|Sidebar|Footer|MobileTabs/, 'no public chrome in the panel')
+  assert.match(layout, /import PanelShell from '@\/components\/panel\/PanelShell'/)
+  assert.match(layout, /<PanelShell>\{children\}<\/PanelShell>/)
+  assert.match(layout, /data-panel/)
+  assert.match(layout, /Poppins/)
+  const shell = read(srcPath('src/components/panel/PanelShell.tsx'))
+  assert.match(shell, /lg:pl-20 lg:pt-6[^"']*lg:pb-8/, 'content clears the w-20 rail')
+  assert.match(shell, /pb-\[calc\(65px\+env\(safe-area-inset-bottom\)\)\]/, 'content clears the bar and the safe area')
+  const rail = read(srcPath('src/components/panel/PanelRail.tsx'))
+  assert.match(rail, /<nav aria-label="Uygulama"/, 'the rail is the panel navigation (the mobile label)')
+  assert.match(rail, /aria-label="TamirHanem ana sayfa"/, 'the brand link')
+  assert.match(shell, /COMPANY\.name/, 'company line under the page')
+  assert.match(shell, /LEGAL_LINKS\.map/, 'legal links under the page')
+  assert.match(shell, /<PublicSiteLink \/>/)
+})
+
+test('the header keeps every account action reachable: bell, theme, login, and the profile menus on /profilim', () => {
+  const header = read(srcPath('src/components/panel/PanelHeader.tsx'))
+  assert.match(header, /<NotificationBell account=\{account\} compact \/>/)
+  assert.match(header, /onClick=\{toggleTheme\}/)
+  assert.match(header, /onClick=\{login\}/, 'guests sign in from the header')
+  // Its placement (phone only, yellow) is read from the drawn header in "no panel link leads…".
+  assert.match(header, /aria-label="Geri"/)
+  const rail = read(srcPath('src/components/panel/PanelRail.tsx'))
+  assert.match(rail, /onClick=\{toggleTheme\}/, 'theme toggle on the desktop rail too')
+  assert.match(rail, /onClick=\{login\}/, 'guests sign in from the rail too')
+  const profilim = read(path.join(APP, '(panel)', 'profilim', 'page.tsx'))
+  const menu = read(srcPath('src/lib/profileMenu.ts'))
+  assert.match(profilim, /Çıkış Yap/, 'logout')
+  for (const href of ['/profilim/cuzdanim', '/profilim/favoriler', '/profilim/teklifler', '/profilim/randevular']) assert.ok(menu.includes(href), 'menu reaches ' + href)
+  assert.match(profilim, /openLogin\('login'\)/, 'guests sign in from /profilim')
+  assert.match(read(srcPath('src/components/layout/legal.ts')), /export const LEGAL_LINKS/, 'legal links are shared')
+  const footer = read(srcPath('src/components/layout/Footer.tsx'))
+  assert.match(footer, /import \{ COMPANY, LEGAL_LINKS, type FooterLink \} from '@\/components\/layout\/legal'/)
+  assert.doesNotMatch(footer, /const LEGAL_LINKS/, 'the public footer reads the shared list')
+})
+
+test('no panel page pads or narrows itself any more: pt-24, min-h-screen, mt-20 and narrow max-w wrappers are gone', () => {
+  const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => entry.isDirectory() ? walk(path.join(dir, entry.name)) : [path.join(dir, entry.name)])
+  const pages = walk(path.join(APP, '(panel)')).filter(file => /page\.tsx$/.test(file))
+  const offenders = []
+  for (const file of pages) {
+    const text = read(file)
+    const rel = path.relative(APP, file)
+    if (/\bpt-24\b|\bmin-h-screen\b|\bmt-20\b/.test(text)) offenders.push(rel + ': outer offset')
+    // Page wrappers (div/section) capped at the old phone-column widths. Paragraph measure is not a page wrapper.
+    if (/<(div|section) className="(section-container )?max-w-(2xl|3xl|4xl) mx-auto/.test(text)) offenders.push(rel + ': narrow wrapper')
+  }
+  assert.deepEqual(offenders, [])
+  const shellPages = ['profilim/page.tsx', 'profilim/araclar/page.tsx', 'hizmet-sec/page.tsx', 'firsatlar/page.tsx', 'randevu/page.tsx', 'oto-yikama/page.tsx', 'servis-ara/page.tsx', 'servis-ara/[id]/page.tsx']
+  for (const rel of shellPages) assert.match(read(srcPath('src/app/' + rel)), /<PanelPage variant="(list|grid|form|split)"/, rel + ' uses PanelPage')
+  assert.match(read(srcPath('src/components/account/AccountPage.tsx')), /<PanelPage variant="list" className=\{cn\('space-y-5', className\)\}>/)
+  // P06: the guest state of the questions pages lives in RequireAccount.
+  assert.match(read(srcPath('src/components/panel/RequireAccount.tsx')), /<PanelPage variant="list" className="space-y-3">/)
+  const chat = read(srcPath('src/components/AssistantChat.tsx'))
+  assert.match(chat, /return compact \? body : <PanelPage variant="list">\{body\}<\/PanelPage>/)
+  assert.match(chat, /<div className=\{compact\?'space-y-3':'space-y-4'\}>/, 'the compact chat keeps its classes')
+})
+
+test('PanelPage: widths per variant, aside column from lg (tablet is one flow), column grid, phone px-4', () => {
+  const source = read(srcPath('src/components/panel/PanelPage.tsx'))
+  assert.match(source, /list: 'max-w-6xl',\s*grid: 'max-w-6xl',\s*split: 'max-w-6xl',/)
+  assert.match(source, /form: 'max-w-3xl',/, 'a form stays readable; widened to 6xl when an aside is given')
+  assert.match(source, /aside \? 'max-w-6xl' : WIDTH\[variant\]/)
+  assert.match(source, /'mx-auto w-full px-4 md:px-6 xl:px-8', padding, aside \? 'max-w-6xl' : WIDTH\[variant\], direct && rest\)/, 'phone px-4; padding on the outer box, the rest on the children parent')
+  assert.match(source, /lg:grid-cols-\[minmax\(0,1fr\)_320px\] xl:grid-cols-\[minmax\(0,1fr\)_360px\]/, 'aside column from lg')
+  assert.doesNotMatch(source, /md:grid-cols-\[minmax/, 'no aside column on tablet')
+  assert.match(source, /lg:sticky/, 'aside sticks')
+  assert.match(source, /2: 'md:grid md:grid-cols-2 md:items-start md:gap-4', 3: 'md:grid md:grid-cols-2 xl:grid-cols-3 md:items-start md:gap-4'/, 'two columns on 768–1023, three from xl; items keep their own height')
+  assert.doesNotMatch(source, /pt-14|pt-16|pl-16|min-h-screen/, 'no shell offset inside the page')
+})
+
+test('the custom `tablet` breakpoint is gone from tailwind and from the source', () => {
+  const tailwind = ts.transpileModule(read(path.resolve(process.cwd(), 'tailwind.config.ts')), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText
+  assert.doesNotMatch(tailwind, /tablet:/, 'no tablet screen')
+  const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => entry.isDirectory() ? walk(path.join(dir, entry.name)) : [path.join(dir, entry.name)])
+  const users = walk(path.resolve(process.cwd(), 'src')).filter(file => /\.(tsx|ts)$/.test(file) && /tablet:/.test(read(file)))
+  assert.deepEqual(users, [], 'no tablet: class left')
+})
+
+test('PanelPage: page classes reach the children (no inner wrapper without aside/columns; space-y stays off the grid from md)', () => {
+  const source = read(srcPath('src/components/panel/PanelPage.tsx'))
+  assert.match(source, /const direct = !aside && columns === 1/, 'direct rendering when there is nothing to wrap for')
+  assert.match(source, /aside \? 'max-w-6xl' : WIDTH\[variant\], direct && rest\)/, 'the non-padding classes go on the children direct parent (the outer box when direct)')
+  assert.match(source, /\{direct \? children : aside \? \(/, 'children are rendered directly when direct (no wrapper at all)')
+  assert.match(source, /<div className=\{cn\('min-w-0', COLUMNS\[columns\], rest, rest\.some\(token => token\.startsWith\('space-y-'\)\) && 'md:space-y-0'\)\}>\{children\}<\/div>/, 'with a grid: classes on the inner box, space-y yields to the gap from md')
+  assert.match(source, /<div className=\{cn\('flex items-center gap-3', !spaced && 'mb-4'\)\}>/, 'the header margin yields to space-y')
+  assert.match(source, /const isPad = \(token: string\) => \/\^\(md:\)\?\(p\|px\|py\|pt\|pb\)-\/\.test\(token\)/, 'padding tokens are told apart')
+  assert.match(source, /'w-11 h-11 items-center justify-center text-th-fg', onBack \? 'flex' : 'hidden lg:flex'/, 'the page back button: desktop only unless the page owns the behaviour')
+  for (const rel of ['firsatlar/page.tsx', 'firsatlar/kampanya/[id]/page.tsx', 'profilim/cuzdanim/WalletView.tsx', 'hizmet-sec/page.tsx', 'profilim/page.tsx']) {
+    const text = read(srcPath('src/app/' + rel))
+    assert.match(text, /<PanelPage variant="(list|grid)"[^>]*className="space-y-\d/, rel + ' passes space-y to PanelPage')
+  }
+})
+
+test('grid items keep their own height: hizmet-sec slider and the profilim coming-soon card do not stretch', () => {
+  const source = read(srcPath('src/components/panel/PanelPage.tsx'))
+  assert.match(source, /md:items-start/, 'grid items start (no stretch)')
+  assert.match(read(path.join(APP, '(panel)', 'hizmet-sec', 'page.tsx')), /<PanelPage variant="grid" columns=\{2\}/)
+  assert.match(read(path.join(APP, '(panel)', 'profilim', 'page.tsx')), /<PanelPage variant="list" columns=\{2\}/)
+})
+
+test('the business panel and the favourites use the desktop width', () => {
+  // P07: each section is a page; PanelPage gives the width, an aside or an inner grid the second column.
+  const isletmem = rel => read(path.join(APP, '(panel)', 'isletmem', ...rel.split('/')))
+  for (const rel of ['kazanc', 'fiyatlar', 'imkanlar', 'kapali-saatler', 'personel', 'yorumlar', 'indirimler']) assert.match(isletmem(rel + '/page.tsx'), /<BusinessPage\s+variant="list"/, rel + ': the content area')
+  for (const rel of ['servis-bilgileri/page.tsx', 'indirimler/CampaignEditor.tsx']) assert.match(isletmem(rel), /<BusinessPage variant="form" [^>]*?\s*aside=\{/, rel + ': form with a side column')
+  assert.match(isletmem('PanelClosedHours.tsx'), /grid gap-5 lg:grid-cols-2/, 'closed hours: form and list side by side from lg')
+  assert.match(isletmem('BusinessProvider.tsx'), /<p role="status" className="sticky top-14 lg:top-0 bg-th-bg empty:mb-0 empty:p-0">/, 'the empty status line takes no space')
+  assert.match(read(path.join(APP, '(panel)', 'servis-ara', '[id]', 'page.tsx')), /<button onClick=\{goBack\} className="btn-gold px-6 py-3">/, 'service detail: Geri Dön uses the shared helper')
+  assert.match(read(path.join(APP, '(panel)', 'servis-ara', '[id]', 'page.tsx')), /const router = useRouter\(\)\r?\n\s*const goBack = useGoBack\(\)/, 'the hook runs before any conditional return')
+  assert.match(isletmem('kazanc/page.tsx'), /grid gap-5 lg:grid-cols-2/, 'earnings use the content area from lg')
+  assert.match(read(path.join(APP, '(panel)', 'profilim', 'favoriler', 'FavoritePanel.tsx')), /<div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">\{items\.map/, 'favourite cards: 2 from md, 3 from xl')
+})
+
+test('"Giriş Yap" waits for the session check; a same-size placeholder keeps the layout; an account error shows it', () => {
+  const header = read(srcPath('src/components/panel/PanelHeader.tsx'))
+  const rail = read(srcPath('src/components/panel/PanelRail.tsx'))
+  assert.match(header, /const \{ account, error, checking \} = useAccount\(\)/)
+  assert.match(header, /\{!account && \(checking && !error \? \(\n\s*\/\/[^\n]*\n\s*<span aria-hidden className=\{iconButton\} \/>/, 'phone: placeholder while checking')
+  assert.match(rail, /\) : !checking \|\| error \? \(\n\s*<button[^>]*onClick=\{login\} aria-label="Giriş Yap">/, 'desktop: only after the check or on error')
+  assert.match(rail, /<span aria-hidden className=\{cn\(button, 'h-11'\)\} \/>/, 'desktop placeholder of the button size')
+  assert.doesNotMatch(header, /\{!account && \(\n\s*<button/, 'no login button while the session is unknown')
+})
+
+test('the phone tab bar keeps one label baseline with 6px under it; the centre button may overflow upward', () => {
+  const tabs = read(srcPath('src/components/layout/MobileTabs.tsx'))
+  assert.match(tabs, /'relative flex flex-col items-center justify-end h-\[65px\] pb-1\.5 text-\[11px\] leading-none font-semibold'/, 'labels at the bottom, 6px padding')
+  assert.doesNotMatch(tabs, /h-\[65px\] gap-1/, 'no gap between icon and label')
+  assert.match(tabs, /shrink-0 items-center justify-center w-\[59px\] h-\[59px\] mb-1\.5 rounded-full/, 'the 59px centre button does not shrink: it overflows upward')
+  assert.match(tabs, /w-16 h-16 rounded-full bg-white\/35/, 'the 64px circle of the selected item')
+})
+
+test('the copyright year is a small client component fed by the server; the public footer and the panel footer both use it', () => {
+  const year = read(srcPath('src/components/layout/CopyrightYear.tsx'))
+  assert.match(year, /^'use client'/m)
+  assert.match(year, /const \[year, setYear\] = useState\(initialYear\)\n\s*useEffect\(\(\) => \{ setYear\(new Date\(\)\.getFullYear\(\)\) \}, \[\]\)/, 'same method as the public footer had')
+  const footer = read(srcPath('src/components/layout/Footer.tsx'))
+  assert.doesNotMatch(footer, /useState|useEffect/, 'the year state left the footer')
+  assert.equal((footer.match(/<CopyrightYear initialYear=\{initialYear\} \/>/g) || []).length, 2, 'both public lines')
+  const shell = read(srcPath('src/components/panel/PanelShell.tsx'))
+  assert.match(shell, /&copy; <CopyrightYear initialYear=\{new Date\(\)\.getFullYear\(\)\} \/>/, 'panel footer: server year as the initial value')
+  assert.doesNotMatch(shell, /const year = /)
+})
+
+test('both shells wrap the page in a Suspense boundary under main (React #418 during hydration)', () => {
+  for (const file of ['src/components/panel/PanelShell.tsx', 'src/components/layout/SiteChrome.tsx']) {
+    const text = read(srcPath(file))
+    assert.match(text, /<main className="flex-1"><Suspense>\{children\}<\/Suspense><\/main>/, file)
+    assert.match(text, /React #418/, file + ' explains why')
+    assert.doesNotMatch(text, /^'use client'/m, file + ' stays a server component')
+  }
+})
+
+test('PanelTabBar has no children prop; PanelNav imports the tab bar module once', () => {
+  const nav = read(srcPath('src/components/panel/PanelNav.tsx'))
+  assert.match(nav, /export function PanelTabBar\(\) \{/)
+  assert.doesNotMatch(nav, /children\?: ReactNode/)
+  assert.equal((nav.match(/from '@\/components\/layout\/MobileTabs'/g) || []).length, 1, 'one import of the tab bar module')
+  assert.match(nav, /import MobileTabs, \{ useAppointmentBadge \} from '@\/components\/layout\/MobileTabs'/)
+})
+test('favourites page: PanelPage owns width and padding; the confirm dialog keeps its two buttons', () => {
+  const panel = read(path.join(APP, '(panel)', 'profilim', 'favoriler', 'FavoritePanel.tsx'))
+  assert.match(panel, /return <div className=\{dismiss \? 'flex h-full min-h-0 flex-col' : undefined\}>/, 'no own width/padding on the page view; the modal view unchanged')
+  assert.doesNotMatch(panel, /mx-auto max-w-3xl px-4/, 'the old container is gone')
+  assert.match(panel, /<div className="grid grid-cols-2 gap-3">\s*<button autoFocus/, 'confirm dialog: two buttons, grid-cols-2')
+  assert.match(panel, /\(dismiss \? '' : 'invisible lg:visible'\)/, 'the panel back button is invisible below lg only in the page view')
+})
+
+test('the page back buttons are hidden below lg (the header owns Geri on the phone) and use the shared helper; pages with their own behaviour keep theirs', () => {
+  for (const rel of ['profilim/araclar/page.tsx', 'profilim/bildirimler/page.tsx', 'profilim/degerlendirmeler/page.tsx', 'profilim/teklifler/page.tsx']) {
+    const text = read(srcPath('src/app/' + rel))
+    assert.match(text, /className="hidden lg:flex items-center gap-2 text-th-fg-muted/, rel + ': back button below lg hidden')
+    assert.match(text, /onClick=\{back\}/, rel + ': shared helper')
+    assert.doesNotMatch(text, /router\.back\(\)/, rel + ': no bare router.back')
+  }
+  // profilim/duzenle: drawn in "profile edit: no window or toast…" below. odeme's redirect: profile-rules E30-07.
+  const wallet = read(srcPath('src/app/profilim/cuzdanim/WalletView.tsx'))
+  assert.match(wallet, /<button aria-label="Geri" onClick=\{back\} className="invisible lg:visible">/, 'wallet: keeps the centred header layout')
+  const questions = read(srcPath('src/components/shared/Questions.tsx'))
+  assert.doesNotMatch(questions, /onBack=\{\(\) => router\.back\(\)\}/, 'questions: no fake custom behaviour')
+  const destek = read(path.join(APP, '(panel)', 'profilim', 'destek', 'page.tsx'))
+  assert.match(destek, /onBack=\{back\}/, 'destek keeps its own sub-view back')
+  const account = read(srcPath('src/components/account/AccountPage.tsx'))
+  assert.match(account, /onBack \? 'flex' : 'hidden lg:flex'/, 'AccountPage rule')
+  assert.match(account, /const goBack = useGoBack\(\)/, 'AccountPage uses the shared helper')
+  assert.match(read(path.join(APP, '(panel)', 'profilim', 'randevular', 'AppointmentList.tsx')), /icon=\{CalendarDays\} back=\{false\}/, 'randevular is a tab root: no desktop back link')
+})
+
+test('parentPath: no history → the section root, otherwise the role home', () => {
+  assert.equal(parentPath('/profilim/tercihler', false), '/profilim')
+  assert.equal(parentPath('/profilim/randevular', false), '/profilim/randevular')
+  for (const owner of [false, true]) {
+    assert.equal(parentPath('/profilim/randevular/gecmis', owner), '/profilim/randevular')
+    assert.equal(parentPath('/profilim/yasal', owner), '/profilim')
+    assert.equal(parentPath('/profilim/yasal/kvkk', owner), '/profilim')
+  }
+  for (const p of ['/profilim/randevular/gecmis', '/profilim/yasal', '/profilim/yasal/kvkk']) assert.equal(isTabRoot(p), false, p + ' shows Geri on the phone')
+  // P07: the menu of the business pages is on /profilim.
+  for (const p of ['/isletmem/fiyatlar?x=1', '/isletmem/indirimler', '/isletmem/sorular']) assert.equal(parentPath(p, true), '/profilim', p)
+  for (const p of ['/isletmem/indirimler/yeni', '/isletmem/indirimler/5']) assert.equal(parentPath(p, true), '/isletmem/indirimler', p)
+  assert.equal(parentPath('/isletmem/kazanc', true), '/isletmem/kazanc', 'tab root keeps itself')
+  assert.equal(parentPath('/firsatlar/kampanya/3', false), '/firsatlar')
+  assert.equal(parentPath('/firsatlar', false), '/firsatlar', 'a tab root keeps itself even as a section root')
+  assert.equal(parentPath('/servis-ara/3', false), '/servis-ara')
+  assert.equal(parentPath('/servis-ara', false), '/oto-yikama', 'section root that is not a tab root → role home')
+  assert.equal(parentPath('/servis-ara', true), '/isletmem')
+  assert.equal(parentPath('/profilim', false), '/profilim', 'tab root keeps itself')
+  assert.equal(parentPath('/isletmem', true), '/isletmem', 'tab root keeps itself')
+  for (const p of ['/servis-ara', '/firsatlar', '/profilim/tercihler', '/hizmet-sec', '/asistan', '/randevu', '/oto-yikama', '/karsilastirma']) {
+    if (isTabRoot(p)) continue
+    assert.notEqual(parentPath(p, false), p, p + ' never loops back to itself')
+    assert.notEqual(parentPath(p, true), p, p + ' (owner) never loops back to itself')
+  }
+  assert.equal(parentPath('/oto-yikama', false), '/oto-yikama')
+  assert.equal(parentPath('/oto-yikama', true), '/isletmem')
+  assert.equal(parentPath('/', true), '/isletmem')
+  const hook = read(srcPath('src/components/panel/useGoBack.ts'))
+  assert.match(hook, /if \(history\.length > 1\) router\.back\(\)\n\s*else router\.replace\(parentPath\(path, role === 'owner'\)\)/)
+})
+
+// ---- P17: the real components, run by scripts/_render.cjs ----
+const React = require('react')
+const { createRenderer } = require('./_render.cjs')
+const h = React.createElement
+const GUEST = { account: null, error: '', checking: false }
+const MEMBER = { ...GUEST, account: { id: 1, services: [] } }
+const BUSINESS = { ...GUEST, account: { id: 2, services: [], service: { id: 9 } } }
+const pending = n => Array.from({ length: n }, () => ({ status: 'Tarih Belirlendi' }))
+
+/** draw(url, session) shows the named components of the panel at that address. */
+function panel(names) {
+  let path = '/', session = GUEST
+  const events = new EventTarget()
+  const answers = []
+  const r = createRenderer({
+    stubs: {
+      'next/navigation': { usePathname: () => path, useRouter: () => ({}) },
+      'next/link': { default: ({ children, ...props }) => h('a', props, children) },
+      'next/image': { default: props => h('img', props) },
+      '@/lib/mobil': { api: () => new Promise((resolve, reject) => answers.push({ resolve: rows => resolve({ data: rows }), reject })), login() {}, useAccount: () => session, useRole: () => ({ role: session.account?.service ? 'owner' : session.account ? 'customer' : 'guest', checking: session.checking }) },
+      '@/lib/appointmentEvents': { appointmentRefresh: 'refresh', useAppointmentEvents() {} },
+      '@/components/layout/NotificationBell': { default: () => null },
+      '@/components/providers/ThemeProvider': { useTheme: () => ({ theme: 'light', toggleTheme() {} }) },
+      './useGoBack': { useGoBack: () => () => {} },
+    },
+    globals: { window: events, document: { hidden: false }, history: { length: 1 }, setInterval: () => 0, clearInterval() {} },
+  })
+  const nav = r.load(srcPath('src/components/panel/PanelNav.tsx'))
+  const parts = { bar: nav.PanelTabBar, site: nav.PublicSiteLink }
+  for (const [name, file] of [['rail', 'PanelRail'], ['header', 'PanelHeader']]) if (names.includes(name)) parts[name] = r.load(srcPath('src/components/panel/' + file + '.tsx')).default
+  if (names.includes('public')) parts.public = r.load(srcPath('src/components/layout/MobileTabs.tsx')).default
+  return {
+    r, events, answers,
+    async draw(url, next = session) { path = url; session = next; r.set(h(nav.PanelNav, null, names.map(name => h(parts[name], { key: name })))); await r.settle() },
+    links: () => r.find(node => node.type === 'a').map(node => node.props.href),
+    label: href => r.find(node => node.type === 'a' && node.props.href === href)[0].props['aria-label'],
+    badge: () => r.find(node => /bg-\[#EF4444\]/.test(node.props.className || '')).map(node => r.text(node)),
+  }
+}
+
+test('roleHome: the start page of each role', () => {
+  assert.deepEqual(['owner', 'customer', 'guest'].map(roleHome), ['/isletmem', '/hizmet-sec', '/'])
+  assert.equal(homeTarget(false), '/oto-yikama', 'the Ana Sayfa tab is not moved')
+})
+
+test('no panel link leads a signed-in user to "/"; "Normal Site" is for guests; an unknown role gets no brand link', async () => {
+  // The phone header: only on the phone, fixed on top under nothing, the mobile height and the mobile yellow.
+  const phone = panel(['header'])
+  await phone.draw('/profilim', MEMBER)
+  const classes = phone.r.find(node => node.type === 'header')[0].props.className.split(' ')
+  for (const token of ['lg:hidden', 'fixed', 'top-0', 'inset-x-0', 'z-40', 'h-14', 'bg-gradient-to-b', 'from-[#FFD32E]', 'to-[#FFC507]'])
+    assert.ok(classes.includes(token), 'phone header: ' + token)
+  for (const [session, home] of [[MEMBER, '/hizmet-sec'], [BUSINESS, '/isletmem'], [GUEST, '/']]) {
+    const w = panel(['header', 'rail', 'bar', 'site'])
+    await w.draw('/profilim', session)
+    const brands = w.r.find(node => node.props['aria-label'] === 'TamirHanem ana sayfa')
+    assert.deepEqual(brands.map(node => node.props.href), [home, home])
+    assert.equal(w.links().includes('/'), session === GUEST)
+    assert.equal(w.r.text().includes('Normal Site'), session === GUEST)
+  }
+  for (const session of [{ ...GUEST, checking: true }, { ...GUEST, error: 'Oturum doğrulanamadı.' }]) {
+    const w = panel(['header', 'rail', 'site'])
+    await w.draw('/profilim', session)
+    assert.equal(w.links().includes('/'), false)
+    assert.match(w.r.text(), /TamirHanem/, 'the brand itself stays')
+    assert.doesNotMatch(w.r.text(), /Normal Site/)
+  }
+})
+
+test('the badge keeps its count on a tab change, drops with the account and is part of the link', async () => {
+  const w = panel(['bar', 'rail'])
+  await w.draw('/oto-yikama', MEMBER)
+  w.answers.shift().resolve([...pending(3), { status: 'Tarih Belirlendi', carWash: false }])
+  await w.r.settle()
+  assert.deepEqual(w.badge(), ['3', '3'], 'bar and rail; the visit that is no wash is not counted')
+  await w.draw('/firsatlar')
+  assert.equal(w.answers.length, 1, 'read again')
+  assert.deepEqual(w.badge(), ['3', '3'], 'no flash to 0 while the answer is on its way')
+  assert.equal(w.label('/profilim/randevular'), 'Randevular, 3 işlem bekliyor')
+  assert.equal(w.label('/oto-yikama'), 'Ana Sayfa')
+  for (const node of w.r.find(node => /bg-\[#EF4444\]/.test(node.props.className || ''))) assert.ok(node.parents.some(parent => parent.type === 'a'), 'inside the link')
+  await w.draw('/firsatlar', { ...MEMBER, account: { id: 5, services: [] } })
+  assert.deepEqual(w.badge(), [], 'the count of the other account is gone at once')
+  w.answers.shift().resolve(pending(8))
+  await w.r.settle()
+  assert.deepEqual(w.badge(), [], 'its late answer is ignored')
+  w.answers.shift().resolve(pending(120))
+  await w.r.settle()
+  assert.deepEqual(w.badge(), ['99+', '99+'])
+})
+
+test('panel bar: selected circle, robot image and notch; the public bar keeps its look and its short label', async () => {
+  const w = panel(['bar'])
+  await w.draw('/firsatlar/kampanya/5', MEMBER)
+  const link = href => w.r.find(node => node.type === 'a' && node.props.href === href)[0]
+  const inside = (href, test) => w.r.find((node, parents) => parents.includes(link(href)) && test(node)).length
+  const circle = node => /w-16 h-16 rounded-full bg-white\/35/.test(node.props.className || '')
+  const scaled = node => /motion-safe:scale-\[1\.08\]/.test(node.props.className || '')
+  assert.deepEqual([inside('/firsatlar', circle), inside('/firsatlar', scaled), inside('/profilim', circle), inside('/profilim', scaled)], [1, 1, 0, 0])
+  assert.equal(w.r.find(node => node.type === 'img' && node.props.src === '/testbott.webp' && node.props.unoptimized).length, 1)
+  assert.equal(w.r.find(node => node.type === 'path').length, 1, 'the notch')
+  // Nothing is drawn below the 65px of the drawing (a full-page screenshot grew by it); a strip inside the nav fills the safe area.
+  const svg = w.r.find(node => node.type === 'path')[0].parents.find(parent => parent.type === 'svg')
+  assert.equal(svg.props.height, '65')
+  assert.doesNotMatch(svg.props.className, /overflow-visible/)
+  assert.match(w.r.find(node => node.type === 'path')[0].props.d, /140,0 V65 H0 Z$/, 'the path ends with the drawing')
+  assert.equal(w.r.find(node => /\btop-16 bottom-0 left-1\/2 w-\[140px\]/.test(node.props.className || '')).length, 1, 'the strip ends with the nav')
+  // The page colour stands behind the notch: outside the nav, under the fixed boxes of a page (z-30), as high as the bar.
+  const backing = r => r.find(node => /bg-\[var\(--surface\)\]/.test(node.props.className || ''))
+  assert.equal(backing(w.r).length, 1)
+  assert.ok(!backing(w.r)[0].parents.some(parent => parent.type === 'nav'))
+  for (const token of ['lg:hidden', 'pointer-events-none', 'fixed', 'inset-x-0', 'bottom-0', 'z-[29]', 'h-[calc(65px+env(safe-area-inset-bottom))]']) assert.ok(backing(w.r)[0].props.className.split(' ').includes(token), token)
+  assert.ok(fs.statSync('public/testbott.webp').size > 200000)
+
+  const site = panel(['public'])
+  await site.draw('/oto-yikama', MEMBER)
+  assert.deepEqual(site.r.find(node => node.type === 'a').map(node => site.r.text(node)), ['Ana Sayfa', 'Randevular', 'Asistan', 'Fırsatlar', 'Profil'])
+  assert.equal(site.r.find(node => node.type === 'img' || node.type === 'path').length, 0)
+  assert.equal(backing(site.r).length, 0, 'the public bar is opaque already')
+})
+
+test('rail: brand logo, robot and the count in the link name; the bar fallback has the bar\'s shape', async () => {
+  const w = panel(['rail'])
+  await w.draw('/oto-yikama', MEMBER)
+  w.answers.shift().resolve(pending(2))
+  await w.r.settle()
+  assert.deepEqual(w.r.find(node => node.type === 'img').map(node => [node.props.src, node.props.alt]), [['/brand-logo.png', 'TamirHanem'], ['/testbott.webp', '']])
+  assert.equal(w.label('/profilim/randevular'), 'Randevular, 2 işlem bekliyor')
+  assert.equal(w.label('/asistan'), 'TamirAsistan')
+  assert.match(read(srcPath('src/components/panel/PanelNav.tsx')), /fallback=\{<div aria-hidden className="[^"]*h-\[65px\] rounded-t-\[20px\] bg-gradient-to-r /)
+})
+
+test('profile edit: no window or toast sits in the animated box (its kept opacity would put it under the panel bars)', async () => {
+  const user = { id: 1, username: 'a', jwt: 'x', firstName: 'Ayşe', lastName: 'Yıldız', phone: '5321234567', gender: 'Kadın', birthDate: '1990-01-01' }
+  const reply = (body, ok = true) => ({ ok, json: async () => body })
+  const backs = []
+  const r = createRenderer({
+    stubs: {
+      'next/navigation': { useRouter: () => ({}) },
+      'lucide-react': new Proxy({}, { get: () => 'svg' }),
+      'leaflet/dist/leaflet.css': {},
+      '@/components/service-search/ServiceMap.module.css': { default: {} },
+      '@/components/panel/PanelPage': { default: ({ className, children }) => h('div', { className }, children) },
+      '@/components/panel/RequireAccount': { LoginRequired: () => null },
+      '@/components/panel/useGoBack': { useGoBack: () => () => backs.push('back') },
+    },
+    globals: {
+      window: new EventTarget(), setTimeout: () => 0, clearTimeout() {},
+      localStorage: { getItem: () => JSON.stringify(user), setItem() {} },
+      fetch: async (url, { method = 'GET' } = {}) => url === '/api/profile/verify' ? reply({ success: true, verificationToken: 't' })
+        : method === 'PUT' ? reply({ code: 'PHONE_CHANGE_REAUTH_REQUIRED', methods: ['password'], oldPhoneLast4: '4567' }, false) : reply({ success: true, user }),
+    },
+  })
+  r.set(h(r.load(srcPath('src/app/profilim/duzenle/page.tsx')).default))
+  await r.settle()
+  // The page's own Geri (the shared AccountPage): hidden on the phone, from lg it goes through the shared helper.
+  const back = r.find(node => node.type === 'button' && r.text(node) === 'Geri')[0]
+  assert.ok(back.props.className.split(' ').includes('hidden') && back.props.className.split(' ').includes('lg:flex'), 'edit: back link only from lg')
+  back.props.onClick()
+  assert.deepEqual(backs, ['back'], 'edit: the shared back helper')
+  const animated = node => /animate-fade-in/.test(node.props.className || '')
+  const shown = () => r.find(node => node.props.role === 'dialog' || /fixed top-6/.test(node.props.className || '')).map(node => [node.props['aria-label'] ?? r.text(node), node.parents.some(animated)])
+  const fill = (id, value) => r.find(node => node.props.id === id)[0].props.onChange({ target: { value } })
+  fill('pf-telefon', '5339876543')
+  await r.settle()
+  r.submit(r.find(node => node.type === 'form' && node.props['aria-label'] === 'Kişisel Bilgiler')[0])
+  await r.settle()
+  assert.deepEqual(shown(), [['Doğrulama', false]], 'the OTP window is not inside the animated box')
+  fill('pf-otp', '123456')
+  await r.settle()
+  r.press('Doğrula ve Kaydet')
+  await r.settle()
+  assert.deepEqual(shown(), [['Kimliğinizi Doğrulayın', false]])
+  assert.equal(r.find(animated).length, 1, 'the page itself still fades in')
+})
+
+test('nothing of the bar moves without motion-safe', () => {
+  const tabs = read(srcPath('src/components/layout/MobileTabs.tsx'))
+  for (const [found, prefix] of [...tabs.matchAll(/([\w-]+:)?(?:animate-badge-pulse|scale-\[|transition-)/g)].map(m => [m[0], m[1]])) assert.equal(prefix, 'motion-safe:', found)
+  assert.match(read(path.resolve('tailwind.config.ts')), /'badge-pulse': 'badgePulse 800ms ease-in-out infinite alternate'/)
+})
+
+test('/asistan: the phone centre item is the "Hazır Mesajlar" button; elsewhere and from md it is the link', async () => {
+  const w = panel(['bar'])
+  await w.draw('/firsatlar', MEMBER)
+  assert.equal(w.r.find(node => node.type === 'button').length, 0)
+  await w.draw('/asistan')
+  const button = () => w.r.button('Hazır Mesajlar').props
+  assert.match(button().className, /\bmd:hidden\b/)
+  assert.match(w.r.find(node => node.type === 'a' && node.props.href === '/asistan')[0].props.className, /\bmax-md:hidden\b/)
+  const sent = []
+  w.events.addEventListener('th-assistant-quick', event => sent.push(event.detail))
+  assert.deepEqual([button()['aria-expanded'], button()['aria-controls']], [false, 'assistant-quick'])
+  let focused = 0
+  button().ref.current = { focus: () => focused++ }
+  w.r.press('Hazır Mesajlar'); await w.r.settle()
+  assert.equal(button()['aria-expanded'], true)
+  assert.equal(focused, 0)
+  w.events.dispatchEvent(new CustomEvent('th-assistant-quick', { detail: false })); await w.r.settle() // the chat closed it
+  assert.equal(button()['aria-expanded'], false)
+  assert.equal(focused, 1, 'the closed card gives the focus back')
+  w.events.dispatchEvent(new CustomEvent('th-assistant-quick', { detail: false })); await w.r.settle()
+  assert.equal(focused, 1, 'no focus is taken when nothing was open')
+  w.r.press('Hazır Mesajlar'); w.r.press('Hazır Mesajlar'); await w.r.settle()
+  assert.equal(sent[0], true)
+})
+
+test('the owner visit card: a status that can be read in both themes, Detay on the row, a 44 px personnel summary', () => {
+  const source = read(path.join(APP, '(panel)', 'profilim', 'randevular', 'AppointmentList.tsx'))
+  assert.match(source, /<b className="shrink-0 text-brand-900 dark:text-brand-400">{delivery.status || displayStatus}<\/b>/, 'the status colour is an existing pair')
+  assert.match(source, /<div className="flex flex-wrap items-center gap-x-2 gap-y-1">\s*<strong className="min-w-0 flex-1 break-words">/, 'the name yields, the row is aligned')
+  assert.ok(source.includes('className="shrink-0 self-center underline min-h-11 min-w-11" onClick={() => setDetailId(a.id)}>Detay</button>'), 'Detay keeps its place with a long name')
+  assert.match(source, /<summary className="-my-2.5 flex min-h-11 w-full cursor-pointer items-center font-semibold">Personel · /, 'the personnel summary is a 44 px target without extra card space')
+})

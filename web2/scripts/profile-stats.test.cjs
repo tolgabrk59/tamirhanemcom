@@ -1,9 +1,10 @@
+const { appPath } = require('./_paths.cjs')
 const {test} = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const ts = require('typescript')
 const tick = () => new Promise(resolve => setImmediate(resolve))
-const source = path => fs.readFileSync('src/app/' + path, 'utf8')
+const source = path => fs.readFileSync(appPath(path), 'utf8')
 
 function compile(fileName, imports, fetch, window = {}) {
   const result = ts.transpileModule(source(fileName), {

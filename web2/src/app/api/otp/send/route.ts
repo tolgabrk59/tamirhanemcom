@@ -59,8 +59,7 @@ export async function POST(request: NextRequest) {
       expiresAt: Math.floor(Date.now() / 1000) + 300,
     })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Unknown error'
-    console.error('OTP send failed:', message)
+    console.error('OTP send failed:', error instanceof Error ? error.name : 'Hata')
     return NextResponse.json(
       { success: false, error: 'SMS gönderilirken hata oluştu' },
       { status: 500 }

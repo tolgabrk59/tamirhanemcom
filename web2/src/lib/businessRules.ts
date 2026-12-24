@@ -1,3 +1,5 @@
+import { formatMoney } from './homeRules'
+
 export const CAMPAIGN_TYPES: [string, string][] = [
   ['first_wash', 'İlk Yıkama'],
   ['loyalty', 'Müdavim'],
@@ -91,13 +93,15 @@ export function validateCampaign(c: CampaignInput, pricing: Pricing | undefined,
   if (c.discount_type === 'fixed_amount') {
     const total = campaignPrices(pricing, c.services, c.discount_type, c.discount_value).reduce((n, r) => n + r.original, 0)
     if (total <= 0) return 'Sabit tutar indirimi için seçili hizmetlerde fiyat tanımlı olmalı'
-    if (c.discount_value >= total) return `Sabit indirim tutarı seçili hizmetlerin toplam fiyatından (${money(total)}) düşük olmalı`
+    if (c.discount_value >= total) return `Sabit indirim tutarı seçili hizmetlerin toplam fiyatından (${formatMoney(total)}) düşük olmalı`
   }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(c.from) || !/^\d{4}-\d{2}-\d{2}$/.test(c.to)) return 'Tarihleri kontrol edin'
   const today = new Date(now)
   if (c.from !== campaignDay(c.savedStart) && localDay(c.from) < new Date(today.getFullYear(), today.getMonth(), today.getDate())) return 'Başlangıç tarihi bugünden önce olamaz'
   if (campaignInstant(c.to, c.savedEnd) <= campaignInstant(c.from, c.savedStart)) return 'Bitiş tarihi başlangıç tarihinden sonra olmalı'
-  if (c.campaign_type === 'loyalty' && !(parseInt(c.loyalty_count, 10) > 0)) return 'Müdavim yıkama sayısı 1 veya daha büyük olmalı'
+  // The backend schema: an integer from 2 to 10.
+  if (c.campaign_type === 'loyalty' && !/^\d+$/.test(c.loyalty_count.trim())) return 'Müdavim yıkama sayısı 2 ile 10 arasında tam sayı olmalı'
+  if (c.campaign_type === 'loyalty' && !(Number(c.loyalty_count) >= 2 && Number(c.loyalty_count) <= 10)) return 'Müdavim yıkama sayısı 2 ile 10 arasında tam sayı olmalı'
   if (c.campaign_type === 'happy_hours') {
     if (!c.happy_days.length) return 'Mutlu saatler için en az bir gün seçin'
     const s = minutes(c.happy_start), e = minutes(c.happy_end)
@@ -144,18 +148,56 @@ export function normalizePhone(phone: string) {
   if (d.length === 12 && d.startsWith('90')) return d
   return null
 }
-export function profilePayload(input: { name: string; location: string; phone: string; latitude: string; longitude: string }, current: { location?: string; latitude?: number | null; longitude?: number | null }) {
-  const name = input.name.trim(), location = input.location.trim()
-  if (!name) throw Error('Servis adı boş olamaz.')
+/** Like mobile: +90 532 123 45 67; any other value is shown as it is saved. */
+export function formatPhoneDisplay(phone: string | number | null | undefined) {
+  const text = String(phone ?? '')
+  const d = text.replace(/[^\d]/g, '')
+  if (d.length !== 12 || !d.startsWith('90')) return text
+  return `+90 ${d.slice(2, 5)} ${d.slice(5, 8)} ${d.slice(8, 10)} ${d.slice(10)}`
+}
+export type ProfileInput = {
+  name?: string | null
+  location?: string | null
+  phone?: string | number | null
+  latitude?: string | number | null
+  longitude?: string | number | null
+}
+/** Both numbers or neither: 0 is a place, an empty text is not. */
+function coordinates(input: ProfileInput) {
+  const read = (value: ProfileInput['latitude'], limit: number) => {
+    const n = value == null || String(value).trim() === '' ? NaN : Number(value)
+    return Math.abs(n) <= limit ? n : null
+  }
+  const latitude = read(input.latitude, 90), longitude = read(input.longitude, 180)
+  return latitude === null || longitude === null ? { latitude: null, longitude: null } : { latitude, longitude }
+}
+/** One edit window, with its strict rule: only that field is sent. */
+export function profileFieldPayload(field: 'name' | 'phone' | 'location', input: ProfileInput): Record<string, unknown> {
+  if (field === 'name') {
+    const name = (input.name ?? '').trim()
+    if (!name) throw Error('Servis adı boş olamaz.')
+    return { name }
+  }
+  if (field === 'phone') {
+    const phone = normalizePhone(String(input.phone ?? ''))
+    if (!phone) throw Error('Geçerli bir telefon numarası giriniz. (Örnek: 532 123 45 67)')
+    return { phone: Number(phone) }
+  }
+  const location = (input.location ?? '').trim()
   if (!location) throw Error('Adres boş olamaz.')
-  const phone = input.phone.trim() ? normalizePhone(input.phone) : null
-  if (!phone) throw Error('Geçerli bir telefon numarası giriniz. (Örnek: 532 123 45 67)')
-  const lat = parseFloat(input.latitude), lng = parseFloat(input.longitude)
-  const has = Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180
-  const data: Record<string, unknown> = { name, location, phone: parseInt(phone, 10) }
-  if (has) Object.assign(data, { latitude: lat, longitude: lng })
-  else if (location !== (current.location || '').trim() || !(Number.isFinite(Number(current.latitude)) && current.latitude !== null)) throw Error('Konum gerekli: Müşterilerin sizi haritada bulabilmesi için "Konumumu kullan" ile ya da enlem/boylam girerek işletmenizin yerini belirleyin.')
-  return data
+  const place = coordinates(input)
+  if (place.latitude === null) throw Error('Müşterilerin sizi haritada bulabilmesi için "Mevcut Konum" ya da "Haritadan Seç" ile işletmenizin yerini belirleyin.')
+  return { location, ...place }
+}
+/** The general Kaydet, like mobile: only the name is required. `_current` is no longer read; callers may drop it. */
+export function profilePayload(input: ProfileInput, _current?: unknown): Record<string, unknown> {
+  return {
+    ...profileFieldPayload('name', input),
+    location: (input.location ?? '').trim(),
+    phone: null,
+    ...(String(input.phone ?? '').trim() ? profileFieldPayload('phone', input) : {}),
+    ...coordinates(input),
+  }
 }
 export function workingHoursPayload(entries: { key: string; label: string; open: string; close: string; closed: boolean }[]) {
   const open = entries.filter((e) => !e.closed)
@@ -222,4 +264,40 @@ export function galleryAfterAdd(existing: Media[], added: number[]) {
   const ids = [...existing.map((m) => m.id), ...added]
   if (ids.length > 30) throw Error('Galeri en fazla 30 fotoğraf olabilir.')
   return ids
+}
+
+/**
+ * What an amount field keeps while a person types: their own text, without letters, spaces and currency signs.
+ * It is never rewritten into a number here, so typing key by key and pasting end in the same text.
+ * The minus sign stays: parseAmount refuses it, it must not vanish and leave a positive amount behind.
+ */
+export const amountText = (text: string) => text.replace(/[^0-9.,-]/g, '')
+
+const GROUPED = /^[1-9]\d{0,2}(\.\d{3})+$/
+/**
+ * The one reading of a typed amount (prices, service discounts, campaigns); null: not an amount, nothing may be saved.
+ * A comma is the decimal mark. Dots are thousands only as full groups of three after a first group of 1-3 digits
+ * that does not start with 0 ("1.500" is 1500, "1.234.567,89" is 1234567.89); one other dot is a decimal mark
+ * ("250.5", "0.5", "12.50"). A dot after the comma, two commas, a minus sign and an empty text are not amounts.
+ */
+export function parseAmount(text: string): number | null {
+  const raw = text.trim()
+  if (!/^[0-9.,]+$/.test(raw)) return null
+  const parts = raw.split(',')
+  if (parts.length > 2) return null
+  const [whole, fraction] = parts
+  let digits: string
+  if (GROUPED.test(whole)) digits = whole.replace(/\./g, '')
+  else if (/^\d+$/.test(whole)) digits = whole
+  // Without a comma one dot between digits is the decimal mark.
+  else if (fraction === undefined && /^\d+\.\d+$/.test(whole)) digits = whole
+  else return null
+  if (fraction !== undefined && !/^\d*$/.test(fraction)) return null
+  const value = Number(fraction ? digits + '.' + fraction : digits)
+  return Number.isFinite(value) ? value : null
+}
+/** A saved amount as the text of its field: the comma keeps a saved 1.234 from being read back as 1234. */
+export const amountInput = (value: number | string | null | undefined) => {
+  const n = value == null || value === '' ? NaN : Number(value)
+  return Number.isFinite(n) && n >= 0 ? String(n).replace('.', ',') : ''
 }

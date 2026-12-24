@@ -1,0 +1,305 @@
+'use client'
+
+import { useState, useEffect, useCallback } from 'react'
+import Link from 'next/link'
+import {
+  User, Car, Heart, Wallet, CreditCard,
+  CalendarDays, Tag, Star, MessageCircle,
+  Bell, HelpCircle, LogOut, ChevronRight, Camera,
+  Shield, Building2, Sofa, Clock, AlarmClock, Lock, Users, Scale,
+  type LucideIcon,
+} from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { GuestBanner } from '@/app/(panel)/oto-yikama/HomeCards'
+import ProfilePhotoDialog from '@/components/account/ProfilePhotoDialog'
+import { useStoredServiceType } from '@/components/ServiceMode'
+import { api, useAccount } from '@/lib/mobil'
+import { hoursDefined, type Service } from '@/lib/panelRules'
+import { profileMenu, guestCanOpen, LOGIN_REQUIRED, LOGOUT_CONFIRM } from '@/lib/profileMenu'
+import { saveAvatar } from '@/lib/profileRules'
+import { AppAlert, type AlertState } from '@/components/shared/AppAlert'
+import PanelPage from '@/components/panel/PanelPage'
+import app from '../../../../package.json'
+
+const ICONS: Record<string, LucideIcon> = {
+  user: User, car: Car, heart: Heart, wallet: Wallet, card: CreditCard, calendar: CalendarDays, tag: Tag, star: Star,
+  chat: MessageCircle, bell: Bell, help: HelpCircle, shield: Shield, legal: Scale, business: Building2, sofa: Sofa,
+  clock: Clock, lock: Lock, users: Users,
+}
+const openLogin = (tab: 'login' | 'register') => window.dispatchEvent(new CustomEvent('open-login-modal', { detail: { tab } }))
+
+interface ThUser {
+  id: number
+  username: string
+  jwt: string
+  name?: string
+  phone?: string
+  firstName?: string
+  lastName?: string
+}
+
+/** Business photo: the same upload and field as the business setup (isletmem/PanelSetup). */
+async function saveServicePhoto(serviceId: number, jwt: string, file: File | null, signal: AbortSignal) {
+  let id: number | null = null
+  if (file) {
+    const body = new FormData()
+    body.append('files', file)
+    const response = await fetch('/api/mobil?path=story-upload', { method: 'POST', headers: { Authorization: 'Bearer ' + jwt }, body, signal })
+    const result = await response.json().catch(() => null)
+    if (!response.ok || !result?.[0]?.id) throw new Error(result?.message || 'Fotoğraf yüklenemedi')
+    id = result[0].id
+  }
+  await api('services/' + serviceId, 'PUT', { data: { ProfilePicture: id } }, jwt, signal)
+}
+
+export default function ProfilimPage() {
+  const [payments, enable] = useState(false)
+  useEffect(() => {
+    const controller = new AbortController()
+    fetch('/api/mobil?path=app-config', { cache: 'no-store', signal: controller.signal })
+      .then(res => res.ok ? res.json() : null)
+      .then(config => {
+        if (!controller.signal.aborted) enable(config?.features?.paymentMode === 'enabled')
+      })
+      .catch(() => {})
+    return () => controller.abort()
+  }, [])
+  const { account, checking, error, retryAccount } = useAccount()
+  const customerMode = useStoredServiceType(account?.id || 0)
+  const [ready, setReady] = useState(false)
+  const [user, setUser] = useState<ThUser | null>(null)
+  // The user's own photo and the open photo window belong to one session.
+  const jwt = user?.jwt
+  const [avatar, setAvatar] = useState<{ jwt: string; url: string }>()
+  const [photoFor, setPhotoFor] = useState<string>()
+  useEffect(() => {
+    if (!jwt) return
+    const controller = new AbortController()
+    api('/api/auth/profile', 'GET', undefined, jwt, controller.signal).then(data => {
+      // A photo stored in the meantime is newer than this answer.
+      if (!controller.signal.aborted) setAvatar(now => now?.jwt === jwt ? now : { jwt, url: data.user?.avatar || '' })
+    }).catch(() => {})
+    return () => controller.abort()
+  }, [jwt])
+  // Mobile: a business without opening hours is warned above its menu; a failed read stays silent.
+  const serviceId = account?.service?.id
+  const [withoutHours, setWithoutHours] = useState<number>()
+  useEffect(() => {
+    if (!jwt || !serviceId) return
+    const controller = new AbortController()
+    api('services/' + serviceId, 'GET', undefined, jwt, controller.signal).then(reply => {
+      const data = reply.data ?? reply
+      if (controller.signal.aborted || Number(data.id) !== serviceId) return
+      const record: Service = data.attributes || data
+      setWithoutHours(hoursDefined(record) ? undefined : serviceId)
+    }).catch(() => {})
+    return () => controller.abort()
+  }, [jwt, serviceId])
+  const [alert, show] = useState<AlertState>(null)
+  const closeAlert = useCallback(() => show(null), [])
+
+  // RequireBusiness sends customers here; the notice is shown once, then the query goes.
+  useEffect(() => {
+    const url = new URL(window.location.href)
+    if (url.searchParams.get('erisim') !== 'yok') return
+    show({ title: 'Erişim yok', message: 'Bu sayfa yalnız işletme hesapları içindir.' })
+    url.searchParams.delete('erisim')
+    window.history.replaceState(null, '', url.pathname + url.search + url.hash)
+  }, [])
+
+  // Old address of the legal list; the server never sees the hash.
+  useEffect(() => {
+    const move = () => {
+      if (window.location.hash === '#yasal') window.location.replace('/profilim/yasal')
+    }
+    move()
+    window.addEventListener('hashchange', move)
+    return () => window.removeEventListener('hashchange', move)
+  }, [])
+
+  // Guests stay on the page and see the sign-in banner, like mobile.
+  useEffect(() => {
+    function read(event?: Event) {
+      if (event instanceof StorageEvent && event.key && event.key !== 'th_user') return
+      let u: ThUser | null = null
+      try {
+        const parsed = JSON.parse(localStorage.getItem('th_user') || 'null')
+        if (typeof parsed?.jwt === 'string' && parsed.jwt.trim()) u = parsed
+      } catch {}
+      setUser(u)
+      setReady(true)
+    }
+    read()
+    window.addEventListener('th-auth', read)
+    window.addEventListener('storage', read)
+    return () => {
+      window.removeEventListener('th-auth', read)
+      window.removeEventListener('storage', read)
+    }
+  }, [])
+
+  const handleLogout = () => {
+    localStorage.removeItem('th_user'); window.dispatchEvent(new Event('th-auth'))
+    window.dispatchEvent(new CustomEvent('th-logout'))
+    openLogin('login')
+  }
+
+  const askLogout = () =>
+    show({
+      title: LOGOUT_CONFIRM.title,
+      message: LOGOUT_CONFIRM.message,
+      buttons: [
+        { text: LOGOUT_CONFIRM.cancel, style: 'cancel' },
+        { text: LOGOUT_CONFIRM.confirm, style: 'destructive', onPress: handleLogout },
+      ],
+    })
+
+  const askLogin = () =>
+    show({
+      title: LOGIN_REQUIRED.title,
+      message: LOGIN_REQUIRED.message,
+      buttons: [
+        { text: LOGIN_REQUIRED.cancel, style: 'cancel' },
+        { text: LOGIN_REQUIRED.confirm, onPress: () => openLogin('login') },
+      ],
+    })
+
+  if (!ready) return null
+  if (user && checking) return <p role="status" className="p-6">Profil yükleniyor…</p>
+  if (user && error) return <div className="p-6 space-y-4">
+    <p role="alert">Hesap bilgileri alınamadı.</p>
+    <button className="min-h-11 underline" onClick={retryAccount}>Tekrar dene</button>
+    <button className="ml-4 min-h-11 underline" onClick={askLogout}>Çıkış Yap</button>
+    <AppAlert alert={alert} onClose={closeAlert} />
+  </div>
+
+  const owner = !!user && !!(account?.services?.length || account?.service)
+  const displayName = !user
+    ? 'Misafir Kullanıcı'
+    : (owner && account?.service?.name) || user.name || [user.firstName, user.lastName].filter(Boolean).join(' ') || user.username || 'Kullanıcı'
+  const subtitle = owner ? 'Oto Yıkama Servisi' : user ? user.phone || 'Standart Üye' : 'Giriş yapın ve avantajları keşfedin'
+  const initial = displayName.charAt(0).toUpperCase()
+  const menuSections = profileMenu(owner, payments, account?.service?.service_type, customerMode)
+  const service = owner ? account?.service : null
+  const ownPhoto = avatar && avatar.jwt === jwt ? avatar.url : ''
+  // Mobile: the business photo first, then the user's own.
+  const photo = service?.picture || ownPhoto
+  const savePhoto = async (file: File | null, signal: AbortSignal) => {
+    if (!jwt) return
+    if (service) return saveServicePhoto(service.id, jwt, file, signal)
+    setAvatar({ jwt, url: await saveAvatar(jwt, file, signal) })
+  }
+  const closePhoto = (changed: boolean) => {
+    setPhotoFor(undefined)
+    // The business photo is part of the shared account record.
+    if (changed && service) retryAccount()
+  }
+  const settingsBell = 'grid size-11 place-items-center rounded-full bg-white/25 text-mobile-text transition-colors hover:bg-white/40'
+
+  return (
+    <div className="bg-th-bg">
+      <PanelPage variant="list" columns={2} className="space-y-5 pt-0 md:pt-6">
+
+        {/* Phone: full width, continuing the yellow bar. From md: a card over both columns. */}
+        <section data-profile-header className="-mx-4 md:col-span-2 md:mx-0 md:overflow-hidden md:rounded-2xl md:border md:border-mobile-line md:bg-white md:pb-6 md:dark:border-th-border/20 md:dark:bg-th-overlay/[0.03]">
+          <div className="rounded-b-[50%_36px] bg-[#FFC507] px-4 pb-20 pt-2 text-mobile-text md:bg-gradient-to-b md:from-[#FFD32E] md:to-[#FFC507] md:pt-5">
+            <div className="grid grid-cols-[44px_minmax(0,1fr)_44px] items-center text-center">
+              <div className="col-start-2">
+                <h1 className="text-xl font-bold tracking-tight">{owner ? 'İşletmem' : 'Profilim'}</h1>
+                <p className="text-[13px] font-medium">{owner ? 'İşletme bilgileri ve ayarlar' : 'Hesabınız ve ayarlarınız'}</p>
+              </div>
+              {user
+                ? <Link href="/profilim/tercihler" aria-label="Bildirim ayarları" className={settingsBell}><Bell aria-hidden className="size-5" /></Link>
+                : <button type="button" onClick={askLogin} aria-label="Bildirim ayarları" className={settingsBell}><Bell aria-hidden className="size-5" /></button>}
+            </div>
+          </div>
+          <div className="-mt-[60px] flex flex-col items-center px-4 text-center">
+            <button
+              type="button"
+              aria-label="Profil fotoğrafı"
+              onClick={() => jwt ? setPhotoFor(jwt) : askLogin()}
+              className="relative size-[108px] rounded-full bg-white p-1 shadow-[0_8px_12px_rgba(0,0,0,0.15)] dark:bg-th-bg"
+            >
+              {photo
+                // eslint-disable-next-line @next/next/no-img-element
+                ? <img src={photo} alt="" className="size-full rounded-full object-cover" />
+                : <span className="flex size-full items-center justify-center rounded-full bg-mobile-icon text-4xl font-extrabold text-mobile-text dark:bg-brand-500/15 dark:text-th-fg">{initial}</span>}
+              {user && <span data-camera-badge className="absolute bottom-2 right-2 rounded-full border-2 border-white bg-mobile-brand p-1 text-mobile-ink"><Camera aria-hidden className="size-3" /></span>}
+            </button>
+            <p className="mt-3 max-w-full break-words text-xl font-extrabold text-th-fg">{displayName}</p>
+            <p className="mt-0.5 text-[13px] text-th-fg-sub">{subtitle}</p>
+          </div>
+        </section>
+
+        {!user && <GuestBanner className="md:col-span-2" />}
+
+        {service && withoutHours === service.id && (
+          <Link href="/isletmem/calisma-saatleri" className="flex min-h-11 items-center gap-3 rounded-2xl border border-red-200 bg-mobile-danger-bg p-4 dark:border-red-500/30 dark:bg-red-500/10 md:col-span-2">
+            <AlarmClock aria-hidden className="size-6 shrink-0 text-red-600 dark:text-red-400" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-bold text-red-700 dark:text-red-400">Çalışma saatleriniz tanımlı değil</span>
+              <span className="block text-[13px] text-th-fg">Tanımlanana kadar servisinize randevu alınamaz. Ayarlamak için dokunun.</span>
+            </span>
+            <ChevronRight aria-hidden className="size-5 shrink-0 text-red-600 dark:text-red-400" />
+          </Link>
+        )}
+
+        {/* Menü Bölümleri */}
+        {menuSections.map((section) => (
+          <div key={section.title}>
+            <h2 className="mb-2.5 ml-1 text-xs font-bold tracking-[0.5px] text-th-fg-muted">
+              {section.title}
+            </h2>
+            <div className="divide-y divide-mobile-line-soft overflow-hidden rounded-2xl bg-white shadow-[0_4px_10px_rgba(0,0,0,0.04)] dark:divide-th-border/10 dark:bg-th-overlay/[0.05]">
+              {section.items.map((item) => {
+                const Icon = ICONS[item.icon] || Shield
+                const rowCls = 'flex w-full items-center gap-3 p-4 text-left transition-colors hover:bg-brand-500/[0.06]'
+                const row = (
+                  <>
+                    <span data-icon-box className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-[10px] bg-mobile-icon dark:bg-brand-500/15">
+                      <Icon aria-hidden className="h-5 w-5 text-brand-500" />
+                    </span>
+                    <span className="min-w-0 flex-1 text-[15px] font-semibold text-[#374151] dark:text-th-fg">{item.label}</span>
+                    <ChevronRight aria-hidden className="h-5 w-5 flex-shrink-0 text-th-fg-muted" />
+                  </>
+                )
+                if (!user && !guestCanOpen(item.href))
+                  return <button key={item.label} type="button" onClick={askLogin} className={rowCls}>{row}</button>
+                return <Link key={item.label} href={item.href} className={rowCls}>{row}</Link>
+              })}
+            </div>
+          </div>
+        ))}
+
+        {/* Çıkış Yap */}
+        {user && <button
+          onClick={askLogout}
+          className="flex w-full items-center justify-center gap-2 rounded-2xl border border-[#FEE2E2] bg-mobile-danger-bg p-4 text-[15px] font-bold text-red-600 transition-colors hover:bg-red-100 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-400 dark:hover:bg-red-500/20 md:col-span-2"
+        >
+          <LogOut aria-hidden className="h-5 w-5" />
+          ÇIKIŞ YAP
+        </button>}
+
+        <div data-brand-signature className="flex items-center justify-center gap-2.5 md:col-span-2">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand-logo.png" alt="" width={34} height={34} />
+          <div>
+            <p className="text-[13px] font-bold text-th-fg-sub">Tamirhanem</p>
+            <p className="text-[11px] text-th-fg-sub">v{app.version}</p>
+          </div>
+        </div>
+        <AppAlert alert={alert} onClose={closeAlert} />
+        {jwt && photoFor === jwt && (
+          <ProfilePhotoDialog
+            photo={photo}
+            hint={service ? 'Servis profil fotoğrafınızı değiştirin' : 'Profil fotoğrafınızı değiştirin'}
+            upload={savePhoto}
+            remove={(service ? service.picture : ownPhoto) ? signal => savePhoto(null, signal) : undefined}
+            onClose={closePhoto}
+          />
+        )}
+
+      </PanelPage>
+    </div>
+  )
+}

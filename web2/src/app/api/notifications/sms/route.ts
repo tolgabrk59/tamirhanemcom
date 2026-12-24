@@ -80,8 +80,7 @@ export async function POST(request: NextRequest) {
       messageId: result.messageId,
     })
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Bilinmeyen hata'
-    console.error('SMS bildirim hatasi:', message)
+    console.error('SMS bildirim hatasi:', error instanceof Error ? error.name : 'Hata')
     return NextResponse.json(
       { success: false, error: 'SMS gonderilemedi' },
       { status: 500 }

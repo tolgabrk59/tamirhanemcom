@@ -1,0 +1,82 @@
+import type { LucideIcon } from 'lucide-react'
+import { Home, LayoutGrid, CalendarDays, Bot, Tag, User, Wallet, Store } from 'lucide-react'
+
+/** Single source of the five panel tabs (mobile app/(tabs)/_layout.tsx label and icon maps). */
+export type PanelRole = 'guest' | 'customer' | 'owner'
+export type PanelTabId = 'home' | 'appointments' | 'assistant' | 'offers' | 'profile'
+export type PanelTab = { id: PanelTabId; title: string; url: string; Icon: LucideIcon; tour?: string }
+
+// Customer Home tab: always the wash home (mobile Home.tsx redirects to CarWashHome unconditionally).
+export function homeTarget(owner: boolean) {
+  if (owner) return '/isletmem'
+  return '/oto-yikama'
+}
+
+/** Where the brand of the panel leads: the role's own start page, the public site for a guest only. */
+export function roleHome(role: PanelRole) {
+  return role === 'owner' ? '/isletmem' : role === 'customer' ? '/hizmet-sec' : '/'
+}
+
+const CUSTOMER: PanelTab[] = [
+  { id: 'home', title: 'Ana Sayfa', url: homeTarget(false), Icon: Home, tour: 'home' },
+  { id: 'appointments', title: 'Randevular', url: '/profilim/randevular', Icon: CalendarDays, tour: 'appointments' },
+  { id: 'assistant', title: 'TamirAsistan', url: '/asistan', Icon: Bot, tour: 'assistant' },
+  { id: 'offers', title: 'Fırsatlar', url: '/firsatlar', Icon: Tag, tour: 'campaigns' },
+  { id: 'profile', title: 'Profil', url: '/profilim', Icon: User, tour: 'profile' },
+]
+// İşletmem is the owner menu on /profilim (mobile ProfileTab); its pages are /isletmem/<section>.
+const OWNER: PanelTab[] = [
+  { id: 'home', title: 'Panel', url: homeTarget(true), Icon: LayoutGrid },
+  { id: 'appointments', title: 'Randevular', url: '/profilim/randevular', Icon: CalendarDays },
+  { id: 'assistant', title: 'TamirAsistan', url: '/asistan', Icon: Bot },
+  { id: 'offers', title: 'Kazanç', url: '/isletmem/kazanc', Icon: Wallet },
+  { id: 'profile', title: 'İşletmem', url: '/profilim', Icon: Store },
+]
+
+/** Guests see the customer tabs; each page shows its own guest state. */
+export function panelTabs(role: PanelRole): PanelTab[] {
+  return role === 'owner' ? OWNER : CUSTOMER
+}
+
+/** Which tab is current, by path: randevular keeps its sub pages; a campaign stays under Fırsatlar; profile = every other /profilim/* and, for an owner, /isletmem/* except kazanc. */
+export function isTabSelected(tabs: PanelTab[], index: number, path: string): boolean {
+  const tab = tabs[index]
+  if (tabs === OWNER && path.startsWith('/isletmem/') && path !== '/isletmem/kazanc') return tab.id === 'profile'
+  if (tab.id === 'appointments' && path.startsWith('/profilim/randevular/')) return true
+  if (tabs === CUSTOMER && tab.id === 'offers' && path.startsWith('/firsatlar/')) return true
+  return path === tab.url || (tab.id === 'profile' && path.startsWith('/profilim/') && !path.startsWith('/profilim/randevular'))
+}
+
+/** Label of the current tab, or null when no tab matches (a sub page). */
+export function currentTabTitle(tabs: PanelTab[], path: string): string | null {
+  const index = tabs.findIndex((_, i) => isTabSelected(tabs, i, path))
+  return index < 0 ? null : tabs[index].title
+}
+
+/** Whether a path is a root page of the navigation (brand in the header) rather than a sub page (back button). */
+export function isTabRoot(path: string): boolean {
+  const clean = (path.split('?')[0].replace(/\/+$/, '') || '/')
+  if ([...CUSTOMER, ...OWNER].some(tab => tab.url.split('?')[0] === clean)) return true
+  return clean === '/hizmet-sec'
+}
+
+/** Where "Geri" goes when there is no history: the section's own root, otherwise the role's home. */
+export function parentPath(path: string, owner: boolean): string {
+  const clean = path.split('?')[0].replace(/\/+$/, '') || '/'
+  // Business pages are opened from the menu on /profilim; a campaign from the discount list.
+  if (clean.startsWith('/isletmem/indirimler/')) return '/isletmem/indirimler'
+  if (clean.startsWith('/isletmem/') && !isTabRoot(clean)) return '/profilim'
+  const sections: [string, string][] = [
+    ['/isletmem/kazanc', '/isletmem/kazanc'],
+    ['/profilim/randevular', '/profilim/randevular'],
+    ['/profilim', '/profilim'],
+    ['/isletmem', '/isletmem'],
+    ['/firsatlar', '/firsatlar'],
+    ['/servis-ara', '/servis-ara'],
+  ]
+  const exact = sections.find(([prefix]) => clean === prefix)
+  // The section root itself (not a tab root): the role home; a tab root keeps itself.
+  if (exact) return isTabRoot(clean) ? clean : homeTarget(owner)
+  const section = sections.find(([prefix]) => clean.startsWith(prefix + '/'))
+  return section ? section[1] : homeTarget(owner)
+}

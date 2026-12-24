@@ -4,10 +4,11 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { usePathname } from 'next/navigation'
+import { SUPPORT } from '@/components/layout/legal'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Home, Search, CalendarDays, Wrench, Bot, Zap, Bell, Tag,
-  ChevronDown, User, X, Menu, Sun, Moon, Car, BookOpen, Building2, Phone, Store, LayoutDashboard, Coins, Settings, Globe,
+  ChevronDown, User, X, Menu, Sun, Moon, Car, BookOpen, Building2, Phone, Store, LayoutDashboard, Coins, Settings,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -17,8 +18,8 @@ import { useTheme } from '@/components/providers/ThemeProvider'
 const BUSINESS_LINKS: { href: string; label: string; Icon: LucideIcon }[] = [
   { href: '/isletmem', label: 'İşletme Paneli', Icon: LayoutDashboard },
   { href: '/profilim/randevular', label: 'Randevular', Icon: CalendarDays },
-  { href: '/isletmem?bolum=kazanc', label: 'Kazanç', Icon: Coins },
-  { href: '/isletmem?bolum=ayarlar', label: 'İşletme Ayarları', Icon: Settings },
+  { href: '/isletmem/kazanc', label: 'Kazanç', Icon: Coins },
+  { href: '/profilim', label: 'İşletme Ayarları', Icon: Settings },
 ]
 interface NavLink {
   href: string
@@ -134,6 +135,9 @@ import NotificationBell from './NotificationBell'
 
 export default function Sidebar() {
   const { account: businessAccount } = useAccount()
+  // Oturum açıkken ana sayfa paneldir; hesap yanıtı gelene kadar '/' kalır, onu da HomeRedirect yönlendirir.
+  const home = businessAccount ? (businessAccount.service ? '/isletmem' : '/hizmet-sec') : '/'
+  const links = navLinks.map((link) => link.href === '/' ? { ...link, href: home } : link)
   const pathname = usePathname()
   const { theme, toggleTheme } = useTheme()
   const [isMobileOpen, setIsMobileOpen] = useState(false)
@@ -170,7 +174,7 @@ export default function Sidebar() {
          ═══════════════════════════════════════════ */}
       <div className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-brand-500 shadow-lg">
         <div className="flex items-center justify-between h-14 px-4">
-          <Link href="/" onClick={(e) => handleNavClick(e, '/')} className="flex items-center">
+          <Link href={home} onClick={(e) => handleNavClick(e, home)} className="flex items-center">
             <Image src="/brand-logo.png" alt="TamirHanem" width={40} height={40} className="h-10 w-10 object-contain" priority />
             <span className="text-2xl font-extrabold tracking-tight font-display text-brand-950">tamirhanem</span>
           </Link>
@@ -238,18 +242,9 @@ export default function Sidebar() {
                   {label}
                 </Link>
               ))}
-              <div className="my-2 border-t border-brand-700/60" />
-              <Link
-                href="/"
-                onClick={() => setIsMobileOpen(false)}
-                className="flex items-center gap-3 px-2 py-2 rounded-xl text-sm font-semibold text-brand-100 hover:bg-brand-600/50 transition-colors"
-              >
-                <Globe className="w-4 h-4 shrink-0 text-brand-300" />
-                Normal Site
-              </Link>
             </div>
           )}
-            {navLinks.map((link) => {
+            {links.map((link) => {
               const Icon = link.icon
               const active = isActive(link.href)
               return (
@@ -359,21 +354,34 @@ export default function Sidebar() {
           </div>
 
           <div className="p-3 border-t border-brand-700/30 space-y-2">
-            <button
-              type="button"
-              onClick={() => window.dispatchEvent(new CustomEvent('open-login-modal', { detail: { tab: 'login' } }))}
-              className="flex items-center justify-center gap-2 w-full bg-brand-950 text-brand-500 px-4 py-2.5 rounded-xl font-semibold text-sm hover:bg-brand-900 transition-colors font-display"
-            >
-              <User className="w-4 h-4" />
-              Giriş Yap
-            </button>
-            <button
-              type="button"
-              onClick={() => window.dispatchEvent(new CustomEvent('open-login-modal', { detail: { tab: 'register' } }))}
-              className="flex items-center justify-center w-full bg-brand-500/20 text-brand-950 px-4 py-2.5 rounded-xl font-semibold text-sm hover:bg-brand-500/30 transition-colors border border-brand-700/30 font-display"
-            >
-              Kayıt Ol
-            </button>
+            {businessAccount ? (
+              <Link
+                href="/profilim"
+                onClick={() => setIsMobileOpen(false)}
+                className="flex items-center justify-center gap-2 w-full bg-brand-950 text-brand-500 px-4 py-2.5 rounded-xl font-semibold text-sm hover:bg-brand-900 transition-colors font-display"
+              >
+                <User className="w-4 h-4" />
+                Profilim
+              </Link>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => window.dispatchEvent(new CustomEvent('open-login-modal', { detail: { tab: 'login' } }))}
+                  className="flex items-center justify-center gap-2 w-full bg-brand-950 text-brand-500 px-4 py-2.5 rounded-xl font-semibold text-sm hover:bg-brand-900 transition-colors font-display"
+                >
+                  <User className="w-4 h-4" />
+                  Giriş Yap
+                </button>
+                <button
+                  type="button"
+                  onClick={() => window.dispatchEvent(new CustomEvent('open-login-modal', { detail: { tab: 'register' } }))}
+                  className="flex items-center justify-center w-full bg-brand-500/20 text-brand-950 px-4 py-2.5 rounded-xl font-semibold text-sm hover:bg-brand-500/30 transition-colors border border-brand-700/30 font-display"
+                >
+                  Kayıt Ol
+                </button>
+              </>
+            )}
           </div>
         </div>
       </aside>
@@ -385,7 +393,7 @@ export default function Sidebar() {
         <div className="flex flex-col items-center gap-2" />
 
         <div className="flex flex-col items-center justify-center mb-[min(8rem,9vh)] gap-[min(4rem,6vh)]">
-          <Link href="/" className="flex flex-col items-center ml-2">
+          <Link href={home} className="flex flex-col items-center ml-2">
             <span
               className="text-[#454545] text-[min(1.875rem,3.5vh)] leading-none whitespace-nowrap text-center font-accent"
               style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
@@ -393,7 +401,7 @@ export default function Sidebar() {
               &ldquo;her araç kıymetlidir&rdquo;
             </span>
           </Link>
-          <Link href="/" className="flex flex-col items-center">
+          <Link href={home} className="flex flex-col items-center">
             <span
               className="font-extrabold text-[min(3.75rem,6.8vh)] leading-none whitespace-nowrap tracking-tight text-[#454545] text-center"
               style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
@@ -409,7 +417,7 @@ export default function Sidebar() {
          ═══════════════════════════════════════════ */}
        {!/^\/(oto-yikama|servis-ara|randevu|profilim|isletmem|firsatlar|ai\/sohbet)(\/|$)/.test(pathname)&&<nav className="hidden lg:flex fixed bottom-0 left-16 right-0 h-14 bg-brand-500 z-40 items-center justify-between px-2 shadow-[0_-2px_10px_rgba(0,0,0,0.1)]" style={{ overflowX: 'clip', overflowY: 'visible' }}>
         <div className="flex items-center gap-0.5 flex-1 min-w-0">
-          {navLinks.map((link) => {
+          {links.map((link) => {
             const Icon = link.icon
             const active = isActive(link.href)
             return (
@@ -518,7 +526,7 @@ export default function Sidebar() {
 
           {/* WhatsApp Destek */}
           <a
-            href="https://wa.me/905446207275"
+            href={SUPPORT.whatsapp}
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center justify-center gap-1.5 px-2 py-2 bg-[#128C7E] hover:bg-[#075E54] rounded-lg transition-all text-white font-semibold text-xs shadow-md hover:shadow-lg font-display shrink-0 whitespace-nowrap"
@@ -532,7 +540,7 @@ export default function Sidebar() {
 
           {/* Hatalı Park Bildirimi */}
           <Link
-            href="/arac/park-mesaj"
+            href={SUPPORT.wrongPark}
             className="flex items-center justify-center gap-1.5 px-2 py-2 bg-transparent border-2 border-brand-950/60 hover:border-brand-950 hover:bg-brand-950/10 rounded-lg transition-all text-brand-950 font-semibold text-xs font-display shrink-0 whitespace-nowrap"
             title="Hatalı Park Bildirimi"
           >
@@ -542,7 +550,7 @@ export default function Sidebar() {
 
           {/* Hata Bildir */}
           <Link
-            href="/hata-bildir"
+            href={SUPPORT.report}
             className="flex items-center justify-center gap-1.5 px-2 py-2 bg-transparent border-2 border-brand-950/60 hover:border-brand-950 hover:bg-brand-950/10 rounded-lg transition-all text-brand-950 font-semibold text-xs font-display shrink-0 whitespace-nowrap"
             title="Hata Bildir"
           >

@@ -1,14 +1,15 @@
+const { appPath, srcPath, srcFile } = require('./_paths.cjs')
 const test=require('node:test')
 const assert=require('node:assert/strict')
 const fs=require('node:fs'),path=require('node:path'),ts=require('typescript')
 const {NextRequest}=require('next/server')
 const js=new Map()
 function load(file,fetch) {
-  if(!js.has(file)) js.set(file,ts.transpileModule(fs.readFileSync(file+'.ts','utf8'),{
+  if(!js.has(file)) js.set(file,ts.transpileModule(fs.readFileSync(srcFile(file),'utf8'),{
     compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS},
   }).outputText)
-  const resolve=name=>name.startsWith('.')?load(path.posix.join(path.posix.dirname(file),name),fetch):
-    name.startsWith('@/')?load('src/'+name.slice(2),fetch):require(name)
+  const resolve=name=>name.startsWith('.')?load(path.join(path.dirname(file), name),fetch):
+    name.startsWith('@/')?load(srcPath('src/'+name.slice(2)),fetch):require(name)
   const out={}
   new Function('exports','require','fetch','process',js.get(file))(out,resolve,fetch,{env:{STRAPI_API_URL:'https://fixture.invalid/api'}})
   return out
@@ -64,7 +65,7 @@ const raw={id:42,campaign_type:'first_wash',title:'Temizlik',discount_type:'fixe
   gradient_start_color:'#112233',gradient_end_color:'url(x)'}
 function harness(payload){
   const calls=[]
-  const {GET,POST}=load('src/app/api/home/route',async(url,opts)=>{
+  const {GET,POST}=load(appPath('api/home/route'),async(url,opts)=>{
     calls.push({url,opts})
     return Response.json(payload)
   })

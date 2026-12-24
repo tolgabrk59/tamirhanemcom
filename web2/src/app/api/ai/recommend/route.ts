@@ -85,7 +85,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ success: true, data: parsed })
   } catch (error) {
-    console.error('[AI] Recommend error:', error instanceof Error ? error.message : error)
+    console.error('[AI] Recommend error:', error instanceof Error ? error.name : 'Hata')
     const upstream = error instanceof ZaiError
     return NextResponse.json(
       { success: false, error: 'AI yanıt veremedi, lütfen tekrar deneyin.' },

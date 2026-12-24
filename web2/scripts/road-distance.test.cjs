@@ -1,3 +1,4 @@
+const { appPath, srcPath, srcFile } = require('./_paths.cjs')
 const test=require('node:test')
 const assert=require('node:assert/strict')
 const ts=require('typescript')
@@ -5,15 +6,15 @@ const fs=require('node:fs')
 const path=require('node:path')
 const modules=new Map()
 function load(file,fetch){
-  if(!modules.has(file))modules.set(file,ts.transpileModule(fs.readFileSync(file+'.ts','utf8'),{
+  if(!modules.has(file))modules.set(file,ts.transpileModule(fs.readFileSync(srcFile(file),'utf8'),{
     compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS},
   }).outputText)
   const out={}
   function resolve(name){
     if(name==='@/lib/rate-limit')return {rateLimit:async()=>null}
     if(name==='@/lib/cache/cache-manager')return {cachedFetch:async(k,fn)=>fn()}
-    if(name.startsWith('@/'))return load('src/'+name.slice(2),fetch)
-    if(name.startsWith('.'))return load(path.posix.join(path.posix.dirname(file),name),fetch)
+    if(name.startsWith('@/'))return load(srcPath('src/'+name.slice(2)),fetch)
+    if(name.startsWith('.'))return load(path.join(path.dirname(file), name),fetch)
     return require(name)
   }
   new Function('exports','require','fetch','process',modules.get(file))(out,resolve,fetch,{env:{STRAPI_API_URL:'https://fixture.invalid/api',STRAPI_API_TOKEN:'fixture-admin'}})
@@ -47,7 +48,7 @@ test('home nearest slice reorders when roads arrive without inventing missing di
 })
 function fixture(...answers){
   const calls=[]
-  const {POST}=load('src/app/api/services/distance/route',async(url,opt)=>{
+  const {POST}=load(appPath('api/services/distance/route'),async(url,opt)=>{
     calls.push(new URL(url))
     assert.equal(opt.cache,'no-store')
     assert.equal(opt.redirect,'error')
@@ -89,7 +90,7 @@ test('rate limits, missing targets and misaligned responses preserve the fallbac
 test('mobile wash and nearby entries use their own Strapi endpoints and user credentials',async()=>{
   for(const catalog of ['wash','nearby']){
     const calls=[]
-    const {GET}=load('src/app/api/services/search/route',async(url,opts)=>{
+    const {GET}=load(appPath('api/services/search/route'),async(url,opts)=>{
       assert.equal(opts.headers.Authorization,'Bearer fixture-user')
       calls.push(new URL(url))
       return Response.json({data:[{id:7,attributes:{name:'Servis',location:'İzmir',service_type:'car_wash',
@@ -108,7 +109,7 @@ test('mobile wash and nearby entries use their own Strapi endpoints and user cre
   }
 })
 test('full wash search accepts the same address and advertised pricing keys as suggestions',async()=>{
-  const {GET}=load('src/app/api/services/search/route',async()=>Response.json({data:[
+  const {GET}=load(appPath('api/services/search/route'),async()=>Response.json({data:[
     {id:41,attributes:{name:'Deniz',location:'İzmir',address:'Atatürk Sokak',available_service_keys:['ic_temizlik']}},
     {id:42,name:'Yağmur',location:'Konak',available_service_keys:['motor_yikama']},
   ]}))

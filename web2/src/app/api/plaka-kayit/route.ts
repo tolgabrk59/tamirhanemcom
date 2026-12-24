@@ -46,7 +46,7 @@ async function isPlateRegistered(plaka: string): Promise<boolean> {
       }
     }
   } catch (e) {
-    console.error('[plaka-kayit] Duplicate kontrol hatası:', e)
+    console.error('[plaka-kayit] Duplicate kontrol hatası:', e instanceof Error ? e.name : 'Hata')
   }
   return false
 }
@@ -68,7 +68,7 @@ async function findUserByPhone(phone: string): Promise<number | null> {
       if (u.phone === phone) return u.id
     }
   } catch (e) {
-    console.error('[plaka-kayit] User arama hatası:', e)
+    console.error('[plaka-kayit] User arama hatası:', e instanceof Error ? e.name : 'Hata')
   }
   return null
 }
@@ -119,7 +119,7 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    console.log('[plaka-kayit] Yeni kayıt:', plaka, 'telefon:', telefon)
+    console.log('[plaka-kayit] Yeni kayıt')
 
     // Mevcut kullanıcı var mı?
     let userId = await findUserByPhone(telefon)
@@ -157,8 +157,7 @@ export async function POST(request: NextRequest) {
       message: 'Plakanız başarıyla kaydedildi. Artık size mesaj gönderilebilir.',
     })
   } catch (error: unknown) {
-    const msg = error instanceof Error ? error.message : 'Bilinmeyen hata'
-    console.error('[plaka-kayit] Hata:', msg)
+    console.error('[plaka-kayit] Hata:', error instanceof Error ? error.name : 'Hata')
     return NextResponse.json(
       { success: false, error: 'Kayıt oluşturulamadı. Lütfen daha sonra tekrar deneyin.' },
       { status: 500 }

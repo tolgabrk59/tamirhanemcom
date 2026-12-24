@@ -9,6 +9,33 @@ export const phoneDigits = (v: unknown) => String(v ?? '').replace(/\D/g, '').sl
 export const isMobilePhone = (v: unknown) => /^5\d{9}$/.test(phoneDigits(v))
 export const phoneChanged = (next: unknown, current: unknown) => phoneDigits(next) !== phoneDigits(current)
 
+/** "(5XX) XXX XX XX" while typing or pasting; 0 and +90 prefixes are dropped. The bracket closes with the
+ *  fourth digit, so the backspace key can pass it. */
+export function formatPhone(v: unknown): string {
+  let digits = String(v ?? '').replace(/\D/g, '').replace(/^0+/, '')
+  if (digits.length > 10 && digits.startsWith('90')) digits = digits.slice(2)
+  const [, area, ...rest] = /^(\d{0,3})(\d{0,3})(\d{0,2})(\d{0,2})/.exec(digits) ?? []
+  if (!area) return ''
+  return ['(' + area + (rest[0] ? ')' : ''), ...rest.filter(Boolean)].join(' ')
+}
+/** A stored number the format would change (a short or foreign one) is shown as it is. */
+export function storedPhone(v: unknown): string {
+  const shown = formatPhone(v)
+  return phoneDigits(shown) === phoneDigits(v) ? shown : String(v ?? '')
+}
+
+// Mobile birth date picker: the years 1931-2010.
+export const BIRTH_MIN = '1931-01-01'
+export const BIRTH_MAX = '2010-12-31'
+export function calculateAge(birthDate: unknown, today = new Date()): number | null {
+  const [, year, month, day] = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(birthDate ?? '')) ?? []
+  if (!year) return null
+  const thisMonth = today.getMonth() + 1
+  const before = thisMonth < Number(month) || (thisMonth === Number(month) && today.getDate() < Number(day))
+  const age = today.getFullYear() - Number(year) - (before ? 1 : 0)
+  return age >= 0 ? age : null
+}
+
 export interface ProfileInput {
   name?: unknown
   surname?: unknown
@@ -48,6 +75,16 @@ export function avatarError(file: { type?: string; size?: number } | null | unde
     return 'Profil fotoğrafı JPEG, PNG veya WebP olmalı ve 5 MB\'ı geçmemelidir.'
   }
   return null
+}
+
+/** Stores (file) or removes (null) the user's own photo and returns its new address. */
+export async function saveAvatar(jwt: string, file: File | null, signal: AbortSignal): Promise<string> {
+  const body = file ? new FormData() : undefined
+  if (file) body?.append('files', file)
+  const response = await fetch('/api/user/avatar', { signal, method: file ? 'POST' : 'DELETE', headers: { Authorization: 'Bearer ' + jwt }, body })
+  const data = await response.json().catch(() => ({}))
+  if (!response.ok || data.success !== true) throw new Error(data.error || (file ? 'Fotoğraf yüklenemedi' : 'Profil fotoğrafı kaldırılamadı'))
+  return data.avatar || ''
 }
 
 // MyVehicles uses Turkish casing. AddVehiclePostRegister uses ordinary uppercase.

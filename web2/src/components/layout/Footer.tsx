@@ -1,18 +1,12 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import CopyrightYear from '@/components/layout/CopyrightYear'
 import Image from 'next/image'
 import { motion } from 'framer-motion'
 import { Mail, Phone, MapPin, ExternalLink, Globe, MessageCircle, Rss, Send } from 'lucide-react'
 import { cn } from '@/lib/utils'
-
-
-interface FooterLink {
-  label: string
-  href: string
-  external?: boolean
-}
+import { COMPANY, LEGAL_LINKS, type FooterLink } from '@/components/layout/legal'
 
 const HIZMETLER_LINKS: FooterLink[] = [
   { label: 'Servis Ara', href: '/servis-ara' },
@@ -27,18 +21,6 @@ const KAYNAKLAR_LINKS: FooterLink[] = [
   { label: 'SSS', href: '/sss' },
   { label: 'Yardım', href: '/yardim' },
   { label: 'API Docs', href: '/api-docs', external: true },
-]
-
-const LEGAL_LINKS: FooterLink[] = [
-  { label: 'Mesafeli Satış Sözleşmesi', href: '/mesafeli-satis-sozlesmesi' },
-  { label: 'Ön Bilgilendirme Formu', href: '/on-bilgilendirme-formu' },
-  { label: 'İptal ve İade Koşulları', href: '/iptal-iade' },
-  { label: 'Teslimat Koşulları', href: '/teslimat-kosullari' },
-  { label: 'Gizlilik Politikası', href: '/gizlilik' },
-  { label: 'KVKK Aydınlatma Metni', href: '/kvkk' },
-  { label: 'Çerez Politikası', href: '/cerez-politikasi' },
-  { label: 'Kullanım Şartları', href: '/kullanim-sartlari' },
-  { label: 'İletişim', href: '/iletisim' },
 ]
 
 interface SocialItem {
@@ -111,9 +93,6 @@ function FooterColumn({
 }
 
 export default function Footer({ initialYear }: { initialYear: number }) {
-  // Hydrate against the year embedded in the static document, then update on the device.
-  const [currentYear, setYear] = useState(initialYear)
-  useEffect(() => { setYear(new Date().getFullYear()) }, [])
 
   return (
     <footer className="relative bg-th-bg">
@@ -246,7 +225,7 @@ export default function Footer({ initialYear }: { initialYear: number }) {
             </nav>
 
             <p className="text-xs text-slate-600">
-              &copy; {currentYear} TamirHanem. Tüm hakları saklıdır.
+              &copy; <CopyrightYear initialYear={initialYear} /> TamirHanem. Tüm hakları saklıdır.
             </p>
           </div>
         </div>
@@ -257,13 +236,13 @@ export default function Footer({ initialYear }: { initialYear: number }) {
         <div className="section-container py-4">
           <div className="text-center space-y-1">
             <p className="text-[11px] text-slate-600">
-              Next AI Teknoloji Yazılım San. ve Tic. Ltd. Şti.
+              {COMPANY.name}
             </p>
             <p className="text-[10px] text-slate-700 leading-relaxed">
-              MERSİS: 0631206750700001 · Ticaret Sicil No: 25753 · Vergi Dairesi: Çorlu · Vergi No: 6312067507
+              {COMPANY.registry}
             </p>
             <p className="text-[10px] text-slate-700">
-              &copy; {currentYear} Next AI Teknoloji
+              &copy; <CopyrightYear initialYear={initialYear} /> Next AI Teknoloji
             </p>
           </div>
         </div>

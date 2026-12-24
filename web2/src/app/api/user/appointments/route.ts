@@ -1,7 +1,8 @@
-import { isOnlineAppointment, telafiNote, telafiRight } from '@/lib/telafi'
+import { activeReplacementBlock, isOnlineAppointment, telafiDeadline, telafiNote, telafiRight, telafiRoot } from '@/lib/telafi'
 import { NextRequest, NextResponse } from 'next/server'
 import { getJwtFromRequest } from '@/lib/auth'
 import { offerDetails } from '@/lib/pastOffer'
+import { slotArray, slotDay } from '@/lib/dateProposal'
 
 const STRAPI_API = (process.env.STRAPI_API_URL || 'https://api.tamirhanem.net/api').trim()
 
@@ -17,6 +18,36 @@ function panelSlot(raw: unknown) {
     }
   }
   return null
+}
+
+// frontend/utils/appointmentMapper.ts 11-34 and 125-127: damage fields with mobile aliases, then the
+// first `arac_hasar` fault record (Strapi v4 attributes / v5 flat, array or {data}). Mirrors
+// src/lib/damageReport.damageRecordOf without a new import so existing mock loaders keep working.
+function damageStatusOf(item: Record<string, unknown>) {
+  const text = (...values: unknown[]) => values.find(v => typeof v === 'string' && v) ?? null
+  const raw = item.fault_records as unknown
+  const list = Array.isArray(raw)
+    ? raw
+    : Array.isArray((raw as { data?: unknown[] } | null)?.data)
+      ? (raw as { data: unknown[] }).data
+      : []
+  let record: Record<string, unknown> | null = null
+  for (const entry of list) {
+    if (!entry || typeof entry !== 'object') continue
+    const row = ((entry as { attributes?: Record<string, unknown> }).attributes ?? entry) as Record<string, unknown>
+    const info = row.faultinfo
+    let damage = false
+    if (typeof info === 'string') {
+      try { damage = JSON.parse(info)?.type === 'arac_hasar' } catch { damage = info.includes('arac_hasar') }
+    }
+    if (damage) { record = row; break }
+  }
+  return {
+    damageReportedAt: text(item.damageReportedAt, item.damage_reported_at, item.hasarReportedAt, item.hasar_bildirildi_at, record?.datetime, record?.createdAt),
+    damageReportResponseDeadline: text(item.damageReportResponseDeadline, item.damage_report_response_deadline, item.hasarResponseDeadline, item.hasar_yanit_son_tarihi),
+    damageReportStatus: text(item.damageReportStatus, item.damage_report_status, item.hasarStatus, item.hasar_durumu) ??
+      (record ? (record.is_complate === true ? 'resolved' : 'pending') : null),
+  }
 }
 
 // Expo appointmentDisplay and AppointmentDetailModals use the booking's payment mode.
@@ -80,6 +111,8 @@ export async function GET(request: NextRequest) {
         ? raw.data
         : []
 
+    // Normalized rows for chain-root resolution (parent links, same owner, archived included with history=1).
+    const normalized = items.map((row) => ({ ...row, ...((row.attributes as Record<string, unknown>) || {}) }))
     const data = items.map((row) => {
       const item = { ...row, ...((row.attributes as Record<string, unknown>) || {}) }
       function relation(v: unknown) {
@@ -109,6 +142,10 @@ export async function GET(request: NextRequest) {
       const proposed = item.service_proposed_slot as {date?: string; timeSlot?: string} | null
       const primary = Array.isArray(matchedDate) ? matchedDate[0] : null
       const firstMatch = item.status === 'Tarih Belirlendi' && proposed?.date && proposed.timeSlot ? proposed : primary
+      // requestNewDate restores customer_preferred_slots, else matchedDate (exact backend slots).
+      const preferredSlots = slotArray(item.customer_preferred_slots)
+      const requestSlots = (preferredSlots.length ? preferredSlots : slotArray(matchedDate))
+        .map((m) => ({ date: slotDay(m), timeSlot: typeof m?.timeSlot === 'string' ? m.timeSlot : '' }))
 
       const appointmentDate =
         firstMatch?.date || String(item.appointmentDate || item.preferredDateTime || '')
@@ -127,6 +164,24 @@ export async function GET(request: NextRequest) {
 
       const deadline = Date.parse(String(item.free_rebook_deadline || item.noShowPaymentDeadline || ''))
       const replaced = relation(item.replacedByAppointment)?.id || typeof item.replacedByAppointment === 'number'
+      // Explicit note validity for the customer list (not derived from localized text):
+      // refund = unconditional; right = active right (telafi) with its own deadline;
+      // same_service = restored notice, valid only while unused, not replaced and the deadline is ahead.
+      const note = telafiNote(item)
+      const noteRefund = !!item.noshow_refund_status
+      const noteKind = note
+        ? noteRefund ? 'refund' : item.noshow_service_only && item.noshow_service_failure ? 'same_service' : 'right'
+        : null
+      const noteUntil = note && !noteRefund ? telafiDeadline(item) : null
+      // An explicit but unparseable deadline never falls back to the cancelledAt + 24h synthesis.
+      const noteExplicit = item.free_rebook_deadline || item.noShowPaymentDeadline
+      // Same-service restored notice: closed by a refund request or an active free replacement
+      // (appointment.js 1244/1277). Genuine noshow_refund_status refund notices stay unconditional.
+      const noteOpen = !item.free_rebook_used && !replaced && !item.hidden_by_user && !!noteUntil && noteUntil > Date.now() &&
+        !(noteExplicit && !(Date.parse(String(noteExplicit)) > 0)) &&
+        !['requested', 'completed'].includes(String(item.refund_status)) &&
+        !activeReplacementBlock(item, normalized)
+      const right = telafiRight(item, Date.now(), telafiRoot(item, normalized), normalized)
       const rebookActionUntil = status === 'Ödeme Bekliyor' && item.noShowMarkedAt && !item.free_rebook_used && !replaced
         ? Number.isFinite(deadline) ? deadline : Date.parse(String(item.noShowMarkedAt)) + 86400000
         : null
@@ -159,7 +214,6 @@ export async function GET(request: NextRequest) {
           campaignDiscount: Number(item.discount_amount || 0),
           walletDiscount: Number(item.wallet_discount || 0),
           claimedAt: item.customerClaimedDelivery && !item.vehicleDelivered ? item.customerClaimedDeliveryAt || null : null,
-          sameServiceOnly: !!(item.noshow_service_only || item.noShowMarkedAt || item.noshow_refund_status),
           replacement: !!item.isNoShowReplacement,
           transferred: !!replaced,
           processStartedAt: item.processStartedAt || null,
@@ -168,6 +222,15 @@ export async function GET(request: NextRequest) {
         readyAt: item.vehicleReadyAt || null,
         deliveredAt: item.vehicleDeliveredAt || null,
         completedAt: item.CompletedDate || item.autoCompletedAt || null,
+        // Damage-report window inputs (lib/damageReport mirrors the app's CompletedDate/updatedAt + transfer rule).
+        completedDate: item.CompletedDate || null,
+        // Damage report status (mobile appointmentMapper 11-34, 125-127): aliases first, then the
+        // arac_hasar fault record. Only timestamps and a status word are exposed, never raw record data.
+        ...damageStatusOf(item),
+        freeRebookUsed: item.free_rebook_used === true,
+        replacedByAppointment:
+          relation(item.replacedByAppointment)?.id ??
+          (typeof item.replacedByAppointment === 'number' ? item.replacedByAppointment : null),
         estimatedCompletion: item.estimatedCompletionTime || null,
         updatedAt: String(item.updatedAt || ''),
         attendance: item.katilim_durumu,
@@ -176,6 +239,7 @@ export async function GET(request: NextRequest) {
         claimed: Boolean(item.customerClaimedDelivery) && !item.vehicleDelivered,
         slots: (Array.isArray(item.customer_preferred_slots) && item.customer_preferred_slots.length ? item.customer_preferred_slots : item.status !== 'Tarih Belirlendi' && Array.isArray(matchedDate) ? matchedDate : []).filter((m: { date?: string; timeSlot?: string }) => m?.date && m?.timeSlot).map((m: { date?: string; timeSlot?: string }) => ({ date: String(m.date).slice(0, 10), timeSlot: String(m.timeSlot) })),
         primary: primary?.date && primary.timeSlot ? {date:String(primary.date).slice(0,10),timeSlot:String(primary.timeSlot)} : null,
+        requestSlots,
         proposals: Number(item.date_proposal_count || 0),
         campaign: String(item.campaign_type_applied || 'none'),
         creditServiceAmount: item.platform_kredi_servis_tutari != null ? Number(item.platform_kredi_servis_tutari) : null,
@@ -190,12 +254,17 @@ export async function GET(request: NextRequest) {
         completedByUser: item.userCompletionConfirmed,
         completedByService: item.serviceCompletionConfirmed,
         started: item.serviceStartedAt || item.processStartedAt,
+        // Needed by the customer list too (telafiNote when the right itself is closed).
+        sameServiceOnly: !!(item.noshow_service_only || item.noShowMarkedAt || item.noshow_refund_status),
         estimated: item.estimatedDuration,
         reported: item.customerReportedInProgress,
         noShowMarked: Boolean(item.noShowMarkedAt),
         review: item.noShowReviewPending,
-        rebookUntil: item.free_rebook_used ? null : item.free_rebook_deadline, telafi: searchParams.has("serviceId") ? null : telafiRight(item),
-        telafiNote: searchParams.has("serviceId") ? null : telafiNote(item),
+        rebookUntil: item.free_rebook_used ? null : item.free_rebook_deadline, telafi: searchParams.has("serviceId") ? null : right,
+        telafiNote: searchParams.has("serviceId") ? null : note,
+        telafiNoteKind: searchParams.has("serviceId") ? null : noteKind,
+        telafiNoteValid: searchParams.has("serviceId") ? null : note ? (noteKind === 'refund' || (noteKind === 'right' ? !!right : noteOpen)) : null,
+        telafiNoteUntil: searchParams.has("serviceId") ? null : noteUntil,
         percent: item.refundPercentage,
         duration: item.total_duration,
         issue: item.issueReportedAt && (!item.issueStatus || item.issueStatus==='none') ? 'reported' : item.issueStatus,

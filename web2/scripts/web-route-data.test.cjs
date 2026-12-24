@@ -1,16 +1,20 @@
+const { appPath } = require('./_paths.cjs')
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const ts = require('typescript')
 function load(route, fetch) {
-  const src = require('fs').readFileSync('src/app/api/'+route+'/route.ts','utf8')
+  const src = require('fs').readFileSync(appPath('api/'+route+'/route.ts'),'utf8')
   const code = ts.transpileModule(src,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText
   const out={}
-  new Function('exports','require','fetch',code)(out,k=>k==='@/lib/auth'?{getJwtFromRequest:()=> 'mock'}:k==='@/lib/pastOffer'?pastOffers:require(k),fetch)
+  new Function('exports','require','fetch',code)(out,k=>k==='@/lib/auth'?{getJwtFromRequest:()=> 'mock'}:k==='@/lib/pastOffer'?pastOffers:k==='@/lib/vehicleRules'?vehicleRules:require(k),fetch)
   return out.GET
 }
 const pastOffers={}
 new Function('exports',ts.transpileModule(require('fs').readFileSync('src/lib/pastOffer.ts','utf8'),
   {compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(pastOffers)
+const vehicleRules={}
+new Function('exports','require',ts.transpileModule(require('fs').readFileSync('src/lib/vehicleRules.ts','utf8'),
+  {compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(vehicleRules,require)
 test('mobile offer history only includes visible appointments belonging to the caller',async()=>{
   const row={id:1,user:{id:14},status:'Onaylandı',offerPrice:150,matchedDate:[{date:'2022-01-01',timeSlot:'8:00-9:00'}],
     category:{data:{id:5,attributes:{name:'Bakım'}}},vehicle:{data:{id:2,attributes:{Brand:'Ford',Model:'Focus',license_plate:'Test',km:0,yakit_turu:'Dizel',secret:'private'}}},
@@ -50,6 +54,13 @@ test('web request and mobile offer with the same ID remain distinct',async()=>{
     Response.json([{id:7,user:14,status:'Onaylandı',matchedDate:'2021-01-02',offerPrice:99}]))
   const {data}=await (await read({})).json()
   assert.deepEqual(data.map(t=>[t.id,!!t.details]),[[7,false],[7,true]])
+})
+test('past offers take the service rating and picture from the appointment row',async()=>{
+  const row={id:1,user:14,status:'Onaylandı',matchedDate:'2021-01-02',offerPrice:99}
+  const read=load('user/offers',async url=>url.endsWith('/users/me') ? Response.json({id:14}) :
+    Response.json([{...row,service:{id:12,rating:4.6,ProfilePicture:{url:'/uploads/a.jpg'}}},{...row,id:2,service:{id:13,rating:null}}]))
+  const {data}=await (await read({nextUrl:new URL('https://web.invalid/?gecmis=1')})).json()
+  assert.deepEqual(data.map(r=>[r.id,r.serviceRating,r.serviceImage.replace(/^https?:\/\/[^/]+/,'')]),[[1,4.6,'/uploads/a.jpg'],[2,null,'']])
 })
 test('service calendar reads only public closures, including partial hours',async()=>{
  const read=load('services/[id]/appointments',async(url,options)=>{
