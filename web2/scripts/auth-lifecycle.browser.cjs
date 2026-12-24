@@ -581,9 +581,20 @@ module.exports = async function run(browser, origin, width, state) {
         await phoneInput().fill(REGISTERED_PHONE)
         const hint = form.getByText(PHONE_TAKEN, { exact: true }).first()
         await hint.waitFor()
-        const typed = { shown: (await hint.innerText()).trim(), requests: log.authRequests.slice(from), smsFromBrowser: smsFromBrowser(from), smsAtStrapi: smsAtStrapi(strapiFrom) }
+        // The warning is tied to the input: the field is invalid and described by the warning's own id, with the error border.
+        const describedText = await phoneInput().evaluate(el => { const id = el.getAttribute('aria-describedby'); return id ? (document.getElementById(id)?.textContent ?? '').trim() : null })
+        const typed = {
+          shown: (await hint.innerText()).trim(), ariaInvalid: await phoneInput().getAttribute('aria-invalid'), describedBy: await phoneInput().getAttribute('aria-describedby'), describedText,
+          errorBorder: await phoneInput().evaluate(el => el.classList.contains('border-red-500/60')), alertRole: await hint.getAttribute('role'),
+          requests: log.authRequests.slice(from), smsFromBrowser: smsFromBrowser(from), smsAtStrapi: smsAtStrapi(strapiFrom),
+        }
         assert.equal(typed.smsFromBrowser + typed.smsAtStrapi, 0, 'P1: typing the number sends no SMS')
         assert.ok(typed.requests.some(r => r.path === '/api/auth/availability?type=phone&value=' + REGISTERED_PHONE), 'P1: the number is asked through the availability proxy; evidence ' + JSON.stringify(typed))
+        assert.equal(typed.ariaInvalid, 'true', 'P1: the phone field is aria-invalid while the warning is shown')
+        assert.ok(typed.describedBy && typed.describedBy.startsWith('register-phone-error'), 'P1: the phone field is aria-describedby the warning; evidence ' + JSON.stringify(typed))
+        assert.equal(typed.describedText, PHONE_TAKEN, 'P1: the described element is the warning text itself')
+        assert.equal(typed.errorBorder, true, 'P1: the phone field carries the error border class')
+        assert.equal(typed.alertRole, 'alert', 'P1: the warning under the field is announced (role=alert)')
         await fillRest(form)
         await form.locator('form button[type="submit"]').click()
         await form.getByRole('alert').filter({ hasText: PHONE_TAKEN }).first().waitFor()
@@ -609,6 +620,9 @@ module.exports = async function run(browser, origin, width, state) {
         await phoneInput().fill('5321234567')
         await page.waitForTimeout(1200)
         assert.equal(await phoneInput().locator('xpath=../..').getByText(PHONE_TAKEN, { exact: true }).count(), 0, 'P1: the warning under the field is gone for another number')
+        assert.equal(await phoneInput().getAttribute('aria-invalid'), null, 'P1: aria-invalid is gone for another number')
+        assert.equal(await phoneInput().getAttribute('aria-describedby'), null, 'P1: aria-describedby is gone for another number')
+        assert.equal(await phoneInput().evaluate(el => el.classList.contains('border-red-500/60')), false, 'P1: the error border is gone for another number')
       })
       // ── P2 unregistered number: the flow completes through the real register route, with no server key ─────────
       await scenario('P2 signup: an unregistered number gets one SMS and the registration completes', async () => {

@@ -43,9 +43,14 @@ const SERVICE_TYPES: Record<string, string> = {
 }
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const TITLE_ID = 'login-modal-title'
+// Ids of the two register fields whose inline error is tied to the input (aria-describedby) and announced.
+const USERNAME_ERROR_ID = 'register-username-error'
+const PHONE_ERROR_ID = 'register-phone-error'
 
-function FieldError({ text }: { text: string | false }) {
-  return text ? <p className="text-xs text-red-400">{text}</p> : null
+// With an id the text is the field's announced error (role="alert" fires once, when it appears;
+// the node stays the same while the text does, so typing does not repeat it); without one it is a plain hint.
+function FieldError({ text, id }: { text: string | false; id?: string }) {
+  return text ? <p id={id} role={id ? 'alert' : undefined} className="text-xs text-red-400">{text}</p> : null
 }
 
 interface ThUser { id: number; username: string; jwt: string; name?: string; email?: string; phone?: string; firstName?: string; lastName?: string }
@@ -630,6 +635,7 @@ export default function LoginModal({
     : !phoneTouched ? false
     : !regPhone ? 'Telefon numarası gerekli'
     : !/^5\d{9}$/.test(regPhone.replace(/\D/g, '')) && 'Geçerli bir telefon numarası girin'
+  const usernameError = !!regUsername && regUsername.length < 5 && 'En az 5 karakter'
   const birthError = regBirthDate ? age !== null && age < 18 && '18 yaşından küçükler kayıt olamaz'
     : birthTouched && 'Doğum tarihi zorunlu'
   const pickerName = [choice?.user.firstName, choice?.user.lastName].filter(Boolean).join(' ')
@@ -928,9 +934,11 @@ export default function LoginModal({
                             <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-th-fg-muted pointer-events-none" />
                             <input type="text" value={regUsername} onChange={e => { invalidate(); setRegUsername(cleanUsername(e.target.value)) }}
                               placeholder="En az 5 karakter" maxLength={USERNAME_MAX} autoComplete="username" autoCapitalize="none" spellCheck={false}
-                              className="w-full pl-10 pr-4 py-2.5 bg-th-overlay/5 border border-th-border/15 rounded-xl text-sm text-th-fg placeholder:text-th-fg-muted focus:outline-none focus:border-brand-500/40 transition-all" />
+                              aria-invalid={usernameError ? true : undefined} aria-describedby={usernameError ? USERNAME_ERROR_ID : undefined}
+                              className={cn('w-full pl-10 pr-4 py-2.5 bg-th-overlay/5 border rounded-xl text-sm text-th-fg placeholder:text-th-fg-muted focus:outline-none transition-all',
+                                usernameError ? 'border-red-500/60 focus:border-red-500/60' : 'border-th-border/15 focus:border-brand-500/40')} />
                           </div>
-                          <FieldError text={!!regUsername && regUsername.length < 5 && 'En az 5 karakter'} />
+                          <FieldError id={USERNAME_ERROR_ID} text={usernameError} />
                         </div>
 
                         <div className="space-y-1.5">
@@ -971,9 +979,11 @@ export default function LoginModal({
                             <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-th-fg-muted pointer-events-none" />
                             <input type="tel" inputMode="numeric" value={regPhone} onChange={e => editPhone(formatPhone(e.target.value))} onBlur={() => setPhoneTouched(true)}
                               placeholder="5XX XXX XX XX" autoComplete="tel-national"
-                              className="w-full pl-10 pr-4 py-2.5 bg-th-overlay/5 border border-th-border/15 rounded-xl text-sm text-th-fg placeholder:text-th-fg-muted focus:outline-none focus:border-brand-500/40 transition-all" />
+                            aria-invalid={phoneError ? true : undefined} aria-describedby={phoneError ? PHONE_ERROR_ID : undefined}
+                            className={cn('w-full pl-10 pr-4 py-2.5 bg-th-overlay/5 border rounded-xl text-sm text-th-fg placeholder:text-th-fg-muted focus:outline-none transition-all',
+                              phoneError ? 'border-red-500/60 focus:border-red-500/60' : 'border-th-border/15 focus:border-brand-500/40')} />
                           </div>
-                          <FieldError text={phoneError} />
+                          <FieldError id={PHONE_ERROR_ID} text={phoneError} />
                         </div>
 
                         <button type="button" aria-expanded={moreInfo} onClick={() => setMoreInfo(v => !v)}

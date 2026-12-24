@@ -510,6 +510,50 @@ test('inline errors appear only after typing or leaving the field', () => {
   assert.match(m.html(), /(9|10) yaş/)
 })
 
+test('phone and username inline errors are tied to their input (aria-invalid, aria-describedby) and announced once', async () => {
+  const TAKEN = 'Bu telefon numarası zaten kayıtlı'
+  const m = runModal({ props: { defaultTab: 'register' }, fetch: async path => path.includes('availability') ? json({ available: false, reason: TAKEN, format_valid: true }) : registerApi(path) })
+  const phone = () => m.input('autoComplete', 'tel-national')
+  const user = () => m.input('autoComplete', 'username')
+  const described = input => {
+    const id = input().props['aria-describedby']
+    if (!id) return null
+    const p = m.one(m.all('p').filter(node => node.props.id === id), 'error text ' + id)
+    return { text: m.text(p), role: p.props.role }
+  }
+  // Clean fields carry neither attribute.
+  assert.equal(phone().props['aria-invalid'], undefined); assert.equal(described(phone), null)
+  assert.equal(user().props['aria-invalid'], undefined); assert.equal(described(user), null)
+  assert.doesNotMatch(phone().props.className, /red/, 'no error border on a clean field')
+  // Username: too short while typing.
+  m.type('autoComplete', 'username', 'ali')
+  assert.equal(user().props['aria-invalid'], true)
+  assert.deepEqual(described(user), { text: 'En az 5 karakter', role: 'alert' })
+  assert.match(user().props.className, /border-red-500\/60/)
+  m.type('autoComplete', 'username', 'ali_y')
+  assert.equal(user().props['aria-invalid'], undefined); assert.equal(described(user), null)
+  assert.doesNotMatch(user().props.className, /red/)
+  m.type('autoComplete', 'tel-national', '5559998877')
+  m.nodes() // the mock runtime arms the availability effect (500 ms timer) on render
+  await new Promise(resolve => setTimeout(resolve, 650)); await flush()
+  assert.equal(phone().props['aria-invalid'], true)
+  assert.deepEqual(described(phone), { text: TAKEN, role: 'alert' })
+  assert.match(phone().props.className, /border-red-500\/60/)
+  assert.equal(m.all('p').filter(p => p.props.role === 'alert' && m.text(p) === TAKEN).length, 1, 'the warning is one live node, not one per render')
+  // Another number clears all of it; a local format error is tied the same way.
+  m.type('autoComplete', 'tel-national', '5321')
+  assert.equal(phone().props['aria-invalid'], undefined); assert.equal(described(phone), null)
+  assert.equal(m.all('p').filter(p => m.text(p) === TAKEN).length, 0)
+  phone().props.onBlur(); m.type('autoComplete', 'tel-national', '532')
+  assert.equal(phone().props['aria-invalid'], true)
+  assert.deepEqual(described(phone), { text: 'Geçerli bir telefon numarası girin', role: 'alert' })
+  // The other fields keep their plain hint: no id, no role, no aria on the input.
+  m.type('placeholder', 'Şifre', '123')
+  const pass = m.input('placeholder', 'Şifre')
+  assert.equal(pass.props['aria-invalid'], undefined); assert.equal(pass.props['aria-describedby'], undefined)
+  assert.equal(m.all('p').filter(p => m.text(p) === 'Şifre en az 6 karakter olmalı')[0].props.role, undefined)
+})
+
 test('an invalid optional e-mail stops before any request; a valid or empty one goes on', async () => {
   for (const [email, sent] of [['a@b', false], ['yok', false], ['', true], [' a@b.co ', true]]) {
     const m = runModal({ props: { defaultTab: 'register' }, fetch: registerApi })
