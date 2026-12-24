@@ -7,6 +7,8 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 const http = require('node:http')
+const { isolateEnv } = require('./_env.cjs')
+isolateEnv()
 
 const out = path.join('output', 'playwright', 'past-offers')
 const user = { id: 71, jwt: 'fixture-pc', username: 'Test', name: 'Test', phone: '5550100', services: [] }

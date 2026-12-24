@@ -11,6 +11,8 @@ const assert = require('node:assert/strict')
 const crypto = require('node:crypto')
 const fs = require('node:fs')
 const path = require('node:path')
+const { isolateEnv } = require('./_env.cjs')
+isolateEnv()
 const out = 'output/playwright/apple-login'
 const sha256 = text => crypto.createHash('sha256').update(text).digest('hex')
 const CONFIGURED = process.argv.includes('--configured') || !!process.env.NEXT_PUBLIC_APPLE_CLIENT_ID

@@ -16,6 +16,14 @@ async function run(browser, origin, width, {USER, JWT, SHOP, DATE, CATEGORIES}) 
   const offer = {id:31,title:'Yıkama fırsatı',campaign_type:'first_wash',service:{id:SHOP.id},discount_type:'percentage',discount_value:10,applicable_car_wash_services:['dis_yikama']}
   const loyalty = {...offer,id:33,campaign_type:'loyalty',loyalty_wash_count:5}
   const offers = [offer,{...offer,id:32,title:'Çoklu fırsat',applicable_car_wash_services:['dis_yikama','motor_yikama']},loyalty]
+  // F3: the linked-business list for the link scenarios ('one', or 'two' with a second business for "another
+  // business clears the slot"). The real route filters by city, which the link's lookup sets from the fixture's
+  // free-form location while its city field says Tekirdağ, so the linked shop is answered directly here; the
+  // fixture prices the otomobil class only, so the SUV class (the Tiguan pick) gets the same list 50 ₺ dearer.
+  const pricing = Object.fromEntries(Object.entries(SHOP.attributes.car_wash_pricing).map(([key,rows])=>[key,{...rows,suv:{...rows.otomobil,price:rows.otomobil.price+50}}]))
+  const listed = id=>({id,...SHOP.attributes,name:id===SHOP.id?SHOP.attributes.name:'Parlak Yıkama',car_wash_pricing:pricing,campaigns:[]})
+  let listMode = null
+  const dialogs = []
   await page.route('**/*',route=>{
     const request = route.request()
     const url = new URL(request.url())
@@ -24,6 +32,9 @@ async function run(browser, origin, width, {USER, JWT, SHOP, DATE, CATEGORIES}) 
     const path = url.pathname, api = url.searchParams.get('path')
     if(path==='/api/auth/login')return json({success:true,user:USER,jwt:JWT})
     if(path==='/api/categories')return json({success:true,data:[...CATEGORIES.map(item=>({...item,category_type:'car_wash'})),{id:14,name:'Motor Bakım',category_type:'industrial',slug:'motor-bakim'}]})
+    if(path==='/api/brands')return json({success:true,data:[{brand:'SEAT'},{brand:'Volkswagen'}]})
+    if(path==='/api/models')return json({success:true,data:url.searchParams.get('brand')==='Volkswagen'?[{model:'Tiguan'}]:[{model:'Arona'},{model:'Ateca'}]})
+    if(listMode && path==='/api/services/search' && url.searchParams.get('wash')==='1')return json({success:true,data:[listed(SHOP.id),...(listMode==='two'?[listed(991)]:[])]})
     if(path==='/api/services/search' && url.searchParams.get('categoryType')==='industrial')return json({success:true,data:[{id:811,name:'Motor Servisi',location:'Çorlu',service_type:'industrial'}]})
     if(api==='wash-home-campaigns/grouped')return json({data:[{campaigns:offers}]})
     if(api==='service-user-wash-counts/my-status/'+SHOP.id)return json({data:{total_washes:0,firstWashCampaigns:offers.slice(0,2),loyaltyCampaign:loyalty}})
@@ -40,6 +51,7 @@ async function run(browser, origin, width, {USER, JWT, SHOP, DATE, CATEGORIES}) 
     if(path.startsWith('/api/notifications/'))return json({success:true})
     return route.continue()
   })
+  page.on('dialog',dialog=>{dialogs.push(dialog.message());return dialog.accept()})
   const nav = page.getByRole('navigation',{name:'Randevu adımları'})
   const button = name=>page.getByRole('main').getByRole('button',{name,exact:true})
   const summary = page.getByRole('region',{name:'Fiyat özeti'})
@@ -63,6 +75,30 @@ async function run(browser, origin, width, {USER, JWT, SHOP, DATE, CATEGORIES}) 
     }),labels[index]+' fits')
   }
   const guestUrl = `${origin}/randevu?serviceId=${SHOP.id}&tip=car_wash&hizmet=dis_yikama&campaign=31&date=${DATE}&time=11:00`
+  // F3/F4: the service page's slot link with a new vehicle. Returns at the provider step with the linked business listed.
+  const link = (query='')=>`${origin}/randevu?serviceId=${SHOP.id}&tip=car_wash${query}`
+  const timeSelect = page.locator('select:has(option[value="11:00"])').first()
+  // Without a date the time list is empty: the select is found by its placeholder then.
+  const emptyTimeSelect = page.locator('select:has(option:text-is("Saat seçin"))').first()
+  const pick = (option)=>page.locator(`select:has(option:text-is("${option}"))`).selectOption({label:option})
+  const newVehicle = async (query,{brand='SEAT',model='Arona'}={})=>{
+    await page.goto(link(query))
+    await heading('Araç Seçimi').waitFor()
+    await page.getByRole('button',{name:'Yeni araç ekle'}).click()
+    await page.locator('label:has-text("Plaka") input').fill('34ABC123')
+    await pick(brand)
+    await pick(model)
+    await pick('2024')
+    await pick('Benzin')
+  }
+  // The new vehicle, the first service, up to the provider step with the linked business listed.
+  const arrive = async (query,vehicle)=>{
+    await newVehicle(query,vehicle)
+    await advance('Hizmetler')
+    await pick('Dış Yıkama')
+    await advance('Servis Seçimi')
+    await page.getByRole('group',{name:'Servisler',exact:true}).getByRole('button').filter({hasText:SHOP.attributes.name}).waitFor()
+  }
   try {
     await page.goto(guestUrl)
     const gate=page.getByRole('dialog',{name:'Giriş Gerekli'})
@@ -152,6 +188,52 @@ async function run(browser, origin, width, {USER, JWT, SHOP, DATE, CATEGORIES}) 
       assert.equal(body.campaign,kind==='single'?31:kind==='multi'?32:undefined)
       assert.equal(Number(body.vehicle_id),4)
     }
+    console.log(width,'link')
+    // F4: the model years start at the shared rule's newest year (next year from October on), not at 2025.
+    const newest = String(new Date().getFullYear()+(new Date().getMonth()>=9?1:0))
+    await newVehicle('')
+    const years = page.locator('select:has(option:text-is("2024")) option')
+    assert.equal((await years.nth(1).textContent()).trim(),newest)
+    assert.equal(await years.count(),newest-1985+2,'every year down to 1985 plus the placeholder')
+    // F3: the linked date and time survive the vehicle (an SUV: another class) and the first service; step 4 opens filled.
+    listMode = 'one'
+    await arrive(`&date=${DATE}&time=11:00`,{brand:'Volkswagen',model:'Tiguan'})
+    await advance('Tarih/Saat')
+    await check(['Araç Seçimi','Hizmetler','Servis Seçimi','Tarih/Saat','Onay'],3)
+    assert.equal(await page.locator('input[type=date]').first().inputValue(),DATE)
+    assert.equal(await timeSelect.inputValue(),'11:00')
+    assert.ok(await button('Devam Et').isEnabled(),'a valid linked slot continues')
+    await shot('link')
+    // F3: another business clears it, as before; the date step does not continue without a slot.
+    listMode = 'two'
+    try {
+      await arrive(`&date=${DATE}&time=11:00`,{})
+      const before = dialogs.length
+      await page.getByRole('group',{name:'Servisler',exact:true}).getByRole('button').filter({hasText:'Parlak Yıkama'}).click()
+      assert.ok(dialogs.length>before,'the business change asks first (a campaign is chosen)')
+      await advance('Tarih/Saat')
+      assert.equal(await page.locator('input[type=date]').first().inputValue(),'')
+      assert.equal(await emptyTimeSelect.inputValue(),'')
+      assert.ok(await button('Devam Et').isDisabled())
+      await shot('link-cleared')
+    } finally { listMode = 'one' }
+    // F3: a time the slot rules refuse (11:10 is off the half-hour grid) is not selected and cannot continue.
+    await arrive(`&date=${DATE}&time=11:10`,{})
+    await advance('Tarih/Saat')
+    assert.equal(await page.locator('input[type=date]').first().inputValue(),DATE,'the date stays')
+    assert.equal(await timeSelect.inputValue(),'')
+    assert.ok(await button('Devam Et').isDisabled())
+    assert.equal(await page.locator('select:has(option:text-is("Saat seçin")) option[value="11:10"]').count(),0,'11:10 is not offered')
+    await timeSelect.selectOption('11:00')
+    assert.ok(await button('Devam Et').isEnabled(),'a listed time continues')
+    // F3: yesterday is outside the window: both go.
+    const yesterday = new Date(Date.now()-86400000).toISOString().slice(0,10)
+    await arrive(`&date=${yesterday}&time=11:00`,{})
+    await advance('Tarih/Saat')
+    assert.equal(await page.locator('input[type=date]').first().inputValue(),'')
+    assert.equal(await emptyTimeSelect.inputValue(),'')
+    assert.ok(await button('Devam Et').isDisabled())
+    listMode = null
     for(const id of [91,92]){
       await page.goto(`${origin}/randevu?telafi=${id}&serviceId=811`)
       const labels=['Araç Seçimi',...(id===91?['Hizmetler']:[]),'Tarih/Saat','Onay']
@@ -169,7 +251,7 @@ async function run(browser, origin, width, {USER, JWT, SHOP, DATE, CATEGORIES}) 
     }
     assert.equal(posts.length,4)
     assert.deepEqual(errors,[])
-    console.log(width,'PASS guest, 3/4/5 steps, industrial, back, validation, sticky summary, request bodies')
+    console.log(width,'PASS guest, 3/4/5 steps, industrial, back, validation, sticky summary, request bodies, link slot kept/cleared/refused, model years')
   } catch(error){
     await shot('failure')
     throw error

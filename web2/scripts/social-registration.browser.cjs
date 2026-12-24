@@ -17,6 +17,8 @@ const assert = require('node:assert/strict')
 const crypto = require('node:crypto')
 const fs = require('node:fs')
 const path = require('node:path')
+const { isolateEnv } = require('./_env.cjs')
+isolateEnv()
 const out = 'output/playwright/social-registration'
 const CLIENT_ID = (process.env.NEXT_PUBLIC_APPLE_CLIENT_ID || '').trim()
 const REDIRECT_URI = (process.env.NEXT_PUBLIC_APPLE_REDIRECT_URI || '').trim()

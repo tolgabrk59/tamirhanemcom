@@ -7,6 +7,8 @@
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
+const { isolateEnv } = require('./_env.cjs')
+isolateEnv()
 const out = 'output/playwright/hero-flags'
 
 const CARDS = ['Oto Yıkama', 'Oto Sanayi', 'Oto Sigorta', 'Oto Kiralama', '2. El Parça']

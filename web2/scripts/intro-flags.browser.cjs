@@ -16,6 +16,8 @@
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
+const { isolateEnv } = require('./_env.cjs')
+isolateEnv()
 const out = 'output/playwright/intro-flags'
 
 const SEEN = 'tamirhanem-intro-seen'

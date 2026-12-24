@@ -1,9 +1,28 @@
+import { after } from 'next/server'
 import { getRedis } from './redis'
 import type { CacheConfig } from './keys'
 
 interface CacheEntry<T> {
   data: T
   ts: number // timestamp in ms
+}
+
+/** Yanıt önbelleğe alınmaya değer mi? isValid verilmemişse her yanıt değer. */
+function isCacheable<T>(data: T, config: CacheConfig): boolean {
+  return !config.isValid || config.isValid(data)
+}
+
+/**
+ * Yanıt bittikten sonra da bitmesi gereken işi (Redis yazma, arka plan yenileme) çalışma ortamına bırakır.
+ * Workers'ta yanıt bitince beklenmeyen iş kesilir. next/server after, OpenNext'de ctx.waitUntil'a, next start'ta
+ * sunucunun yanıt sonrası beklemesine gider. İstek kapsamı dışında (birim testi) after fırlatır: iş kendi başına sürer.
+ */
+function afterResponse(task: Promise<void>): void {
+  try {
+    after(task)
+  } catch {
+    // istek kapsamı yok
+  }
 }
 
 /**
@@ -13,6 +32,7 @@ interface CacheEntry<T> {
  * 2. Redis'te varsa ama stale → stale veriyi döner, arka planda fetcher çağırıp günceller
  * 3. Redis'te yoksa → fetcher çağırır, Redis'e yazar, döner
  * 4. Redis erişilemiyorsa → fetcher'a fallback, hata loglar
+ * isValid verilen bir kayıt için geçersiz yanıt (ör. boş kategori listesi) ne okunur ne yazılır.
  */
 export async function cachedFetch<T>(
   key: string,
@@ -29,7 +49,7 @@ export async function cachedFetch<T>(
   try {
     const cached = await redis.get<CacheEntry<T>>(key)
 
-    if (cached && cached.data !== undefined && cached.ts) {
+    if (cached && cached.data !== undefined && cached.ts && isCacheable(cached.data, config)) {
       const ageSeconds = (Date.now() - cached.ts) / 1000
 
       // Fresh — direkt dön
@@ -51,8 +71,8 @@ export async function cachedFetch<T>(
   // Cache miss veya expired — fetch et ve kaydet
   const freshData = await fetcher()
 
-  // Redis'e yaz (fire-and-forget, hata olursa logla)
-  writeToCache(key, freshData, config)
+  // Geçersiz yanıt (ör. boş kategori listesi) yazılmaz; sonraki istek kaynağa gider.
+  if (isCacheable(freshData, config)) afterResponse(writeToCache(key, freshData, config))
 
   return freshData
 }
@@ -63,22 +83,24 @@ function refreshInBackground<T>(
   fetcher: () => Promise<T>,
   config: CacheConfig
 ): void {
-  fetcher()
-    .then((data) => writeToCache(key, data, config))
+  const refresh = fetcher()
+    .then((data) => (isCacheable(data, config) ? writeToCache(key, data, config) : undefined))
     .catch((err) => {
       console.warn(`[Cache] Background refresh hatası (${key}):`, err instanceof Error ? err.name : 'Hata')
     })
+  afterResponse(refresh)
 }
 
-/** Redis'e veri yazar. Hata olursa sadece loglar. */
-function writeToCache<T>(key: string, data: T, config: CacheConfig): void {
+/** Redis'e veri yazar; sözünü döner, çağıran afterResponse ile çalışma ortamına bırakır. Hata olursa sadece loglar. */
+function writeToCache<T>(key: string, data: T, config: CacheConfig): Promise<void> {
   const redis = getRedis()
-  if (!redis) return
+  if (!redis) return Promise.resolve()
 
   const entry: CacheEntry<T> = { data, ts: Date.now() }
 
-  redis
+  return redis
     .set(key, entry, { ex: config.stale })
+    .then(() => {})
     .catch((err) => {
       console.warn(`[Cache] Redis SET hatası (${key}):`, err instanceof Error ? err.name : 'Hata')
     })

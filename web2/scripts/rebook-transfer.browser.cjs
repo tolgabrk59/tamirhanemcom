@@ -8,6 +8,8 @@
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
+const { isolateEnv } = require('./_env.cjs')
+isolateEnv()
 const out = 'output/playwright/rebook-transfer'
 const user = { id: 71, jwt: 'fixture-b', username: 'Test B', phone: 'fixture' }
 const HOUR = 3600_000

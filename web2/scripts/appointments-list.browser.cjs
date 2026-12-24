@@ -6,6 +6,8 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 const http = require('node:http')
+const { isolateEnv } = require('./_env.cjs')
+isolateEnv()
 
 const out = path.join('output', 'playwright', 'appointments-list')
 const shop = { id: 11, name: 'Motor Merkezi', service_type: 'car_wash' }
@@ -676,7 +678,6 @@ if (require.main === module) {
       }
       return loopbackFetch(input, init)
     }
-    for (const name of ['TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_IDS', 'NETGSM_USERNAME', 'NETGSM_PASSWORD', 'NETGSM_HEADER', 'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN']) process.env[name] = ''
     process.env.STRAPI_API_URL = await listen(mock) + '/api'
     process.env.STRAPI_API_TOKEN = 'fixture'
     process.env.NODE_ENV = 'production'

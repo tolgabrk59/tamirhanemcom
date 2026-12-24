@@ -5,6 +5,8 @@
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
+const { isolateEnv } = require('./_env.cjs')
+isolateEnv()
 const out = 'output/playwright/request-new-date'
 const user = { id: 71, jwt: 'fixture-a', username: 'Test A', phone: 'fixture' }
 const BLOCK = 'Yeni tarih talebi gönderilemedi'

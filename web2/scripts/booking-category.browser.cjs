@@ -36,6 +36,8 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 const http = require('node:http')
+const { isolateEnv } = require('./_env.cjs')
+isolateEnv()
 
 const out = path.join('output', 'playwright', 'booking-category')
 fs.mkdirSync(out, { recursive: true }) // api.json is written before the per-width run creates it
@@ -530,9 +532,8 @@ if (require.main === module) {
         server.once('error', reject)
         server.listen(0, '127.0.0.1', () => resolve('http://127.0.0.1:' + server.address().port))
       })
-    // Nothing may leave this process: every outbound fetch to another host is refused and recorded, and the
-    // credentials .env.local would hand the notification and cache routes are blanked before Next loads it
-    // (@next/env keeps values that are already defined).
+    // Nothing may leave this process: every outbound fetch to another host is refused and recorded (the live
+    // credentials were already blanked by scripts/_env.cjs, before Next loaded .env.local).
     const loopbackFetch = global.fetch
     global.fetch = async (input, init) => {
       const target = new URL(typeof input === 'string' || input instanceof URL ? input : input.url)
@@ -542,7 +543,6 @@ if (require.main === module) {
       }
       return loopbackFetch(input, init)
     }
-    for (const name of ['TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_IDS', 'NETGSM_USERNAME', 'NETGSM_PASSWORD', 'NETGSM_HEADER', 'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN']) process.env[name] = ''
     process.env.STRAPI_API_URL = await listen(mock) + '/api'
     process.env.NODE_ENV = 'production'
     const app = require('next')({ dev: false, hostname: '127.0.0.1' })

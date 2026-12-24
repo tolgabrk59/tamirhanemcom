@@ -3,6 +3,8 @@ const assert = require('node:assert/strict')
 const http = require('node:http')
 const fs = require('node:fs')
 const { chromium } = require('playwright')
+const { isolateEnv } = require('./_env.cjs')
+isolateEnv()
 const observe = process.argv.includes('--observe')
 const out = 'output/playwright/inbox'
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms))

@@ -46,10 +46,10 @@ import { categoryMatchesType, classifyCategoryType } from '@/lib/serviceCategory
 import { bookableModes } from '@/lib/serviceMode'
 import { turkeyLocations, cityList } from '@/data/turkey-locations'
 import PanelPage from '@/components/panel/PanelPage'
+import { modelYears } from '@/lib/vehicleRules'
 
 // ─── Constants ─────────────────────────────────────────────
 const fuelTypes = ['Benzin', 'Dizel', 'LPG', 'Hibrit', 'Elektrik', 'Benzin + LPG']
-const vehicleYears = Array.from({ length: 30 }, (_, i) => 2025 - i)
 const timeSlots = [
   '09:00', '09:30', '10:00', '10:30', '11:00', '11:30',
   '12:00', '12:30', '13:00', '13:30', '14:00', '14:30',
@@ -361,6 +361,10 @@ export default function RandevuPage() {
   const [submitMessage, setSubmitMessage] = useState('')
 
   // ─── Computed ──────────────────────────────────────────────
+  // Model years as the mobile Araçlarım / profilim/araclar rule (vehicleRules.modelYears): newest first, the
+  // next model year from October on. Read while the signed-in form is drawn, never at module load, so a
+  // server/client year difference cannot reach hydration.
+  const vehicleYears = useMemo(() => modelYears(), [])
   const districts = useMemo(() => (city ? turkeyLocations[city] || [] : []), [city])
   const filteredCategories = useMemo(() => {
     if (!selectedCategoryType) return []
@@ -779,6 +783,22 @@ export default function RandevuPage() {
     return !times(date).includes(t) || Date.parse(date + 'T' + t + ':00+03:00') <= Date.now() ||
       overlapsClosure(blocks, date, t, finalPricing?.duration || 30)
   }
+  // The slot a service-page link carries (date, time) is the customer's choice as well: the vehicle and the
+  // first service picks, which only move the class, keep it, and the slot rules re-check it below once the
+  // business and the basket are known. It stops being the link's once the customer picks another date or
+  // time, or the business, the last service or a right clears it (resetBookingTimes, as before).
+  const linkedDate = searchParams.get('date') || ''
+  const linkedTime = searchParams.get('time') || ''
+  const keepingLinked = !!linkedDate && !!linkedTime && appointmentDate === linkedDate && appointmentTime === linkedTime
+  // Outside the date input's window (today..+30 days), or closed for that business: not shown as selected.
+  const linkedDateOff = keepingLinked && (appointmentDate < today || appointmentDate > maxDate)
+  const linkedTimeOff = keepingLinked && !linkedDateOff && !!selectedServiceData &&
+    (wash ? unavailable(appointmentTime) : !timeSlots.includes(appointmentTime))
+  useEffect(() => {
+    if (!keepingLinked) return
+    if (linkedDateOff) { setAppointmentDate(''); setAppointmentTime(''); return }
+    if (linkedTimeOff) setAppointmentTime('')
+  }, [keepingLinked, linkedDateOff, linkedTimeOff])
   function addExtra(){
     if(extras.length>=2)return setAltError('En fazla 3 farklı tarih/saat seçebilirsiniz.')
     if([{date:appointmentDate,time:appointmentTime},...extras].some(p=>p.date===altDate&&p.time===altTime))return setAltError('Bu tarih ve saat zaten seçili.')
@@ -984,7 +1004,10 @@ export default function RandevuPage() {
   // ─── Navigation ────────────────────────────────────────────
   // Kullanıcının mevcut aracını seçtiğinde formu doldur
   const handleSelectUserVehicle = (vehicleId: string) => {
-    if (vehicleId !== selectedVehicleId) resetBookingTimes()
+    const vehicle = userVehicles.find((v) => String(v.id) === vehicleId)
+    // Another class moves the duration and the price; the same class, or the link's slot, keeps the time.
+    const nextKind = vehicle ? vehicleKind(vehicle.model || '', vehicle.vehicle_type) : 'otomobil'
+    if (vehicleId !== selectedVehicleId && nextKind !== vehicleBodyType && !keepingLinked) resetBookingTimes()
     setSelectedVehicleId(vehicleId);if(vehicleId==='new')setPlate('')
     if (vehicleId === 'new') {
       setBrand('')
@@ -994,7 +1017,6 @@ export default function RandevuPage() {
       setFuelType('')
       return
     }
-    const vehicle = userVehicles.find((v) => String(v.id) === vehicleId)
     if (vehicle) {
       setBrand(vehicle.brand || '')
       setModel(vehicle.model || '');setVehicleBodyType(vehicleKind(vehicle.model||'',vehicle.vehicle_type))
@@ -1667,7 +1689,7 @@ export default function RandevuPage() {
 
                   {wash && !rebook && selectedVehicleId && selectedVehicleId !== 'new' &&
                     <BodyTypePicker value={vehicleBodyType} saved change={type=>{
-                      if (type !== vehicleBodyType) resetBookingTimes()
+                      if (type !== vehicleBodyType && !keepingLinked) resetBookingTimes()
                       setVehicleBodyType(type)
                     }}/>}
                   {wash && !rebook && differentClass && <p role="status" className="text-sm text-amber-700 dark:text-amber-300">
@@ -1744,9 +1766,11 @@ export default function RandevuPage() {
                             <select
                               value={model}
                               onChange={(e) => {
-                                resetBookingTimes()
+                                const next = vehicleKind(e.target.value)
+                                // Another class moves the duration and the price; the link's slot is re-checked by the slot rules.
+                                if (next !== vehicleBodyType && !keepingLinked) resetBookingTimes()
                                 setModel(e.target.value)
-                                setVehicleBodyType(vehicleKind(e.target.value))
+                                setVehicleBodyType(next)
                               }}
                               disabled={!brand}
                               className="input-dark appearance-none cursor-pointer disabled:opacity-50"

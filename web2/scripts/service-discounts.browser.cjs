@@ -4,6 +4,8 @@ const assert = require('node:assert/strict')
 const http = require('node:http')
 const fs = require('node:fs')
 const { chromium } = require('playwright')
+const { isolateEnv } = require('./_env.cjs')
+isolateEnv()
 const output = 'output/playwright/service-discounts'
 const services = [
   { id: 701, name: 'Örnek Sanayi', service_type: 'industrial' },

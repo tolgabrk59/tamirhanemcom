@@ -15,6 +15,8 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const http = require('node:http')
 const path = require('node:path')
+const { isolateEnv } = require('./_env.cjs')
+isolateEnv()
 
 const out = path.join('output', 'playwright', 'card-payment')
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms))
@@ -474,7 +476,6 @@ module.exports.runLocal = async function runLocal(probe) {
       }
       return loopbackFetch(input, init)
     }
-    for (const name of ['TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_IDS', 'NETGSM_USERNAME', 'NETGSM_PASSWORD', 'NETGSM_HEADER', 'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN']) process.env[name] = ''
     process.env.STRAPI_API_URL = await listen(mock) + '/api'
     process.env.STRAPI_API_TOKEN = ['loopback', 'fixture'].join('-')
     process.env.NODE_ENV = 'production'
