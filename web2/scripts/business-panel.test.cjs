@@ -376,6 +376,9 @@ test('technician requires age 18–80 and experience 0–50',()=>{
     assert.match(rating,/offer\?'Değerlendir':'Gönder'/)
     assert.match(rating,/offer\?'Deneyiminizi paylaşın\.\.\.'/)
   })
+  test('a close event left over from an Escape does not empty a reopened rating window',()=>{
+    assert.match(rating,/onClose=\{\(\)=>\{if\(dialog\.current\?\.open\)return;setOpen\(false\)/)
+  })
   test('the offers route adds only what the mobile card reads: picture, rating, never per card (E26 17)',()=>{
     for(const field of ['serviceImage','serviceRating']) assert.ok(route.includes(field+':'),field)
     assert.doesNotMatch(route,/'\/services/,'the appointment row already carries the service')

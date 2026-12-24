@@ -41,7 +41,8 @@ export default function RatingDialog({owner,id,service,user,name,given,received,
       </button>
       <dialog ref={dialog} aria-label={title} className="fixed inset-0 m-auto max-h-[90dvh] w-[92vw] max-w-sm rounded-3xl bg-th-bg p-0 text-th-fg backdrop:bg-slate-900/50"
         onCancel={e=>{if(busy)e.preventDefault()}} onClick={e=>{if(!busy&&e.target===e.currentTarget)dialog.current?.close()}}
-        onClose={()=>{setOpen(false);rate(0);write('');setTags([]);toggle(false);edit('');fail('')}}>
+        // The browser fires `close` as a later task: one left over from an Escape can arrive after the window was reopened.
+        onClose={()=>{if(dialog.current?.open)return;setOpen(false);rate(0);write('');setTags([]);toggle(false);edit('');fail('')}}>
         {(!plain||open)&&<form className="space-y-4 p-5" onSubmit={async e=>{
           e.preventDefault()
           if(sending.current||!value||disabled)return
