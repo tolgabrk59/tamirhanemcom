@@ -66,7 +66,7 @@ Servis ayrıntısı, Cüzdan, Araçlarım boş hâli, saat ızgarası ve kayıt 
 
 ### B durumu (2026-12-26)
 
-Kodla doğrulanabilenler dosya:satır ile; "doğrulanamadı" görsel/etkileşim maddesidir, tarayıcı ölçümü ister. B22 ve B27: kullanıcı kararı bekliyor (2026-12-26'da soruldu, henüz yanıt yok); öneri "mobil de aynı, değişmesin".
+Kodla doğrulanabilenler dosya:satır ile; "doğrulanamadı" görsel/etkileşim maddesidir, tarayıcı ölçümü ister. B22 ve B27: kullanıcı kararı: değişmez (2026-12-26); öneri "mobil de aynı, değişmesin".
 
 | # | Durum | Kanıt |
 |---|---|---|
@@ -91,12 +91,12 @@ Kodla doğrulanabilenler dosya:satır ile; "doğrulanamadı" görsel/etkileşim 
 | 19 | doğrulanamadı (görsel) | Hediye Yıkama penceresi HomeCards.tsx:550; binme görsel. |
 | 20 | doğrulanamadı (görsel) | Masaüstü hizmet ızgarası/kaydırma ölçülmedi. |
 | 21 | doğrulanamadı (görsel) | Masaüstü iki kartlı bölümler ölçülmedi. |
-| 22 | karar verildi (2026-12-26): değişmez | Mobilde de yok (Campaigns.tsx:542 boş hâl bağlantısız); öneri değişmesin — kullanıcı henüz yanıtlamadı. |
+| 22 | karar verildi (2026-12-26): değişmez | Mobilde de yok (Campaigns.tsx:542 boş hâl bağlantısız); öneri değişmesin — kullanıcı kararı 2026-12-26: değişmez. |
 | 23 | uygulandı | AppointmentList.tsx:1789 `[scrollbar-width:none]` (kaydırma çubuğu gizli). |
 | 24 | kısmen | Boş hâl başlığı var (AppointmentList.tsx:1732); simge ve "Randevu Al" düğmesi kodla doğrulanmadı. |
 | 25 | uygulandı (cüzdan) / kısmen | WalletView.tsx:224 başlıkta Yenile simgesi; CampaignList.tsx:53 konumu doğrulanmadı. |
 | 26 | uygulandı (kısmen) | DİĞERde "Gelen Bildirimler" kendi simgesiyle (profileMenu.ts:59-62); iki çan (titleBell) doğrulanmadı. |
-| 27 | karar verildi (2026-12-26): değişmez | Mobil de ham rakam (ProfileTab.tsx:657); öneri değişmesin — kullanıcı henüz yanıtlamadı. |
+| 27 | karar verildi (2026-12-26): değişmez | Mobil de ham rakam (ProfileTab.tsx:657); öneri değişmesin — kullanıcı kararı 2026-12-26: değişmez. |
 | 28 | doğrulanamadı (görsel) | Masaüstü Profil sol sütun ölçülmedi. |
 | 29 | doğrulanamadı (etkileşim) | Servis Ara açılış süzgeçleri; tarayıcı gerekir. |
 | 30 | doğrulanamadı (etkileşim) | İki konum düğmesi; tarayıcı gerekir. |
