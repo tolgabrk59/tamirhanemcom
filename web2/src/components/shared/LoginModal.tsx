@@ -32,6 +32,22 @@ export function errorText(value:unknown,fallback:string):string{
   return text(value)||text(object?.message)||fallback
 }
 
+// Name of each provider as the app's fallback line says it (SignIn.tsx:168,232,291; SignUp.tsx:755,797,838).
+const SOCIAL_PROVIDER: Record<string, string> = { google: 'Google', apple: 'Apple', facebook: 'Facebook' }
+// Text of a social request that failed before or around its answer, as the app's hooks word it. Sign-in: no connection is
+// the hooks' catch line (useGoogleAuth.ts:159, useFacebookAuth.ts:153) or, for Apple, its own (useAppleAuth.ts:106-109); an
+// unreadable body is "Sunucu yanıtı geçersiz." (useGoogleAuth.ts:127, useFacebookAuth.ts:121), for Apple its fallback (:50,101).
+// Sign-up: every failure is the register catch line (useGoogleAuth.ts:199, useFacebookAuth.ts:193, useAppleAuth.ts:119) but an unreadable Apple body, "Kayıt yapılamadı." (useAppleAuth.ts:50,116).
+export function socialErrorText(e:unknown,provider:string,registering:boolean):string{
+  const apple=provider==='apple'
+  if(e instanceof TypeError)return apple&&!registering?'Apple ile giriş yapılamadı. Lütfen tekrar deneyin.':'Bağlantı hatası. Lütfen tekrar deneyin.'
+  if(e instanceof SyntaxError){
+    if(registering)return apple?'Kayıt yapılamadı.':'Bağlantı hatası. Lütfen tekrar deneyin.'
+    return apple?'Apple ile giriş yapılamadı.':'Sunucu yanıtı geçersiz.'
+  }
+  return (e as Error).message
+}
+
 type SocialCredential = {
   provider: string; idToken?: string; accessToken?: string; action?: string
   identityToken?: string; nonce?: string; authorizationCode?: string; givenName?: string; familyName?: string; kayitBileti?: string
@@ -174,6 +190,9 @@ export default function LoginModal({
   const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
   const [showPass, setShowPass] = useState(false)
+  // The fields "Tekrar Dene" gives the focus to (retryLogin).
+  const identifierRef = useRef<HTMLInputElement>(null)
+  const passwordRef = useRef<HTMLInputElement>(null)
 
   // Register
   const [regStep, setRegStep] = useState<'form' | 'otp'>('form')
@@ -268,7 +287,9 @@ export default function LoginModal({
   // owner or the same-tick social guard, and a half-finished social registration is dropped with its
   // ticket/token (it must not be re-submitted against a newer session; the OTP form unmounts with it).
   const [error, setError] = useState<string | null>(null)
-  // Title over `error` for the app's sign-in windows ("Giriş Başarısız", "Bağlantı Hatası"; SignIn.tsx:422-439); plain messages have none.
+  // Title over `error` for the app's sign-in windows ("Giriş Başarısız", "Bağlantı Hatası"; SignIn.tsx:422-439; social: "Giriş Başarısız"
+  // for every path, SignIn.tsx:163-169,212-217,231-233,286-292,336-341); plain messages have none.
+  // Under a title the app's window has "Tekrar Dene" (SignIn.tsx:942-962); see retryLogin.
   const [errorTitle, setErrorTitle] = useState<string | null>(null)
   // "Giriş Başarılı!" (SignIn.tsx:389-394): up for feedbackMs before the business check and the redirect.
   const [feedback, setFeedback] = useState<{ title: string; message: string } | null>(null)
@@ -429,9 +450,14 @@ export default function LoginModal({
       const key=(c:SocialCredential)=>c.provider+'|'+String(c.kayitBileti??c.idToken??c.accessToken??'')
       if(!pending||key(pending)!==key(credential))return
     }
-    setLoading(true);setError(null)
+    // The window of an earlier error (also its title) goes with the attempt that starts here.
+    setLoading(true);setError(null);setErrorTitle(null)
     const previous = token(), attempt = ++loginAttempt.current.version
     const registering=credential.action==='register'
+    const provider=SOCIAL_PROVIDER[credential.provider]
+    // The sign-in window ("Giriş Başarısız" + "Tekrar Dene") belongs to the sign-in tab: the social sign-up shows a plain line on
+    // the profile form (CompleteGoogleProfile.tsx:420-424) and so does a social button on the sign-up tab (SignUp.tsx:755,782,797,838).
+    const titled=tab==='login'&&!registering
     loadingAttempt.current = attempt
     socialSubmitting.current = attempt
     newest.current = attempt
@@ -444,7 +470,7 @@ export default function LoginModal({
       const d=await r.json()
       if(stale())return
       if(!d)throw Error('Beklenmeyen bir hata oluştu.')
-      if(!r.ok||!d.success)throw Error(errorText(d.message,registering?'Kayıt yapılamadı.':'Giriş yapılamadı.'))
+      if(!r.ok||!d.success)throw Error(errorText(d.message,registering?'Kayıt yapılamadı.':provider?provider+' ile giriş yapılamadı.':'Giriş yapılamadı.'))
       if(d.isNewUser){
         if(credential.provider==='apple'){
           if(typeof d.kayitBileti!=='string'||!d.kayitBileti)throw Error('Apple kaydı başlatılamadı. Lütfen Apple ile yeniden giriş yapın.')
@@ -461,9 +487,18 @@ export default function LoginModal({
       setWelcomeMessage(WELCOME.social.message)
       setWelcomeName(d.user.firstName || d.user.name || '')
     }catch(e){
-      // fetch rejects with TypeError (no connection), an unreadable body with SyntaxError; both texts are English.
-      if(!stale())setError(e instanceof TypeError?'Bağlantı hatası. Lütfen tekrar deneyin.':e instanceof SyntaxError?'Beklenmeyen bir hata oluştu.':(e as Error).message)
+      // fetch rejects with TypeError (no connection), an unreadable body with SyntaxError; both texts are English. The app's
+      // window puts "Giriş Başarısız" over every sign-in text, the connection one included (never a separate "Bağlantı Hatası").
+      if(!stale()){setError(socialErrorText(e,credential.provider,registering));if(titled)setErrorTitle(LOGIN_FAILED)}
     }finally{if(socialSubmitting.current===attempt)socialSubmitting.current=null;release(attempt)}
+  }
+  // An Apple popup that failed before any request (no identity token, popup failure) carries the app's own text
+  // (useAppleAuth.ts:92,109; SocialLogin has already refused a closed, reopened, disabled or superseded attempt) into the
+  // box of the open tab: the sign-in window with "Giriş Başarısız" + "Tekrar Dene" (SignIn.tsx:231-233,942-962), a plain
+  // line on the sign-up tab (SignUp.tsx:797). An empty message is the app's reset when a new attempt starts (SignIn.tsx:226).
+  const socialSdkError = (message: string) => {
+    setError(message||null)
+    setErrorTitle(message&&tab==='login'?LOGIN_FAILED:null)
   }
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -518,6 +553,16 @@ export default function LoginModal({
     } finally {
       release(attempt)
     }
+  }
+  // "Tekrar Dene" (SignIn.tsx:942-962): the app's button only closes its window; the typed values stay and nothing is
+  // sent again (the user presses the sign-in button). Here the button goes with the message, so the focus would drop
+  // to the body: it goes to the first empty field, else to the password. The same under a social sign-in's window
+  // (SignIn.tsx:945-947): nothing is re-sent, the user chooses a button again.
+  const retryLogin = () => {
+    setError(null)
+    setErrorTitle(null)
+    const field = !identifier.trim() ? identifierRef : passwordRef
+    field.current?.focus()
   }
 
   // ── Kayıt: 1) form → SMS kodu gönder ───────────
@@ -893,6 +938,7 @@ export default function LoginModal({
                       <div className="relative">
                         <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-th-fg-muted pointer-events-none" />
                         <input
+                          ref={identifierRef}
                           type="text"
                           value={identifier}
                           onChange={e => setIdentifier(e.target.value)}
@@ -911,6 +957,7 @@ export default function LoginModal({
                       <div className="relative">
                         <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-th-fg-muted pointer-events-none" />
                         <input
+                          ref={passwordRef}
                           type={showPass ? 'text' : 'password'}
                           value={password}
                           onChange={e => setPassword(e.target.value)}
@@ -948,11 +995,23 @@ export default function LoginModal({
                       </div>
                     )}
 
-                    {/* Hata: the app's window title over the message when there is one (SignIn.tsx:422-439) */}
+                    {/* Hata: the app's window title over the message when there is one (SignIn.tsx:422-439), and under it the app's
+                        "Tekrar Dene" (942-962): it only closes the window, so here it clears the box and sends nothing. */}
                     {error && (
-                      <div role="alert" className="flex items-start gap-2 p-3 rounded-xl bg-red-500/10 border border-red-500/20">
-                        <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
-                        <span className="text-xs text-red-400">{errorTitle && <strong className="block text-sm">{errorTitle}</strong>}{error}</span>
+                      <div role="alert" className="p-3 rounded-xl bg-red-500/10 border border-red-500/20">
+                        <div className="flex items-start gap-2">
+                          <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+                          <span className="text-xs text-red-400">{errorTitle && <strong className="block text-sm">{errorTitle}</strong>}{error}</span>
+                        </div>
+                        {errorTitle && (
+                          <button
+                            type="button"
+                            onClick={retryLogin}
+                            className="mt-2 flex min-h-11 w-full items-center justify-center rounded-lg border border-red-500/40 bg-red-500/10 text-sm font-medium text-red-700 hover:bg-red-500/20 hover:text-red-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400/70 transition-colors dark:text-red-300 dark:hover:text-red-200"
+                          >
+                            Tekrar Dene
+                          </button>
+                        )}
                       </div>
                     )}
 
@@ -975,7 +1034,7 @@ export default function LoginModal({
                       )}
                     </button>
 
-                    <SocialLogin onCredential={socialLogin} disabled={loading} active={isOpen} generation={socialGen} key={'social/'+socialEpoch}/>
+                    <SocialLogin onCredential={socialLogin} onError={socialSdkError} disabled={loading} active={isOpen} generation={socialGen} key={'social/'+socialEpoch}/>
                     <p className="text-center text-xs text-th-fg-muted">
                       Hesabınız yok mu?{' '}
                       <button
@@ -1180,7 +1239,7 @@ export default function LoginModal({
                             <span className="flex items-center justify-center gap-2"><UserPlus className="w-4 h-4" />Kayıt Ol</span>
                           )}
                         </button>
-                        <SocialLogin onCredential={socialLogin} disabled={loading} active={isOpen} generation={socialGen} key={'social/'+socialEpoch}/>
+                        <SocialLogin onCredential={socialLogin} onError={socialSdkError} disabled={loading} active={isOpen} generation={socialGen} key={'social/'+socialEpoch}/>
                       </form>
                     )}
 

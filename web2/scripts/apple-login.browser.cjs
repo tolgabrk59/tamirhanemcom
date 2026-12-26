@@ -196,15 +196,23 @@ module.exports = async function runAppleLogin(browser, origin, width, state) {
     await status('Apple oturumu doğrulanamadı').waitFor()
     assert.equal(log.social.length, before)
     assert.equal(await appleButton().isEnabled(), true)
-    // Cancellation and popup failure are reported; nothing is sent.
+    // Cancellation is silent, as in the app (SignIn.tsx:230, SignUp.tsx:795): once the button is free again there is no
+    // status line and no window. Nothing is sent.
     await appleButton().click()
     await signIns(2)
     await answer('cancel')
-    await status('Apple girişi iptal edildi').waitFor()
+    await page.getByRole('button', { name: 'Apple ile devam et', exact: true }).waitFor()
+    assert.equal(await page.getByRole('status').filter({ hasText: 'Apple' }).count(), 0, 'a cancelled popup shows no status line')
+    assert.equal(await dialog.getByRole('alert').count(), 0, 'a cancelled popup opens no window')
+    // A popup failure is the app's catch text in the sign-in window (useAppleAuth.ts:109; SignIn.tsx:231-233,942-962):
+    // "Giriş Başarısız" over it and "Tekrar Dene" under it, not repeated on the social buttons' status line; nothing is sent.
     await appleButton().click()
     await signIns(3)
     await answer('fail')
-    await status('Apple girişi başlatılamadı').waitFor()
+    const failed = alert('Apple ile giriş yapılamadı. Lütfen tekrar deneyin.')
+    await failed.waitFor()
+    assert.match(await failed.innerText(), /Giriş Başarısız[\s\S]*Apple ile giriş yapılamadı\. Lütfen tekrar deneyin\.[\s\S]*Tekrar Dene/)
+    assert.equal(await status('Apple').count(), 0, 'the failure is shown once, in the window')
     assert.equal(log.social.length, before)
     // Server-side disable (WEB_SOCIAL_AUTH_ENABLED=false → proxy 503): the proxy's message is shown.
     social = 'disabled'
@@ -213,6 +221,13 @@ module.exports = async function runAppleLogin(browser, origin, width, state) {
     await answer('ok')
     await alert('Social login not configured').waitFor()
     assert.equal(log.social.length, before + 1)
+    // The app's sign-in window for a social error too (SignIn.tsx:231-233,942-962): "Giriş Başarısız" over the text and
+    // "Tekrar Dene" under it; the button only closes the window and nothing is sent again.
+    assert.match(await alert('Social login not configured').innerText(), /Giriş Başarısız[\s\S]*Social login not configured[\s\S]*Tekrar Dene/)
+    assert.equal(await dialog.getByRole('button', { name: 'Tekrar Dene' }).count(), 1)
+    await dialog.getByRole('button', { name: 'Tekrar Dene' }).click()
+    assert.equal(await dialog.getByRole('alert').count(), 0, '"Tekrar Dene" closes the window')
+    assert.equal(log.social.length, before + 1, 'nothing is re-sent')
     // New Apple account: kayitBileti (memory only) drives the registration; the identity token is not re-sent.
     social = 'new'
     await appleButton().click()
@@ -261,7 +276,7 @@ module.exports = async function runAppleLogin(browser, origin, width, state) {
     assert.equal(await appleButton().count(), 1)
     assert.deepEqual(errors, [])
     fs.writeFileSync(path.join(out, `apple-login-${width}.json`), JSON.stringify({ width, mode: 'configured', social: log.social.length, appleSdk: log.appleSdk }, null, 2))
-    console.log(width, 'PASS apple login (configured): fresh state+nonce per attempt, SHA-256 to Apple / raw nonce to proxy, existing login, state mismatch, cancel/popup errors, server disabled, kayitBileti registration, no token retention')
+    console.log(width, 'PASS apple login (configured): fresh state+nonce per attempt, SHA-256 to Apple / raw nonce to proxy, existing login, state mismatch, silent cancel, popup failure window, server disabled, kayitBileti registration, no token retention')
   } catch (error) {
     fs.writeFileSync(
       path.join(out, `apple-login-${width}.png`),

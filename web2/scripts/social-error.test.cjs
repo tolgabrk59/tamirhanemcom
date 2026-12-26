@@ -131,7 +131,8 @@ test('LoginModal routes every auth error through errorText and guards stale answ
   assert.match(modalSource, /setError\(errorText\(data\.error, 'Kullanıcı adı veya şifre hatalı\.'\)\)/)
   assert.match(modalSource, /setError\(errorText\(data\?\.error, 'Kayıt başarısız oldu'\)\)/)
   assert.match(modalSource, /throw new Error\(errorText\(data\.error, 'SMS gönderilemedi'\)\)/)
-  assert.match(modalSource, /throw Error\(errorText\(d\.message,registering\?'Kayıt yapılamadı\.':'Giriş yapılamadı\.'\)\)/)
+  // A refused social request falls back to the provider's own line (SignIn.tsx:168,232,291; SignUp.tsx:755,797,838); the sign-up's is "Kayıt yapılamadı."
+  assert.match(modalSource, /throw Error\(errorText\(d\.message,registering\?'Kayıt yapılamadı\.':provider\?provider\+' ile giriş yapılamadı\.':'Giriş yapılamadı\.'\)\)/)
   // Three async handlers own their attempt + previous token and re-check after the last await.
   const handlers = ['handleLogin', 'handleRegisterForm', 'handleRegisterVerify'].map(name => {
     const start = modalSource.indexOf('const ' + name + ' = async')
@@ -214,6 +215,16 @@ test('LoginModal owns the social generation: every close path invalidates callba
   // socialLogin itself refuses when the modal is closed (rapid reopen), a request is in flight or one was
   // started in the same tick (state not yet re-rendered).
   assert.match(modalSource, /if\(loading\|\|!isOpen\|\|socialSubmitting\.current!==null\)return/)
+  // The sign-in window's title never carries over: a social attempt clears it when it starts, and sets it only for the
+  // sign-in tab (the social sign-up and the sign-up tab's social buttons show a plain line, CompleteGoogleProfile.tsx:420-424, SignUp.tsx:755,782).
+  assert.match(modalSource, /setLoading\(true\);setError\(null\);setErrorTitle\(null\)/)
+  assert.match(modalSource, /const titled=tab==='login'&&!registering/)
+  assert.match(modalSource, /if\(!stale\(\)\)\{setError\(socialErrorText\(e,credential\.provider,registering\)\);if\(titled\)setErrorTitle\(LOGIN_FAILED\)\}/)
+  // Every setter of the title: the password window (two paths), the social window, and five resets (tab switch, open, both
+  // attempt starts, "Tekrar Dene"), plus the Apple popup failure (socialSdkError, titled on the sign-in tab only). No other
+  // path leaves an old title.
+  assert.equal((modalSource.match(/setErrorTitle\(/g) || []).length, 9, 'setErrorTitle call sites')
+  assert.match(modalSource, /setErrorTitle\(message&&tab==='login'\?LOGIN_FAILED:null\)/)
 })
 test('LoginModal abandonPending releases every in-flight social/OTP ref and flag on every close path', () => {
   // P19: it also counts the close (a business check answered after it shows no picker) and drops the picker.
@@ -595,24 +606,186 @@ test('an invalid optional e-mail stops before any request; a valid or empty one 
 
 test('login errors: a dropped connection and an unreadable answer have their own texts, both in Turkish', async () => {
   const failed = async options => (await signIn(options)).alert()
-  // P19: the app's window titles sit over the same texts (SignIn.tsx:425, 435).
-  assert.deepEqual(await failed({ fetch: undefined }), ['Bağlantı Hatasıİnternet bağlantınızı kontrol edip tekrar deneyin.'])
-  assert.deepEqual(await failed({ fetch: async () => htmlPage }), ['Giriş BaşarısızBeklenmeyen bir hata oluştu. Lütfen tekrar deneyin.'])
+  // P19: the app's window titles sit over the same texts (SignIn.tsx:425, 435), and under a title the window has "Tekrar Dene" (942-962).
+  assert.deepEqual(await failed({ fetch: undefined }), ['Bağlantı Hatasıİnternet bağlantınızı kontrol edip tekrar deneyin.Tekrar Dene'])
+  assert.deepEqual(await failed({ fetch: async () => htmlPage }), ['Giriş BaşarısızBeklenmeyen bir hata oluştu. Lütfen tekrar deneyin.Tekrar Dene'])
   const social = async options => {
     const m = runModal(options)
     m.one(m.all('social-login'), 'social').props.onCredential({ provider: 'google', idToken: 'g' })
     await flush()
     return m.alert()
   }
-  const network = ['Bağlantı hatası. Lütfen tekrar deneyin.'], unreadable = ['Beklenmeyen bir hata oluştu.']
+  // The social window carries the same "Giriş Başarısız" + "Tekrar Dene" for every path (SignIn.tsx:163-169,212-217,942-962).
+  const window = text => ['Giriş Başarısız' + text + 'Tekrar Dene']
+  const network = window('Bağlantı hatası. Lütfen tekrar deneyin.'), unreadable = window('Beklenmeyen bir hata oluştu.')
+  // An unreadable body is the hooks' "Sunucu yanıtı geçersiz." (useGoogleAuth.ts:127, useFacebookAuth.ts:121).
+  const invalid = window('Sunucu yanıtı geçersiz.')
   assert.deepEqual(await social({}), network)
-  assert.deepEqual(await social({ fetch: async () => htmlPage }), unreadable)
+  assert.deepEqual(await social({ fetch: async () => htmlPage }), invalid)
   assert.deepEqual(await social({ fetch: async () => json(null) }), unreadable)
-  assert.deepEqual(await social({ fetch: async () => json({ message: 'Hesabınız engellenmiştir.' }, 403) }), ['Hesabınız engellenmiştir.'])
+  assert.deepEqual(await social({ fetch: async () => json({ message: 'Hesabınız engellenmiştir.' }, 403) }), window('Hesabınız engellenmiştir.'))
   // The account request after the provider answer can fail the same two ways.
   const ok = async () => json({ success: true, jwt: 'j', user })
   assert.deepEqual(await social({ fetch: ok, account: () => { throw new TypeError('Failed to fetch') } }), network)
-  assert.deepEqual(await social({ fetch: ok, account: () => JSON.parse('<') }), unreadable)
+  assert.deepEqual(await social({ fetch: ok, account: () => JSON.parse('<') }), invalid)
+})
+
+const socialButton = (m, provider = 'google') => { m.one(m.all('social-login'), 'social').props.onCredential({ provider, idToken: 'g' }) }
+const tab = (m, label) => m.all('button').filter(b => m.text(b).trim() === label)[0].props.onClick()
+const retries = m => m.all('button').filter(b => m.text(b).trim() === 'Tekrar Dene').length
+const PROVIDERS = [['google', 'Google'], ['apple', 'Apple'], ['facebook', 'Facebook']]
+
+test('social sign-in errors are the app\'s window: "Giriş Başarısız" over the text and "Tekrar Dene" under it for every provider and every path; the button sends nothing (SignIn.tsx:163-169,212-217,231-233,286-292,336-341,942-962)', async () => {
+  for (const [provider] of PROVIDERS) {
+    const m = runModal({ fetch: async () => json({ message: 'Hesabınız engellenmiştir.' }, 403) })
+    const before = m.calls.length
+    socialButton(m, provider); await flush()
+    assert.deepEqual(m.alert(), ['Giriş BaşarısızHesabınız engellenmiştir.Tekrar Dene'], provider)
+    assert.equal(m.calls.length, before + 1, provider + ': one request')
+    // "Tekrar Dene" only closes the window (SignIn.tsx:945-947): the box goes, nothing is sent, what was typed stays.
+    m.button('Tekrar Dene').props.onClick(); m.nodes()
+    assert.deepEqual(m.alert(), [], provider + ': the window closes')
+    assert.equal(m.calls.length, before + 1, provider + ': the button sends nothing')
+  }
+  // No connection: the hooks' text (useGoogleAuth.ts:159, useFacebookAuth.ts:153) under the same title, never a separate "Bağlantı Hatası".
+  const offline = runModal()
+  socialButton(offline); await flush()
+  assert.deepEqual(offline.alert(), ['Giriş BaşarısızBağlantı hatası. Lütfen tekrar deneyin.Tekrar Dene'])
+  // Apple's own catch text (useAppleAuth.ts:106-109) under the same title.
+  const appleOffline = runModal()
+  socialButton(appleOffline, 'apple'); await flush()
+  assert.deepEqual(appleOffline.alert(), ['Giriş BaşarısızApple ile giriş yapılamadı. Lütfen tekrar deneyin.Tekrar Dene'])
+  // A refused answer without a message names the provider (SignIn.tsx:168,232,291).
+  for (const [provider, name] of PROVIDERS) {
+    const r = runModal({ fetch: async () => json({ success: false }, 401) })
+    socialButton(r, provider); await flush()
+    assert.deepEqual(r.alert(), ['Giriş Başarısız' + name + ' ile giriş yapılamadı.Tekrar Dene'])
+  }
+  // Apple's unreadable body falls back to its own line (useAppleAuth.ts:50,101).
+  const apple = runModal({ fetch: async () => htmlPage })
+  socialButton(apple, 'apple'); await flush()
+  assert.deepEqual(apple.alert(), ['Giriş BaşarısızApple ile giriş yapılamadı.Tekrar Dene'])
+})
+
+test('a social attempt never shows the title of an earlier password error; a stale social answer writes nothing', async () => {
+  // Password sign-in offline: the "Bağlantı Hatası" window. The social attempt that follows owns the whole box.
+  const m = runModal({ fetch: async path => { if (path === '/api/auth/login') throw new TypeError('Failed to fetch'); return json({ message: 'Hesabınız engellenmiştir.' }, 403) } })
+  m.type('autoComplete', 'username', 'ayse_y'); m.type('autoComplete', 'current-password', 'gizli')
+  await m.submit()
+  assert.deepEqual(m.alert(), ['Bağlantı Hatasıİnternet bağlantınızı kontrol edip tekrar deneyin.Tekrar Dene'])
+  socialButton(m); await flush()
+  assert.deepEqual(m.alert(), ['Giriş BaşarısızHesabınız engellenmiştir.Tekrar Dene'], 'no "Bağlantı Hatası" carried over')
+  // The title goes with a successful attempt too: the next failure of the password form is a plain line again.
+  m.button('Tekrar Dene').props.onClick()
+  m.type('autoComplete', 'current-password', '')
+  await m.submit()
+  assert.deepEqual(m.alert(), ['Lütfen şifrenizi girin'])
+  // Stale: the refused answer arrives after a tab switch (invalidate). No text, no title, no button, on either tab.
+  let release
+  const held = runModal({ fetch: () => new Promise(resolve => { release = () => resolve(json({ message: 'Geç kaldı.' }, 403)) }) })
+  socialButton(held); await flush()
+  tab(held, 'Kayıt Ol'); held.nodes()
+  release(); await flush()
+  assert.deepEqual(held.alert(), [], 'sign-up tab: the stale answer shows nothing')
+  assert.equal(retries(held), 0)
+  tab(held, 'Giriş Yap'); held.nodes()
+  assert.deepEqual(held.alert(), [], 'back on the sign-in tab: still nothing')
+  assert.equal(retries(held), 0)
+})
+
+test('social sign-up and the sign-up tab\'s social buttons show a plain line: no sign-in title, no "Tekrar Dene" (CompleteGoogleProfile.tsx:420-424; SignUp.tsx:755,782,797,838)', async () => {
+  for (const [provider, name] of PROVIDERS) {
+    const r = runModal({ props: { defaultTab: 'register' }, fetch: async () => json({ success: false }, 401) })
+    socialButton(r, provider); await flush()
+    assert.deepEqual(r.alert(), [name + ' ile giriş yapılamadı.'], provider)
+    assert.equal(retries(r), 0, provider + ': no "Tekrar Dene" on the sign-up screen')
+    assert.doesNotMatch(r.html(), /Giriş Başarısız/)
+    // Offline on the sign-up tab: the hooks' text, still plain (SignUp.tsx:755,797); Apple's catch is its own line (useAppleAuth.ts:109).
+    const off = runModal({ props: { defaultTab: 'register' } })
+    socialButton(off, provider); await flush()
+    assert.deepEqual(off.alert(), [provider === 'apple' ? 'Apple ile giriş yapılamadı. Lütfen tekrar deneyin.' : 'Bağlantı hatası. Lütfen tekrar deneyin.'], provider)
+    assert.equal(retries(off), 0)
+  }
+  // The social registration itself (action=register): one line on the profile form, as the register hooks word it. An
+  // unreadable body is the register catch line for Google/Facebook (useGoogleAuth.ts:199, useFacebookAuth.ts:193) and
+  // "Kayıt yapılamadı." for Apple, whose helper swallows the parse failure (useAppleAuth.ts:50,116).
+  const refused = async () => json({ success: false }, 401), unreadable = async () => htmlPage, offline = async () => { throw new TypeError('Failed to fetch') }
+  const CONNECTION = 'Bağlantı hatası. Lütfen tekrar deneyin.'
+  const answers = {
+    google: [[refused, 'Kayıt yapılamadı.'], [unreadable, CONNECTION], [offline, CONNECTION]],
+    facebook: [[refused, 'Kayıt yapılamadı.'], [unreadable, CONNECTION], [offline, CONNECTION]],
+    apple: [[refused, 'Kayıt yapılamadı.'], [unreadable, 'Kayıt yapılamadı.'], [offline, CONNECTION]],
+  }
+  for (const [provider, list] of Object.entries(answers)) {
+   for (const [answer, expected] of list) {
+    const first = provider === 'apple' ? json({ success: true, isNewUser: true, kayitBileti: 'bilet' }) : json({ success: true, isNewUser: true, profile: {} })
+    const m = runModal({ fetch: async (path, init) => init?.body && JSON.parse(init.body).action === 'register' ? answer(path, init) : first })
+    socialButton(m, provider); await flush()
+    m.one(m.all('social-registration'), 'form').props.onSubmit({ action: 'register', username: 'ayse_y', phone: '5321234567', otpCode: '123456', agreements: { service: true } })
+    await flush()
+    assert.equal(m.one(m.all('social-registration'), 'form').props.error, expected, provider)
+    assert.equal(retries(m), 0)
+    assert.doesNotMatch(m.html(), /Giriş Başarısız/)
+    // Abandoning the profile form leaves nothing behind on the sign-in tab.
+    m.one(m.all('social-registration'), 'form').props.onCancel(); m.nodes()
+    assert.deepEqual(m.alert(), [])
+    assert.equal(retries(m), 0)
+   }
+  }
+})
+
+test('an Apple popup failure reported by SocialLogin (onError) takes the box of the open tab: the sign-in window whose "Tekrar Dene" sends nothing, a plain line on sign-up; an empty message clears it (SignIn.tsx:226,231-233,942-962; SignUp.tsx:797)', async () => {
+  // Both mounts hand SocialLogin the same handler.
+  assert.equal((modalSource.match(/<SocialLogin onCredential=\{socialLogin\} onError=\{socialSdkError\} disabled=\{loading\} active=\{isOpen\} generation=\{socialGen\}/g) || []).length, 2)
+  // Sign-in tab: "Giriş Başarısız" over the app's text and "Tekrar Dene" under it; nothing was or is sent.
+  const m = runModal({ fetch: async () => json({ success: true, jwt: 'j', user }) })
+  const before = m.calls.length
+  m.one(m.all('social-login'), 'social').props.onError('Apple ile giriş yapılamadı. Lütfen tekrar deneyin.'); m.nodes()
+  assert.deepEqual(m.alert(), ['Giriş BaşarısızApple ile giriş yapılamadı. Lütfen tekrar deneyin.Tekrar Dene'])
+  assert.equal(retries(m), 1)
+  assert.equal(m.calls.length, before, 'the failure came before any request')
+  m.button('Tekrar Dene').props.onClick(); m.nodes()
+  assert.deepEqual(m.alert(), [])
+  assert.equal(retries(m), 0)
+  assert.equal(m.calls.length, before, '"Tekrar Dene" sends nothing')
+  // The window of an earlier password error is replaced whole: its "Bağlantı Hatası" never sits over the Apple text.
+  const t = runModal({ fetch: async path => { if (path === '/api/auth/login') throw new TypeError('Failed to fetch'); return json({}) } })
+  t.type('autoComplete', 'username', 'ayse_y'); t.type('autoComplete', 'current-password', 'gizli')
+  await t.submit()
+  assert.deepEqual(t.alert(), ['Bağlantı Hatasıİnternet bağlantınızı kontrol edip tekrar deneyin.Tekrar Dene'])
+  t.one(t.all('social-login'), 'social').props.onError('Apple kimliği alınamadı.'); t.nodes()
+  assert.deepEqual(t.alert(), ['Giriş BaşarısızApple kimliği alınamadı.Tekrar Dene'])
+  // A new Apple attempt resets the box before the popup opens (SignIn.tsx:226): no text, no title, no button.
+  t.one(t.all('social-login'), 'social').props.onError(''); t.nodes()
+  assert.deepEqual(t.alert(), [])
+  assert.equal(retries(t), 0)
+  // Sign-up tab: the plain line of SignUp.tsx:797; no sign-in title, no "Tekrar Dene".
+  const r = runModal({ props: { defaultTab: 'register' }, fetch: async () => json({}) })
+  r.one(r.all('social-login'), 'social').props.onError('Apple ile giriş yapılamadı. Lütfen tekrar deneyin.'); r.nodes()
+  assert.deepEqual(r.alert(), ['Apple ile giriş yapılamadı. Lütfen tekrar deneyin.'])
+  assert.equal(retries(r), 0)
+  assert.doesNotMatch(r.html(), /Giriş Başarısız/)
+})
+
+test('a social request that REJECTS after a tab switch writes no error, no title and no button (the catch keeps the stale guard)', async () => {
+  // Two rejections: no connection (fetch rejects) and an unreadable body (json() rejects inside the try).
+  const cases = [['Bağlantı hatası', (resolve, reject) => reject(new TypeError('Failed to fetch'))], ['Sunucu yanıtı', resolve => resolve(htmlPage)]]
+  for (const [text, release] of cases) {
+    let fail
+    const held = runModal({ fetch: () => new Promise((resolve, reject) => { fail = () => release(resolve, reject) }) })
+    socialButton(held); await flush()
+    assert.equal(held.calls.length, 1)
+    tab(held, 'Kayıt Ol'); held.nodes()
+    fail(); await flush()
+    assert.deepEqual(held.alert(), [], 'sign-up tab: the stale rejection shows nothing')
+    assert.equal(retries(held), 0)
+    assert.doesNotMatch(held.html(), new RegExp(text))
+    tab(held, 'Giriş Yap'); held.nodes()
+    assert.deepEqual(held.alert(), [], 'back on the sign-in tab: still nothing')
+    assert.equal(retries(held), 0)
+    assert.doesNotMatch(held.html(), new RegExp(text))
+    assert.equal(held.calls.length, 1, 'nothing was retried')
+  }
 })
 
 test('social sign-up: the profile lives in the pending state only, never in storage or in the registration body', async () => {

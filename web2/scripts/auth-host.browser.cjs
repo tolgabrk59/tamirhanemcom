@@ -253,8 +253,11 @@ module.exports = async function runAuthHost(browser, origin, width) {
     }
     await attempt('musteri', 401, 'Kullanıcı adı veya şifre hatalı')
     // The submit button drops the focus while it sends: Shift+Tab goes on from there, not from the end of the window.
+    // The titled error carries "Tekrar Dene" (SignIn.tsx:942-962) between the password options and the submit button: that is the first stop.
     await state.page.keyboard.press('Shift+Tab')
-    assert.equal(await state.page.evaluate(() => document.activeElement.textContent.trim()), 'Şifremi Unuttum', 'ERRORS: Shift+Tab goes on from the submit button')
+    assert.equal(await state.page.evaluate(() => document.activeElement.textContent.trim()), 'Tekrar Dene', 'ERRORS: Shift+Tab goes on from the submit button')
+    await state.page.keyboard.press('Shift+Tab')
+    assert.equal(await state.page.evaluate(() => document.activeElement.textContent.trim()), 'Şifremi Unuttum', 'ERRORS: then on to the password options')
     await attempt('kesinti', 503, 'Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin.')
     await state.page.route('**/api/auth/login', route => route.abort('failed'))
     await attempt('musteri', 0, 'İnternet bağlantınızı kontrol edip tekrar deneyin.')

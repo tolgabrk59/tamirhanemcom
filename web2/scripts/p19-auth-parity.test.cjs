@@ -70,7 +70,13 @@ function runModal({ props = {}, url = '/', stored = {}, account, fetch = async (
   const body = { style: {} }
   const document = { body, activeElement: opener ?? body }
   const card = { isConnected: true, tabIndex: -1, stops: [], focused: 0, inert, contains: el => el === card || card.stops.includes(el), querySelectorAll: () => card.stops, focus() { if (card.inert) return; card.focused++; document.activeElement = card } }
-  const attach = make => (type, props, key) => { if (props['data-modal-card'] !== undefined && props.ref) props.ref.current = card; return make(type, props, key) }
+  // A field with a ref (the sign-in inputs the focus goes back to) gets its own stand-in element: focus() moves the page's activeElement.
+  const fields = {}
+  const attach = make => (type, props, key) => {
+    if (props['data-modal-card'] !== undefined && props.ref) props.ref.current = card
+    if (type === 'input' && props.ref) props.ref.current = fields[props.autoComplete] ??= { isConnected: true, focus() { document.activeElement = this } }
+    return make(type, props, key)
+  }
   const runtime = require('react/jsx-runtime')
   const svg = new Proxy({}, { get: (_, name) => 'svg-' + String(name) })
   const rules = load('src/lib/authRules.ts', {})
@@ -140,7 +146,7 @@ function runModal({ props = {}, url = '/', stored = {}, account, fetch = async (
   const byId = (tag, id) => one(all(tag).filter(node => node.props.id === id), id)
   render()
   return {
-    nav, calls, written, store, picked, props: current, all, button, input, type, text, nodes, one, byId, steps,
+    nav, calls, written, store, picked, props: current, all, button, input, type, text, nodes, one, byId, steps, field: name => fields[name],
     html: () => nodes().length && text(tree),
     /** The window is opened again (the prop turns true): as on a fresh open. */
     reopen: () => { current.isOpen = true; dirty = true; nodes() },
@@ -331,13 +337,58 @@ test('4 sign-in windows: "Giriş Başarılı!" before the redirect (SignIn.tsx:3
   assert.deepEqual([m.nav, m.props.isOpen], [[['replace', '/hizmet-sec']], false], 'then the landing page moves on')
   // A refused answer and a dropped connection carry the app's window titles over the same Turkish texts.
   const refused = await enter({ fetch: async () => json({ success: false, error: 'Kullanıcı adı veya şifre hatalı.' }) })
-  assert.deepEqual(refused.alert(), ['Giriş BaşarısızKullanıcı adı veya şifre hatalı.'])
+  assert.deepEqual(refused.alert(), ['Giriş BaşarısızKullanıcı adı veya şifre hatalı.Tekrar Dene'])
   const offline = await enter({ fetch: async () => { throw new TypeError('Failed to fetch') } })
-  assert.deepEqual(offline.alert(), ['Bağlantı Hatasıİnternet bağlantınızı kontrol edip tekrar deneyin.'])
+  assert.deepEqual(offline.alert(), ['Bağlantı Hatasıİnternet bağlantınızı kontrol edip tekrar deneyin.Tekrar Dene'])
   // A later empty submit shows its plain validation message without the stale title.
   offline.type('autoComplete', 'current-password', '')
   await offline.submit()
   assert.deepEqual(offline.alert(), ['Lütfen şifrenizi girin'])
+})
+
+// "Tekrar Dene" of the app's sign-in window (SignIn.tsx:942-962): the button only closes the window; the typed values stay
+// and nothing is sent again (the user presses the sign-in button). On the web it belongs to the titled error box only: a
+// validation message has no title, and the app's sign-up window says "Tamam" (Onboarding.tsx:3983-3988).
+test('4c "Tekrar Dene" (SignIn.tsx:942-962) sits under a titled sign-in error only; it clears the title and the message, keeps what was typed, sends nothing and leaves the focus in a field', async () => {
+  const retries = m => m.all('button').filter(b => m.text(b).trim() === 'Tekrar Dene')
+  const sent = m => m.calls.filter(call => call.path === '/api/auth/login')
+  const signIn = async m => { m.type('autoComplete', 'username', 'ayse_y'); m.type('autoComplete', 'current-password', 'GizliSifre1'); await m.submit(); return m }
+  const refused = await signIn(runModal({ fetch: async () => json({ success: false, error: 'Kullanıcı adı veya şifre hatalı.' }, 401) }))
+  assert.deepEqual(refused.alert(), ['Giriş BaşarısızKullanıcı adı veya şifre hatalı.Tekrar Dene'])
+  const retry = refused.one(retries(refused), 'Tekrar Dene')
+  assert.equal(retry.props.type, 'button', 'never a submit')
+  const before = refused.calls.length
+  retry.props.onClick()
+  assert.deepEqual(refused.alert(), [], 'the title and the message are gone')
+  assert.equal(retries(refused).length, 0, 'the button goes with them')
+  assert.equal(refused.calls.length, before, 'nothing is sent')
+  assert.equal(refused.input('autoComplete', 'username').props.value, 'ayse_y', 'the identifier stays')
+  assert.equal(refused.input('autoComplete', 'current-password').props.value, 'GizliSifre1', 'the password stays')
+  assert.equal(refused.document.activeElement, refused.field('current-password'), 'the focus goes to the password field, not the body')
+  // The user sends again: once, with the kept values.
+  await refused.submit()
+  assert.equal(sent(refused).length, 2)
+  assert.deepEqual(JSON.parse(sent(refused)[1].init.body), { identifier: 'ayse_y', password: 'GizliSifre1' })
+  // A dropped connection: the same button. An emptied field is where the focus goes.
+  const offline = await signIn(runModal())
+  assert.deepEqual(offline.alert(), ['Bağlantı Hatasıİnternet bağlantınızı kontrol edip tekrar deneyin.Tekrar Dene'])
+  offline.type('autoComplete', 'username', '')
+  offline.one(retries(offline), 'Tekrar Dene').props.onClick()
+  assert.deepEqual(offline.alert(), [])
+  assert.equal(sent(offline).length, 1, 'nothing is sent')
+  assert.equal(offline.document.activeElement, offline.field('username'), 'the first empty field gets the focus')
+  // No title, no button: a validation message ...
+  const plain = runModal()
+  plain.type('autoComplete', 'username', 'ayse_y')
+  await plain.submit()
+  assert.deepEqual(plain.alert(), ['Lütfen şifrenizi girin'])
+  assert.equal(retries(plain).length, 0, 'no button under a validation message')
+  // ... and a sign-up error (the app's sign-up window says "Tamam", Onboarding.tsx:3983-3988).
+  const signUp = runModal({ props: { defaultTab: 'register' }, fetch: async path => String(path).includes('availability') ? json({ available: true }) : json({ success: false, error: 'SMS şu an kullanılamıyor.' }, 503) })
+  fillRegister(signUp)
+  await signUp.submit()
+  assert.deepEqual(signUp.alert(), ['SMS şu an kullanılamıyor.'])
+  assert.equal(retries(signUp).length, 0, 'no button under a sign-up error')
 })
 
 test('4 a close during "Giriş Başarılı!" (Escape, X, backdrop) or while the business check is in flight no longer loses the session: the business check, the session write, onLogin and the redirect each run once, whenever the close comes (SignIn.tsx:401-404: the app\'s timer runs on regardless); a session another tab wrote meanwhile still wins; a close before the answer still cancels', async () => {
@@ -484,4 +535,13 @@ test('5 consent texts: a click on a name reads the document page into one window
   assert.equal(reader().length, 0)
   assert.deepEqual([m.input('autoComplete', 'username').props.value, boxes().map(b => b.props.checked), m.props.isOpen, m.written, m.nav], ['ayse_y', [true, false, false, false], true, [], []])
   assert.equal(m.calls.filter(call => call.path === '/kvkk').length, 1, 'nothing more is asked')
+})
+
+// SCREEN-STATUS E40-8: the web-only "Beni Hatırla" box is gone. The app has none either: SignIn.tsx / SignUp.tsx /
+// AuthContext.tsx never contain "hatırla" or "remember" (read 2026-12-26). What stays is the one clean-up of the old key.
+test('E40-8: no "Beni Hatırla" box remains in LoginModal; the old storage key is only removed', () => {
+  const src = fs.readFileSync('src/components/shared/LoginModal.tsx', 'utf8')
+  assert.equal(/Beni Hatırla/i.test(src.replace(/\/\/ The 'Beni Hatırla' box is gone[^\n]*/, '')), false, 'no label, no comment besides the clean-up note')
+  assert.equal((src.match(/th_remember_user/g) || []).length, 1, 'the key is read nowhere')
+  assert.match(src, /try \{ localStorage\.removeItem\('th_remember_user'\) \} catch \{\}/)
 })

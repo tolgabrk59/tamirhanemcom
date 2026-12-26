@@ -40,15 +40,46 @@ test('six chips always; wash wording only when the selected type is car_wash',()
   assert.equal(chatSource.includes('washOpen'),false,'the chat never reads the flag')
   assert.equal(chatSource.includes('useServiceMode'),false,'E06-01: the quick texts read the stored type, not the flags')
 })
-test('picked files: images only, four at most',()=>{
+test('picked files: the app images and videos (MediaTypeOptions.All), four at most; audio and other files stay closed',()=>{
   assert.equal(r.mediaError(0,[{type:'image/png'}]),null)
-  assert.match(r.mediaError(0,[{type:'video/mp4'}]),/görsel/)
+  assert.equal(r.mediaError(0,[{type:'video/mp4'}]),null)
+  assert.equal(r.mediaError(0,[{type:'video/quicktime'}]),null)
+  assert.equal(r.mediaError(0,[{type:'image/heic'},{type:'video/webm'}]),null)
+  assert.match(r.mediaError(0,[{type:'audio/mpeg'}]),/görsel veya video/)
+  assert.match(r.mediaError(0,[{type:'application/pdf'}]),/görsel veya video/)
   assert.match(r.mediaError(3,[{type:'image/png'},{type:'image/png'}]),/En fazla 4/)
   assert.equal(r.mediaError(3,[{type:'image/png'}]),null)
   assert.equal(r.mediaError(0,[{type:'image/heic'},{type:'image/heif'}]),null)
   assert.deepEqual(r.chatBody({text:'a',media:[{...img(),mimeType:'image/heic',data:'data:image/heic;base64,AAAA'}]}).media[0].mimeType,'image/heic')
   assert.equal(r.chatBody({text:'a',media:[{...img(),mimeType:'image/heic',data:'data:image/jpeg;base64,AAAA'}]}),null)
   assert.equal(r.mediaTooLarge([img(100)]),false);assert.equal(r.mediaTooLarge([img(1000000),img(1000000)]),true)
+})
+test('video MIME types: what the app picker hands over, nothing else',()=>{
+  for(const mime of ['video/mp4','video/quicktime','video/webm','video/3gpp'])assert.equal(r.isVideoType(mime),true,mime)
+  for(const mime of ['audio/mpeg','audio/mp4','image/jpeg','video','video/','text/plain',null,undefined,4])assert.equal(r.isVideoType(mime),false,String(mime))
+  assert.ok(r.MEDIA_ACCEPT.includes('video/*'),'the file input offers every video')
+  assert.ok(r.MEDIA_ACCEPT.includes('image/heic'),'and the app image list stays')
+})
+test('chat body keeps a video as the app sends it (type video, video MIME, base64 data); audio and mismatched kinds are refused',()=>{
+  const clip={type:'video',mimeType:'video/mp4',data:'data:video/mp4;base64,AAAA',name:'a.mp4'}
+  assert.deepEqual(r.chatBody({text:'',media:[clip]}).media,[clip])
+  assert.equal(r.chatBody({text:'a',media:[{...clip,mimeType:'video/quicktime',data:'data:video/quicktime;base64,AAAA'}]}).media[0].type,'video')
+  assert.equal(r.chatBody({text:'a',media:[{...clip,type:'image'}]}),null,'an image label on a video file')
+  assert.equal(r.chatBody({text:'a',media:[{...clip,type:'audio'}]}),null,'audio is never picked on the app')
+  assert.equal(r.chatBody({text:'a',media:[{...clip,mimeType:'audio/mpeg',data:'data:audio/mpeg;base64,AAAA'}]}),null)
+  assert.equal(r.chatBody({text:'a',media:[{...clip,data:'data:image/jpeg;base64,AAAA'}]}),null)
+})
+// A video or HEIC is sent as picked: base64 is 4/3 of the bytes, so a file that cannot fit MAX_MEDIA_CHARS is known
+// before it is read. The gate route (api/assistant/route.ts:18) checks the same chatBody, so a fitting video passes there too.
+test('a picked file must fit the request once base64 (4/3) is added; the limit is known from file.size before reading',()=>{
+  assert.equal(r.MAX_FILE_BYTES,1424904)
+  assert.equal(r.fileTooLarge(0),false);assert.equal(r.fileTooLarge(r.MAX_FILE_BYTES),false)
+  assert.equal(r.fileTooLarge(r.MAX_FILE_BYTES+1),true);assert.equal(r.fileTooLarge(50_000_000),true)
+  assert.equal(r.fileTooLarge(NaN),false);assert.equal(r.fileTooLarge(undefined),false,'an unknown size is left to the check after reading')
+  const dataUrl='data:video/mp4;base64,'+'A'.repeat(Math.ceil(r.MAX_FILE_BYTES/3)*4)
+  assert.equal(r.mediaTooLarge([{data:dataUrl}]),false,'the largest accepted file still fits the request')
+  assert.equal(r.chatBody({text:'',media:[{type:'video',mimeType:'video/mp4',data:dataUrl,name:'a.mp4'}]}).media[0].type,'video','and through the gate')
+  assert.match(r.PICKED_TOO_LARGE,/1,4 MB/,'the alert names the limit in Turkish')
 })
 test('chat body is checked strictly',()=>{
   assert.deepEqual(r.chatBody({text:' Araçlarımı göster ',media:[]}),{text:'Araçlarımı göster',media:[]})
@@ -232,6 +263,64 @@ test('E06-05/06: the bot beside the title and the assistant answers, the typing 
   answer.reject(Object.assign(new Error('bad gateway'),{code:502}));await w.settle()
   assert.deepEqual(statuses(w),['İletildi','Gönderildi'],'E06-06: an error never shows delivered')
   assert.ok(w.text().includes('Asistan şu anda yanıt veremiyor'))
+})
+
+// Mobile Assistant.tsx:302-322 picks with MediaTypeOptions.All; the asset type (image | video) and MIME type go to
+// /assistant/chat as they came (420-428). The web picker does the same with a File: no canvas step, type "video".
+test('the picker offers videos; a picked video shows a "Video" tile and is sent with type "video" and its MIME type',async()=>{
+  const sent=[]
+  const w=createRenderer({
+    stubs:{
+      '@/lib/mobil':{api:(path,method,body)=>{sent.push({path,method,body});return new Promise(()=>{})},login(){},token:()=>'mock'},
+      '@/components/layout/MobileTabs':{QUICK_EVENT:'th-assistant-quick',QUICK_PANEL_ID:'assistant-quick',ASSISTANT_IMAGE:'/testbott.webp'},
+      '@/components/panel/PanelPage':{default:({children})=>children},
+      '@/components/ServiceMode':{useStoredServiceType:()=>undefined},
+      '@/lib/aiConsent':{AI_CONSENT_TEXT:'x',AI_CONSENT_TITLE:'y',hasAiConsent:()=>true,setAiConsent(){}},
+    },
+    globals:{window:new EventTarget(),localStorage:{getItem:()=>JSON.stringify({jwt:'mock',id:1,phone:'555'})},
+      FileReader:class{readAsDataURL(file){this.result='data:'+file.type+';base64,AAAA';queueMicrotask(()=>this.onload())}},
+  }})
+  w.set(React.createElement(w.load(require('node:path').resolve('src/components/AssistantChat.tsx')).default,{}))
+  await w.settle()
+  const picker=w.find(n=>n.type==='input'&&n.props.type==='file')[0]
+  assert.ok(picker.props.accept.includes('video/*'),'the file input offers videos')
+  assert.ok(picker.props.accept.includes('image/jpeg'),'and the images as before')
+  picker.props.onChange({target:{files:[{type:'video/mp4',name:'a.mp4'}],value:''}});await w.settle()
+  assert.ok(w.text().includes('Video'),'the tile is labelled like the app placeholder')
+  assert.equal(w.find(n=>n.props['aria-label']==='Videoyu kaldır').length,1)
+  assert.equal(w.find(n=>n.props['aria-label']==='Görseli kaldır').length,0)
+  w.find(n=>n.type==='button'&&n.props['aria-label']==='Gönder')[0].props.onClick();await w.settle()
+  assert.equal(sent.length,1,'one request')
+  assert.equal(sent[0].path,'/api/assistant');assert.equal(sent[0].method,'POST')
+  assert.deepEqual(sent[0].body.media.map(m=>[m.type,m.mimeType,m.name]),[['video','video/mp4','a.mp4']])
+  assert.match(sent[0].body.media[0].data,/^data:video\/mp4;base64,/)
+})
+
+// A 50 MB clip read as a data URL would become a 67 MB string before the size check; it is refused unloaded instead.
+test('a video or HEIC too big for the request is refused before it is read, with a Turkish alert; nothing is added',async()=>{
+  let reads=0
+  const w=createRenderer({
+    stubs:{
+      '@/lib/mobil':{api:()=>new Promise(()=>{}),login(){},token:()=>'mock'},
+      '@/components/layout/MobileTabs':{QUICK_EVENT:'th-assistant-quick',QUICK_PANEL_ID:'assistant-quick',ASSISTANT_IMAGE:'/testbott.webp'},
+      '@/components/panel/PanelPage':{default:({children})=>children},
+      '@/components/ServiceMode':{useStoredServiceType:()=>undefined},
+      '@/lib/aiConsent':{AI_CONSENT_TEXT:'x',AI_CONSENT_TITLE:'y',hasAiConsent:()=>true,setAiConsent(){}},
+    },
+    globals:{window:new EventTarget(),localStorage:{getItem:()=>JSON.stringify({jwt:'mock',id:1,phone:'555'})},
+      FileReader:class{readAsDataURL(){reads++}},
+  }})
+  w.set(React.createElement(w.load(require('node:path').resolve('src/components/AssistantChat.tsx')).default,{}))
+  await w.settle()
+  const picker=w.find(n=>n.type==='input'&&n.props.type==='file')[0]
+  const alert=()=>w.find(n=>n.props.role==='alert').map(w.text).join('|')
+  picker.props.onChange({target:{files:[{type:'video/mp4',name:'big.mp4',size:50_000_000}],value:''}});await w.settle()
+  assert.equal(reads,0,'the clip is not read')
+  assert.equal(alert(),r.PICKED_TOO_LARGE)
+  assert.equal(w.find(n=>n.props['aria-label']==='Videoyu kaldır').length,0,'nothing was added')
+  picker.props.onChange({target:{files:[{type:'image/heic',name:'big.heic',size:50_000_000}],value:''}});await w.settle()
+  assert.equal(reads,0,'a HEIC goes as picked too: refused unloaded')
+  assert.equal(alert(),r.PICKED_TOO_LARGE)
 })
 
 // P16-11: E06-07 (the phone page fills the screen, only the list scrolls, from md the fixed box) and P15-D-06 (the

@@ -189,7 +189,8 @@ export function profileFieldPayload(field: 'name' | 'phone' | 'location', input:
   if (place.latitude === null) throw Error('Müşterilerin sizi haritada bulabilmesi için "Mevcut Konum" ya da "Haritadan Seç" ile işletmenizin yerini belirleyin.')
   return { location, ...place }
 }
-/** The general Kaydet, like mobile: only the name is required. `_current` is no longer read; callers may drop it. */
+/** The general Kaydet, like mobile: only the name is required. `_current` is no longer read; callers may drop it.
+ * Price and rating are left out on purpose: the backend owner filter (api/service/controllers/service.js:6-13 SAHIP_DUZENLEYEBILIR) has neither. */
 export function profilePayload(input: ProfileInput, _current?: unknown): Record<string, unknown> {
   return {
     ...profileFieldPayload('name', input),

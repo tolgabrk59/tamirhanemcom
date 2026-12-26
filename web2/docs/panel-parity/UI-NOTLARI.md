@@ -63,5 +63,46 @@ Görsel maddeler bir inceleme görüşüdür. Uygulamadan önce mobil ekranla ka
 ### İyi olanlar (korunsun)
 Servis ayrıntısı, Cüzdan, Araçlarım boş hâli, saat ızgarası ve kayıt sonrası karşılama ekranı.
 
+
+### B durumu (2026-12-26)
+
+Kodla doğrulanabilenler dosya:satır ile; "doğrulanamadı" görsel/etkileşim maddesidir, tarayıcı ölçümü ister. B22 ve B27: kullanıcı kararı bekliyor (2026-12-26'da soruldu, henüz yanıt yok); öneri "mobil de aynı, değişmesin".
+
+| # | Durum | Kanıt |
+|---|---|---|
+| 1 | doğrulanamadı (görsel) | Başlık/adım çubuğu yüksekliği tarayıcı ölçümü ister; kod taramasıyla kanıtlanmaz. |
+| 2 | uygulandı | randevu/page.tsx:1459,1857,2306 başlıklar `outline-none` (programlı odakta çerçeve yok). |
+| 3 | doğrulanamadı (görsel) | Bekleyen adım numarasının karşıtlığı ölçülmedi. |
+| 4 | doğrulanamadı (görsel) | Kasa Tipi / Plaka etiketi bitişikliği ölçülmedi. |
+| 5 | doğrulanamadı (etkileşim) | Hizmet ekleme listesi; tarayıcı gerekir. |
+| 6 | doğrulanamadı (etkileşim) | 3. adım şehir/ilçe davranışı; tarayıcı gerekir. |
+| 7 | uygulandı | randevu/page.tsx:1600 "İndirim tarih seçilince…" notu. |
+| 8 | doğrulanamadı (etkileşim) | İndirim seçiminin 3/4/5. adımda yinelenmesi; tarayıcı gerekir. |
+| 9 | uygulandı | BookingControls.tsx:50-52 "Her gün" / hafta içi / hafta sonu özeti. |
+| 10 | uygulandı | randevu/page.tsx:2257 Saat ızgarası `grid grid-cols-3 sm:grid-cols-4` (açılır liste değil). |
+| 11 | kısmen | Alternatif tarih kapalı `<details>` (randevu/page.tsx:2460); onay ekranı uzunluğu ölçülmedi. |
+| 12 | uygulandı | Onayda tarih "25 Aralık Cuma, 11:00" biçiminde: lib/wash.ts:148-152 `appointmentLabel` (tr-TR gün + ay + hafta içi; mobil dayjs "D MMMM dddd", CarWashAppointment.tsx:5510). Kullanım: randevu/page.tsx:1482 adım özeti, :2421 onay ekranı, :2458 alternatif tarihler. Test: booking-ui-parity.test.cjs:36-41. — 2026-12-26 doğrulandı; önceki "şüphe" notu yalnız `longDate` adını arıyordu, işi yapan `appointmentLabel`. |
+| 13 | doğrulanamadı (görsel) | Müdavim çubuğu boş hâli ölçülmedi. |
+| 14 | uygulandı | randevu/page.tsx:2418 Tarih adımında `Calendar` ikonu; `Wrench` yalnız Hizmetler (:2387). |
+| 15 | uygulandı | globals.css:695-704: `[data-panel] select.appearance-none:not(:has(~ svg))` okunu arka plan SVG olarak çizer (kendi ikonunu çizen servis-ara hariç). randevu/page.tsx:1757-2039 arası 8 select `appearance-none` ile. 2026-12-26: kalan tek istisna "Alternatif saat" (page.tsx:2465; yerel ok koyu zeminde kaybolur) da `appearance-none` yaptı; artık sayfadaki 9 selectin tamamı kuralda. Test: ui-notes-b.test.cjs B15 (2 test). Tarayıcıda görsel ölçüm yapılmadı. |
+| 16 | yapılacak | "Motorsiklet" hâlâ var (randevu/page.tsx:306,1737,1740); "Motosiklet" 0; mobil kaynakta kelime geçmiyor (0). |
+| 17 | mobil aynı (kısmen) | Mobil de StoriesSection kategorilerden önce (CarWashHome.tsx:2657 < :2816); SponsorBanner sırası mobilde doğrulanmadı (oto-yikama/page.tsx:200-203). |
+| 18 | yapılacak | RegionAlert hâlâ Categories ten önce (oto-yikama/page.tsx:201 < :203; metin MobileExtras.tsx:114,144). |
+| 19 | doğrulanamadı (görsel) | Hediye Yıkama penceresi HomeCards.tsx:550; binme görsel. |
+| 20 | doğrulanamadı (görsel) | Masaüstü hizmet ızgarası/kaydırma ölçülmedi. |
+| 21 | doğrulanamadı (görsel) | Masaüstü iki kartlı bölümler ölçülmedi. |
+| 22 | karar verildi (2026-12-26): değişmez | Mobilde de yok (Campaigns.tsx:542 boş hâl bağlantısız); öneri değişmesin — kullanıcı henüz yanıtlamadı. |
+| 23 | uygulandı | AppointmentList.tsx:1789 `[scrollbar-width:none]` (kaydırma çubuğu gizli). |
+| 24 | kısmen | Boş hâl başlığı var (AppointmentList.tsx:1732); simge ve "Randevu Al" düğmesi kodla doğrulanmadı. |
+| 25 | uygulandı (cüzdan) / kısmen | WalletView.tsx:224 başlıkta Yenile simgesi; CampaignList.tsx:53 konumu doğrulanmadı. |
+| 26 | uygulandı (kısmen) | DİĞERde "Gelen Bildirimler" kendi simgesiyle (profileMenu.ts:59-62); iki çan (titleBell) doğrulanmadı. |
+| 27 | karar verildi (2026-12-26): değişmez | Mobil de ham rakam (ProfileTab.tsx:657); öneri değişmesin — kullanıcı henüz yanıtlamadı. |
+| 28 | doğrulanamadı (görsel) | Masaüstü Profil sol sütun ölçülmedi. |
+| 29 | doğrulanamadı (etkileşim) | Servis Ara açılış süzgeçleri; tarayıcı gerekir. |
+| 30 | doğrulanamadı (etkileşim) | İki konum düğmesi; tarayıcı gerekir. |
+| 31 | istisna | Kullanıcı kararı 2026-12-26: alt çubuk kök rotalarda kalır (SCREEN-STATUS "Kullanıcı kararları ve alt çubuk"). |
+| 32 | istisna | Kullanıcı kararı 2026-12-26: panel alt bilgisi kalır. |
+| 33 | kısmen uygulandı / istisna | PanelFlow ŞİMDİ etiketi ölçülüp koyulaştırıldı (yukarıda 2026-12-25); kalan düşük karşıtlık "koyulaştırılan yazılar" istisnasında. |
+
 ## C. Bakılmayanlar
 Koyu tema, işletme paneli, asistan sohbeti, dolu randevu/ödeme ekranları, masaüstü `/randevu`, gerçek telefon.

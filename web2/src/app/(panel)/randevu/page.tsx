@@ -2462,7 +2462,7 @@ export default function RandevuPage() {
                         <p className="text-sm">Servisin müsait olmama durumunda alternatif {2-extras.length} tercih daha ekleyebilirsiniz. Bu, randevu bulma şansınızı artırır.</p>
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                           <input type="date" aria-label="Alternatif tarih" className="input-dark cursor-pointer" value={altDate} min={today} max={maxDate} onChange={e=>{setAltDate(e.target.value);setAltTime('');setAltError('')}}/>
-                          <select aria-label="Alternatif saat" className="input-dark cursor-pointer" value={altTime} onChange={e=>{setAltTime(e.target.value);setAltError('')}}><option value="">Saat seçin</option>{times(altDate).map(t=><option disabled={unavailable(t,altDate)} key={t} value={t}>{t}{unavailable(t,altDate)?' · Kapalı':''}</option>)}</select>
+                          <select aria-label="Alternatif saat" className="input-dark appearance-none cursor-pointer" value={altTime} onChange={e=>{setAltTime(e.target.value);setAltError('')}}><option value="">Saat seçin</option>{times(altDate).map(t=><option disabled={unavailable(t,altDate)} key={t} value={t}>{t}{unavailable(t,altDate)?' · Kapalı':''}</option>)}</select>
                           <button type="button" className="btn-ghost px-4 py-2 text-sm disabled:opacity-50" disabled={!altDate||!altTime} onClick={addExtra}>Alternatif Ekle ({2-extras.length} kaldı)</button>
                         </div>
                         {!!altDate&&!times(altDate).length&&<p className="text-sm">Bu tarihte müsait saat bulunmuyor</p>}

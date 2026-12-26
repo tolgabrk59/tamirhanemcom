@@ -107,7 +107,7 @@ module.exports=async function discovery(browser,origin,width,state,observe){
       if(width===390)await page.setViewportSize({width:320,height:568})
       await btn('5. slayt').click()
       await page.getByText('Hemen Başla',{exact:true}).waitFor()
-      const start=btn('İlerle')
+      const start=btn('Haydi Başlayalım')
       await shot('before-intro')
       const box=await start.boundingBox()
       await start.evaluate(el=>el.click())
@@ -151,9 +151,10 @@ module.exports=async function discovery(browser,origin,width,state,observe){
       assert.ok(tip.y>=0 && tip.bottom<=page.viewportSize().height+1 && (tip.bottom<rect.y || tip.top>rect.y+rect.height),JSON.stringify({target,tip,rect}))
     }
     await intro.waitFor()
-    // The intro footer is the mobile deck's: one "İlerle" on every slide (the last one opens the registration) and no "Geri".
+    // The intro footer is the mobile deck's (Onboarding.tsx:4015-4042): each slide its own button, "Keşfet" first; the
+    // last one, "Haydi Başlayalım", opens the registration; no "Geri".
     assert.equal(await btn('Geri',intro).count(),0,'the intro has no "Geri"')
-    await btn('İlerle',intro).click()
+    await btn('Keşfet',intro).click()
     await intro.getByText(/Oto Yıkama ile Tanışın/).waitFor()
     await page.keyboard.press('ArrowRight')
     await intro.getByText('Nasıl Çalışır?',{exact:true}).waitFor()
@@ -172,11 +173,11 @@ module.exports=async function discovery(browser,origin,width,state,observe){
     await btn('5. slayt',intro).click()
     await intro.getByText('Hemen Başla',{exact:true}).waitFor()
     await shot('intro')
-    for(const name of ['Geç','İlerle','Giriş yap']){
+    for(const name of ['Geç','Haydi Başlayalım','Giriş yap']){
       const box=await btn(name,intro).boundingBox()
       assert.ok(box.y>=0 && box.y+box.height<=page.viewportSize().height && box.height>=44,JSON.stringify(box))
     }
-    await btn('İlerle',intro).click()
+    await btn('Haydi Başlayalım',intro).click()
     await openOptional()
     await pause(650)
     assert.equal(await guide.count(),0)
@@ -318,7 +319,7 @@ module.exports=async function discovery(browser,origin,width,state,observe){
     await login(null)
     await resetIntro()
     await btn('5. slayt',intro).click()
-    await btn('İlerle',intro).click()
+    await btn('Haydi Başlayalım',intro).click()
     await openOptional()
     const submit=card.locator('form button[type="submit"]') // the tab is called 'Kayıt Ol' too
     assert.equal((await submit.innerText()).trim(),'Kayıt Ol')

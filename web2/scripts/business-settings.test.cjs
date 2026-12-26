@@ -44,6 +44,15 @@ test('general save: only the name is required; the rest is sent, or null',()=>{
   assert.throws(()=>profilePayload({...profile,name:' '}),/^Error: Servis adı boş olamaz\.$/)
   for(const phone of ['12','abc',0]) assert.throws(()=>profilePayload({...profile,phone}),/Geçerli bir telefon/)
 })
+// Mobile EditServiceProfile.tsx:386-398 sends price and rating with every save, but the backend owner filter drops both
+// (service.js:6-13 SAHIP_DUZENLEYEBILIR has neither; update :47 keeps only the listed keys). Sending them would be a no-op
+// today and could write a stale rating back if that filter ever changed, so the web leaves them out.
+test('general save: price and rating are not sent, even when the caller hands them over',()=>{
+  const full={name:'A',location:'Adres',phone:905321234567,latitude:41.01,longitude:28.97}
+  assert.deepEqual(profilePayload({...profile,price:'150',rating:'4.5'}),full)
+  assert.deepEqual(profilePayload({...profile,price:0,rating:4.6}),full)
+  assert.equal('price' in profilePayload(profile),false);assert.equal('rating' in profilePayload(profile),false)
+})
 test('general save: coordinates go as a pair; 0 and texts are places, empty and impossible values are not',()=>{
   const place=(latitude,longitude)=>{const sent=profilePayload({...profile,latitude,longitude});return [sent.latitude,sent.longitude]}
   assert.deepEqual(place(0,0),[0,0])

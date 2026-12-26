@@ -241,6 +241,14 @@ test('E18-09: a failed general save stays on the page and keeps the switch', asy
   assert.deepEqual([nameless.alert(), nameless.writes], [['Uyarı', 'Servis adı boş olamaz.'], []])
 })
 
+// Backend service.js:6-13 SAHIP_DUZENLEYEBILIR has neither price nor rating (update :47 drops them): the web leaves both out.
+test('E18-08: Kaydet leaves price and rating out, even when the loaded service carries them', async () => {
+  const w = await open(INFO, { records: { 12: { rating: 4.6 } } })
+  await w.click('Kaydet')
+  assert.deepEqual(w.writes, [body(12, SAVED)])
+  await w.click('Tamam')
+})
+
 test('E18-06: the photo is uploaded inside the lock and removed after a question; the gallery keeps working', async () => {
   const w = await open(INFO)
   const file = new w.File('a.webp')

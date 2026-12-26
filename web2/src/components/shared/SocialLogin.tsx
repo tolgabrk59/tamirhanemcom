@@ -27,7 +27,7 @@ function load(url:string){if(loads.has(url))return loads.get(url)!;const p=new P
 // stale props during the exit animation, so the close generation is a ref owned by the parent (bumped
 // synchronously on every close path, storage/th-auth cancel and prop-driven close) and read at callback
 // time. `live` only guards unmount and is restored on (StrictMode) effect re-setup.
-export default function SocialLogin({onCredential,disabled,active=true,generation}:{onCredential:(c:Credential)=>void;disabled:boolean;active?:boolean;generation:{current:number}}){
+export default function SocialLogin({onCredential,onError,disabled,active=true,generation}:{onCredential:(c:Credential)=>void;onError?:(message:string)=>void;disabled:boolean;active?:boolean;generation:{current:number}}){
 const live=useRef(true),activeRef=useRef(active),disabledRef=useRef(disabled)
 activeRef.current=active;disabledRef.current=disabled
 // Stable per generation prop (refs never change identity), so the SDK effect below re-runs only on purpose.
@@ -41,6 +41,8 @@ const [appleCfg]=useState(appleConfig),[appleReady,setAppleReady]=useState(false
 // One in-flight Apple attempt: its random state must come back from the popup and its raw nonce is
 // sent only to our proxy (Apple receives the SHA-256 hex, the backend hashes the raw value).
 const attempt=useRef<{state:string;nonce:string}|null>(null)
+// One place for a failed Apple attempt: the parent's box when there is one (LoginModal), else this component's status line; never both.
+const fail=(text:string)=>{if(onError)onError(text);else E(text)}
 useEffect(()=>{callback.current=onCredential},[onCredential])
 useEffect(()=>{let active=true
   const g=generation.current
@@ -56,7 +58,8 @@ async function apple(){
   if(!crypto.subtle){E('Apple giri\u015fi i\u00e7in g\u00fcvenli ba\u011flant\u0131 (HTTPS) gerekli.');return}
   const state=randomHex(16),nonce=randomHex(32),g=generation.current
   attempt.current={state,nonce}
-  setAppleBusy(true);E('')
+  // A new attempt clears both lines first, as the app clears its message (SignIn.tsx:226).
+  setAppleBusy(true);E('');onError?.('')
   try{
     w().AppleID!.auth.init({clientId:appleCfg.clientId,scope:'name email',redirectURI:appleCfg.redirectURI,nonce:await sha256Hex(nonce),state,usePopup:true})
     const r=await w().AppleID!.auth.signIn()
@@ -70,10 +73,13 @@ async function apple(){
   }catch(e){
     if(!fresh(g))return
     const code=String((e as {errorCode?:unknown})?.errorCode??(e as {code?:unknown})?.code??'')
+    // The web SDK's own verdict (the echoed state) stays on this component's status line.
     if(code==='state')E('Apple oturumu do\u011frulanamad\u0131. L\u00fctfen yeniden deneyin.')
-    else if(code==='missing')E('Apple kimlik bilgisi al\u0131namad\u0131.')
-    else if(/cancel|dismiss/i.test(code))E('Apple giri\u015fi iptal edildi.')
-    else E('Apple giri\u015fi ba\u015flat\u0131lamad\u0131. L\u00fctfen tekrar deneyin.')
+    // A cancel is silent, as in the app (SignIn.tsx:230, SignUp.tsx:795).
+    else if(/cancel|dismiss/i.test(code))return
+    // Any other failure is the app's own text (useAppleAuth.ts:92,109) in the parent's box: the sign-in window on the
+    // sign-in tab, a plain line on the sign-up tab (SignIn.tsx:231-233, SignUp.tsx:797); without a parent, here.
+    else fail(code==='missing'?'Apple kimli\u011fi al\u0131namad\u0131.':'Apple ile giri\u015f yap\u0131lamad\u0131. L\u00fctfen tekrar deneyin.')
   }finally{
     if(attempt.current?.state===state)attempt.current=null
     setAppleBusy(false)

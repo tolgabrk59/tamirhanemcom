@@ -13,8 +13,9 @@
 // everything closed the start slide never promises an immediate appointment.
 // J: /sifremi-unuttum never opens the intro; a touch swipe on the last slide opens the registration.
 // The journey list has six rows: the five services and "Tüm Hizmetler" (flag `all`); I enables only that one.
-// The footer is the mobile deck's (Onboarding.tsx:3002-3023): "Geç" in the header, the dots, one "İlerle" on every
-// slide (the last one hands over to registration) and no "Geri"; the dots and the arrow keys move back, the step follows.
+// The footer is the mobile deck's (Onboarding.tsx:4015-4042): "Geç" in the header, the dots, each slide its own button
+// (Keşfet / Devam Et / Anladım / Devam Et, then "Haydi Başlayalım" + arrow, which hands over to registration) and no
+// "Geri"; the dots and the arrow keys move back, the step follows.
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
@@ -36,8 +37,11 @@ const ROWS = {
   insurance: ['Sigorta/Kasko', 'Sigorta / Kasko'],
   all: ['Tüm Hizmetler'],
 }
-// The footer's one label, on every slide, the last one included (mobile Onboarding.tsx:3002-3023: Geç + İlerle, no "Geri").
-const CTA = 'İlerle'
+// Each slide's button as the app labels it (mobile Onboarding.tsx:4024, 4036: roadmap "Keşfet", howto "Anladım", features
+// and discounts "Devam Et", cta "Haydi Başlayalım" + arrow-forward). Both decks in order; the wash-less one keeps journey and start.
+const CTAS = { journey: 'Keşfet', wash: 'Devam Et', how: 'Anladım', campaigns: 'Devam Et', start: 'Haydi Başlayalım' }
+const DECKS = { 5: ['journey', 'wash', 'how', 'campaigns', 'start'], 2: ['journey', 'start'] }
+const CTA_OF = (count, index) => CTAS[DECKS[count][index]]
 const ALL_ON = { service_types: Object.fromEntries(MODES.map(k => [k, { enabled: true }])) }
 const ALL_OFF = { service_types: Object.fromEntries(MODES.map(k => [k, { enabled: false }])) }
 const baseModes = Object.keys(ROWS).filter(mode => mode !== 'all')
@@ -181,19 +185,25 @@ module.exports = async function runIntroFlags(browser, origin, width, state) {
   }
   const banner = async page => (await dialog(page).locator('[role="status"]').allInnerTexts()).join(' | ')
   // The deck follows introPlan: a closed wash keeps "journey" and "start" only (2), otherwise all five. Every slide
-  // offers the same "İlerle"; none offers "Geri" (the dots and the arrow keys go back).
+  // offers its own button (Keşfet / Devam Et / Anladım / Devam Et / Haydi Başlayalım); none offers "Geri" or "İlerle"
+  // (the dots and the arrow keys go back).
   const slide = async (page, index, label, count) => {
-    await cta(page, CTA).waitFor({ timeout: 10000 })
+    const expected = CTA_OF(count, index)
+    await cta(page, expected).waitFor({ timeout: 10000 })
     const snapshot = await dialog(page).evaluate(d => ({
       dots: d.querySelectorAll('button[aria-label$=". slayt"]').length,
       current: [...d.querySelectorAll('button[aria-label$=". slayt"]')].findIndex(b => b.getAttribute('aria-current') === 'true'),
       step: localStorage.getItem('tamirhanem-intro-step'),
       back: !!d.querySelector('button[aria-label="Geri"]'),
+      ilerle: [...d.querySelectorAll('button')].filter(b => b.textContent.trim() === 'İlerle').length,
+      cta: [...d.querySelectorAll('button')].map(b => b.textContent.trim()).find(t => /^(Keşfet|Devam Et|Anladım|Haydi Başlayalım)$/.test(t)) ?? null,
       heading: d.querySelector('h3')?.innerText ?? null,
     }))
     assert.equal(snapshot.dots, count, label + ': the deck has ' + count + ' slides')
     assert.equal(snapshot.current, index, label + ': dot ' + (index + 1) + ' is current')
     assert.equal(snapshot.back, false, label + ': no "Geri" on slide ' + (index + 1) + ' (the dots and the arrow keys go back)')
+    assert.equal(snapshot.ilerle, 0, label + ': no "İlerle" on slide ' + (index + 1) + ' (the info variant is drawn by no slide)')
+    assert.equal(snapshot.cta, expected, label + ': slide ' + (index + 1) + ' offers its own button')
     return snapshot
   }
   const closed = async (page, label) => {
@@ -243,7 +253,7 @@ module.exports = async function runIntroFlags(browser, origin, width, state) {
     return gate
   }
   const dialogCta = page => dialog(page).evaluate(d => {
-    const button = [...d.querySelectorAll('button')].find(b => /^İlerle$/.test(b.textContent.trim()))
+    const button = [...d.querySelectorAll('button')].find(b => /^(Keşfet|Devam Et|Anladım|Haydi Başlayalım)$/.test(b.textContent.trim()))
     return button ? { label: button.textContent.trim(), disabled: button.disabled } : null
   })
   // Fast navigation while the flags are pending: arrow keys, every dot, then the CTA (never the finishing one,
@@ -256,7 +266,7 @@ module.exports = async function runIntroFlags(browser, origin, width, state) {
     const dots = dialog(page).locator('button[aria-label$=". slayt"]')
     for (let i = 0, count = await dots.count(); i < count; i++) { await dots.nth(i).click({ force: true }).catch(() => {}); await visit('dot ' + (i + 1)) }
     for (let i = 0; i < 6; i++) {
-      // The finishing "İlerle" is never pressed: the last slide is the one offering "Giriş yap".
+      // The finishing "Haydi Başlayalım" is never pressed: the last slide is the one offering "Giriş yap".
       if ((await button(page, 'Giriş yap').count()) > 0) break
       const current = await dialogCta(page)
       if (!current) break
@@ -307,11 +317,11 @@ module.exports = async function runIntroFlags(browser, origin, width, state) {
     const firstA = await slide(page, 0, 'A', 2)
     const bannerA = await banner(page)
     assert.ok(bannerA.includes('Açık hizmetler burada'), 'A: the banner names the open services, not the closed wash — ' + bannerA)
-    // A closed wash drops its three slides: two dots, and "İlerle" leads straight to the last one.
+    // A closed wash drops its three slides: two dots, and "Keşfet" leads straight to the last one.
     assert.equal(await button(page, '3. slayt').count(), 0, 'A: no third dot in the two-slide deck')
-    await cta(page, CTA).click()
+    await cta(page, 'Keşfet').click()
     await slide(page, 1, 'A', 2)
-    assert.equal(await button(page, 'Giriş yap').count(), 1, 'A: "İlerle" from the first slide reaches the last one, which offers "Giriş yap"')
+    assert.equal(await button(page, 'Giriş yap').count(), 1, 'A: "Keşfet" from the first slide reaches the last one, which offers "Giriş yap"')
     await page.screenshot({ path: path.join(out, `intro-flags-${width}-A-mixed.png`) })
     // Exit 1: a click on the backdrop closes the intro and marks it seen for this visitor.
     await page.mouse.click(2, 2)
@@ -334,9 +344,9 @@ module.exports = async function runIntroFlags(browser, origin, width, state) {
     assert.ok(bannerB.includes('Henüz açık hizmet yok'), 'B: the banner promises no open service — ' + bannerB)
     await page.screenshot({ path: path.join(out, `intro-flags-${width}-B-all-off.png`) })
     const headingsB = { 1: (await slide(page, 0, 'B', 2)).heading }
-    // Two slides only: "İlerle" goes straight to the last one; the three wash slides are gone.
+    // Two slides only: "Keşfet" goes straight to the last one; the three wash slides are gone.
     assert.equal(await button(page, '3. slayt').count(), 0, 'B: no third dot in the two-slide deck')
-    await cta(page, CTA).click()
+    await cta(page, 'Keşfet').click()
     headingsB[2] = (await slide(page, 1, 'B', 2)).heading
     const startB = await page.evaluate(readTexts, DIALOG)
     assert.deepEqual(appointmentPromise(startB), [], 'B: the final slide promises no immediate appointment with everything off ' + JSON.stringify(startB))
@@ -354,8 +364,8 @@ module.exports = async function runIntroFlags(browser, origin, width, state) {
     await page.reload({ waitUntil: 'domcontentloaded' })
     await open(page, 'B resumed')
     await slide(page, 1, 'B resumed', 2)
-    // Exit 2: the last slide's "İlerle" hands over to registration (intro:true preselects the owner form).
-    await cta(page, CTA).click()
+    // Exit 2: the last slide's "Haydi Başlayalım" hands over to registration (intro:true preselects the owner form).
+    await cta(page, 'Haydi Başlayalım').click()
     await page.locator('[data-modal-card]').first().waitFor({ timeout: 10000 })
     await closed(page, 'B last CTA')
     // The referral code sits in the closed optional section of the form.
@@ -383,19 +393,19 @@ module.exports = async function runIntroFlags(browser, origin, width, state) {
     await page.screenshot({ path: path.join(out, `intro-flags-${width}-C-all-on.png`) })
     // The wash is on: the full five-slide deck, stepped through with a resume in the middle.
     const headingsC = { 1: (await slide(page, 0, 'C', 5)).heading }
-    await cta(page, CTA).click()
+    await cta(page, 'Keşfet').click()
     headingsC[2] = (await slide(page, 1, 'C', 5)).heading
     assert.equal(await stored(page, STEP), '1', 'C: the step is remembered')
-    await cta(page, CTA).click()
+    await cta(page, 'Devam Et').click()
     headingsC[3] = (await slide(page, 2, 'C', 5)).heading
     assert.equal(await stored(page, STEP), '2', 'C: the step is remembered')
     assert.equal(await stored(page, SEEN), null, 'C: stepping does not mark the intro seen')
     await page.reload({ waitUntil: 'domcontentloaded' })
     await open(page, 'C resumed')
     await slide(page, 2, 'C resumed', 5)
-    await cta(page, CTA).click()
+    await cta(page, 'Anladım').click()
     headingsC[4] = (await slide(page, 3, 'C', 5)).heading
-    await cta(page, CTA).click()
+    await cta(page, 'Devam Et').click()
     headingsC[5] = (await slide(page, 4, 'C', 5)).heading
     assert.equal(await stored(page, STEP), '4', 'C: the step is remembered')
     // Exit 3: "Geç" (guest) on the home page continues to the service picker.
@@ -570,7 +580,7 @@ module.exports = async function runIntroFlags(browser, origin, width, state) {
     assert.deepEqual(washClaims(textsI), [], 'I: no copy calls the closed car wash active ' + JSON.stringify(textsI))
     await slide(page, 0, 'I', 2)
     await page.screenshot({ path: path.join(out, `intro-flags-${width}-I-all-only.png`) })
-    await cta(page, CTA).click()
+    await cta(page, 'Keşfet').click()
     const finalI = await slide(page, 1, 'I', 2)
     const finalTexts = await page.evaluate(readTexts, DIALOG)
     assert.deepEqual(washCopy(finalTexts), [], 'I: the final slide has no wash copy ' + JSON.stringify(finalTexts))

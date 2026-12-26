@@ -35,6 +35,16 @@ test('B15 a select that dropped the native arrow gets a chevron inside the panel
   // servis-ara draws its own beside the select (pr-7 + ChevronDownIcon): excluded by :has(~ svg).
   assert.match(read(appPath('servis-ara/page.tsx')), /<ChevronDownIcon className="absolute right-2 top-1\/2/)
 })
+// The chevron rule above only reaches a select that gave up the native arrow; one that kept it shows Chrome's dark
+// native arrow on the dark input. Every select on /randevu must carry appearance-none, the alternative-time one too.
+test('B15 every select on /randevu carries appearance-none, so the chevron rule reaches each one', () => {
+  const randevu = read(appPath('randevu/page.tsx'))
+  // The tag carries arrow functions (=>), so it is read as the text from "<select" to the element's end, not up to the first ">".
+  const selects = randevu.split(/(?=<select\b)/).slice(1).map(chunk => chunk.slice(0, chunk.indexOf('</select>')))
+  assert.ok(selects.length >= 9, 'the selects were found: ' + selects.length)
+  const bare = selects.filter(chunk => !/\bappearance-none\b/.test(chunk))
+  assert.deepEqual(bare.map(chunk => (chunk.match(/aria-label="([^"]+)"/) || [])[1] ?? chunk.slice(0, 40)), [], 'selects still on the native arrow')
+})
 
 // ---- B20 / B21 ----
 test('B20/B21 home rows: the phone scroller shows no scrollbar; from sm the services are a five-column grid and the other rows share the width', async () => {

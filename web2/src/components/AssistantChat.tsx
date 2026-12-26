@@ -2,7 +2,7 @@
 
 // Mobile reference: app/(tabs)/Assistant.tsx. The conversation lives in memory only and no history is sent.
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { CalendarDays, Car, Check, CheckCheck, Heart, Loader2, MapPin, Paperclip, Send, Tag, Wallet, Wrench, X, type LucideIcon } from 'lucide-react'
+import { CalendarDays, Car, Check, CheckCheck, Heart, Loader2, MapPin, Paperclip, Send, Tag, Video, Wallet, Wrench, X, type LucideIcon } from 'lucide-react'
 import { api, login, token } from '@/lib/mobil'
 import { ASSISTANT_IMAGE, QUICK_EVENT, QUICK_PANEL_ID } from '@/components/layout/MobileTabs'
 import PanelPage from '@/components/panel/PanelPage'
@@ -13,10 +13,13 @@ import {
   ASSISTANT_GREETING,
   ASSISTANT_NO_REPLY,
   ASSISTANT_TYPING,
-  IMAGE_TYPES,
   MAX_TEXT,
+  MEDIA_ACCEPT,
+  PICKED_TOO_LARGE,
   assistantErrorText,
   canSend,
+  fileTooLarge,
+  isVideoType,
   mediaError,
   mediaTooLarge,
   quickMessages,
@@ -51,11 +54,11 @@ function session(): { id: number; phone: string } | null {
   }
 }
 
-/** The app picker sends HEIC/HEIF untouched; browsers cannot draw them, so they are read as picked. */
+/** The app picker sends HEIC/HEIF and videos untouched (Assistant.tsx:311-320: type and mimeType as they came, base64 data); they are read as picked. */
 function asPicked(file: File): Promise<ChatMedia> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
-    reader.onload = () => resolve({ type: 'image', mimeType: file.type, data: String(reader.result), name: file.name || 'media_' + Date.now() })
+    reader.onload = () => resolve({ type: isVideoType(file.type) ? 'video' : 'image', mimeType: file.type, data: String(reader.result), name: file.name || 'media_' + Date.now() })
     reader.onerror = () => reject(new Error('file'))
     reader.readAsDataURL(file)
   })
@@ -63,7 +66,7 @@ function asPicked(file: File): Promise<ChatMedia> {
 
 /** Like the app's picker (quality 0.8): a JPEG small enough for the 2 MB request limit. */
 function toJpeg(file: File): Promise<ChatMedia> {
-  if (RAW_IMAGE_TYPES.includes(file.type)) return asPicked(file)
+  if (RAW_IMAGE_TYPES.includes(file.type) || isVideoType(file.type)) return asPicked(file)
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file)
     const image = new Image()
@@ -100,8 +103,10 @@ function Avatar({ className }: { className: string }) {
   return <img src={ASSISTANT_IMAGE} alt="" className={className + ' shrink-0 rounded-full object-cover'} />
 }
 
-/** Browsers cannot decode HEIC/HEIF; the bubble then shows a labelled tile instead of a broken image. */
+/** A video shows a labelled tile like the app's "Video" placeholder (Assistant.tsx:560-563); browsers cannot decode HEIC/HEIF either, so those get a tile too. */
 function Thumb({ item, className }: { item: ChatMedia; className: string }) {
+  if (item.type === 'video')
+    return <span className={className + ' rounded-xl border border-th-border/40 bg-th-bg-alt flex flex-col items-center justify-center gap-0.5 text-[10px] text-th-fg-sub'}><Video aria-hidden size={16} /><span>Video</span></span>
   if (RAW_IMAGE_TYPES.includes(item.mimeType))
     return <span className={className + ' rounded-xl border border-th-border/40 bg-th-bg-alt flex items-center justify-center text-xs text-th-fg-sub'}>HEIC görsel</span>
   // eslint-disable-next-line @next/next/no-img-element
@@ -230,13 +235,15 @@ export default function AssistantChat({compact=false,onLogin}:{compact?:boolean;
     const jwt=token()
     const problem = mediaError(media.length, files)
     if (problem) return setNotice(problem)
+    // A video or HEIC goes as picked, so its size is known before reading: one that cannot fit the request is refused unloaded.
+    if (files.some(f => (isVideoType(f.type) || RAW_IMAGE_TYPES.includes(f.type)) && fileTooLarge(f.size))) return setNotice(PICKED_TOO_LARGE)
     const task=Symbol()
     conversion.current=task
     setConverting(true)
     try {
       const next = [...media, ...(await Promise.all(files.map(toJpeg)))]
       if(jwt!==token() || conversion.current!==task)return
-      if (mediaTooLarge(next)) return setNotice('Görseller çok büyük. Daha az veya daha küçük görsel seçin.')
+      if (mediaTooLarge(next)) return setNotice('Medya çok büyük. Daha az veya daha küçük dosya seçin.')
       setNotice('')
       setMedia(next)
     } catch {
@@ -391,14 +398,14 @@ export default function AssistantChat({compact=false,onLogin}:{compact?:boolean;
               <div key={i} className="relative">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <Thumb item={item} className="w-16 h-16" />
-                <button type="button" aria-label="Görseli kaldır" disabled={busy} onClick={() => {cancelQuick();setMedia(media.filter((_, n) => n !== i))}} className="absolute -top-2 -right-2 rounded-full bg-red-500 text-white p-0.5">
+                <button type="button" aria-label={item.type === 'video' ? 'Videoyu kaldır' : 'Görseli kaldır'} disabled={busy} onClick={() => {cancelQuick();setMedia(media.filter((_, n) => n !== i))}} className="absolute -top-2 -right-2 rounded-full bg-red-500 text-white p-0.5">
                   <X className="w-3 h-3" />
                 </button>
               </div>
             ))}
           </div>
         )}
-        {converting && <p role="status">Görseller hazırlanıyor…</p>}
+        {converting && <p role="status">Medya hazırlanıyor…</p>}
         {notice && <p role="alert" className="text-sm text-red-500">{notice}</p>}
 
         <div className="flex items-end gap-2">
@@ -406,7 +413,7 @@ export default function AssistantChat({compact=false,onLogin}:{compact?:boolean;
             ref={picker}
             disabled={busy}
             type="file"
-            accept={IMAGE_TYPES.join(',')}
+            accept={MEDIA_ACCEPT}
             multiple
             hidden
             onChange={(e) => {
