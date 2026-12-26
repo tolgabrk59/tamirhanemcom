@@ -1,9 +1,11 @@
 'use client'
 // Mobile reference: contexts/AuthContext.tsx (session expiry), hooks/usePendingConsents.ts and
 // components/legal/ReConsentGate.tsx (mandatory re-consent after legal texts change).
-import Link from 'next/link'
-import { createContext, useCallback, useDeferredValue, useEffect, useRef, useState } from 'react'
-import { api, login, token } from '@/lib/mobil'
+// Guest session (user decision 2026-12-25, AuthContext.tsx:159-200): made on the visitor's first real interaction on a
+// panel page only — never on the public site, never by a page that merely loads — and no page waits for it (lib/mobil.ts).
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { api, ensureGuest, isPanelPath, login, token } from '@/lib/mobil'
+import { LegalLink } from './shared/LegalReader'
 
 type Pending = { slug: string; title: string; version: string; effectiveDate: string | null; changeSummary: string | null }
 type DocumentStatus = Pending & {accepted:boolean}
@@ -20,7 +22,23 @@ function logout() {
   window.dispatchEvent(new Event('th-auth'))
 }
 
-export const TutorialReady = createContext(false)
+// Whether the home guide may start. A store, not a context: a context that changes above a page whose streamed segment
+// is not revealed yet makes React throw the server HTML away and draw the page again (two VISIBLE copies for a moment,
+// measured 12 of 12 with the reveal held back; useDeferredValue did not help). A store wakes only the components that
+// read it, so the server HTML stays. Separate matter, not caused by this flag: the landing's own hidden streamed copy
+// sits beside the drawn field until its move script runs (about 22 ms, never two visible), which
+// scripts/panel-guards.browser.cjs (landing-documents) checks: one field AND visible.
+let tutorialReady = false
+const readers = new Set<() => void>()
+function publish(next: boolean) {
+  if (next === tutorialReady) return
+  tutorialReady = next
+  for (const run of [...readers]) run()
+}
+const subscribe = (run: () => void) => { readers.add(run); return () => { readers.delete(run) } }
+const snapshot = () => tutorialReady
+const onServer = () => false
+export const useTutorialReady = () => useSyncExternalStore(subscribe, snapshot, onServer)
 
 export default function SessionGates({children}:{children:React.ReactNode}) {
   const [checked,setChecked] = useState(false)
@@ -32,7 +50,6 @@ export default function SessionGates({children}:{children:React.ReactNode}) {
   const [error, setError] = useState('')
   const attempts = useRef(0)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
-
   const check = useCallback(async () => {
     const version=++requests.current.generation
     if (timer.current) clearTimeout(timer.current)
@@ -60,6 +77,20 @@ export default function SessionGates({children}:{children:React.ReactNode}) {
       const wait = RETRY_MS[Math.min(attempts.current, RETRY_MS.length - 1)]
       attempts.current += 1
       timer.current = setTimeout(check, wait)
+    }
+  }, [])
+
+  // The guest session waits for a real interaction (touch, key, scroll). The listeners stay: each costs one storage
+  // read, and a record past its 7 days or one the server refused later (a 401 that account confirms, lib/mobil.ts)
+  // is made again by the next interaction.
+  useEffect(() => {
+    const events = ['pointerdown', 'keydown', 'wheel'] as const
+    const interact = () => {
+      if (isPanelPath(window.location.pathname)) void ensureGuest()
+    }
+    for (const name of events) window.addEventListener(name, interact, { passive: true })
+    return () => {
+      for (const name of events) window.removeEventListener(name, interact)
     }
   }, [])
 
@@ -149,13 +180,12 @@ export default function SessionGates({children}:{children:React.ReactNode}) {
   }
 
   const ready = checked && !expired && !pending.length
-  // An urgent context change above a page that still hydrates replaces its server text with the loading screen.
-  // Only turning ready waits; turning not ready applies at once.
-  const settled = useDeferredValue(ready)
+  // In the commit that shows the consent window or the expiry, before the browser paints: the guide never covers them.
+  useLayoutEffect(() => { publish(ready); return () => publish(false) }, [ready])
 
   return (
     <>
-      <TutorialReady.Provider value={ready && settled}>{children}</TutorialReady.Provider>
+      {children}
       {expired && (
         <p role="alert" className="fixed inset-x-0 top-0 z-[9998] bg-yellow-100 p-3 text-center text-gray-800">
           <strong>Oturum Süresi Doldu</strong> · Güvenliğiniz için lütfen tekrar giriş yapın.{' '}
@@ -190,9 +220,9 @@ export default function SessionGates({children}:{children:React.ReactNode}) {
                       </p>
                     </div>
                     {PAGES[p.slug] && (
-                      <Link href={PAGES[p.slug]} target="_blank" className="shrink-0 underline">
+                      <LegalLink href={PAGES[p.slug]} title={p.title} version={p.version} className="shrink-0 underline">
                         Oku
-                      </Link>
+                      </LegalLink>
                     )}
                   </div>
                   {p.changeSummary && (

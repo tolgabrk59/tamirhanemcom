@@ -8,6 +8,10 @@ import { includesTr } from '@/lib/tr-text'
 import { HELP_FAQ, HELP_QUESTION_COUNT } from '@/lib/helpFaq'
 import {
   HelpCircle,
+  Calendar,
+  Droplets,
+  User,
+  Wallet,
   Wrench,
   Settings,
   BookOpen,
@@ -18,6 +22,7 @@ import {
   MapPin,
   Info,
   ArrowRight,
+  type LucideIcon,
 } from 'lucide-react'
 
 const quickActions = [
@@ -33,6 +38,8 @@ const quickActions = [
 const STATS = [[HELP_QUESTION_COUNT, 'Soru'], [HELP_FAQ.length, 'Kategori'], ['Yazılı', 'Destek']]
 const HEADING = 'Oto Yıkama Yardım Merkezi'
 const INTRO = 'Randevu, ödeme, hizmetler ve daha fazlası hakkında sıkça sorulan sorular'
+// Mobile HelpCenter icons: calendar, wallet, car-wash, person, help-circle.
+const CATEGORY_ICONS: Record<string, LucideIcon> = { randevu: Calendar, odeme: Wallet, hizmet: Droplets, hesap: User, genel: HelpCircle }
 const MORE = 'Aradığınızı bulamadınız mı?'
 const MORE_TEXT = 'Bize Ulaşın sayfasından destek ekibimize mesaj gönderebilirsiniz.'
 
@@ -50,7 +57,7 @@ export default function HelpContent({ panel = false }: { panel?: boolean }) {
         <div className="space-y-4 lg:col-start-1 lg:row-start-1 lg:row-span-2">
           <SearchBox query={query} onChange={setQuery} />
           <h2>Sıkça Sorulan Sorular</h2>
-          <Questions query={query} />
+          <Questions query={query} icons />
         </div>
         <section className="space-y-3 rounded-2xl border border-mobile-line bg-white p-5 text-center dark:border-th-border/30 dark:bg-th-bg lg:col-start-2 lg:row-start-2">
           <h2>{MORE}</h2>
@@ -171,7 +178,8 @@ function SearchBox({ query, onChange }: { query: string; onChange: (value: strin
   )
 }
 
-function Questions({ query }: { query: string }) {
+/** icons: the coloured category icon of the mobile list; the public page keeps its own look. */
+function Questions({ query, icons = false }: { query: string; icons?: boolean }) {
   const [openCategory, setOpenCategory] = useState<string | null>(null)
   const [openQuestion, setOpenQuestion] = useState<string | null>(null)
   const searching = query.trim().length > 0
@@ -188,6 +196,7 @@ function Questions({ query }: { query: string }) {
     <div className="space-y-4">
       {visible.map((category) => {
         const open = searching || openCategory === category.id
+        const Icon = CATEGORY_ICONS[category.id]
         return (
           <div key={category.id} className="glass-card p-2">
             <button
@@ -196,6 +205,11 @@ function Questions({ query }: { query: string }) {
               onClick={() => setOpenCategory(open ? null : category.id)}
               className="flex w-full items-center gap-3 p-4 text-left"
             >
+              {icons && Icon && (
+                <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl" style={{ backgroundColor: category.color + '15', color: category.color }}>
+                  <Icon className="size-[22px]" />
+                </span>
+              )}
               <span className="flex-1 text-lg font-display font-bold text-th-fg">{category.title}</span>
               <span className="rounded-full bg-brand-500/10 px-2.5 py-0.5 text-xs font-bold text-brand-500">{category.items.length}</span>
               <ChevronRight className={`w-5 h-5 text-th-fg-muted transition-transform ${open ? 'rotate-90' : ''}`} />

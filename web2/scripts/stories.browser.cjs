@@ -1,5 +1,6 @@
 // node scripts/inbox.browser.cjs --stories. All API and asset requests are local.
 const assert=require('node:assert/strict')
+const {guestLogin}=require('./_guest-session.cjs')
 const fs=require('node:fs')
 const out='output/playwright/stories'
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms))
@@ -82,6 +83,7 @@ module.exports=async function stories(browser,origin,width,state){
     if(u.origin!==origin||(p==='/_next/image'&&!/^\/(?!\/)/.test(u.searchParams.get('url'))))return r.abort()
     if(p==='/api/home'&&['rounds','round','click'].includes(kind))return r.continue()
     if(p==='/api/randevu-talebi'&&req.method()==='POST'&&req.postDataJSON().jwt==='fixture-a'&&req.postDataJSON().mode==='lead_gen')return r.continue()
+ if(guestLogin(r))return // the panel's one guest session (lib/mobil.ts ensureGuest); every other write is still unexpected
     if(req.method()!=='GET'){writes.push(p);return r.abort()}
     if(!p.startsWith('/api/'))return r.continue()
     const json=json=>r.fulfill({json})
@@ -238,14 +240,14 @@ module.exports=async function stories(browser,origin,width,state){
     await btn('Devam Et',page).click()
     await page.getByText(first.title,{exact:true}).first().waitFor()
     for(const label of ['Dış Yıkama','Motor Yıkama','Jant Temizliği','Far Parlatma']){
-      const select=page.locator('select').filter({has:page.locator('option[value="'+label+'"]')})
-      await select.selectOption(label)
+      // B5: a wash service is a card (a tap adds or removes it).
+      await page.getByRole('group',{name:'Hizmetler',exact:true}).getByRole('button',{name:new RegExp('^'+label)}).click()
     }
     await btn('Devam Et',page).click()
     const date=page.locator('input[type="date"]').first()
     await date.waitFor()
     await date.fill(new Date(Date.parse(await date.getAttribute('min'))+86400000).toISOString().slice(0,10))
-    await page.locator('select').filter({has:page.locator('option[value="11:00"]')}).selectOption('11:00')
+    await page.getByRole('button',{name:'11:00',exact:true}).click()
     await btn('Devam Et',page).click()
     const summary=page.getByText('Fiyat Detayı',{exact:true})
     await summary.waitFor()

@@ -135,13 +135,21 @@ module.exports=async function runProviders(browser,origin,width,state){
   const card=name=>providers.getByRole('button').filter({has:page.getByText(name,{exact:true})})
   const firstCard=()=>providers.getByRole('button').first()
   const waitFirst=async name=>firstCard().getByText(name,{exact:true}).waitFor()
+  // B6: a business chosen before the step (a link, a right) shows as a summary; the list opens on "Değiştir".
+  // The summary is drawn after the step heading: wait for it, or for the list itself, before asking.
+  const openProviders=async()=>{
+    await page.locator('[role="group"][aria-label="Servisler"], button:text-is("Değiştir")').first().waitFor()
+    const change=btn('Değiştir')
+    if(await change.count())await change.click()
+    await providers.waitFor()
+  }
   const next=async()=>{
     await btn('Devam Et').click()
     await page.getByRole('heading',{name:'Hizmetler',exact:true}).waitFor()
     if(scenario==='missing')return
     await btn('Devam Et').click()
     if(scenario==='empty')return
-    await providers.waitFor()
+    await openProviders()
   }
   const start=async (mode,url='?hizmet=dis_yikama%2Cmotor_yikama')=>{
     scenario=mode
@@ -157,7 +165,7 @@ module.exports=async function runProviders(browser,origin,width,state){
         await btn('Devam Et').click()
         const date=page.locator('input[type="date"]').first()
         await date.fill(new Date(Date.parse(await date.getAttribute('min'))+86400000).toISOString().slice(0,10))
-        await page.locator('select').filter({has:page.locator('option[value="11:00"]')}).selectOption('11:00')
+        await page.getByRole('button',{name:'11:00',exact:true}).click()
         await btn('Devam Et').click()
         await page.getByText('Telafi randevusu',{exact:true}).waitFor()
       }
@@ -237,12 +245,14 @@ module.exports=async function runProviders(browser,origin,width,state){
     const date=page.locator('input[type="date"]').first()
     const tomorrow=new Date(Date.parse(await date.getAttribute('min'))+86400000).toISOString().slice(0,10)
     await date.fill(tomorrow)
-    await page.locator('select').filter({has:page.locator('option[value="11:00"]')}).selectOption('11:00')
+    await page.getByRole('button',{name:'11:00',exact:true}).click()
     await btn('Devam Et').click()
     await page.getByRole('heading',{name:'Randevu Onayı'}).waitFor()
     const summary=page.getByText('Fiyat Detayı',{exact:true})
     await summary.waitFor()
-    for (const value of ['203 ₺','100 ₺','-30,3 ₺','272,7 ₺','Tahmini süre: 40 dakika',tomorrow+' 11:00'])
+    // The confirm step writes the day as on mobile, dayjs "D MMMM dddd" with the time beside it (lib/wash.ts appointmentLabel).
+    const dayLabel=new Date(tomorrow+'T12:00:00Z').toLocaleDateString('tr-TR',{day:'numeric',month:'long',weekday:'long',timeZone:'UTC'})
+    for (const value of ['203 ₺','100 ₺','-30,3 ₺','272,7 ₺','Tahmini süre: 40 dakika',dayLabel+', 11:00'])
       await page.getByText(value,{exact:true}).first().waitFor()
     if(configRecovery){
       const retry=btn('Ödeme ayarlarını tekrar yükle')
@@ -259,7 +269,7 @@ module.exports=async function runProviders(browser,origin,width,state){
       assert.equal(await retry.count(),0)
       for(const box of await boxes.all())assert.equal(await box.isChecked(),true)
       assert.equal(await btn('Randevu Oluştur').isEnabled(),true)
-      await page.getByText(tomorrow+' 11:00',{exact:true}).first().waitFor()
+      await page.getByText(dayLabel+', 11:00',{exact:true}).first().waitFor()
       assert.deepEqual(writes,[])
       assert.deepEqual(state.errors,[])
       console.log(width,'PASS failed config, unknown mode, retry, card available, date and checks preserved, no writes')
@@ -271,9 +281,16 @@ module.exports=async function runProviders(browser,origin,width,state){
     await page.getByRole('main').getByRole('button',{name:'Geri',exact:true}).last().click()
     await page.getByRole('heading',{name:'Tarih ve Saat'}).waitFor()
     await page.getByRole('main').getByRole('button',{name:'Geri',exact:true}).last().click()
-    await providers.waitFor()
+    await openProviders()
     await page.getByRole('main').getByRole('button',{name:'Geri',exact:true}).last().click()
-    for (const name of ['Dış Yıkama','Motor Yıkama']) await btn(name+' hizmetini kaldır').waitFor()
+    // Back on the services step the two services are still chosen: for a wash each is a pressed card (randevu/page.tsx:1924-1957,
+    // mobile CarWashAppointment.tsx:4654-4700 HizmetKarti); the chips with a remove button are the non-wash list only.
+    const services=page.getByRole('group',{name:'Hizmetler',exact:true})
+    for (const name of ['Dış Yıkama','Motor Yıkama']) {
+      const chosen=services.getByRole('button').filter({has:page.getByText(name,{exact:true})})
+      await chosen.waitFor()
+      assert.equal(await chosen.getAttribute('aria-pressed'),'true',name+' stays chosen')
+    }
     await page.getByRole('main').getByRole('button',{name:'Geri',exact:true}).last().click()
     await page.getByText('Ford Puma',{exact:true}).click()
     assert.equal(await btn('SUV').getAttribute('aria-pressed'),'true')

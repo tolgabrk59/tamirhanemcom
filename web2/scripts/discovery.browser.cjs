@@ -1,5 +1,6 @@
 // node scripts/inbox.browser.cjs --discovery. --observe measures the previous isolated build.
 const assert = require('node:assert/strict')
+const { guestLogin } = require('./_guest-session.cjs')
 const fs = require('node:fs')
 const out='output/playwright/discovery'
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms))
@@ -12,11 +13,17 @@ function service(id,name,address,keys){
 const shops=[service(1,'Parlak','Atatürk Sokak',['ic_temizlik']),service(2,'Işıltı','Konak',['motor_yikama'])]
 const deal={id:13,title:'Kış fırsatı',applicable_car_wash_services:['ic_temizlik'],service:{id:1,name:'Parlak'}}
 const rounds=[{id:'first_wash',type:'first_wash',campaignCount:2,campaigns:[deal,{...deal,id:14,title:'Kış kampanyası',service:null}]}]
+// The /kvkk document page as LegalDocument.tsx draws it (one h1, the "Sürüm" line, one article.legal-md): what the
+// in-screen reader (shared/LegalReader.tsx) reads. The built copy prerendered the page without a document (Strapi is
+// absent at build, ISR), so the harness serves this to the reader's own fetch; the real pages are still asked below.
+const LEGAL_PAGE='<!DOCTYPE html><html lang="tr"><head><title>KVKK Aydınlatma Metni</title></head><body><section>' +
+  '<h1 class="text-3xl">KVKK Aydınlatma Metni</h1><p class="text-th-fg-muted text-sm">Sürüm 1 · Yürürlük: 1 Ocak 2026</p>' +
+  '<article class="glass-card p-6 legal-md min-w-0"><p>Yerel test belgesi: okuma onay değildir.</p></article></section></body></html>'
 module.exports=async function discovery(browser,origin,width,state,observe){
   fs.mkdirSync(out,{recursive:true})
   const page=await browser.newPage({viewport:{width,height:width===390?844:910},hasTouch:width===390,serviceWorkers:'block',timezoneId:'Europe/Istanbul'})
   page.setDefaultTimeout(8500)
-  const calls=[],writes=[]
+  const calls=[],writes=[],legalReads=[]
   let gate,release,failSearch=false,failRounds=false,legal=false,owner=false
   const routes=[],acceptances=[],registrations=[]
   let codes=0
@@ -25,12 +32,6 @@ module.exports=async function discovery(browser,origin,width,state,observe){
   state.search=async(req,path,id,reply)=>{
     if(req.method!=='GET'){writes.push(path);return reply({},405)}
     calls.push([path,id])
-    if(path==='/api/legal-documents' && !id){
-      const q=new URL(req.url,'http://localhost').searchParams
-      const slug=q.get('filters[slug][$eq]')
-      if(!slug || q.get('filters[is_active][$eq]')!=='true')state.errors.push('invalid legal document query')
-      return reply({data:[{id:91,attributes:{slug,title:'Test belgesi',version:'1',effective_date:'2026-01-01',content_md:'Yerel test belgesi'}}]})
-    }
     if(path==='/api/services/car-wash'){
       if(gate)await gate
       if(failSearch)return reply({},503)
@@ -49,6 +50,7 @@ module.exports=async function discovery(browser,origin,width,state,observe){
     const json=json=>r.fulfill({json})
     if(u.origin!==origin||(p==='/_next/image'&&!/^\/(?!\/)/.test(u.searchParams.get('url'))))return r.abort()
     if(p==='/api/auth/availability')return json({available:true})
+    if(p==='/kvkk'){legalReads.push(u.pathname+u.search);return r.fulfill({status:200,contentType:'text/html; charset=utf-8',body:LEGAL_PAGE})}
     if(p==='/api/auth/otp/send'&&req.method()==='POST'){codes++;return json({success:true})}
     if(p==='/api/auth/register'&&req.method()==='POST'){
       registrations.push(req.postDataJSON().consents)
@@ -60,7 +62,8 @@ module.exports=async function discovery(browser,origin,width,state,observe){
       legal=false
       return json({data:{documents:[{slug:'kvkk',title:'Aydınlatma',version:'1',accepted:true}]}})
     }
-    if(req.method()!=='GET'){writes.push(p);return r.abort()}
+  if(guestLogin(r))return // the panel's one guest session (lib/mobil.ts ensureGuest); every other write is still unexpected
+  if(req.method()!=='GET'){writes.push(p);return r.abort()}
     if(p==='/api/services/search')routes.push(u.searchParams)
     if(!p.startsWith('/api/')||p==='/api/services/search'||p==='/api/home'&&['search','rounds'].includes(kind))return r.continue()
     if(p==='/api/home'&&kind==='categories')return json({data:[{id:3151,name:'İç Temizlik',icon:'/discount-backgrounds/2.webp'}]})
@@ -104,7 +107,7 @@ module.exports=async function discovery(browser,origin,width,state,observe){
       if(width===390)await page.setViewportSize({width:320,height:568})
       await btn('5. slayt').click()
       await page.getByText('Hemen Başla',{exact:true}).waitFor()
-      const start=btn('Haydi Başlayalım!')
+      const start=btn('İlerle')
       await shot('before-intro')
       const box=await start.boundingBox()
       await start.evaluate(el=>el.click())
@@ -148,7 +151,9 @@ module.exports=async function discovery(browser,origin,width,state,observe){
       assert.ok(tip.y>=0 && tip.bottom<=page.viewportSize().height+1 && (tip.bottom<rect.y || tip.top>rect.y+rect.height),JSON.stringify({target,tip,rect}))
     }
     await intro.waitFor()
-    await btn('Keşfet',intro).click()
+    // The intro footer is the mobile deck's: one "İlerle" on every slide (the last one opens the registration) and no "Geri".
+    assert.equal(await btn('Geri',intro).count(),0,'the intro has no "Geri"')
+    await btn('İlerle',intro).click()
     await intro.getByText(/Oto Yıkama ile Tanışın/).waitFor()
     await page.keyboard.press('ArrowRight')
     await intro.getByText('Nasıl Çalışır?',{exact:true}).waitFor()
@@ -161,16 +166,17 @@ module.exports=async function discovery(browser,origin,width,state,observe){
         await cdp.send('Input.dispatchTouchEvent',{type,touchPoints:x?[{x,y:250,id:1}]:[]})
       }
       await intro.getByText('İndirimler ve Kampanyalar',{exact:true}).waitFor()
-      await btn('Geri',intro).click()
+      await page.keyboard.press('ArrowLeft')
+      await intro.getByText('Nasıl Çalışır?',{exact:true}).waitFor()
     }
     await btn('5. slayt',intro).click()
     await intro.getByText('Hemen Başla',{exact:true}).waitFor()
     await shot('intro')
-    for(const name of ['Geç','Geri','Haydi Başlayalım','Giriş yap']){
+    for(const name of ['Geç','İlerle','Giriş yap']){
       const box=await btn(name,intro).boundingBox()
       assert.ok(box.y>=0 && box.y+box.height<=page.viewportSize().height && box.height>=44,JSON.stringify(box))
     }
-    await btn('Haydi Başlayalım',intro).click()
+    await btn('İlerle',intro).click()
     await openOptional()
     await pause(650)
     assert.equal(await guide.count(),0)
@@ -312,7 +318,7 @@ module.exports=async function discovery(browser,origin,width,state,observe){
     await login(null)
     await resetIntro()
     await btn('5. slayt',intro).click()
-    await btn('Haydi Başlayalım',intro).click()
+    await btn('İlerle',intro).click()
     await openOptional()
     const submit=card.locator('form button[type="submit"]') // the tab is called 'Kayıt Ol' too
     assert.equal((await submit.innerText()).trim(),'Kayıt Ol')
@@ -323,6 +329,26 @@ module.exports=async function discovery(browser,origin,width,state,observe){
       const r=await page.request.get(origin+path,{maxRedirects:0})
       assert.equal(r.status(),200,path)
     }
+    // P19: a plain click on a name opens the text in the screen (shared/LegalReader.tsx reads the document page, which
+    // the harness serves to its fetch: LEGAL_PAGE), not a tab; Escape closes it, the focus is back on the name, the
+    // sign-in window stays and no box was ticked.
+    const kvkk=card.locator('form label a[href="/kvkk"]')
+    const before=await card.locator('form input[type="checkbox"]').evaluateAll(bs=>bs.map(b=>b.checked))
+    const givenBefore=await field('given-name').inputValue()
+    const readsBefore=legalReads.length, tabsBefore=page.context().pages().length
+    await kvkk.click()
+    const reader=page.getByRole('dialog',{name:/KVKK/}).filter({has:page.getByRole('article')})
+    await reader.waitFor()
+    assert.deepEqual(legalReads.slice(readsBefore),['/kvkk'],'the reader read the document page itself')
+    assert.equal((await reader.getByRole('article').innerText()).trim(),'Yerel test belgesi: okuma onay değildir.','the text is in the screen')
+    assert.equal(await reader.getByText('Sürüm 1 · Yürürlük: 1 Ocak 2026',{exact:true}).count(),1,'with its version')
+    await page.keyboard.press('Escape')
+    await reader.waitFor({state:'detached'})
+    assert.ok(await kvkk.evaluate(el=>document.activeElement===el),'the focus is back on the name')
+    assert.equal(page.context().pages().length,tabsBefore,'no tab was opened')
+    assert.equal(await card.isVisible(),true,'the sign-in window stays under the reader')
+    assert.deepEqual(await card.locator('form input[type="checkbox"]').evaluateAll(bs=>bs.map(b=>b.checked)),before,'reading ticks nothing')
+    assert.equal(await field('given-name').inputValue(),givenBefore,'the form is as it was')
     await field('given-name').fill('Ada')
     await field('family-name').fill('Örnek')
     await field('username').fill('deneme')
@@ -341,21 +367,18 @@ module.exports=async function discovery(browser,origin,width,state,observe){
     assert.ok(await btn('Doğrula',card).isDisabled())
     await field('one-time-code').fill('123456')
     await btn('Doğrula',card).click()
-    await btn('Aracımı Ekle',card).waitFor()
+    // P19: the app's vehicle step sits inside the window (Onboarding.tsx:3560-3807): "Kaydet ve Bitir" / "Daha sonra ekleyeceğim".
+    await btn('Kaydet ve Bitir',card).waitFor()
     assert.deepEqual(registrations,[{terms:true,kvkk:true,explicit:false,marketing:false}])
     await shot('welcome')
     if(width===390){
-      await btn('Aracımı Ekle',card).click()
-      await page.waitForURL(origin+'/profilim/araclar?ekle=1')
-      const add=page.getByRole('dialog',{name:'Araç Ekle',exact:true})
-      await add.waitFor()
-      await btn('Kapat',add).click()
-      await page.waitForURL(origin+'/hizmet-sec')
-    }else{
-      await btn('Şimdilik Geç',card).click()
-      await card.waitFor({state:'hidden'})
-      assert.ok(page.url().includes('/oto-yikama'))
+      await card.getByLabel('Marka').waitFor()
+      await btn('Kaydet ve Bitir',card).click()
+      await card.getByText('Lütfen marka, model ve yıl seçin.').waitFor()
     }
+    await btn('Daha sonra ekleyeceğim',card).click()
+    await card.waitFor({state:'hidden'})
+    assert.ok(page.url().includes('/oto-yikama'),'the window closes in place, the garage route is no longer opened from here')
     owner=true
     await page.goto(origin+'/oto-yikama')
     await page.waitForURL(origin+'/isletmem')

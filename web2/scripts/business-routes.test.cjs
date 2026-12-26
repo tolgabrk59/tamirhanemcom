@@ -74,13 +74,17 @@ async function open(url, { services = [12], records = {}, campaigns = [], confir
     'next/image': { default: ({ src, alt }) => h('img', { src, alt }) },
     'next/link': { default: ({ href, children, className }) => h('a', { href, className }, children) },
     '@/lib/mobil': { api, token: () => 'mock', field: 'field', panel: 'panel', mobileButton: 'btn', login() {}, useAccount: () => ({ account, error: '', checking: false, setSelected: session.setSelected, retryAccount() {} }), useRole: () => ({ role: 'owner', serviceId: account.service.id, checking: false }) },
+    // The bell of the panel title reads the unread count; the real store keeps a 60 s interval (E39-01b replaces it).
+    '@/lib/notification-badge': { useUnreadCount: () => 0, refreshBadge() {} },
+    // The bell opens the home page's notification panel; its CSS module is not loaded here (E39-01b checks the hand-off).
+    '@/components/layout/NotificationPanel': { default: box('notifications') },
     './PanelDashboard': { default: box('dashboard') }, './PanelSetup': { default: box('setup') }, './PanelExtras': { PanelExtras: box('extras'), SetupComplete: box('complete') },
     '../ServiceDiscounts': { default: box('service-discounts') }, '../EarningsPending': { default: box('pending') }, '../BusinessRecords': { default: box('records') },
   }
   for (const [name, module] of Object.entries(extra)) if (module) stubs[name] = module; else delete stubs[name]
   // Only what the focus code asks for.
   const blank = { focus() {} }
-  const document = { body: blank, activeElement: blank, addEventListener() {}, removeEventListener() {} }
+  const document = { body: blank, activeElement: blank, addEventListener() {}, removeEventListener() {}, querySelector: () => null }
   class FakeFile { constructor(name, size = 1) { this.name = name; this.size = size } }
   const r = createRenderer({
     stubs, strict,
@@ -89,6 +93,7 @@ async function open(url, { services = [12], records = {}, campaigns = [], confir
       get FormData() { return r.FormData }, File: FakeFile, structuredClone,
       // AbortSignal.timeout on the test's clock, so a test can let a time limit pass.
       AbortSignal: { any: list => AbortSignal.any(list), timeout: ms => { const stop = new AbortController(); setTimeout(() => stop.abort(new DOMException('The operation timed out.', 'TimeoutError')), ms)?.unref?.(); return stop.signal } },
+      requestAnimationFrame: run => { run(); return 0 },
       window: { get location() { return nav.url }, addEventListener() {}, removeEventListener() {} }, document, navigator: { geolocation: { getCurrentPosition: done => done({ coords: { latitude: 41.5, longitude: 28.5 } }) } },
       confirm: question => { asked.push(question); return confirm(question) },
       fetch: async (target, options) => {

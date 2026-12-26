@@ -263,7 +263,7 @@ function QuestionList({selected, accountId}: {selected: Business | null; account
     {/* Not direct children of the page box: its space-y margin would push the windows to the top. */}
     <div className="contents">
     {canAsk && <button type="button" data-ask-button disabled={sending} onClick={() => open(null)}
-      className="fixed bottom-[calc(65px+env(safe-area-inset-bottom)+20px)] right-5 z-30 flex h-14 items-center gap-2 rounded-full bg-gradient-to-br from-mobile-brand-light to-mobile-brand px-[18px] text-sm font-bold text-mobile-text shadow-[0_6px_12px_rgba(255,197,7,0.3)] disabled:opacity-50 md:hidden">
+      className="fixed bottom-[calc(env(safe-area-inset-bottom)+20px)] max-lg:[body:has([data-panel-bar])_&]:bottom-[calc(65px+env(safe-area-inset-bottom)+20px)] right-5 z-30 flex h-14 items-center gap-2 rounded-full bg-gradient-to-br from-mobile-brand-light to-mobile-brand px-[18px] text-sm font-bold text-mobile-text shadow-[0_6px_12px_rgba(255,197,7,0.3)] disabled:opacity-50 md:hidden">
       <PencilLine aria-hidden className="size-[22px]" />Soru Sor
     </button>}
     {owner ? <dialog ref={dialog} aria-labelledby="answer-title" onCancel={e => { if (sending) e.preventDefault() }} {...backdrop}

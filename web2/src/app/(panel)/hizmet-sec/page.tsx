@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ArrowRight, Bot, CarFront, Check, ChevronRight, Droplets, Grid2X2, Loader2, Search, ShieldCheck, Truck, Wrench, X } from 'lucide-react'
+import { ArrowRight, Bot, CarFront, Check, ChevronRight, Droplets, Grid2X2, Loader2, Search, ShieldCheck, Star, Truck, Wrench, X } from 'lucide-react'
 import { api, mobileButton, token, useAccount } from '@/lib/mobil'
 import { serviceDestination, serviceModes, type ServiceMode } from '@/lib/serviceMode'
 import { generalEnabled, localChoices, personalResults, serviceNames, type SelectionData } from '@/lib/serviceSelection'
@@ -16,10 +16,10 @@ import PanelPage from '@/components/panel/PanelPage'
 
 const icons={car_wash:Droplets,industrial:Wrench,roadside:Truck,car_rental:CarFront,insurance:ShieldCheck,all:Grid2X2}
 const colors={car_wash:'#854d0e',industrial:'#2563eb',roadside:'#dc2626',car_rental:'#7c3aed',insurance:'#b45309',all:'#0f766e'}
-type Slide={id:number;title:string;subtitle:string;badge:string;image:string|null}
+type Slide={id:number;title:string;subtitle:string;description:string;badge:string;image:string|null}
 const fallback:Slide[]=[
-  {id:1,title:'Oto Yıkama',subtitle:'Yakınındaki işletmeleri keşfet.',badge:'Hizmetlerimiz',image:'/discount-backgrounds/3.webp'},
-  {id:2,title:'Fırsatları keşfet',subtitle:'Yıkama kampanyalarını incele.',badge:'Fırsatlar',image:'/discount-backgrounds/2.webp'},
+  {id:1,title:'Oto Yıkama',subtitle:'Yakınındaki işletmeleri keşfet.',description:'Yakınındaki işletmeleri keşfet.',badge:'Hizmetlerimiz',image:'/discount-backgrounds/3.webp'},
+  {id:2,title:'Fırsatları keşfet',subtitle:'Yıkama kampanyalarını incele.',description:'Yıkama kampanyalarını incele.',badge:'Fırsatlar',image:'/discount-backgrounds/2.webp'},
 ]
 
 function Slider(){
@@ -44,7 +44,14 @@ function Slider(){
   },[slides,paused])
   const slide=slides?.[index]
   const image=slide?.image && !broken.includes(slide.image)?slide.image:fallback[0].image!
-  return <section aria-label="Duyurular" className={'relative overflow-hidden rounded-3xl bg-slate-900 text-white min-h-36 md:min-h-96'+(slide?'':' grid place-items-center')}
+  // Mobile ServiceTypeSelection.tsx:450-492, 2738-2745: the picture is cut by an oval mask, flat on top and lower on
+  // the left; the badge, the title and the text are one absolutely placed column over the cut-out corner, on the right,
+  // so they take no row of their own (:494-521, 2666-2679); the page indicator hangs below the box at the bottom right
+  // (:523-535, 2795-2807). Phone measures: the app's scale is width/375 (:163), so its gaps are 12 (3.2vw) and the
+  // box is 375:260. The panel adds its 56 px top bar and 65 px tab bar, so here the box is 11:7 and the text sits
+  // 76 px above the box bottom: the six cards end at 774.8 at 390x844, above the bar (779) and the browser test's
+  // limit (788) (scripts/selection.test.cjs, "phone layout"). The same oval cut stays at every breakpoint; from sm only the layout around it changes.
+  return <section aria-label="Duyurular" className="relative"
     onMouseEnter={()=>pause(true)} onMouseLeave={()=>pause(false)}
     onTouchStart={e=>{start.current=e.touches[0].clientX;pause(true)}}
     onTouchEnd={e=>{
@@ -52,16 +59,21 @@ function Slider(){
       if(Math.abs(dx)>45 && slides)setIndex(i=>(i+slides.length+(dx<0?1:-1))%slides.length)
       start.current=null;pause(false)
     }}>
-    {slide?<Link href="/firsatlar" className="relative flex flex-col justify-end items-start min-h-36 md:min-h-96 px-5 pt-4 pb-10">
-      <img alt="" className="absolute size-full inset-0 object-cover" src={image} onError={()=>fail(prev=>[...prev,image])}/>
-      <span className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/40 to-black/15"/>
-      <span className="relative bg-[#FFC507] text-slate-950 rounded-lg py-1 px-2 text-xs font-bold">{slide.badge}</span>
-      <strong className="relative text-xl md:text-2xl font-bold mt-2 line-clamp-2 break-words">{slide.title}</strong>
-      <span className="relative text-sm line-clamp-2">{slide.subtitle}</span>
-    </Link>:<Loader2 className="animate-spin" aria-label="Duyurular yükleniyor"/>}
-    {slides && slides.length>1 && <div className="absolute bottom-0 inset-x-0 flex justify-center">
-      {slides.map((s,i)=><button key={s.id} className="size-10 grid place-items-center" aria-current={index===i} aria-label={i+1+'. duyuru'} onClick={()=>setIndex(i)}>
-        <span className={index===i?'rounded-full bg-[#FFC507] w-5 h-2':'rounded-full bg-white/70 size-2'}/>
+    <svg aria-hidden="true" className="absolute size-0"><defs><clipPath id="th-slide-oval" clipPathUnits="objectBoundingBox"><path d="M0,0H1V0.615Q0.5,0.654 0,0.923Z"/></clipPath></defs></svg>
+    <div className={'relative aspect-[11/7] sm:aspect-[3/2] overflow-hidden'+(slide?'':' grid place-items-center')} style={{clipPath:'url(#th-slide-oval)'}}>
+      {slide?<Link href="/firsatlar" aria-label={slide.title||'Duyurular'} className="absolute inset-0">
+        <img alt="" className="absolute size-full object-cover" src={image} onError={()=>fail(prev=>[...prev,image])}/>
+        <span className="absolute inset-0 bg-gradient-to-t from-[#5A5A5A]/30 to-transparent"/>
+      </Link>:<Loader2 className="animate-spin" aria-label="Duyurular yükleniyor"/>}
+    </div>
+    {slide && <div key={index} className="pointer-events-none absolute inset-x-5 top-[calc(100%-76px)] z-10 flex flex-col items-end gap-1 sm:relative sm:inset-x-auto sm:top-auto sm:-mt-14 sm:pb-9 md:-mt-16">
+      <span className="inline-flex max-w-full items-center gap-1 rounded-2xl border-[1.5px] border-[#FFC507] bg-white px-2.5 py-1 text-[9px] font-bold leading-3 tracking-[0.3px] text-[#FFC507] sm:leading-4 dark:bg-th-bg dark:text-brand-500"><Star size={12} aria-hidden="true"/>{slide.badge||'Özel Kampanya'}</span>
+      <strong className="max-w-full text-center text-sm font-bold leading-[18px] text-[#5A5A5A] line-clamp-1 break-words sm:line-clamp-2 dark:text-th-fg">{slide.title}</strong>
+      <span className="max-w-full text-right text-[11px] font-medium leading-[15px] text-[#7A7A7A] line-clamp-1 break-words sm:line-clamp-2 dark:text-th-fg-sub">{slide.description||slide.subtitle}</span>
+    </div>}
+    {slides && slides.length>1 && <div className="absolute -bottom-4 right-5 z-10 flex items-center gap-1.5 rounded-full bg-[#5A5A5A]/60 px-2.5 sm:bottom-2 sm:z-auto sm:py-1">
+      {slides.map((s,i)=><button key={s.id} className="grid h-6 min-w-6 place-items-center" aria-current={index===i} aria-label={i+1+'. duyuru'} onClick={()=>setIndex(i)}>
+        <span className={index===i?'h-1.5 w-5 rounded-full bg-[#FFC507]':'h-1.5 w-1.5 rounded-full bg-white/60'}/>
       </button>)}
     </div>}
   </section>
@@ -166,7 +178,12 @@ function Selection({userId}:{userId?:number}){
     } catch {
       if(controller.signal.aborted)return
       const fallback=outageModes(mode,enabled)
-      if(!fallback){notice('Hizmet durumu doğrulanamadı. Lütfen tekrar deneyin.');return}
+      if(!fallback){
+        // Mobile ServiceTypeSelection.tsx:1697-1704: a type shown as closed opens the waiting list from the flags on
+        // screen; the save needs no fresh flags. A type shown as open keeps the outage notice.
+        if(!enabled.includes(mode)){show(mode);return}
+        notice('Hizmet durumu doğrulanamadı. Lütfen tekrar deneyin.');return
+      }
       modes=fallback
     } finally {
       navigation.current=null
@@ -181,7 +198,7 @@ function Selection({userId}:{userId?:number}){
     // A category opens the filtered list directly; an owner never reaches this grid (D5 redirect above).
     router.replace(href)
   }
-  return <PanelPage variant="grid" columns={2} className="space-y-4 pt-4">
+  return <PanelPage variant="grid" columns={2} className="space-y-3 pt-4">
     <header className="md:col-span-2 rounded-3xl bg-gradient-to-r from-[#FFD32E] to-[#FFC507] p-4 md:p-5 text-slate-950">
       <div className="flex items-end gap-2.5">
         {/* lg ve üzerindeki ekranlarda logo sol rayda görünür. */}
@@ -208,24 +225,31 @@ function Selection({userId}:{userId?:number}){
     {!enabled || moving?<p className="md:col-span-2 flex items-center gap-2" role="status"><Loader2 className="animate-spin"/>{moving?'Hizmet açılıyor…':'Hizmetler yükleniyor…'}</p>:
       query.trim()?<Results userId={userId} enabled={enabled} query={query.trim()} select={select}/>:<>
         <Slider/>
-        <section aria-label="Hizmetlerimiz">
-          <div className="flex justify-between items-center mb-4">
-            <h2 className="border-l-4 border-[#FFC507] pl-2 font-bold text-xl">Hizmetlerimiz</h2>
+        {/* mobile ServiceTypeSelection.tsx:2161-2166, 2829-2833: typeback.png behind the slider and the grid at 10 %; here behind
+            this section alone (E38-5). isolate keeps -z-10 above the page and below the cards; -inset-4 never passes the page's px-4. */}
+        <section aria-label="Hizmetlerimiz" className="relative isolate">
+          <span aria-hidden className="pointer-events-none absolute -inset-4 -z-10 bg-[url('/typeback.webp')] bg-[length:512px] opacity-10" />
+          {/* mobile :715-726: paddingTop 10, title scaleFont(17) = 18 px, marginBottom 12; the phone takes them scaled (vw). */}
+          <div className="flex justify-between items-center mb-[3.2vw] pt-[2.667vw] sm:mb-4 sm:pt-0">
+            <h2 className="border-l-4 border-[#FFC507] pl-2 font-bold text-[18px] leading-6 sm:text-xl">Hizmetlerimiz</h2>
             <span className="text-xs font-semibold rounded-full bg-amber-400/20 px-3 py-1">KEŞFET</span>
           </div>
-          <div className="grid grid-cols-3 gap-x-2 gap-y-4 sm:gap-4">
+          {/* mobile :544-549, 769-773, 854-856, 932-935: card 76 scaled (20.267vw), gaps 6 and 12 scaled; the big card
+              spans two rows plus the gap, so the right column equals it. Smaller inner measures: :786-792 padding 14,
+              gap 8; :822-852 icon 54, title 16, text 11; :863-877, 917-930 icon 34, gap 4, label. */}
+          <div className="grid grid-cols-3 gap-x-[1.6vw] gap-y-[3.2vw] sm:gap-4">
             {serviceModes.map(mode=>{
               const Icon=icons[mode],main=mode==='car_wash',active=enabled.includes(mode)
               return <button type="button" key={mode} aria-label={serviceNames[mode]+(active?' · Aktif':' · Yakında')}
-                className={'relative rounded-2xl border border-th-border/15 flex flex-col gap-2 min-w-0 items-center justify-center p-2 shadow-sm transition hover:shadow-md focus-visible:ring-2 focus-visible:ring-amber-500 '+
-                  (main?'col-span-2 row-span-2 !items-start text-left bg-gradient-to-br from-[#ffdb65] via-[#ffc507] to-[#f6a826] text-slate-950 !p-5':'min-h-24 sm:min-h-28 bg-th-bg')}
+                className={'relative rounded-2xl border border-th-border/15 flex flex-col min-w-0 items-center justify-center p-2 shadow-sm transition hover:shadow-md focus-visible:ring-2 focus-visible:ring-amber-500 '+
+                  (main?'col-span-2 row-span-2 gap-2 !items-start text-left bg-gradient-to-br from-[#ffdb65] via-[#ffc507] to-[#f6a826] text-slate-950 !p-3.5 sm:!p-5':'gap-1 sm:gap-2 min-h-[20.267vw] sm:min-h-28 bg-th-bg')}
                 onClick={()=>select(mode)}>
-                <span className={'grid place-items-center rounded-xl '+(main?'size-14 bg-white/90':'size-10')}
+                <span className={'grid place-items-center rounded-xl '+(main?'size-14 bg-white/90':'size-9 sm:size-10')}
                   style={{color:colors[mode],backgroundColor:main?undefined:colors[mode]+'1a'}}>
                   <Icon size={main?32:23}/>
                 </span>
-                <strong className={main?'text-xl sm:text-2xl font-extrabold':'text-xs sm:text-sm'}>{serviceNames[mode]}</strong>
-                {main&&<span className="text-sm">Premium Parlaklık</span>}
+                <strong className={main?'text-[17px] leading-5 sm:text-2xl font-extrabold':'text-xs sm:text-sm'}>{serviceNames[mode]}</strong>
+                {main&&<span className="text-[11px] leading-[13px] sm:text-sm">Premium Parlaklık</span>}
                 {active && main && <Check className="absolute top-4 right-4 bg-white rounded-full p-1 text-green-700"/>}
                 {!active?<span className="absolute -top-2 rounded-full px-2 py-0.5 bg-[#FFC507] text-slate-950 font-bold text-[10px]">Yakında</span>:
                   main?<span className="rounded-full bg-white/80 px-3 py-1 text-xs font-bold inline-flex gap-2 items-center"><span className="size-2 rounded-full bg-green-700"/>AKTİF</span>:

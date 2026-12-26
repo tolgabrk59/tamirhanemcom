@@ -351,7 +351,7 @@ module.exports = async function run(browser, origin, width, state) {
         assert.equal('isNewUser' in stored, false)
         const secrets = provider === 'apple' ? [login.body.identityToken, login.body.nonce, 'auth-code-1'] : Object.values(credentialOf(provider, login))
         await checkNothingStored([...secrets, 'bilet-30dk'])
-        await dialog().getByRole('button', { name: 'Şimdilik Geç' }).click()
+        await dialog().getByRole('button', { name: 'Daha sonra ekleyeceğim' }).click()
       })
 
       // ── B. delayed register answer vs. another tab changing th_user ──────────────────────────────────

@@ -1,0 +1,135 @@
+// P19 (2026-12-25): the real differences the 390/820/1366 width measurement found, fixed against the mobile
+// source (app/(screens)/CarWashAppointment.tsx:8013-8015, app/(tabs)/CarWashMyAppointments.tsx:8021-8023,
+// app/(screens)/service-detail.tsx:934). Run: node --test scripts/p19-parity.test.cjs
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const { appPath, srcFile } = require('./_paths.cjs')
+
+const read = file => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n')
+
+test('P19-1 /randevu: the mobile header "Oto Yıkama Randevusu" + "Adım N/M" from the visible steps; the other types keep "Randevu Al" in the same short pattern', () => {
+  const page = read(appPath('randevu/page.tsx'))
+  // The tall hero (display title + sentence) is gone; the panel page carries the title like every other panel page.
+  assert.ok(!page.includes('Randevu <span className="text-gold">Al</span>'), 'no display title')
+  assert.ok(!page.includes('Aracın için en uygun servise hızlıca randevu oluştur.'), 'no sentence under the title')
+  const header = '<PanelPage variant="split" aside={priceSummary} className="overflow-x-clip pb-28" title={wash ? \'Oto Yıkama Randevusu\' : \'Randevu Al\'} subtitle={index < 0 ? \'\' : `Adım ${index + 1}/${visibleSteps.length}`}>'
+  assert.ok(page.includes(header), 'the panel page carries the mobile title and "Adım N/M"')
+  // A step the entry hides (index -1, e.g. the provider step of a fixed entry) is not "Adım 1/N": the subline stays empty.
+  assert.ok(!page.includes('Math.max(index, 0)'), 'no "Adım 1/N" for a hidden step')
+  // The telafi and campaign headings are not part of this change.
+  assert.ok(page.includes('<h1 className="text-xl font-bold">Telafi randevusu</h1>'), 'telafi heading kept')
+  assert.ok(page.includes('<h1 className="text-xl font-bold">Kampanyalı randevu</h1>'), 'campaign heading kept')
+  // The step bar stays as it was (number + label in one button; booking-steps.browser.cjs reads it); B1 only put the
+  // mobile 3 px progress bar above it and made the margin shorter (booking-ui-parity.test.cjs).
+  assert.ok(page.includes('<nav aria-label="Randevu adımları" className="mb-4">'), 'step bar kept')
+  assert.ok(!page.includes('AnimatedSection'), 'the hero wrapper is no longer imported')
+})
+
+test('P19-2 /randevu: yellow text on the light card is readable now, and so are the pending step numbers', () => {
+  const page = read(appPath('randevu/page.tsx'))
+  for (const old of [
+    // Selected saved vehicle: name, car icon and check.
+    "selectedVehicleId === String(v.id) ? 'text-brand-500' : 'text-th-fg-sub'",
+    "selectedVehicleId === String(v.id) ? 'text-brand-500' : 'text-th-fg'",
+    "<Check className=\"w-4 h-4 text-brand-500 shrink-0\" />",
+    // "Yeni araç ekle" selected.
+    "selectedVehicleId === 'new' ? 'text-brand-500' : 'text-th-fg-sub'",
+    // Body type selected, category chip, summary heading, rating in the summary.
+    "'bg-brand-500/10 border-brand-500 text-brand-500 shadow-glow-sm'",
+    "rounded-lg bg-brand-500/10 border border-brand-500/30 text-brand-500 text-xs font-medium",
+    'text-sm font-display font-semibold text-brand-500 mb-4',
+    '<span className="text-brand-500 text-xs flex items-center gap-0.5">',
+  ]) assert.ok(!page.includes(old), old)
+  const readable = 'text-amber-900 dark:text-brand-500'
+  // Three were already there (price lines, selected business); the ten above join them. B5's service cards (name,
+  // check and plus of the chosen card) add three more of the same class (booking-ui-parity.test.cjs).
+  assert.equal(page.split(readable).length, 17, 'every readable gold text of the page uses the one class')
+  // Step bar: current and past numbers are ink on yellow; pending numbers keep their colour on a faint overlay (no disabled opacity).
+  assert.ok(page.includes("position <= index ? 'bg-brand-500 text-mobile-ink' : 'bg-th-overlay/10 text-th-fg'"), 'step number colours')
+  assert.ok(page.includes('className="flex min-w-0 flex-1 flex-col items-center gap-2 text-[11px] font-semibold disabled:cursor-default md:text-sm">'), 'step button keeps its text colour when disabled')
+  assert.ok(!page.includes('disabled:opacity-60 md:text-sm'))
+})
+
+// WCAG 2.x relative luminance and contrast ratio of two sRGB colours, and an alpha blend over a background.
+const hex = colour => colour.replace('#', '').match(/../g).map(part => parseInt(part, 16))
+const luminance = colour => {
+  const [r, g, b] = hex(colour).map(value => value / 255).map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+const contrast = (first, second) => {
+  const [light, dark] = [luminance(first), luminance(second)].sort((a, b) => b - a)
+  return (light + 0.05) / (dark + 0.05)
+}
+const blend = (foreground, background, alpha) => '#' + hex(foreground).map((value, i) => Math.round(value * alpha + hex(background)[i] * (1 - alpha)).toString(16).padStart(2, '0')).join('')
+
+test('P19-2 measured contrast: the panel-light values before (under 4.5:1) and after (4.5:1 or more)', () => {
+  // Panel light: --brand-500 = #FFC507, --th-fg = #5A5A5A, card = white (globals.css .light [data-panel], .light --glass-bg).
+  const card = blend('#FFC507', '#FFFFFF', 0.1) // bg-brand-500/10 on the white card
+  assert.equal(card, '#fff9e6')
+  assert.ok(contrast('#FFC507', card) < 1.6, 'before: selected vehicle name, brand-500 on the tinted card')
+  assert.ok(contrast('#FFC507', '#FFFFFF') < 1.7, 'before: "Randevu Özeti" and the rating, brand-500 on white')
+  assert.ok(contrast('#5A5A5A', '#FFC507') < 4.5, 'before: step number #5A5A5A on yellow')
+  const pendingBefore = blend('#5A5A5A', '#FFFFFF', 0.6) // disabled:opacity-60
+  assert.equal(pendingBefore, '#9c9c9c')
+  assert.ok(contrast(pendingBefore, '#FFFFFF') < 3, 'before: pending step number and label at 60% opacity')
+  assert.ok(contrast('#78350F', card) >= 4.5, 'after: amber-900 on the tinted card')
+  assert.ok(contrast('#78350F', '#FFFFFF') >= 4.5, 'after: amber-900 on white')
+  assert.ok(contrast('#78350F', blend('#000000', '#FFFFFF', 0.03)) >= 4.5, 'after: amber-900 on the summary box (bg-th-overlay/[0.03])')
+  assert.ok(contrast('#353535', '#FFC507') >= 4.5, 'after: step number ink on yellow')
+  assert.ok(contrast('#5A5A5A', blend('#000000', '#FFFFFF', 0.1)) >= 4.5, 'after: pending number, th-fg on bg-th-overlay/10')
+  assert.ok(contrast('#5A5A5A', '#FFFFFF') >= 4.5, 'after: pending label, th-fg on white')
+  // "Geri" (btn-ghost): the component class colours its text with var(--brand) (#FFC507), 1,59:1 on the white card (measured);
+  // in the light panel the text takes th-fg, the yellow outline stays.
+  const css = read(srcFile('src/app/globals.css'))
+  assert.ok(css.includes('.light [data-panel] .btn-ghost {\n    color: rgb(var(--th-fg));\n  }'), 'the panel ghost button reads in ink')
+  assert.ok(contrast('#FFC507', '#FFFFFF') < 1.7, 'before: "Geri" btn-ghost, brand on white')
+  assert.ok(contrast('#5A5A5A', '#FFFFFF') >= 4.5, 'after: "Geri" btn-ghost, th-fg on white')
+})
+
+test('P19-3 /profilim/randevular: customer "Randevularım" / "Oto Yıkama" as on mobile (whatever the stored type), owner unchanged, tab label unchanged', () => {
+  const list = read(appPath('profilim/randevular/AppointmentList.tsx'))
+  // Mobile CarWashMyAppointments.tsx:8023 is unconditional: the customer line is "Oto Yıkama" whatever the stored type
+  // (a customer without a stored choice used to read "Randevularınızı buradan yönetin").
+  assert.ok(list.includes("<AccountPage title={owner ? 'Randevular' : 'Randevularım'} subtitle={owner ? 'İşletmenizin randevuları' : 'Oto Yıkama'}"), 'customer and owner titles')
+  assert.ok(!list.includes('useStoredServiceType'), 'the list no longer reads the stored business type (its only use was the subline)')
+  assert.ok(!list.includes('Randevularınızı buradan yönetin'), 'the old customer subline is gone')
+  for (const line of read(srcFile('src/lib/panelTabs.ts')).split('\n').filter(line => line.includes("id: 'appointments'"))) assert.match(line, /title: 'Randevular'/)
+})
+
+test('P19-4 /servis-ara/[id]: panel header "Servis Detayı" / "Hizmet bilgileri ve randevu"; the business name stays visible as an h2, one h1', () => {
+  const page = read(appPath('servis-ara/[id]/page.tsx'))
+  assert.ok(page.includes('<PanelPage variant="split" title="Servis Detayı" subtitle="Hizmet bilgileri ve randevu">'), 'panel header')
+  assert.ok(page.includes('<h2 className="font-display text-2xl font-extrabold break-words md:text-3xl">{attrs.name}</h2>'), 'the business name is an h2')
+  assert.equal((page.match(/<h1/g) || []).length, 1, 'only the error state draws its own h1')
+})
+
+test('P19-6 panel cards: no hover lift in [data-panel]; the public site keeps it', () => {
+  // Measured on /randevu at 1366 (glass-hover.browser.cjs): a pointer resting 1 px above the step card's bottom edge
+  // made the card rise 2 px from under it, fall back and rise again (top 202/204, hover true/false, for as long as the
+  // pointer stayed); the discounts probe's "Devam Et" click timed out on it. childList mutations: 0 (not a remount).
+  const css = read(srcFile('src/app/globals.css'))
+  const lift = css.indexOf('.glass-card:hover { transform: translateY(-2px); }')
+  assert.ok(lift > 0, 'the public lift stays as it was')
+  const panel = css.indexOf('[data-panel] .glass-card:hover { transform: none; }')
+  assert.ok(panel > lift, 'the panel rule follows the lift: same (unlayered) layer, higher specificity')
+  // Big containers only: the buttons keep their 1–2 px lift (.btn-gold, .btn-ghost), no other card class lifts.
+  const lifting = css.split('\n').filter(line => /^\s*transform: translateY\(-[\d.]+px\);?\s*$/.test(line) || /:hover[^{]*\{[^}]*translateY\(-/.test(line))
+  assert.ok(lifting.length >= 3 && lifting.length <= 4, 'hover lifts: btn-gold x2, btn-ghost, glass-card (' + lifting.length + ')')
+  // The probe is part of the whole package.
+  assert.match(read(srcFile('scripts/run-probes.sh')), /^  echo "\$main glass-hover glass-hover"$/m)
+})
+
+test('P19-7 PanelPage subtitle reads like the AccountPage one: text-th-fg-sub, 4.5:1 or more in light and dark', () => {
+  // Measured on /randevu "Adım 1/5" (p19-contrast, panel light): text-th-fg-muted = 156,163,175 on 250,251,252 → 2.45:1.
+  const panel = read(srcFile('src/components/panel/PanelPage.tsx'))
+  const account = read(srcFile('src/components/account/AccountPage.tsx'))
+  const subtitle = '{subtitle && <p className="text-sm text-th-fg-sub">{subtitle}</p>}'
+  assert.ok(account.includes(subtitle), 'AccountPage.tsx:54 is the reference')
+  assert.ok(panel.includes(subtitle), 'the PanelPage subtitle takes th-fg-sub')
+  assert.ok(!panel.includes('text-th-fg-muted'), 'no muted subtitle left in PanelPage')
+  // globals.css: panel light --th-fg-sub 107 114 128 on --th-bg 250 251 252; dark --th-fg-sub 148 163 184 on --th-bg 10 10 18.
+  assert.ok(contrast('#6B7280', '#FAFBFC') >= 4.5, 'panel light: th-fg-sub on the page background')
+  assert.ok(contrast('#94A3B8', '#0A0A12') >= 4.5, 'dark: th-fg-sub on the page background')
+  assert.ok(contrast('#9CA3AF', '#FAFBFC') < 3, 'before: th-fg-muted on the panel light page background')
+})

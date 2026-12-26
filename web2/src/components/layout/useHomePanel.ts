@@ -1,13 +1,11 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { token } from '@/lib/mobil'
 
 // Shared by the two full-screen panels opened from the home page.
 export function useHomePanel(close: () => void) {
   const router = useRouter()
   const ref = useRef<HTMLDialogElement>(null)
-  const [session] = useState(token)
   const [leaving, leave] = useState(false)
   const target = useRef('')
   const closing = useRef(false)
@@ -39,9 +37,11 @@ export function useHomePanel(close: () => void) {
     if (!leaving) return
     const timer = setTimeout(() => {
       close()
-      if (target.current && token() === session) router.push(target.current)
+      // The target is a page of its own: it goes on for whoever is signed in now (another tab may have changed
+      // that meanwhile); the page decides what a guest may see.
+      if (target.current) router.push(target.current)
     }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 210)
     return () => clearTimeout(timer)
-  }, [leaving, close, router, session])
+  }, [leaving, close, router])
   return {ref, leaving, dismiss}
 }

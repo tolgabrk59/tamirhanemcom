@@ -1,5 +1,6 @@
 // node scripts/inbox.browser.cjs --discounts. Synthetic accounts and local Strapi only.
 const assert=require('node:assert/strict')
+const {guestLogin}=require('./_guest-session.cjs')
 const fs=require('node:fs')
 const out='output/playwright/discounts'
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms))
@@ -64,6 +65,7 @@ module.exports=async function runDiscounts(browser,origin,width,state){
     if(u.origin!==origin||(p==='/_next/image'&&!/^\/(?!\/)/.test(u.searchParams.get('url'))))return r.abort()
     const json=json=>r.fulfill({json})
     if(p==='/api/services/distance'||p==='/api/campaigns/wash-services'||(p==='/api/home'&&['click','discounted'].includes(kind)))return r.continue()
+ if(guestLogin(r))return // the panel's one guest session (lib/mobil.ts ensureGuest); every other write is still unexpected
     if(req.method()!=='GET'){writes.push(p);return r.abort()}
     if(!p.startsWith('/api/'))return r.continue()
     if(p==='/api/campaigns'){
@@ -224,11 +226,13 @@ module.exports=async function runDiscounts(browser,origin,width,state){
     await date.waitFor()
     const tomorrow=new Date(Date.parse(await date.getAttribute('min'))+86400000).toISOString().slice(0,10)
     await date.fill(tomorrow)
-    await page.locator('select').filter({has:page.locator('option[value="11:00"]')}).selectOption('11:00')
+    await page.getByRole('button',{name:'11:00',exact:true}).click()
     await btn('Devam Et').click()
     const summary=page.getByText('Fiyat Detayı',{exact:true})
     await summary.waitFor()
-    for(const value of ['300 ₺','-45 ₺','255 ₺',tomorrow+' 11:00'])await page.getByText(value,{exact:true}).first().waitFor()
+    // The confirm step writes the day as on mobile, dayjs "D MMMM dddd" with the time beside it (lib/wash.ts appointmentLabel).
+    const dayLabel=new Date(tomorrow+'T12:00:00Z').toLocaleDateString('tr-TR',{day:'numeric',month:'long',weekday:'long',timeZone:'UTC'})
+    for(const value of ['300 ₺','-45 ₺','255 ₺',dayLabel+', 11:00'])await page.getByText(value,{exact:true}).first().waitFor()
     await summary.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
     await pause(330)
     await page.screenshot({path:out+'/summary-'+width+'.png'})

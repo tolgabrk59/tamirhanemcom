@@ -201,7 +201,7 @@ export function FavoritePanel({ userId, dismiss }: { userId: number; dismiss?: (
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-th-border/10 pt-2">
                 <p className="mr-auto text-xs text-th-fg-sub">{row.startingPrice === null ? 'Fiyat serviste belirlenir' :
-                  <><span className="block">Başlangıç fiyatı</span><strong className="text-base text-emerald-700 dark:text-emerald-400">{formatMoney(row.startingPrice)}</strong></>}</p>
+                  <><strong className="text-base text-emerald-700 dark:text-emerald-400">{formatMoney(row.startingPrice)}</strong><span>{"'den başlayan"}</span></>}</p>
                 {route ? <a href={route} target="_blank" rel="noreferrer" aria-label="Yol tarifi al" className="grid size-11 place-items-center rounded-xl bg-blue-50 text-blue-700"><Navigation size={18}/></a>
                   : <button disabled aria-label="Yol tarifi al" className="grid size-11 place-items-center opacity-30"><Navigation size={18}/></button>}
                 <button aria-label={row.serviceName+' için randevu al'} className={mobileButton+' text-sm'} onClick={()=>go(favoriteBookingLink(row))}>Randevu Al</button>

@@ -122,15 +122,33 @@ const DAY_LABELS: Record<string, string> = {
   saturday: 'Cumartesi',
   sunday: 'Pazar',
 }
+const WEEKDAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday']
+const sameDays = (a: string[], b: string[]) => a.length === b.length && a.every(day => b.includes(day))
+/** Mobile formatHappyHoursWindow (CarWashAppointment.tsx:6227-6247): a full week or the whole day is said in one word. */
+export function happyWindow(c: Campaign) {
+  const list = c.happy_hours_days ?? []
+  const days = !list.length ? 'kampanya günlerinde'
+    : list.length === 7 ? 'her gün'
+    : sameDays(list, WEEKDAYS) ? 'hafta içi her gün'
+    : sameDays(list, ['saturday', 'sunday']) ? 'hafta sonu'
+    : list.map(day => DAY_LABELS[day] || day).join(', ')
+  const start = c.happy_hours_start?.slice(0, 5)
+  const end = c.happy_hours_end?.slice(0, 5)
+  if (!start || !end) return { days, hours: '' }
+  return { days, hours: start === '00:00' && (end === '23:59' || end === '24:00') ? 'tüm gün' : `${start} - ${end}` }
+}
 export function happyNotice(c: Campaign) {
-  const days = c.happy_hours_days?.length
-    ? c.happy_hours_days.map((d) => DAY_LABELS[d] || d).join(', ')
-    : 'kampanya günleri'
-  const hours =
-    c.happy_hours_start && c.happy_hours_end
-      ? c.happy_hours_start.slice(0, 5) + ' - ' + c.happy_hours_end.slice(0, 5)
-      : 'kampanya saatleri'
-  return `Fırsat Saati indirimini seçtiniz. Bu indirim sadece ${days} günü ${hours} saatleri arasında geçerlidir.`
+  const { days, hours } = happyWindow(c)
+  const prefix = 'Fırsat Saati indirimini seçtiniz. Bu indirim '
+  if (!hours) return `${prefix}${days} belirlenen saatlerde geçerlidir.`
+  if (hours === 'tüm gün') return `${prefix}${days}, tüm gün geçerlidir.`
+  return `${prefix}${days} ${hours} saatleri arasında geçerlidir.`
+}
+/** Mobile writes the day as dayjs "D MMMM dddd" with the time beside it (CarWashAppointment.tsx:5510, :7363). */
+export function appointmentLabel(date: string, time?: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return ''
+  const day = new Date(date + 'T12:00:00Z').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long', timeZone: 'UTC' })
+  return time ? `${day}, ${time}` : day
 }
 const cents = (value: number) => Number(value.toFixed(2))
 

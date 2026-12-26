@@ -1,5 +1,6 @@
 // Run in an isolated production build. Only synthetic accounts and the loopback fixture are used.
 const assert = require('node:assert/strict')
+const { guestLogin } = require('./_guest-session.cjs')
 const http = require('node:http')
 const fs = require('node:fs')
 const { chromium } = require('playwright')
@@ -99,7 +100,8 @@ async function exercise(browser, origin, width, state) {
       if (req.method()==='GET') reads.push(url.pathname)
       return route.continue()
     }
-    if (req.method() !== 'GET') { state.errors.push(req.method()+' '+url.pathname); return route.abort() }
+  if (guestLogin(route)) return // the panel's one guest session (lib/mobil.ts ensureGuest); every other write is still unexpected
+  if (req.method() !== 'GET') { state.errors.push(req.method()+' '+url.pathname); return route.abort() }
     if (!url.pathname.startsWith('/api/')) {
       if (delay && /\/chunks\/app\/(?:(?:\([^)]*\)|%28[^/]*%29)\/)*profilim\//.test(url.pathname)) await pause(delay)
       return route.continue()
@@ -278,6 +280,11 @@ async function exercise(browser, origin, width, state) {
     assert.equal(flagGets,flagBefore)
     await page.screenshot({path:out+'/prefs-wash-'+width+'.png'})
     await page.evaluate(()=>localStorage.removeItem('th-service-type-71'))
+    // E53: without a stored type the customer sees spare parts, as on mobile.
+    await navigate('/profilim/tercihler')
+    await page.getByText('Yedek Parça Bildirimleri',{exact:true}).waitFor()
+    await page.getByText('Bildirimleri yönetin',{exact:true}).waitFor()
+    assert.equal(flagGets,flagBefore)
     flags=200
     owner=true
     let guest=0,wrongRole=0
@@ -290,8 +297,14 @@ async function exercise(browser, origin, width, state) {
       await navigate('/profilim')
       // P15-A's profile page titles the business "İşletmem"; the older page printed its name.
       await page.locator('main, body').first().getByRole('heading',{name:/^(Test işletmesi|İşletmem)$/}).first().waitFor()
-      // E47-04: the preferences are reached from the profile menu.
-      await page.locator('a[href="/profilim/tercihler"]').first().waitFor()
+      // E47-04: the preferences are reached from the profile menu row "Bildirimler". B.26: the page's own bell
+      // (aria-label "Bildirim ayarları") is hidden below lg — the bar above carries the bell there — so the row is the
+      // visible way at every width.
+      // From lg the page's own bell (page.tsx:235, aria-label "Bildirim ayarları", no text) stands above the menu and
+      // is the first visible link to the preferences; the row is told by its label, not by its order.
+      const preferences=page.locator('main a[href="/profilim/tercihler"]:visible').filter({hasText:'Bildirimler'}).first()
+      await preferences.waitFor()
+      assert.ok((await preferences.innerText()).includes('Bildirimler'),'the row that leads to the preferences')
       wrongRole+=Number(await page.evaluate(()=>window.warnings.includes('customer')))
     }
     console.log(width,{loads:rounds*2,guest,wrongRole,errors:state.errors.length})
@@ -334,7 +347,8 @@ async function exerciseAssistant(browser, origin, width, state) {
       pending--
       return route.fulfill({json:{success:true,response:'Randevunuz **yarın 10.00**.',tool_used:'randevu'}})
     }
-    if (req.method() !== 'GET') { state.errors.push(req.method()+' '+url.pathname); return route.abort() }
+  if (guestLogin(route)) return
+  if (req.method() !== 'GET') { state.errors.push(req.method()+' '+url.pathname); return route.abort() }
     if (!url.pathname.startsWith('/api/')) return route.continue()
     const name = url.searchParams.get('path')
     if (name === 'account') return route.fulfill({json:{id:71,services:[],service:null}})
@@ -514,7 +528,8 @@ async function run(){
           const req=r.request(),u=new URL(req.url())
           if(u.origin!==origin || (u.pathname==='/_next/image'&&!/^\/(?!\/)/.test(u.searchParams.get('url'))))return r.abort()
           if(!u.pathname.startsWith('/api/'))return r.continue()
-          if(req.method()!=='GET'){issues.push(req.method()+' '+u.pathname);return r.abort()}
+  if(guestLogin(r))return
+  if(req.method()!=='GET'){issues.push(req.method()+' '+u.pathname);return r.abort()}
           const path=u.searchParams.get('path')
           if(path==='account'){
             await pause(delay)

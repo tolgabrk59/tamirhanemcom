@@ -7,7 +7,7 @@ import { api, useAccount, useRole } from '@/lib/mobil'
 import type { Account } from '@/lib/business-selection'
 import { appointmentRefresh, useAppointmentEvents } from '@/lib/appointmentEvents'
 import { appointmentBadge, type Appointment } from '@/lib/panelRules'
-import { homeTarget, isTabSelected, panelTabs, type PanelTab } from '@/lib/panelTabs'
+import { homeTarget, isTabBarPath, isTabSelected, panelTabs, type PanelTab } from '@/lib/panelTabs'
 import { cn } from '@/lib/utils'
 
 // Customer Home tab: always the wash home (mobile Home.tsx redirects to CarWashHome unconditionally).
@@ -15,6 +15,10 @@ export { homeTarget }
 
 /** The animated robot of the app; animated, so next/image must not re-encode it. */
 export const ASSISTANT_IMAGE = '/testbott.webp'
+/** The rotating frame behind the robot (app/(tabs)/_layout.tsx:206-219): an animated WebP that plays itself, and its first frame
+ *  for a reader who asked for less motion. A <picture> picks one by the media query, so only that file is loaded. */
+export const AIR_IMAGE = '/airound.webp'
+export const AIR_STILL_IMAGE = '/airound-still.webp'
 /** detail: whether the quick messages of /asistan are open. Sent by the bar and by the chat, heard by both. */
 export const QUICK_EVENT = 'th-assistant-quick'
 export const QUICK_PANEL_ID = 'assistant-quick'
@@ -30,11 +34,16 @@ export function TabBadge({ count, className }: { count: number; className: strin
   )
 }
 
-/** Pending-appointment badge; read on every page change, every minute and on booking/inbox events. The last count stays until the answer comes. */
-export function useAppointmentBadge(account: Account | null, owner: boolean, path: string, enabled = true) {
+/**
+  Pending-appointment badge; read on every page change, every minute and on booking/inbox events. The last count stays
+  until the answer comes. enabled: whether the count is shown here, so whether it is asked. live: whether this hook opens
+  the socket; by default the same as enabled (the public site bar). The panel, whose PanelNav opens one socket for every
+  page, passes live: false and skips only the request.
+*/
+export function useAppointmentBadge(account: Account | null, owner: boolean, path: string, enabled = true, live = enabled) {
   const [count, badge] = useState(0)
-  // Disabled: neither the request nor the live subscription (the panel runs both once, in PanelNav).
-  useAppointmentEvents(enabled ? account : null)
+  // Not live: no subscription here (the panel runs it once, in PanelNav, on every page).
+  useAppointmentEvents(live ? account : null)
   useEffect(() => {
     if (!enabled) return
     if (!account) return
@@ -93,9 +102,12 @@ function TabBar({ tone, sharedBadge }: { tone: 'site' | 'panel'; sharedBadge?: n
   // A shared count skips the query here: the parent already runs it once.
   const [queried] = useAppointmentBadge(account, owner, path, sharedBadge === undefined)
   const count = sharedBadge ?? queried
+  // The panel bar, its pending skeleton and its strip are drawn on the tab roots only (panelTabs.ts isTabBarPath; for the owner his Kazanç tab too): a sub page has none of them.
+  if (panel && !isTabBarPath(path, owner)) return null
   const bar = (
     <nav
       aria-label="Uygulama"
+      data-panel-bar={panel || undefined}
       className={
         panel
           ? 'lg:hidden fixed bottom-0 inset-x-0 z-40 '
@@ -150,6 +162,7 @@ function TabBar({ tone, sharedBadge }: { tone: 'site' | 'panel'; sharedBadge?: n
   )
   // The notch and the rounded corners show the page colour, never page text. Under the fixed boxes of a page
   // (z-30): those reach the screen edge themselves and fill the notch with their own colour.
+  // The nav carries data-panel-bar: PanelShell keeps the 65px of room under the page only while it is there (below lg).
   return panel ? <><div aria-hidden className="lg:hidden pointer-events-none fixed inset-x-0 bottom-0 z-[29] h-[calc(65px+env(safe-area-inset-bottom))] bg-[var(--surface)]" />{bar}</> : bar
 }
 
@@ -199,8 +212,12 @@ function PanelItem({ tab, selected, center, owner, count, quick }: { tab: PanelT
 
 function Robot() {
   return (
-    <span className="flex shrink-0 items-center justify-center w-[59px] h-[59px] mb-1.5 rounded-full bg-[#5A5A5A] ring-[3px] ring-[#FFC507] shadow-md">
-      <Image src={ASSISTANT_IMAGE} alt="" width={44} height={44} unoptimized />
+    <span className="relative flex shrink-0 items-center justify-center w-[59px] h-[59px] mb-1.5 rounded-full bg-[#5A5A5A] ring-[3px] ring-[#FFC507] shadow-md">
+      <picture>
+        <source media="(prefers-reduced-motion: reduce)" srcSet={AIR_STILL_IMAGE} />
+        <Image src={AIR_IMAGE} alt="" width={65} height={65} unoptimized className="pointer-events-none absolute -inset-[3px] rounded-full object-cover opacity-80" />
+      </picture>
+      <Image src={ASSISTANT_IMAGE} alt="" width={44} height={44} unoptimized className="relative z-[2]" />
     </span>
   )
 }

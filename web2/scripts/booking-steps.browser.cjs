@@ -77,9 +77,13 @@ async function run(browser, origin, width, {USER, JWT, SHOP, DATE, CATEGORIES}) 
   const guestUrl = `${origin}/randevu?serviceId=${SHOP.id}&tip=car_wash&hizmet=dis_yikama&campaign=31&date=${DATE}&time=11:00`
   // F3/F4: the service page's slot link with a new vehicle. Returns at the provider step with the linked business listed.
   const link = (query='')=>`${origin}/randevu?serviceId=${SHOP.id}&tip=car_wash${query}`
-  const timeSelect = page.locator('select:has(option[value="11:00"])').first()
-  // Without a date the time list is empty: the select is found by its placeholder then.
-  const emptyTimeSelect = page.locator('select:has(option:text-is("Saat seçin"))').first()
+  // B10: the hours are chips (buttons named by their time, "11:00, kapalı" when closed); the chosen one is pressed.
+  const chip = time=>page.getByRole('button',{name:time,exact:true})
+  const timeChips = ()=>page.getByRole('button',{name:/^\d\d:\d\d$/})
+  const chosenChip = ()=>page.locator('button[aria-pressed="true"]').filter({hasText:/^\d\d:\d\d$/})
+  // B5: a wash service is a card inside the "Hizmetler" group; B6: a linked business shows as a summary until "Değiştir".
+  const serviceCard = name=>page.getByRole('group',{name:'Hizmetler',exact:true}).getByRole('button',{name:new RegExp('^'+name)})
+  const openProviders = async()=>{ const change=button('Değiştir'); if(await change.count())await change.click() }
   const pick = (option)=>page.locator(`select:has(option:text-is("${option}"))`).selectOption({label:option})
   const newVehicle = async (query,{brand='SEAT',model='Arona'}={})=>{
     await page.goto(link(query))
@@ -95,8 +99,9 @@ async function run(browser, origin, width, {USER, JWT, SHOP, DATE, CATEGORIES}) 
   const arrive = async (query,vehicle)=>{
     await newVehicle(query,vehicle)
     await advance('Hizmetler')
-    await pick('Dış Yıkama')
+    await serviceCard('Dış Yıkama').click()
     await advance('Servis Seçimi')
+    await openProviders()
     await page.getByRole('group',{name:'Servisler',exact:true}).getByRole('button').filter({hasText:SHOP.attributes.name}).waitFor()
   }
   try {
@@ -131,7 +136,9 @@ async function run(browser, origin, width, {USER, JWT, SHOP, DATE, CATEGORIES}) 
         assert.ok(await button('Devam Et').isDisabled())
         assert.ok(await nav.locator('button').last().isDisabled())
         const serviceName=industrial?'Motor Bakım':'Dış Yıkama'
-        await page.locator(`select:has(option:text-is("${serviceName}"))`).selectOption({label:serviceName})
+        // A wash service is a card button inside the "Hizmetler" group (B5; randevu/page.tsx HizmetKarti); an industrial one stays a drop-down.
+        if(industrial)await page.locator(`select:has(option:text-is("${serviceName}"))`).selectOption({label:serviceName})
+        else await serviceCard(serviceName).click()
         if(industrial)await page.locator('select:has(option:text-is("Tekirdağ"))').selectOption({label:'Tekirdağ'})
         await advance(labels[2])
       }
@@ -141,7 +148,7 @@ async function run(browser, origin, width, {USER, JWT, SHOP, DATE, CATEGORIES}) 
         if(!industrial){
           assert.ok(await page.locator('input[name=campaign][value="33"]').isDisabled())
           await page.getByText('5 yıkama sonra aktif olur').waitFor()
-          assert.equal(await page.getByRole('progressbar',{name:'Müdavim ilerlemesi'}).getAttribute('max'),'5')
+          assert.equal(await page.getByRole('progressbar',{name:'Müdavim ilerlemesi'}).getAttribute('aria-valuemax'),'5')
           await page.locator('input[name=campaign][value="0"]').check()
           await shot('options')
         }
@@ -150,11 +157,11 @@ async function run(browser, origin, width, {USER, JWT, SHOP, DATE, CATEGORIES}) 
       await check(labels,labels.length-2)
       if(kind==='single'){
         assert.equal(await page.locator('input[type=date]').first().inputValue(),DATE)
-        assert.equal(await page.locator('select:has(option[value="11:00"])').first().inputValue(),'11:00')
+        assert.equal(await chip('11:00').getAttribute('aria-pressed'),'true')
       }
       const date=page.locator('input[type=date]').first()
       await date.fill(DATE)
-      await page.locator('select:has(option[value="11:00"])').first().selectOption('11:00')
+      await chip('11:00').click()
       await advance('Onay')
       await check(labels,labels.length-1)
       if(!industrial){
@@ -201,7 +208,7 @@ async function run(browser, origin, width, {USER, JWT, SHOP, DATE, CATEGORIES}) 
     await advance('Tarih/Saat')
     await check(['Araç Seçimi','Hizmetler','Servis Seçimi','Tarih/Saat','Onay'],3)
     assert.equal(await page.locator('input[type=date]').first().inputValue(),DATE)
-    assert.equal(await timeSelect.inputValue(),'11:00')
+    assert.equal(await chip('11:00').getAttribute('aria-pressed'),'true')
     assert.ok(await button('Devam Et').isEnabled(),'a valid linked slot continues')
     await shot('link')
     // F3: another business clears it, as before; the date step does not continue without a slot.
@@ -213,7 +220,7 @@ async function run(browser, origin, width, {USER, JWT, SHOP, DATE, CATEGORIES}) 
       assert.ok(dialogs.length>before,'the business change asks first (a campaign is chosen)')
       await advance('Tarih/Saat')
       assert.equal(await page.locator('input[type=date]').first().inputValue(),'')
-      assert.equal(await emptyTimeSelect.inputValue(),'')
+      assert.equal(await timeChips().count(),0,'no hours before a date')
       assert.ok(await button('Devam Et').isDisabled())
       await shot('link-cleared')
     } finally { listMode = 'one' }
@@ -221,17 +228,17 @@ async function run(browser, origin, width, {USER, JWT, SHOP, DATE, CATEGORIES}) 
     await arrive(`&date=${DATE}&time=11:10`,{})
     await advance('Tarih/Saat')
     assert.equal(await page.locator('input[type=date]').first().inputValue(),DATE,'the date stays')
-    assert.equal(await timeSelect.inputValue(),'')
+    assert.equal(await chosenChip().count(),0,'11:10 is not shown as selected')
     assert.ok(await button('Devam Et').isDisabled())
-    assert.equal(await page.locator('select:has(option:text-is("Saat seçin")) option[value="11:10"]').count(),0,'11:10 is not offered')
-    await timeSelect.selectOption('11:00')
+    assert.equal(await chip('11:10').count(),0,'11:10 is not offered')
+    await chip('11:00').click()
     assert.ok(await button('Devam Et').isEnabled(),'a listed time continues')
     // F3: yesterday is outside the window: both go.
     const yesterday = new Date(Date.now()-86400000).toISOString().slice(0,10)
     await arrive(`&date=${yesterday}&time=11:00`,{})
     await advance('Tarih/Saat')
     assert.equal(await page.locator('input[type=date]').first().inputValue(),'')
-    assert.equal(await emptyTimeSelect.inputValue(),'')
+    assert.equal(await timeChips().count(),0,'no hours before a date')
     assert.ok(await button('Devam Et').isDisabled())
     listMode = null
     for(const id of [91,92]){

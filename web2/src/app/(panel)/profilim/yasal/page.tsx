@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { Building2, Car, ChevronRight, FileText, Hand, Info, Lock, Mail, Scale, Shield, ShieldCheck, Undo2, type LucideIcon } from 'lucide-react'
 import AccountPage from '@/components/account/AccountPage'
 import { panel } from '@/lib/mobil'
-import { LEGAL_DOCUMENTS, LEGAL_HREF } from '@/lib/profileMenu'
+import { LEGAL_DOCUMENTS, LEGAL_HREF, legalMeta, type LegalMeta } from '@/lib/profileMenu'
 import { cn } from '@/lib/utils'
 
 const ICONS: Record<string, LucideIcon> = {
@@ -20,8 +20,8 @@ const CONTACT: [LucideIcon, string][] = [
 
 /** Mobile LegalPolicies; open to guests. Phone: info, list, contact. From lg the two cards stand beside the list. */
 export default function LegalPolicies() {
-  const [meta, setMeta] = useState<Record<string, { version: string; effectiveDate: string }>>({})
-  // Without the versions the rows stay; only their version line is missing.
+  const [meta, setMeta] = useState<Record<string, LegalMeta>>({})
+  // Until the API answers, and when it fails, each row shows the bundled version and date, as on mobile.
   useEffect(() => {
     let active = true
     fetch('/api/legal/versions')
@@ -52,9 +52,7 @@ export default function LegalPolicies() {
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-semibold">{doc.title}</span>
                     {/* Same meta line as mobile LegalPolicies: "Sürüm v1.5 • 2026-12-10". */}
-                    {meta[doc.slug] && (
-                      <span className="block text-xs text-th-fg-muted">Sürüm {meta[doc.slug].version} • {meta[doc.slug].effectiveDate}</span>
-                    )}
+                    <span className="block text-xs text-th-fg-muted">{legalMeta(doc, meta[doc.slug])}</span>
                   </span>
                   <ChevronRight aria-hidden className="size-4 shrink-0 text-th-fg-muted" />
                 </Link>

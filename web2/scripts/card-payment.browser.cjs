@@ -140,7 +140,8 @@ module.exports = async function run(browser, origin, width) {
     await pause(200)
     const covered = await page.evaluate(() => {
       const bar = [...document.querySelectorAll('nav[aria-label="Uygulama"]')].find(node => node.getClientRects().length && getComputedStyle(node).position === 'fixed' && getComputedStyle(node).bottom === '0px' && node.getBoundingClientRect().height < 150)
-      if (!bar) return null
+      // /randevu and /profilim/destek are sub pages: below lg they draw no tab bar (panelTabs.ts isTabBarPath), so nothing can be covered.
+      if (!bar) return []
       const top = Math.min(...[bar, ...bar.querySelectorAll('a, a > span')].map(node => node.getBoundingClientRect().top))
       return [...document.querySelectorAll('main a, main button, main p, main h1, main h2, main iframe')].filter(node => node.getClientRects().length && node.getBoundingClientRect().bottom > top).map(node => node.textContent.slice(0, 40))
     })

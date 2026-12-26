@@ -342,7 +342,7 @@ test('technician requires age 18–80 and experience 0–50',()=>{
   const js=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText
   const lib={}; new Function('exports',js)(lib)
   test('past offer history texts match mobile PastOffers (E26 16)',()=>{
-    for(const text of ['Geçmiş Teklifler','Aldığınız teklifler','Geçmiş Teklif Yok','Yeni Randevu Oluştur'])
+    for(const text of ['Geçmiş Teklifler','Aldığınız ve verdiğiniz teklifler','Geçmiş Teklif Yok','Yeni Randevu Oluştur'])
       assert.ok(page.includes(`history ? '${text}'`))
   })
   test('past offer note and rating texts follow mobile (E26 12,13)',()=>{

@@ -269,7 +269,8 @@ test('ev-chargers: an outage is an error; an unknown place or no place asks noth
   assert.doesNotMatch(read(srcPath('src/app/api/ev-chargers/route.ts')), /serper|MOCK|'POST'|process\.env/i, 'no paid search, write, sample row or secret left')
 })
 
-async function region({ saved = null, post, welcome = false } = {}) {
+async function region({ saved = null, post, welcome = false, ready = true } = {}) {
+  const gate = { ready }
   const store = new Map(saved ? [['th-region-wait-7', JSON.stringify(saved)]] : [])
   if (welcome) store.set('th-home-tour-7', 'done')
   const body = {}
@@ -277,12 +278,13 @@ async function region({ saved = null, post, welcome = false } = {}) {
     stubs: {
       'next/link': link, 'lucide-react': icons,
       '@/lib/mobil': { api: async (path, method) => method === 'POST' ? post() : { goster: true }, token: () => 't', login() {}, mobileButton: '', panel: '', field: '' },
-      '@/components/SessionGates': { TutorialReady: { value: true } },
+      '@/components/SessionGates': { useTutorialReady: () => gate.ready },
     },
     globals: { localStorage: { getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, value) }, document: { hidden: false, body, activeElement: body, querySelector: () => null }, setTimeout: (run, ms) => setTimeout(run, ms > 1000 ? 5 : ms) },
   })
   r.set(h(r.load(appPath('oto-yikama/MobileExtras.tsx')).RegionAlert, { userId: 7 }))
   await r.settle()
+  r.gate = gate
   return r
 }
 test('region card: the mobile texts before and after joining, and on a failure', async () => {
@@ -313,6 +315,16 @@ test('region welcome window: the mobile text, the three points and both ways out
   assert.match(text, /TamirHanem'in harika deneyim sunan oto yıkamaları çok yakında burada\. Bölgenizde ilk işletme eklendiğinde size bildirim gönderelim\./)
   for (const part of ['Özenle seçilmiş, onaylı işletmeler', 'Birkaç adımda randevu', 'Açılışa özel fırsatlar', 'Bölgemi seç', 'Şimdi değil, uygulamayı gezeyim']) assert.ok(text.includes(part), part)
 })
+test('region welcome window: closed until the session gates are ready (a consent may still wait)', async () => {
+  const r = await region({ welcome: true, ready: false })
+  await wait(20)
+  await r.settle()
+  assert.equal(r.find(n => n.type === 'dialog').length, 0, 'not over an unknown consent state')
+  assert.match(r.text(), /Bölgenizdeki işletmeler ekleniyor/, 'the inline card is there')
+  r.gate.ready = true; r.touch()
+  await r.settle(); await wait(20); await r.settle()
+  assert.equal(r.find(n => n.type === 'dialog').length, 1, 'it opens once they are')
+})
 
 test('happy hours on the Turkish clock: soon before, active inside, nothing after or on another day', () => {
   const { happyState } = createRenderer().load(srcPath('src/lib/homeRules.ts'))
@@ -328,23 +340,35 @@ test('happy hours on the Turkish clock: soon before, active inside, nothing afte
   assert.equal(happyState({ ...c, campaignType: 'loyalty' }, at('2026-12-23T01:30')), null)
 })
 
-async function sheet({ campaigns, rights = {}, now = '2026-12-23T12:00:00+03:00', signedIn = true, ctx = null }) {
+async function sheet({ campaigns, rights = {}, now = '2026-12-23T12:00:00+03:00', signedIn = true, session = 't', ctx = null, answers = {}, api = async () => ({}) }) {
   const log = []
+  const calls = []
   const clock = { now: Date.parse(now), run: null, delay: null }
   const opener = { isConnected: true, focus: () => log.push('focus') }
   const body = {}
   const r = createRenderer({
     stubs: {
       'lucide-react': icons,
-      '@/components/layout/useHomePanel': { useHomePanel: () => ({ ref: { current: { scrollTo() {}, querySelector: () => null, close: () => log.push('close') } }, leaving: false, dismiss() { log.push('dismiss') } }) },
+      '@/components/layout/useHomePanel': { useHomePanel: () => ({ ref: { current: { scrollTo() {}, querySelector: () => null, close: () => log.push('close') } }, leaving: false, dismiss(url) { log.push(url ? 'dismiss ' + url : 'dismiss') } }) },
       '@/lib/useWashRewards': { useDiscountRights: () => ({ loading: false, failed: false, retry() {}, ...rights }) },
-      '@/lib/mobil': { api: async () => ({}), login() {}, token: () => 't', mobileButton: '' },
+      '@/lib/mobil': { api, login() {}, token: () => session, mobileButton: '' },
     },
-    globals: { document: { activeElement: opener, body, addEventListener() {}, removeEventListener() {} }, Date: class extends Date { static now() { return clock.now } }, setTimeout: (run, ms) => { clock.run = run; clock.delay = ms; return 1 }, clearTimeout() {} },
+    globals: {
+      document: { activeElement: opener, body, addEventListener() {}, removeEventListener() {} }, window: { addEventListener() {}, removeEventListener() {} },
+      Date: class extends Date { static now() { return clock.now } },
+      setTimeout: (run, ms) => { clock.run = run; clock.delay = ms; return 1 }, clearTimeout() {}, AbortSignal,
+      // The gateway the real helper (src/lib/campaignEligibility.ts → src/lib/mobil.ts api) talks to.
+      fetch: async (url, init) => {
+        calls.push({ url, init })
+        const found = await (typeof answers[url] === 'function' ? answers[url]() : answers[url] ?? { body: { eligible: true, reason: null, discount: null } })
+        const status = found.status ?? 200
+        return { status, ok: status < 400, headers: { get: () => null }, json: async () => found.body }
+      },
+    },
   })
   r.set(h(r.load(srcPath('src/components/DiscountPanel.tsx')).default, { id: 4, name: 'Deniz', subtitle: '', campaigns, signedIn, ctx, close() {} }))
   await r.settle()
-  return { r, log, async pass() { clock.now += clock.delay; clock.run(); await r.settle(); return clock.delay } }
+  return { r, log, calls, signOut() { session = '' }, signIn(next) { session = next }, async pass() { clock.now += clock.delay; clock.run(); await r.settle(); return clock.delay } }
 }
 const happy = { id: 1, title: 'Öğle', campaignType: 'happy_hours', discountType: 'percentage', discountValue: 20, happyHoursDays: [], happyHoursStart: '11:00', happyHoursEnd: '14:00' }
 const first = { id: 2, title: 'İlk', campaignType: 'first_wash', discountType: 'percentage', discountValue: 20 }
@@ -388,4 +412,182 @@ test('discount sheet: going away closes the dialog first, then focuses the butto
   r.set(null)
   await r.settle()
   assert.deepEqual(log, ['close', 'focus'])
+})
+
+// ---- the server's decision (campaign eligibility): asked once when a signed-in customer moves from a campaign to booking ----
+const ELIG = id => '/api/mobil?path=' + encodeURIComponent(`wash-home-campaigns/${id}/eligibility`)
+const mine = { status: { total_washes: 0, is_first_wash_used: false, firstWashCampaigns: [{ id: 2 }] }, pending: false }
+const bookButton = r => r.find(n => n.type === 'button' && /^(Randevu Al|Kontrol ediliyor…)$/.test(r.text(n).trim()))
+// The sheet's close button is named by aria-label (an icon inside), so it is not found by its text.
+const closeButton = r => r.find(n => n.type === 'button' && n.props['aria-label'] === 'Kapat')[0]
+test('discount sheet → booking, signed in: asked once per click (a double click is one); allowed and unknown go on', async () => {
+  const allowed = await sheet({ campaigns: [first], rights: mine })
+  assert.equal(bookButton(allowed.r).length, 1)
+  bookButton(allowed.r)[0].props.onClick(); bookButton(allowed.r)[0].props.onClick()
+  await allowed.r.settle()
+  assert.deepEqual(allowed.calls.map(c => c.url), [ELIG(2)], 'one query')
+  assert.equal(allowed.calls[0].init.headers.Authorization, 'Bearer t')
+  assert.deepEqual(allowed.log.filter(l => l.startsWith('dismiss')), ['dismiss /randevu?serviceId=4&campaign=2'])
+  assert.equal(allowed.r.find(n => n.props.role === 'alert').length, 0)
+  for (const [name, make] of [
+    ['502', () => ({ status: 502, body: { message: 'Kampanya uygunluğu doğrulanamadı.' } })],
+    ['network', () => Promise.reject(Error('ağ'))],
+    ['another shape', () => ({ body: { eligible: 'yes' } })],
+  ]) {
+    const unknown = await sheet({ campaigns: [first], rights: mine, answers: { [ELIG(2)]: make } })
+    bookButton(unknown.r)[0].props.onClick()
+    await unknown.r.settle()
+    assert.deepEqual(unknown.log.filter(l => l.startsWith('dismiss')), ['dismiss /randevu?serviceId=4&campaign=2'], name)
+    assert.equal(unknown.r.find(n => n.props.role === 'alert').length, 0, name)
+  }
+})
+test('discount sheet → booking, signed in: while the answer is out the button is busy; denied stays and shows the server\'s reason as an alert', async () => {
+  let answer
+  const pending = await sheet({ campaigns: [first], rights: mine, answers: { [ELIG(2)]: new Promise(done => { answer = done }) } })
+  bookButton(pending.r)[0].props.onClick(); bookButton(pending.r)[0].props.onClick()
+  await pending.r.settle()
+  assert.deepEqual(pending.calls.map(c => c.url), [ELIG(2)], 'the double click made one query')
+  assert.equal(bookButton(pending.r)[0].props.disabled, true)
+  assert.equal(bookButton(pending.r)[0].props['aria-busy'], true)
+  assert.equal(pending.r.text(bookButton(pending.r)[0]), 'Kontrol ediliyor…')
+  assert.equal(closeButton(pending.r).props.disabled, undefined, 'the sheet can still be closed')
+  answer({ body: { eligible: false, reason: 'Bu serviste ilk yıkama hakkını kullandın' } })
+  await pending.r.settle()
+  assert.equal(pending.log.some(l => l.startsWith('dismiss')), false, 'not gone on')
+  const alerts = pending.r.find(n => n.props.role === 'alert')
+  assert.equal(alerts.length, 1)
+  assert.equal(pending.r.text(alerts[0]), 'Bu serviste ilk yıkama hakkını kullandın', 'the server\'s text, as mobile shows it')
+  assert.equal(bookButton(pending.r)[0].props.disabled, true, 'the refused campaign cannot be asked again from this sheet')
+  assert.equal(pending.r.text(bookButton(pending.r)[0]), 'Randevu Al')
+})
+test('discount sheet → booking: a guest is never asked; a session change while the answer is out drops it', async () => {
+  const guest = await sheet({ campaigns: [first], signedIn: false, session: '' })
+  bookButton(guest.r)[0].props.onClick()
+  await guest.r.settle()
+  assert.deepEqual(guest.calls, [], 'no query for a guest')
+  assert.deepEqual(guest.log.filter(l => l.startsWith('dismiss')), ['dismiss /randevu?serviceId=4&campaign=2'])
+  let answer
+  const changed = await sheet({ campaigns: [first], rights: mine, answers: { [ELIG(2)]: new Promise(done => { answer = done }) } })
+  bookButton(changed.r)[0].props.onClick()
+  await changed.r.settle()
+  assert.deepEqual(changed.calls.map(c => c.url), [ELIG(2)])
+  changed.signOut()
+  answer({ body: { eligible: false, reason: 'Başka hesabın cevabı' } })
+  await changed.r.settle()
+  assert.equal(changed.log.some(l => l.startsWith('dismiss')), false, 'not gone on')
+  assert.equal(changed.r.find(n => n.props.role === 'alert').length, 0, 'nothing of the old account is shown')
+  assert.equal(bookButton(changed.r)[0].props.disabled, false, 'busy is over')
+})
+test('discount sheet → booking: another tab\'s login is asked for its session; another tab\'s logout goes on as a guest', async () => {
+  const clicks = []
+  const changed = await sheet({ campaigns: [first], signedIn: false, session: '', rights: mine, api: async (path, method, data, jwt) => { clicks.push([path, jwt]); return {} } })
+  changed.signIn('u')
+  await changed.r.settle()
+  assert.equal(bookButton(changed.r)[0].props.disabled, false, 'the button is not shown as unavailable')
+  bookButton(changed.r)[0].props.onClick()
+  await changed.r.settle()
+  assert.deepEqual(changed.calls.map(c => [c.url, c.init.headers.Authorization]), [[ELIG(2), 'Bearer u']], 'the server decides for the account signed in now')
+  assert.deepEqual(clicks, [['/api/home?kind=click&id=2', 'u']], 'the click is counted for that account')
+  assert.deepEqual(changed.log.filter(l => l.startsWith('dismiss')), ['dismiss /randevu?serviceId=4&campaign=2'], 'not a silent no-op: gone on to booking')
+  const out = await sheet({ campaigns: [first], rights: mine, api: async (path, method, data, jwt) => { clicks.push([path, jwt]); return {} } })
+  out.signOut()
+  await out.r.settle()
+  bookButton(out.r)[0].props.onClick()
+  await out.r.settle()
+  assert.deepEqual(out.calls, [], 'signed out meanwhile: a guest, nothing is asked')
+  assert.deepEqual(clicks.at(-1), ['/api/home?kind=click&id=2', ''], 'the click carries no old session')
+  assert.deepEqual(out.log.filter(l => l.startsWith('dismiss')), ['dismiss /randevu?serviceId=4&campaign=2'])
+})
+
+// ---- the same decision on a flash story (src/app/(panel)/oto-yikama/FlashStories.tsx) ----
+async function stories({ signedIn = true, answers = {} } = {}) {
+  const log = [], calls = []
+  let session = signedIn ? 't' : ''
+  const story = { id: 42, title: 'Kış', campaignType: 'happy_hours', applicableServices: ['dis_yikama'], discountType: 'fixed_amount', discountValue: 50,
+    service: { id: 7, name: 'Servis', image: null, location: '', sample: false }, background: null, image: null, gradient: ['#11998e', '#38ef7d'], prices: null, createdAt: new Date().toISOString() }
+  const r = createRenderer({
+    stubs: {
+      'lucide-react': icons,
+      './FlashStories.module.css': { default: new Proxy({}, { get: (_, key) => String(key) }) },
+      '@/components/layout/useHomePanel': { useHomePanel: () => ({ ref: { current: null }, leaving: false, dismiss(url) { log.push(url ? 'dismiss ' + url : 'dismiss') } }) },
+      '@/lib/mobil': { api: async (path, method, data, jwt) => { calls.push({ path, jwt }); return path.startsWith('/api/home?kind=round') ? { data: [story] } : {} }, token: () => session },
+    },
+    globals: {
+      AbortSignal, Date, setInterval: () => 1, clearInterval() {}, clearTimeout() {}, performance,
+      window: { addEventListener() {}, removeEventListener() {}, setTimeout, clearTimeout },
+      document: { addEventListener() {}, removeEventListener() {}, hidden: false },
+      fetch: async (url, init) => {
+        calls.push({ url, init })
+        const found = await (typeof answers[url] === 'function' ? answers[url]() : answers[url] ?? { body: { eligible: true, reason: null, discount: null } })
+        const status = found.status ?? 200
+        return { status, ok: status < 400, headers: { get: () => null }, json: async () => found.body }
+      },
+    },
+  })
+  r.set(h(r.load(srcPath('src/app/oto-yikama/FlashStories.tsx')).default, { rounds: [{ id: 'happy_hours', type: 'happy_hours', campaignCount: 1 }], ctx: null }))
+  await r.settle()
+  r.find(n => n.type === 'button' && n.props['aria-haspopup'] === 'dialog')[0].props.onClick()
+  await r.settle()
+  return { r, log, calls, book: () => bookButton(r), signOut() { session = '' }, paused: () => r.find(n => n.props['data-paused'] !== undefined)[0].props['data-paused'] }
+}
+test('flash story → booking, signed in: asked once per click; allowed and unknown go on; the story waits for the answer', async () => {
+  let answer
+  const pending = await stories({ answers: { [ELIG(42)]: new Promise(done => { answer = done }) } })
+  assert.equal(pending.book().length, 1)
+  pending.book()[0].props.onClick(); pending.book()[0].props.onClick()
+  await pending.r.settle()
+  assert.deepEqual(pending.calls.filter(c => c.url).map(c => c.url), [ELIG(42)], 'the double click made one query')
+  assert.equal(pending.calls.find(c => c.url === ELIG(42)).init.headers.Authorization, 'Bearer t')
+  assert.equal(pending.book()[0].props.disabled, true)
+  assert.equal(pending.book()[0].props['aria-busy'], true)
+  assert.equal(pending.r.text(pending.book()[0]), 'Kontrol ediliyor…')
+  assert.equal(pending.paused(), true, 'the story does not move on while the answer is out')
+  assert.equal(closeButton(pending.r).props.disabled, undefined)
+  assert.deepEqual(pending.log, [])
+  answer({ body: { eligible: true, reason: null, discount: null } })
+  await pending.r.settle()
+  assert.deepEqual(pending.log.filter(l => l.startsWith('dismiss')), ['dismiss /randevu?serviceId=7&campaign=42'])
+  assert.ok(pending.calls.some(c => c.path === '/api/home?kind=click&id=42'), 'the click is still counted')
+  assert.equal(pending.r.find(n => n.props.role === 'alert').length, 0)
+  for (const [name, make] of [
+    ['502', () => ({ status: 502, body: { message: 'Kampanya uygunluğu doğrulanamadı.' } })],
+    ['network', () => Promise.reject(Error('ağ'))],
+  ]) {
+    const unknown = await stories({ answers: { [ELIG(42)]: make } })
+    unknown.book()[0].props.onClick()
+    await unknown.r.settle()
+    assert.deepEqual(unknown.log.filter(l => l.startsWith('dismiss')), ['dismiss /randevu?serviceId=7&campaign=42'], name)
+    assert.equal(unknown.r.find(n => n.props.role === 'alert').length, 0, name)
+  }
+})
+test('flash story → booking, signed in: denied stays on the story and shows the server\'s reason as an alert', async () => {
+  const denied = await stories({ answers: { [ELIG(42)]: { body: { eligible: false, reason: 'Bu kampanyayı daha önce kullandınız' } } } })
+  denied.book()[0].props.onClick()
+  await denied.r.settle()
+  assert.deepEqual(denied.log, [], 'not gone on')
+  assert.equal(denied.calls.some(c => c.path === '/api/home?kind=click&id=42'), false, 'no click for a refused campaign')
+  const alerts = denied.r.find(n => n.props.role === 'alert')
+  assert.equal(alerts.length, 1)
+  assert.equal(denied.r.text(alerts[0]), 'Bu kampanyayı daha önce kullandınız', 'the server\'s text, as mobile shows it')
+  assert.equal(denied.book()[0].props.disabled, true, 'the refused story cannot be asked again')
+  assert.equal(denied.r.text(denied.book()[0]).trim(), 'Randevu Al')
+  assert.equal(denied.paused(), false, 'the story goes on')
+})
+test('flash story → booking: a guest is never asked; a session change while the answer is out drops it', async () => {
+  const guest = await stories({ signedIn: false })
+  guest.book()[0].props.onClick()
+  await guest.r.settle()
+  assert.deepEqual(guest.calls.filter(c => c.url), [], 'no query for a guest')
+  assert.deepEqual(guest.log.filter(l => l.startsWith('dismiss')), ['dismiss /randevu?serviceId=7&campaign=42'])
+  let answer
+  const changed = await stories({ answers: { [ELIG(42)]: new Promise(done => { answer = done }) } })
+  changed.book()[0].props.onClick()
+  await changed.r.settle()
+  assert.deepEqual(changed.calls.filter(c => c.url).map(c => c.url), [ELIG(42)])
+  changed.signOut()
+  answer({ body: { eligible: false, reason: 'Başka hesabın cevabı' } })
+  await changed.r.settle()
+  assert.deepEqual(changed.log, [], 'not gone on')
+  assert.equal(changed.r.find(n => n.props.role === 'alert').length, 0, 'nothing of the old account is shown')
+  assert.equal(changed.book()[0].props.disabled, false, 'busy is over')
 })

@@ -16,7 +16,7 @@ const lib = name => {
   }).outputText)(out, name => name === 'lucide-react' ? new Proxy({}, { get: (_, key) => ({ name: String(key) }) }) : require(name))
   return out
 }
-const { panelTabs, isTabSelected, currentTabTitle, homeTarget, roleHome, isTabRoot, parentPath } = lib('panelTabs.ts')
+const { panelTabs, isTabSelected, currentTabTitle, homeTarget, roleHome, isTabRoot, parentPath, isTabBarPath } = lib('panelTabs.ts')
 const CUSTOMER = ['Ana Sayfa', 'Randevular', 'TamirAsistan', 'Fırsatlar', 'Profil']
 const OWNER = ['Panel', 'Randevular', 'TamirAsistan', 'Kazanç', 'İşletmem']
 
@@ -117,27 +117,34 @@ test('the page, main and the legal footer are server-rendered outside Suspense; 
   assert.match(shell, /<PanelFooter \/>/, 'the legal footer is part of the server tree')
 })
 
-test('one live subscription: a disabled badge neither queries nor opens the socket', () => {
+test('one live subscription: a badge that is not live opens no socket; the panel\'s socket is PanelNav\'s, on every page', () => {
   const tabs = read(srcPath('src/components/layout/MobileTabs.tsx'))
-  assert.match(tabs, /useAppointmentEvents\(enabled \? account : null\)/, 'no socket while disabled')
+  assert.match(tabs, /export function useAppointmentBadge\(account: Account \| null, owner: boolean, path: string, enabled = true, live = enabled\)/, 'the site bar keeps live = enabled')
+  assert.match(tabs, /useAppointmentEvents\(live \? account : null\)/, 'no socket unless live')
   assert.match(tabs, /useAppointmentBadge\(account, owner, path, sharedBadge === undefined\)/, 'the bar queries only without a shared count')
   const nav = read(srcPath('src/components/panel/PanelNav.tsx'))
   assert.equal((nav.match(/useAppointmentBadge\(/g) || []).length, 1, 'one query in the panel')
+  assert.equal((nav.match(/useAppointmentEvents\(/g) || []).length, 1, 'one subscription, in the panel navigation')
   for (const leaf of ['PanelRail.tsx', 'PanelHeader.tsx']) assert.doesNotMatch(read(srcPath('src/components/panel/' + leaf)), /useAppointmentBadge\(|useAppointmentEvents\(/, leaf + ' reads the count from the context')
 })
 
-test('the badge is queried once: PanelNav hands its count to the rail and the bar, which skip their own query', () => {
+test('the badge is queried once: PanelNav hands its count to the rail and the bar, which skip their own query; its socket stands on every page', () => {
   const shell = read(srcPath('src/components/panel/PanelNav.tsx'))
   const tabs = read(srcPath('src/components/layout/MobileTabs.tsx'))
   assert.equal((shell.match(/useAppointmentBadge\(/g) || []).length, 1, 'one query in the panel navigation')
-  assert.match(shell, /const \[count\] = useAppointmentBadge\(account, role === 'owner', path\)/)
+  assert.match(shell, /const desktop = useDesktop\(\)\n\s*useAppointmentEvents\(account\)\n\s*\/\/[^\n]*\n\s*\/\/[^\n]*\n\s*const \[count\] = useAppointmentBadge\(account, role === 'owner', path, isTabBarPath\(path, role === 'owner'\) \|\| desktop, false\)/, 'the socket depends on the account only (every page); asked on the pages of the bar (the owner flag included), and from lg on every page for the rail')
   assert.match(tabs, /useAppointmentBadge\(account, owner, path, sharedBadge === undefined\)/, 'the bar queries only without a shared count')
-  assert.match(tabs, /export function useAppointmentBadge\([^)]*enabled = true\) \{\n\s*const \[count, badge\] = useState\(0\)\n\s*\/\/[^\n]*\n\s*useAppointmentEvents\(enabled \? account : null\)\n\s*useEffect\(\(\) => \{\n\s*if \(!enabled\) return/)
+  assert.match(tabs, /export function useAppointmentBadge\([^)]*enabled = true, live = enabled\) \{\n\s*const \[count, badge\] = useState\(0\)\n\s*\/\/[^\n]*\n\s*useAppointmentEvents\(live \? account : null\)\n\s*useEffect\(\(\) => \{\n\s*if \(!enabled\) return/)
   assert.match(tabs, /const count = sharedBadge \?\? queried/)
   const rail = read(srcPath('src/components/panel/PanelRail.tsx'))
   assert.match(rail, /\{i === 1 && count > 0 && \(/, 'the rail shows the badge on Randevular')
   assert.match(rail, /const \{ role, checking, count, path \} = usePanelNav\(\)/)
   assert.match(rail, /const tabs = panelTabs\(role\)/)
+})
+
+test('useDesktop hears a MediaQueryList without addEventListener (old Safari): the legacy pair, else the first reading only', () => {
+  const nav = read(srcPath('src/components/panel/PanelNav.tsx'))
+  assert.match(nav, /if \(typeof query\.addEventListener !== 'function'\) \{\n\s*if \(typeof query\.addListener !== 'function'\) return\n\s*query\.addListener\(update\)\n\s*return \(\) => query\.removeListener\(update\)\n\s*\}\n\s*query\.addEventListener\('change', update\)\n\s*return \(\) => query\.removeEventListener\('change', update\)/, 'no call of a missing method: the effect cannot throw')
 })
 
 test('desktop rail: labels under the icons, w-20 with the content clearing it, data-tour and "Uygulama" on both navigations', () => {
@@ -198,10 +205,67 @@ test('PanelHeader: no h1, no repeated brand in the middle, a back button on sub 
   assert.match(header, /lg:hidden fixed top-0 inset-x-0 z-40 h-14/, 'phone only')
 })
 
-test('bottom space is counted once: 65px bar + safe area; the bar button overflow is not added', () => {
+test('bottom space: 65px bar + safe area only under a drawn bar (below lg), 2rem elsewhere; the bar button overflow is not added', () => {
   const shell = read(srcPath('src/components/panel/PanelShell.tsx'))
-  assert.match(shell, /pb-\[calc\(65px\+env\(safe-area-inset-bottom\)\)\] lg:pb-8/)
+  assert.match(shell, /pb-8 max-lg:\[body:has\(\[data-panel-bar\]\)_&\]:pb-\[calc\(65px\+env\(safe-area-inset-bottom\)\)\]/, 'the room follows the bar marker: below lg only, and from lg / on a sub page pb-8')
+  assert.doesNotMatch(shell, /lg:pb-8/, 'no separate desktop value any more: pb-8 is the base')
   assert.doesNotMatch(shell, /4rem\+65px/, 'no double bottom space')
+})
+
+// The body room of the two fixed booking boxes (sub pages: no bar, the box rests on the safe area) against the box's own
+// height, read from its classes. Line boxes (Tailwind): text-xs 16px, text-sm 20px, text-base 24px; a text-[10px] line at
+// the inherited 1.5 → 15px. mobileButton (lib/mobil.ts): min-h-11 (44px) with py-2, an 18px icon beside a 24px line → 44px;
+// the service buttons: py-3, a text-sm line and a 16px icon → 44px (min-h-11).
+test('fixed booking boxes on sub pages: the body room is the box itself plus a gap (the safe area aside), so nothing ends under it', () => {
+  const bottom = 'pb-[calc(1.5rem+env(safe-area-inset-bottom))]'
+  const campaign = read(path.join(APP, '(panel)', 'firsatlar', 'kampanya', '[id]', 'page.tsx'))
+  const service = read(path.join(APP, '(panel)', 'servis-ara', '[id]', 'page.tsx'))
+  const tokens = (source, pattern) => { const found = source.match(pattern); assert.ok(found, 'the box is found'); return found[1].split(' ') }
+  const campaignBox = tokens(campaign, /<div className="([^"]*)">\s*<button className=\{btn \+ ' w-full'\}/)
+  const serviceBox = tokens(service, /<section aria-label="Randevu" className="([^"]*)"/)
+  for (const [file, box] of [['campaign', campaignBox], ['service', serviceBox]]) {
+    for (const token of ['border-t', 'pt-3', bottom]) assert.ok(box.includes(token), file + ': ' + token)
+    assert.ok(!box.includes('pb-[calc(65px+1.5rem+env(safe-area-inset-bottom))]'), file + ': no unconditional bar room')
+  }
+  const frame = 1 + 12 + 24 // border-t + pt-3 + the 1.5rem bottom padding
+  const button = 44
+  const notice = 1 + 12 + 20 + 16 + 12 + 1 + 12 // the blocked notice: border, p-3, a text-sm title, one text-xs message line, border, mb-3
+  const GAP = 12
+  const cases = [
+    ['campaign: 6rem', 96, frame + button], // 81
+    ['service, bookable: 6.75rem', 108, frame + button, frame + Math.max(button, 16 + 24 + 15)], // 81; a selection with a list price: 92
+    ['service, blocked: 11.75rem', 188, frame + button + notice, frame + button + notice + 16], // 155; a two-line message: 171
+  ]
+  for (const [name, room, ...heights] of cases) for (const height of heights) assert.ok(room - height >= GAP, name + ': room ' + room + ' − box ' + height + ' ≥ ' + GAP)
+  assert.match(campaign, /body\{padding-bottom:6rem\}/)
+  assert.match(service, /body\{padding-bottom:\$\{blocked \? '11\.75rem' : '6\.75rem'\}\}/)
+})
+
+test('fixed and sticky bottom boxes: the 65px bar room only under a drawn bar (below lg); on a sub page they rest on the safe area', () => {
+  const underBar = 'max-lg:[body:has([data-panel-bar])_&]:'
+  const page = file => read(path.join(APP, '(panel)', file))
+  const cases = [
+    ['firsatlar/kampanya/[id]/page.tsx', /<div className="([^"]*)">\s*<button className=\{btn \+ ' w-full'\}/, 'pb-[calc(1.5rem+env(safe-area-inset-bottom))]', 'pb-[calc(65px+1.5rem+env(safe-area-inset-bottom))]'],
+    ['servis-ara/[id]/page.tsx', /<section aria-label="Randevu" className="([^"]*)"/, 'pb-[calc(1.5rem+env(safe-area-inset-bottom))]', 'pb-[calc(65px+1.5rem+env(safe-area-inset-bottom))]'],
+    ['isletmem/calisma-saatleri/page.tsx', /<div className="(sticky [^"]*)">\s*<button disabled=\{busy \|\| !payload\}/, 'bottom-[env(safe-area-inset-bottom)]', 'bottom-[calc(65px+env(safe-area-inset-bottom))]'],
+    ['isletmem/indirimler/page.tsx', /aria-label="İndirim Oluştur"\s*className="([^"]*)"/, 'bottom-[calc(env(safe-area-inset-bottom)+24px)]', 'bottom-[calc(65px+env(safe-area-inset-bottom)+24px)]'],
+    ['isletmem/ServiceDiscounts.tsx', /<div className="(fixed right-5 [^"]*)">/, 'bottom-[calc(env(safe-area-inset-bottom)+24px)]', 'bottom-[calc(65px+env(safe-area-inset-bottom)+24px)]'],
+    ['questions', /data-ask-button[\s\S]*?className="([^"]*)"/, 'bottom-[calc(env(safe-area-inset-bottom)+20px)]', 'bottom-[calc(65px+env(safe-area-inset-bottom)+20px)]'],
+  ]
+  for (const [file, pattern, base, withBar] of cases) {
+    const source = file === 'questions' ? read(srcPath('src/components/shared/Questions.tsx')) : page(file)
+    const found = source.match(pattern)
+    assert.ok(found, file + ': the bottom box is found')
+    const tokens = found[1].split(' ')
+    assert.ok(tokens.includes(base), file + ': rests on the safe area where no bar is drawn')
+    assert.ok(tokens.includes(underBar + withBar), file + ': the 65px room only under a drawn bar, below lg')
+    assert.ok(!tokens.includes(withBar), file + ': no unconditional 65px room')
+    assert.ok(tokens.includes('lg:static') || tokens.includes('lg:hidden') || tokens.includes('md:hidden') || tokens.includes('md:static'), file + ': the desktop rule is kept')
+  }
+  // The assistant quick panel keeps its 65px: it opens only outside the compact use, i.e. on /asistan, a tab root with the bar.
+  const chat = read(srcPath('src/components/AssistantChat.tsx'))
+  assert.match(chat, /if \(compact\) return\n\s*const changed = \(event: Event\) => setQuickOpen/, 'the quick panel listens only outside the compact (other-route) use')
+  assert.doesNotMatch(chat, /setQuickOpen\(true\)/, 'no other opener')
 })
 
 test('support ways (WhatsApp, Hata Bildir, Hatalı Park) come from one shared constant and sit in the panel footer', () => {
@@ -290,7 +354,7 @@ test('the panel layout draws PanelShell only; the public chrome is gone from the
   assert.match(layout, /data-panel/)
   assert.match(layout, /Poppins/)
   const shell = read(srcPath('src/components/panel/PanelShell.tsx'))
-  assert.match(shell, /lg:pl-20 lg:pt-6[^"']*lg:pb-8/, 'content clears the w-20 rail')
+  assert.match(shell, /lg:pl-20 lg:pt-6[^"']*pb-8/, 'content clears the w-20 rail')
   assert.match(shell, /pb-\[calc\(65px\+env\(safe-area-inset-bottom\)\)\]/, 'content clears the bar and the safe area')
   const rail = read(srcPath('src/components/panel/PanelRail.tsx'))
   assert.match(rail, /<nav aria-label="Uygulama"/, 'the rail is the panel navigation (the mobile label)')
@@ -383,7 +447,8 @@ test('grid items keep their own height: hizmet-sec slider and the profilim comin
   const source = read(srcPath('src/components/panel/PanelPage.tsx'))
   assert.match(source, /md:items-start/, 'grid items start (no stretch)')
   assert.match(read(path.join(APP, '(panel)', 'hizmet-sec', 'page.tsx')), /<PanelPage variant="grid" columns=\{2\}/)
-  assert.match(read(path.join(APP, '(panel)', 'profilim', 'page.tsx')), /<PanelPage variant="list" columns=\{2\}/)
+  // B28 (UI-NOTLARI): the profile menu grid is the page's own now, two balanced columns, items start (no stretch).
+  assert.match(read(path.join(APP, '(panel)', 'profilim', 'page.tsx')), /<div className="space-y-5 md:grid md:grid-cols-2 md:items-start md:gap-4 md:space-y-0">/)
 })
 
 test('the business panel and the favourites use the desktop width', () => {
@@ -550,6 +615,28 @@ test('roleHome: the start page of each role', () => {
   assert.equal(homeTarget(false), '/oto-yikama', 'the Ana Sayfa tab is not moved')
 })
 
+// Mobile ServisPaneli.tsx:642-652 has one bell, in the panel title; its setup screen (:590-594) has none at all. On the
+// web the title bell (isletmem/PanelHero.tsx) is drawn only on the panel itself: while it is on the page the phone header
+// and the rail hide theirs, and a panel that is still loading, in setup or in error — no title bell yet — keeps them.
+test('one bell on /isletmem: the header and the rail bells step back while the title bell is drawn, and return when it leaves', async () => {
+  const w = panel(['header', 'rail'])
+  await w.draw('/isletmem', BUSINESS)
+  const bells = () => w.r.find(node => node.props['data-tour'] === 'notification')
+  assert.equal(bells().length, 2, 'header and rail: without a title bell (loading, setup, error) both stay')
+  assert.ok(bells().every(node => node.props.className === 'inline-flex'), 'their wrapper, the tour target, is untouched')
+  const { titleBellDrawn } = w.r.load(srcPath('src/app/isletmem/titleBell.ts'))
+  titleBellDrawn(true)
+  await w.r.settle()
+  assert.equal(bells().length, 0, 'the title bell is on the page: no second bell in the header or the rail')
+  titleBellDrawn(false)
+  await w.r.settle()
+  assert.equal(bells().length, 2, 'the title bell left with its hero: both are back')
+  for (const [file, text] of [['PanelHeader.tsx', read(srcPath('src/components/panel/PanelHeader.tsx'))], ['PanelRail.tsx', read(srcPath('src/components/panel/PanelRail.tsx'))]]) {
+    assert.match(text, /account && !titleBell && <span data-tour="notification"/, file + ': the bell waits for the title bell to be absent')
+    assert.match(text, /import \{ useTitleBell \} from '\.\.\/\.\.\/app\/\(panel\)\/isletmem\/titleBell'/, file + ' reads the one store')
+  }
+})
+
 test('no panel link leads a signed-in user to "/"; "Normal Site" is for guests; an unknown role gets no brand link', async () => {
   // The phone header: only on the phone, fixed on top under nothing, the mobile height and the mobile yellow.
   const phone = panel(['header'])
@@ -596,9 +683,111 @@ test('the badge keeps its count on a tab change, drops with the account and is p
   assert.deepEqual(w.badge(), ['99+', '99+'])
 })
 
+// The phone bar belongs to the tab roots only (the app's (tabs) group), at every width below lg and for every role:
+// a sub page draws no bar, no strip and no skeleton, and asks nothing for the badge.
+test('the bar is drawn on the tab roots only: exact path, query string and trailing slash ignored, no sub page, the owner alike outside his Kazanç tab; no strip, no skeleton, no badge request elsewhere', async () => {
+  assert.equal(isTabBarPath.length, 1, 'the path decides; the owner flag is optional (without it: no bar at /isletmem/kazanc, the next test)')
+  for (const p of ['/oto-yikama', '/profilim/randevular', '/asistan', '/firsatlar', '/profilim', '/isletmem']) assert.equal(isTabBarPath(p), true, p)
+  for (const p of ['/oto-yikama?x=1', '/profilim/randevular/', '/asistan/?q=2', '/firsatlar/', '/firsatlar?chip=y', '/isletmem?tab=1', '/profilim/']) assert.equal(isTabBarPath(p), true, p + ': query string and trailing slash ignored')
+  for (const p of ['/randevu', '/firsatlar/indirimler', '/firsatlar/kampanya/5', '/firsatlar/indirimler?chip=y', '/profilim/araclar', '/profilim/randevular/gecmis', '/isletmem/kazanc', '/isletmem/kazanc/', '/isletmem/fiyatlar?x=1', '/hizmet-sec', '/hizmet-sec/', '/servis-ara', '/servis-ara/9', '/oto-yikama-x', '/profilimx', '/asistan/mesaj', '/'])
+    assert.equal(isTabBarPath(p), false, p + ': no bar')
+  const bars = w => w.r.find(node => node.type === 'nav' && node.props['aria-label'] === 'Uygulama' && /fixed bottom-0/.test(node.props.className))
+  const rails = w => w.r.find(node => node.type === 'nav' && node.props['aria-label'] === 'Uygulama' && /hidden lg:flex/.test(node.props.className))
+  const strips = w => w.r.find(node => /bg-\[var\(--surface\)\]/.test(node.props.className || ''))
+  // Drawn: the bar, its strip and its marker on the tab root; nothing of it on a sub page, for a guest, a customer and an owner.
+  for (const session of [GUEST, MEMBER, BUSINESS]) {
+    const w = panel(['bar', 'rail'])
+    await w.draw('/profilim', session)
+    assert.equal(bars(w).length, 1, 'the bar on the tab root')
+    assert.equal(strips(w).length, 1, 'the strip under it')
+    assert.equal(bars(w)[0].props['data-panel-bar'], true, 'the shell reads the bar from this marker')
+    await w.draw('/profilim/araclar', session)
+    assert.equal(bars(w).length, 0, 'no bar on the sub page')
+    assert.equal(strips(w).length, 0, 'no strip')
+    assert.equal(w.r.find(node => /animate-pulse/.test(node.props.className || '')).length, 0, 'no skeleton')
+    assert.equal(w.r.find(node => node.type === 'picture').length, 0, 'no robot frame (the bar\'s picture; the rail\'s robot has none)')
+    assert.equal(rails(w).length, 1, 'the rail is still drawn: it is the desktop navigation, on every page')
+  }
+  // The badge: asked on the pages of the bar only (below lg); a sub page makes no request.
+  const w = panel(['bar', 'rail'])
+  await w.draw('/profilim/araclar', MEMBER)
+  assert.equal(w.answers.length, 0, 'a customer sub page asks nothing')
+  await w.draw('/isletmem/fiyatlar', BUSINESS)
+  assert.equal(w.answers.length, 0, 'the owner sub page asks nothing (his Kazanç tab is a bar page: the next test)')
+  await w.draw('/isletmem', BUSINESS)
+  assert.equal(w.answers.length, 1, 'the owner tab root asks once')
+  w.answers.shift().resolve([])
+  await w.r.settle()
+  await w.draw('/profilim', MEMBER)
+  assert.equal(w.answers.length, 1, 'the customer tab root asks once')
+  w.answers.shift().resolve(pending(2))
+  await w.r.settle()
+  assert.deepEqual(w.badge(), ['2', '2'])
+  // While the role is unknown: nothing on a sub page, the five pending items on a tab root.
+  const unknown = panel(['bar'])
+  await unknown.draw('/firsatlar/indirimler', { ...MEMBER, checking: true })
+  assert.equal(bars(unknown).length, 0, 'no bar while the role is checked on a sub page')
+  await unknown.draw('/firsatlar', { ...MEMBER, checking: true })
+  assert.equal(unknown.r.find(node => /animate-pulse/.test(node.props.className || '')).length, 5, 'the pending skeleton on the tab root')
+  // The fallback of the bar is never shown on a sub page either: PanelTabBar leaves before it.
+  const nav = read(srcPath('src/components/panel/PanelNav.tsx'))
+  assert.match(nav, /const \{ count, path, role \} = usePanelNav\(\)\n\s*if \(!isTabBarPath\(path, role === 'owner'\)\) return null/, 'the bar leaf decides by the path rule and the role')
+  assert.match(nav, /import \{ isTabBarPath \} from '@\/lib\/panelTabs'/)
+})
+
+// The owner's fourth tab is a bar page too: mobile app/(tabs)/Campaigns.tsx:570 shows Ödeme Takibi for a business account
+// under the same (tabs) group, labelled Kazanç (ISLETME_LABEL_MAP, _layout.tsx:274-279). Only for the business account:
+// a customer or a guest at /isletmem/kazanc is sent away by the page (RequireBusiness, BusinessOnly) and draws nothing of the bar.
+test('owner: /isletmem/kazanc draws the bar, its strip and the marker, asks the badge and has Kazanç selected; a customer and a guest get none of it there', async () => {
+  assert.equal(isTabBarPath('/isletmem/kazanc', true), true, 'the owner flag adds Kazanç')
+  for (const p of ['/isletmem/kazanc?yil=2026', '/isletmem/kazanc/']) assert.equal(isTabBarPath(p, true), true, p + ': query string and trailing slash ignored')
+  for (const p of ['/isletmem/kazanc/5', '/isletmem/kazanc-x', '/isletmem/fiyatlar', '/isletmem/indirimler', '/hizmet-sec']) assert.equal(isTabBarPath(p, true), false, p + ': the owner flag adds Kazanç only')
+  for (const role of [false, undefined]) for (const p of ['/isletmem/kazanc', '/isletmem/kazanc/']) assert.equal(isTabBarPath(p, role), false, p + ': without the owner flag no bar')
+  const bars = w => w.r.find(node => node.type === 'nav' && node.props['aria-label'] === 'Uygulama' && /fixed bottom-0/.test(node.props.className))
+  const strips = w => w.r.find(node => /bg-\[var\(--surface\)\]/.test(node.props.className || ''))
+  const skeleton = w => w.r.find(node => /animate-pulse/.test(node.props.className || '')).length
+  const w = panel(['bar'])
+  await w.draw('/isletmem/kazanc', BUSINESS)
+  assert.equal(bars(w).length, 1, 'the bar on the owner\'s Kazanç tab')
+  assert.equal(bars(w)[0].props['data-panel-bar'], true, 'the marker: the shell keeps its 65px of room under the bar (body:has([data-panel-bar]))')
+  assert.equal(strips(w).length, 1, 'the strip under it')
+  assert.equal(skeleton(w), 0, 'the role is known: items, no skeleton')
+  assert.deepEqual(w.links(), ['/isletmem', '/profilim/randevular', '/asistan', '/isletmem/kazanc', '/profilim'], 'the five owner tabs')
+  assert.deepEqual(w.r.find(node => node.type === 'a' && node.props['aria-current'] === 'page').map(node => node.props.href), ['/isletmem/kazanc'], 'Kazanç is the selected tab')
+  assert.equal(w.answers.length, 1, 'the badge is asked once on this bar page')
+  // An owner's badge counts the rows of his own service that wait for him (panelRules.ts appointmentBadge).
+  w.answers.shift().resolve([{ status: 'Beklemede', serviceId: 9 }, { status: 'Beklemede', serviceId: 9 }])
+  await w.r.settle()
+  assert.deepEqual(w.badge(), ['2'])
+  for (const p of ['/isletmem/kazanc?yil=2026', '/isletmem/kazanc/']) {
+    await w.draw(p, BUSINESS)
+    assert.equal(bars(w).length, 1, p + ': the bar')
+    assert.equal(strips(w).length, 1, p + ': the strip')
+  }
+  // A customer and a guest at the same address: no bar, no strip, no skeleton, no request, as before.
+  for (const session of [MEMBER, GUEST]) {
+    const other = panel(['bar'])
+    await other.draw('/isletmem/kazanc', session)
+    assert.equal(bars(other).length, 0, 'no bar')
+    assert.equal(strips(other).length, 0, 'no strip')
+    assert.equal(skeleton(other), 0, 'no skeleton')
+    assert.equal(other.answers.length, 0, 'no badge request')
+  }
+  // While the role is unknown the address draws nothing: the skeleton stays on the roots of every role.
+  const unknown = panel(['bar'])
+  await unknown.draw('/isletmem/kazanc', { ...GUEST, checking: true })
+  assert.equal(bars(unknown).length, 0)
+  assert.equal(skeleton(unknown), 0)
+  // Both gates read the owner flag: the bar leaf from the account, PanelTabBar from the context's role.
+  assert.match(read(srcPath('src/components/layout/MobileTabs.tsx')), /if \(panel && !isTabBarPath\(path, owner\)\) return null/, 'the bar leaf: the path rule and the owner flag')
+  const nav = read(srcPath('src/components/panel/PanelNav.tsx'))
+  assert.match(nav, /const \{ count, path, role \} = usePanelNav\(\)\n\s*if \(!isTabBarPath\(path, role === 'owner'\)\) return null/, 'the panel\'s bar leaf decides by the path rule and the role')
+})
+
 test('panel bar: selected circle, robot image and notch; the public bar keeps its look and its short label', async () => {
   const w = panel(['bar'])
-  await w.draw('/firsatlar/kampanya/5', MEMBER)
+  // A tab root: the bar is not drawn on the campaign page under it any more.
+  await w.draw('/firsatlar', MEMBER)
   const link = href => w.r.find(node => node.type === 'a' && node.props.href === href)[0]
   const inside = (href, test) => w.r.find((node, parents) => parents.includes(link(href)) && test(node)).length
   const circle = node => /w-16 h-16 rounded-full bg-white\/35/.test(node.props.className || '')

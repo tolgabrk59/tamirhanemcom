@@ -9,8 +9,11 @@ import PanelRail from './PanelRail'
 // Rail width (PanelRail.RAIL_WIDTH, w-20): the content clears it with lg:pl-20 below.
 
 /**
-  Panel shell (server component): <lg a phone header plus the mobile tab bar; ≥lg a left rail with the
-  same five tabs and no bar. Only the navigation leaves are client components; the page (children), the
+  Panel shell (server component): <lg a phone header plus the mobile tab bar on the tab roots only
+  (panelTabs.ts isTabBarPath); ≥lg a left rail with the same five tabs and no bar. The page keeps the bar's
+  65px of room only while the bar is drawn: body:has([data-panel-bar]) below lg (the shell is a server component
+  and knows no path; the rule is CSS, so a role change or hydration moves nothing).
+  Only the navigation leaves are client components; the page (children), the
   main landmark and the legal footer stand beside PanelNav, not inside it: they render on the server, and a role
   change in its context while the page still hydrates would replace the server text with the loading screen.
   A page marked data-full-screen (/asistan) fills the phone screen like the app does: below md its legal footer is hidden.
@@ -23,7 +26,7 @@ export default function PanelShell({ children }: { children: React.ReactNode }) 
         <PanelRail />
         <PanelTabBar />
       </PanelNav>
-      <div className="group/shell min-h-screen max-md:has-[[data-full-screen]]:min-h-dvh flex flex-col pt-14 lg:pl-20 lg:pt-6 pb-[calc(65px+env(safe-area-inset-bottom))] lg:pb-8">
+      <div className="group/shell min-h-screen max-md:has-[[data-full-screen]]:min-h-dvh flex flex-col pt-14 lg:pl-20 lg:pt-6 pb-8 max-lg:[body:has([data-panel-bar])_&]:pb-[calc(65px+env(safe-area-inset-bottom))]">
         {/* A page that suspends while hydrating inside a bare <main> is redrawn (React #418); a Suspense
             boundary under main lets the server HTML stay in place until the page is ready. */}
         <main className="flex-1"><Suspense>{children}</Suspense></main>

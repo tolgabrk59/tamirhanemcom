@@ -295,6 +295,22 @@ export type Weather = {
   lastUpdated?: string
   forecast?: { date: string; isGoodForWash: boolean }[]
 }
+/** The row the backend pushes as weather:updated (api/weather/services/weather.js:297): one weather row for the whole
+ *  platform. Kept in the shape of GET /api/home?kind=weather: the documented fields only, the forecast projected. */
+export function weatherFromPush(raw: unknown): Weather | null {
+  // Mobile WeatherSection.tsx:173 accepts a row only with a temperature.
+  const w = raw as Record<string, any> | null
+  if (!w || typeof w !== 'object' || w.temperature === undefined) return null
+  const days: Record<string, any>[] = Array.isArray(w.forecast) ? w.forecast : Array.isArray(w.forecast?.data) ? w.forecast.data : []
+  return {
+    temperature: w.temperature, humidity: w.humidity, windSpeed: w.windSpeed, weatherCode: w.weatherCode,
+    isGoodForWash: w.isGoodForWash, precipitationProbability: w.precipitationProbability,
+    washMessageTitle: w.washMessageTitle, washMessageSubtitle: w.washMessageSubtitle, washButtonText: w.washButtonText,
+    recommendedServices: Array.isArray(w.recommendedServices) ? w.recommendedServices : [],
+    lastUpdated: w.lastUpdated,
+    forecast: days.map(f => ({ date: typeof f?.date === 'string' ? f.date : '', isGoodForWash: f?.isGoodForWash === true })),
+  }
+}
 const WEEKDAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi']
 const WEEKDAYS_SHORT = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt']
 const MONTHS_SHORT = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara']

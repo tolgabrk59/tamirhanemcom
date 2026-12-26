@@ -114,7 +114,7 @@ test('IntroModal source: flags fetched only while open, no hardcoded promises, o
   assert.match(src, /if\(enabled===undefined \|\| resumed\.current \|\| current===null\)return\s+resumed\.current=true/, 'saved step applied once, after resolution')
   assert.ok(src.includes('const count=slidesFor(enabled).length') && src.includes('step<count)setCurrent(step)'), 'deferred step is clamped to the resolved deck')
   assert.ok(src.includes('{!pending && slides.map('), 'no slide dots before the flags resolve')
-  assert.match(src, /\{pending \? <p role="status"[\s\S]*?Hizmetler yükleniyor…\s*<\/p> : <>\s*\{currentSlide>0 &&/, 'no next/back/finish before the flags resolve')
+  assert.match(src, /\{pending \? <p role="status"[\s\S]*?Hizmetler yükleniyor…\s*<\/p> : <button type="button" className="flex w-full[^>]*onClick=\{\(\)=>last\?finish\('register'\):go\(currentSlide\+1\)\}>\s*İlerle<\/button>\}/, 'no "İlerle" before the flags resolve')
   assert.ok(src.includes('!pending && last && <p'), 'login link only on a resolved last slide')
   assert.ok(src.includes("onClick={()=>finish('guest')}"), 'skip/close stays usable while pending')
   assert.ok(src.includes('{anyActive') && src.includes("'Hesap oluştur ve aracını ekle; hizmetler açıldığında hazır ol.'"), 'all-off final slide makes no booking claim')
@@ -131,6 +131,16 @@ const words = enabled => introTexts(introPlan(enabled).services, false)
 const washLine = ' Şimdi oto yıkama ile başlıyoruz!'
 const plain = 'Araç bakım ihtiyaçlarınız için tek adres.'
 const modalSrc = () => fs.readFileSync('src/components/shared/IntroModal.tsx', 'utf8')
+
+test('P19 intro footer: one "İlerle" on every slide and no "Geri" (mobile Onboarding.tsx:3002-3023: Geç + İlerle, the last slide too)', () => {
+  const src = modalSrc()
+  assert.ok(!src.includes('aria-label="Geri"') && !src.includes('ChevronLeft'), 'no back button')
+  for (const gone of ["cta: '", 'Haydi Başlayalım', 'Keşfet', 'Anladım']) assert.ok(!src.includes(gone), gone + ' removed')
+  assert.equal((src.match(/>\s*İlerle<\/button>/g) || []).length, 1, 'one label for every slide, the last one included')
+  assert.ok(src.includes("last?finish('register'):go(currentSlide+1)"), 'the last slide goes on to the register tab')
+  assert.match(src, /<button type="button" onClick=\{\(\)=>finish\('guest'\)\}[^>]*>\s*Geç <X size=\{16\}\/>/, '"Geç" stays in the header')
+  assert.ok(src.includes("go(currentSlide+(event.key==='ArrowRight'?1:-1))"), 'the arrow keys still move both ways')
+})
 
 test('P10-E order and local labels: car_rental before insurance; Çekici and Sigorta/Kasko only in the intro', () => {
   assert.deepEqual(modes, ['car_wash', 'industrial', 'roadside', 'car_rental', 'insurance'])

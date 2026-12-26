@@ -1,5 +1,6 @@
 // Run with node scripts/inbox.browser.cjs --favorites. Local Next and synthetic Strapi only.
 const assert = require('node:assert/strict')
+const { guestLogin } = require('./_guest-session.cjs')
 const fs = require('node:fs')
 const output = 'output/playwright/favorites'
 const pause = ms=>new Promise(r=>setTimeout(r,ms))
@@ -79,7 +80,8 @@ module.exports=async function testFavorites(browser,origin,width,state){
     if(path==='/_next/image' && /^https?:/.test(url.searchParams.get('url')))return route.abort()
     if(['/api/favorites','/api/user/favorites','/api/user/favorites/distance'].includes(path))return route.continue()
     const json=json=>route.fulfill({json})
-    if(req.method()!=='GET'){state.errors.push(req.method()+' '+path);return route.abort()}
+  if(guestLogin(route))return // the panel's one guest session (lib/mobil.ts ensureGuest); every other write is still unexpected
+  if(req.method()!=='GET'){state.errors.push(req.method()+' '+path);return route.abort()}
     if(!path.startsWith('/api/'))return route.continue()
     const p=url.searchParams.get('path')
     if(p==='account')return json({id:req.headers().authorization==='Bearer fixture-b'?72:71,service:null,services:[]})
@@ -113,6 +115,9 @@ module.exports=async function testFavorites(browser,origin,width,state){
     assert.equal(await cards.first().locator('[title]').count(),3)
     assert.ok(await cards.last().getByRole('button',{name:'Yol tarifi al'}).isDisabled())
     assert.match(await cards.last().innerText(),/Yeni[\s\S]*Örnek İşletme[\s\S]*Fiyat serviste belirlenir/)
+    // E49: the price reads as on mobile, "{price}'den başlayan".
+    assert.match(await cards.first().innerText(),/\d[^\n]*'den başlayan/)
+    assert.equal(await page.getByText('Başlangıç fiyatı').count(),0)
     assert.equal(await cards.first().getByRole('link',{name:'Yol tarifi al'}).getAttribute('href'),
       'https://www.google.com/maps/dir/?api=1&destination=41.0095,27.3411&travelmode=driving')
     assert.equal(await page.locator('dl dd').nth(1).innerText(),'4,4')

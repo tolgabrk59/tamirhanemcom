@@ -85,7 +85,9 @@ function card(visit,{owner=false,ms=31*60000,embedded=false,accept=true,respond}
   const react={...React,useEffect:noop,useState(initial){
     const [value,set]=React.useState(initial)
     if (Array.isArray(initial))return [[visit],update=>changes.push(update([visit]))]
-    return [value,typeof initial==='string'?s=>messages.push(s):initial===null?s=>changes.push(s):set]
+    // The result window (E11) is read like a status message: "title: message".
+    const state=s=>s&&s.title?messages.push(s.title+': '+s.message):changes.push(s)
+    return [value,typeof initial==='string'?s=>messages.push(s):initial===null?state:set]
   }}
   function capture(type,props,key) {
     if(type==='form') forms.push(props)
@@ -107,6 +109,7 @@ function card(visit,{owner=false,ms=31*60000,embedded=false,accept=true,respond}
     '@/components/ServiceMode':{useServiceMode:()=>({enabled:['car_wash','industrial','roadside','car_rental','insurance','all']})},
     'lucide-react':{RefreshCw:blank},'./CustomerTrust':{default:blank},
     './PaymentStatus':{PaymentRow:blank,PaymentStrip:blank},
+    '@/components/shared/AppAlert':{AppAlert:blank},'@/lib/appointmentResult':load(lib('appointmentResult')),
   }
   imports['../teklifler/useOfferHistory']=load(appPath('profilim/teklifler/useOfferHistory.ts',root),imports)
   const {default:List}=load(list,imports,{
@@ -114,6 +117,7 @@ function card(visit,{owner=false,ms=31*60000,embedded=false,accept=true,respond}
     confirm:message=>{prompts.push(message);return typeof accept==='function'?accept(message,()=>{jwt='other'}):accept},
     FormData:class {constructor(form){this.form=form} has(key){return !!this.form[key]}},
     window:new EventTarget(),
+    document:{activeElement:null},HTMLElement:class {},
   })
   const panel=embedded?{rows:[visit],actionIds:[71],refresh:async()=>{}}:undefined
   const html=renderToStaticMarkup(React.createElement(List,{session,embedded:panel}))
@@ -253,7 +257,7 @@ for(const contacted of [false,true])test('claimed delivery confirmation, contact
   assert.match(view.prompts[0],/platform ekibi/)
   assert.deepEqual(view.calls,[['appointments/71/no-show','POST',{confirmed:true,serviceContactedCustomer:contacted}]])
   assert.ok(view.changes.includes(claim))
-  assert.ok(view.messages.some(m=>m.includes('Platform onayı')))
+  assert.ok(view.messages.includes('Platform Onayı Bekleniyor: Ekibimiz müşteriyle görüşüp teslim durumunu doğrulayacak. Karar size bildirilecek.'))
 })
 test('cancel confirmation sends nothing',async()=>{
   const view=card(claim,{owner:true,embedded:true,accept:false})

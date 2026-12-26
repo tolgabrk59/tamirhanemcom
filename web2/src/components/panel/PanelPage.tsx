@@ -84,7 +84,7 @@ export default function PanelPage({
           {title && (
             <div className="min-w-0 flex-1">
               <h1 className={cn('font-display text-2xl font-extrabold tracking-tight text-th-fg', !wrapTitle && 'truncate')}>{title}</h1>
-              {subtitle && <p className="text-sm text-th-fg-muted">{subtitle}</p>}
+              {subtitle && <p className="text-sm text-th-fg-sub">{subtitle}</p>}
             </div>
           )}
           {actions && <div className="flex items-center gap-2 ml-auto">{actions}</div>}

@@ -20,6 +20,7 @@
 //   HASH: /firsatlar#tum-indirimler ends on /firsatlar/indirimler and Back does not return to it.
 
 const assert = require('node:assert/strict')
+const { GUEST, isGuestLogin } = require('./_guest-session.cjs')
 const fs = require('node:fs')
 const path = require('node:path')
 const http = require('node:http')
@@ -111,6 +112,7 @@ const mock = http.createServer(async (req, res) => {
     res.writeHead(status, { 'Content-Type': 'application/json' })
     res.end(JSON.stringify(data))
   }
+if (pathname === '/api/guest-auth/login') return reply(GUEST) // the panel's one guest session (lib/mobil.ts ensureGuest); every other write is still counted
   if (req.method !== 'GET') {
     writes.push(req.method + ' ' + pathname)
     return reply({ message: 'read-only fixture' }, 405)
@@ -162,9 +164,11 @@ const mock = http.createServer(async (req, res) => {
 
 const WASH_HOME = '/oto-yikama'
 const SELECTION = '/hizmet-sec'
-// The tab bar (root layout) is checked from a page where it is visible at every width: MobileTabs hides it
-// below the listed paths only (lg:hidden), and /servis-ara is one of them.
+// /servis-ara is the vantage for the flags (its "Filtreler" window). It draws no tab bar below lg: the bar is a
+// tab-root thing (panelTabs.ts isTabBarPath), so clickTab moves to /profilim before it reads the bar.
 const VANTAGE = '/servis-ara'
+// The pages that draw the phone bar below lg (panelTabs.ts TAB_BAR_PATHS); the other panel pages are sub pages without it.
+const BAR_ROOTS = ['/oto-yikama', '/profilim/randevular', '/asistan', '/firsatlar', '/profilim', '/isletmem']
 const pathname = page => new URL(page.url()).pathname
 const isFlags = url => url.pathname === '/api/mobil' && url.searchParams.get('path') === 'service-flags'
 // The wash home's own data: every /api/home kind except the two /hizmet-sec reads on load (api/home/route.ts;
@@ -188,8 +192,8 @@ module.exports = async function runWashEntry(browser, origin, width) {
   fs.mkdirSync(out, { recursive: true })
   const sessions = []
   // type: the stored business type; place: the browser already allows the location; still: prefers-reduced-motion;
-  // chargers: the answer of the station read.
-  const session = async (signedIn, { type, place, still, chargers = STATIONS } = {}) => {
+  // chargers: the answer of the station read; tour: the home guide is not marked finished.
+  const session = async (signedIn, { type, place, still, tour, chargers = STATIONS } = {}) => {
     const context = await browser.newContext({
       viewport: { width, height: 900 }, timezoneId: 'Europe/Istanbul', serviceWorkers: 'block', reducedMotion: still ? 'reduce' : 'no-preference',
       ...(place && { permissions: ['geolocation'], geolocation: { latitude: 41.15, longitude: 27.87 } }),
@@ -202,7 +206,7 @@ module.exports = async function runWashEntry(browser, origin, width) {
     page.on('request', request => {
       const url = new URL(request.url())
       // The road distance is a read that travels as a POST.
-      if (url.pathname.startsWith('/api/') && request.method() !== 'GET' && url.pathname !== '/api/services/distance') state.pageWrites.push(request.method() + ' ' + url.pathname + url.search)
+  if (url.pathname.startsWith('/api/') && request.method() !== 'GET' && url.pathname !== '/api/services/distance' && !isGuestLogin(request, url)) state.pageWrites.push(request.method() + ' ' + url.pathname + url.search)
       if (isFlags(url)) state.flagAsks++
       if (url.pathname === '/api/mobil' && url.searchParams.get('path') === 'account') state.accountAsks++
       if (isWashApi(url)) state.washApis.push(url.pathname + url.search)
@@ -230,15 +234,15 @@ module.exports = async function runWashEntry(browser, origin, width) {
     })
     if (place) await page.route(url => url.pathname === '/api/services/distance', route => route.fulfill({ json: { success: true, data: [] } }))
     // The intro is marked seen; a customer (th_user) opens every page signed in, a guest without it.
-    await page.addInitScript(({ user, type }) => {
+    await page.addInitScript(({ user, type, tour }) => {
       localStorage.setItem('tamirhanem-intro-seen', '1')
       // The first-visit home guide (HomeTutorial, same as mobile) is a modal over the wash home; it is not under test.
-      localStorage.setItem('th-home-tour-' + (user ? user.id : 'guest'), 'done')
+      if (!tour) localStorage.setItem('th-home-tour-' + (user ? user.id : 'guest'), 'done')
       // So is the one-time region notice, a dialog of its own (selection.browser.cjs covers it).
       localStorage.setItem('th-region-wait-' + (user ? user.id : 'guest') + '-welcome', '1')
       if (type) localStorage.setItem('th-service-type-' + (user ? user.id : 0), type)
       if (user) localStorage.setItem('th_user', JSON.stringify(user))
-    }, { type, user: signedIn ? { id: USER.id, jwt: JWT, username: USER.username, phone: USER.phone } : null })
+    }, { type, tour, user: signedIn ? { id: USER.id, jwt: JWT, username: USER.username, phone: USER.phone } : null })
     return state
   }
   // Waits until every recorded read of `key` ('wash': the wash home's, 'offer': the offers pages') has finished.
@@ -310,10 +314,16 @@ module.exports = async function runWashEntry(browser, origin, width) {
     assert.ok(wide.page <= 0 && !wide.out.length, label + ': no sideways scroll ' + JSON.stringify(wide))
     // No narrow phone column: the page box fills the screen, on a desktop up to max-w-6xl beside the visible rail.
     const box = await main(state.page).locator('[data-panel-page]').first().boundingBox()
-    const tab = await homeTab(state.page).boundingBox()
-    const rail = width < 1024 ? 0 : tab.x + tab.width
+    // Below lg the bar is on the tab roots only (panelTabs.ts isTabBarPath): a sub page such as the discounts list has none (null).
+    const root = BAR_ROOTS.includes(pathname(state.page))
+    const home = homeTab(state.page)
+    if (width < 1024 && !root) assert.equal(await home.count(), 0, label + ': a sub page draws no tab bar below lg')
+    else await home.waitFor() // the bar below lg, the rail from lg
+    const tab = width < 1024 && !root ? null : await home.boundingBox()
+    const rail = width < 1024 || !tab ? 0 : tab.x + tab.width
     assert.ok(Math.abs(box.width - (width < 1024 ? width : Math.min(1152, width - rail))) <= 16, label + ': the page width ' + JSON.stringify([box, tab]))
-    assert.ok(width < 1024 ? tab.y > 700 : rail < 120 && box.x >= rail, label + ': the bar below or the rail beside the page ' + JSON.stringify([box, tab]))
+    // Below lg: the bar under the page on a tab root, none on a sub page; from lg: the rail beside the page.
+    assert.ok(width < 1024 ? !tab || tab.y > 700 : rail < 120 && box.x >= rail, label + ': the bar below or the rail beside the page ' + JSON.stringify([box, tab]))
   }
   const oneTitle = async (state, label) => assert.equal(await state.page.locator('h1').count(), 1, label + ': one h1')
   const grid = page => main(page).locator('section[aria-label="Hizmetlerimiz"]')
@@ -359,6 +369,7 @@ module.exports = async function runWashEntry(browser, origin, width) {
     await settle(state, label, 'offer')
     assert.equal(pathname(state.page), OFFERS, label + ': the offers page keeps its address')
     await oneTitle(state, label)
+    assert.equal(await offersTab(state.page).getAttribute('aria-current'), 'page', label + ': the Fırsatlar tab is selected')
     const reads = state.campaignReads.slice(marks.campaigns)
     assert.ok(reads.length > 0 && reads.every(entry => new URLSearchParams(entry).get('tip') === type), label + ': the feed reads ' + type + ' ' + JSON.stringify(reads))
     for (const [index, gone] of offersRemoved(state.page).entries()) assert.equal(await gone.count(), 0, label + ': removed block ' + index)
@@ -381,7 +392,16 @@ module.exports = async function runWashEntry(browser, origin, width) {
     assert.ok(since.includes(WASH_SERVICES), label + ': the wash businesses were requested ' + JSON.stringify(since))
     for (const path of DISCOUNT_PATHS) assert.equal(since.includes(path), state.signedIn, label + ': ' + path + ' ' + JSON.stringify(since))
     for (const path of GONE_PATHS) assert.ok(!since.includes(path), label + ': ' + path + ' is not read any more')
-    assert.equal(await offersTab(state.page).getAttribute('aria-current'), 'page', label + ': the Fırsatlar tab is selected')
+    // The discounts list is a sub page: from lg the rail still marks Fırsatlar (a campaign stays under the tab); below lg the bar
+    // is drawn on the tab roots only (panelTabs.ts isTabBarPath), so there is none here and the page keeps no room for it.
+    if (width >= 1024) assert.equal(await offersTab(state.page).getAttribute('aria-current'), 'page', label + ': the Fırsatlar tab of the rail is selected')
+    else {
+      const sub = await state.page.evaluate(() => ({
+        tabs: [...document.querySelectorAll('nav[aria-label="Uygulama"], [data-panel-bar]')].filter(node => node.getClientRects().length).length,
+        room: parseFloat(getComputedStyle(document.querySelector('main').parentElement).paddingBottom),
+      }))
+      assert.ok(sub.tabs === 0 && sub.room < 65, label + ': a sub page draws no tab bar and keeps no bar room below lg ' + JSON.stringify(sub))
+    }
     return since
   }
 
@@ -416,14 +436,26 @@ module.exports = async function runWashEntry(browser, origin, width) {
   const openVantage = async state => {
     const start = state.flagReads.length
     await state.page.goto(origin + VANTAGE, { waitUntil: 'domcontentloaded' })
-    await state.page.locator('form.glass-card select').first().waitFor()
+    // The bare page opens on its nearby list (lib/discovery.ts listView, mobile nearbyservices.tsx:296-364): the filter
+    // form sits in the "Filtreler" window (servis-ara/page.tsx filterForm(true)), so the window is opened to reach its select.
+    const filters = state.page.getByRole('button', { name: 'Filtreler', exact: true })
+    await filters.waitFor()
+    await filters.click()
+    const sheet = state.page.getByRole('dialog', { name: 'Filtreler', exact: true })
+    await sheet.locator('form select').first().waitFor()
+    await shot(state, 'vantage-filters')
+    await sheet.getByRole('button', { name: 'Kapat', exact: true }).click()
+    await sheet.waitFor({ state: 'detached' })
     const reads = await waitFlags(state, start, 'tab vantage')
     await state.page.waitForTimeout(300)
     return reads
   }
   // Reads the customer "Ana Sayfa" tab (tab bar or rail) and follows it; `wash` marks the wash
   // requests before the click.
+  // Below lg the bar is on the tab roots only (panelTabs.ts isTabBarPath) and /servis-ara is not one:
+  // the tab is read from /profilim, a root for every role.
   const clickTab = async (state, label, expected) => {
+    if (width < 1024) await state.page.goto(origin + '/profilim', { waitUntil: 'domcontentloaded' })
     const tab = homeTab(state.page)
     await tab.waitFor() // the tab bar below lg, the rail from lg: one of them is on screen at every width
     const href = await tab.getAttribute('href')
@@ -725,6 +757,44 @@ module.exports = async function runWashEntry(browser, origin, width) {
     report.OFFERS_OUT = { offerApis: outOffers.offerApis, campaignReads: outOffers.campaignReads }
     console.log(width, 'OFFERS OUT: ' + JSON.stringify(report.OFFERS_OUT))
     fixture.offers = false
+
+    // ---- GUIDE: the home guide is open when a legal text changes (phone width only) ----
+    // The consent window (SessionGates) and the guide (a <dialog> in the top layer, it would cover the window) are never
+    // in the page together: the gates close the guide in the commit that draws the window. Every change of the page is
+    // looked at right after it happens, before the browser can paint or run a later task.
+    if (width === 390) {
+      const guided = await session(true, { tour: true })
+      const law = { waits: false, asks: 0 }
+      await guided.page.route(url => url.pathname === '/api/mobil' && url.searchParams.get('path') === 'legal-consent/status', route => {
+        law.asks++
+        return route.fulfill({ json: { success: true, data: { documents: [{ slug: 'kvkk', title: 'KVKK Aydınlatma Metni', version: 'v9', effectiveDate: null, changeSummary: null, accepted: !law.waits }] } } })
+      })
+      await guided.page.addInitScript(() => {
+        const seen = window.__windows = { consent: 0, together: 0 }
+        new MutationObserver(() => {
+          if (!document.querySelector('[aria-modal="true"]')) return
+          seen.consent++
+          if (document.querySelector('dialog[open]')) seen.together++
+        }).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['open', 'aria-modal'] })
+      })
+      await openWash(guided)
+      const guide = guided.page.locator('dialog[data-home-guide][open]')
+      const consent = guided.page.getByRole('dialog', { name: 'Yasal Metinlerimizi Güncelledik' })
+      await guide.waitFor()
+      assert.equal(await consent.count(), 0, 'GUIDE: no consent waits yet')
+      law.waits = true
+      const asked = law.asks
+      // The page comes back to the front: the gates ask again and find a text that waits.
+      await guided.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+      await consent.waitFor()
+      assert.ok(law.asks > asked, 'GUIDE: the gates asked again')
+      assert.equal(await guide.count(), 0, 'GUIDE: the guide closed under the consent window')
+      const seen = await guided.page.evaluate(() => window.__windows)
+      assert.ok(seen.consent > 0, 'GUIDE: the observer saw the consent window ' + JSON.stringify(seen))
+      assert.equal(seen.together, 0, 'GUIDE: the guide and the consent window were in the page together ' + JSON.stringify(seen))
+      report.GUIDE = { ...seen, asks: law.asks }
+      console.log(width, 'GUIDE: ' + JSON.stringify(report.GUIDE))
+    }
 
     assert.deepEqual(writes, [], 'nothing was written to the fixture Strapi ' + JSON.stringify(writes))
     for (const state of sessions) {

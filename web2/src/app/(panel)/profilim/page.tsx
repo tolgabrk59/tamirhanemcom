@@ -5,7 +5,7 @@ import Link from 'next/link'
 import {
   User, Car, Heart, Wallet, CreditCard,
   CalendarDays, Tag, Star, MessageCircle,
-  Bell, HelpCircle, LogOut, ChevronRight, Camera,
+  Bell, Inbox, HelpCircle, LogOut, ChevronRight, Camera,
   Shield, Building2, Sofa, Clock, AlarmClock, Lock, Users, Scale,
   type LucideIcon,
 } from 'lucide-react'
@@ -15,7 +15,7 @@ import ProfilePhotoDialog from '@/components/account/ProfilePhotoDialog'
 import { useStoredServiceType } from '@/components/ServiceMode'
 import { api, useAccount } from '@/lib/mobil'
 import { hoursDefined, type Service } from '@/lib/panelRules'
-import { profileMenu, guestCanOpen, LOGIN_REQUIRED, LOGOUT_CONFIRM } from '@/lib/profileMenu'
+import { profileMenu, menuColumns, guestCanOpen, LOGIN_REQUIRED, LOGOUT_CONFIRM } from '@/lib/profileMenu'
 import { saveAvatar } from '@/lib/profileRules'
 import { AppAlert, type AlertState } from '@/components/shared/AppAlert'
 import PanelPage from '@/components/panel/PanelPage'
@@ -23,7 +23,7 @@ import app from '../../../../package.json'
 
 const ICONS: Record<string, LucideIcon> = {
   user: User, car: Car, heart: Heart, wallet: Wallet, card: CreditCard, calendar: CalendarDays, tag: Tag, star: Star,
-  chat: MessageCircle, bell: Bell, help: HelpCircle, shield: Shield, legal: Scale, business: Building2, sofa: Sofa,
+  chat: MessageCircle, bell: Bell, inbox: Inbox, help: HelpCircle, shield: Shield, legal: Scale, business: Building2, sofa: Sofa,
   clock: Clock, lock: Lock, users: Users,
 }
 const openLogin = (tab: 'login' | 'register') => window.dispatchEvent(new CustomEvent('open-login-modal', { detail: { tab } }))
@@ -98,6 +98,22 @@ export default function ProfilimPage() {
   const [alert, show] = useState<AlertState>(null)
   const closeAlert = useCallback(() => show(null), [])
 
+  // Mobile ProfileTab.tsx:223-229 and 659-663: the "Çevrimdışı Mod" badge once the connection is gone, and the profile
+  // stays with the user at hand (232-236). useAccount's error text is the same for a network failure, 401/403 and 5xx,
+  // so the browser's own line is the signal; the first paint carries no badge, so server and client agree.
+  const [offline, setOffline] = useState(false)
+  useEffect(() => {
+    if (typeof navigator === 'undefined') return
+    const read = () => setOffline(navigator.onLine === false)
+    read()
+    window.addEventListener('online', read)
+    window.addEventListener('offline', read)
+    return () => {
+      window.removeEventListener('online', read)
+      window.removeEventListener('offline', read)
+    }
+  }, [])
+
   // RequireBusiness sends customers here; the notice is shown once, then the query goes.
   useEffect(() => {
     const url = new URL(window.location.href)
@@ -166,7 +182,9 @@ export default function ProfilimPage() {
 
   if (!ready) return null
   if (user && checking) return <p role="status" className="p-6">Profil yükleniyor…</p>
-  if (user && error) return <div className="p-6 space-y-4">
+  // Offline, the account could not be read: like mobile, the profile stays with the signed-in user; any other
+  // failure keeps the error screen and "Tekrar dene".
+  if (user && error && !offline) return <div className="p-6 space-y-4">
     <p role="alert">Hesap bilgileri alınamadı.</p>
     <button className="min-h-11 underline" onClick={retryAccount}>Tekrar dene</button>
     <button className="ml-4 min-h-11 underline" onClick={askLogout}>Çıkış Yap</button>
@@ -180,6 +198,8 @@ export default function ProfilimPage() {
   const subtitle = owner ? 'Oto Yıkama Servisi' : user ? user.phone || 'Standart Üye' : 'Giriş yapın ve avantajları keşfedin'
   const initial = displayName.charAt(0).toUpperCase()
   const menuSections = profileMenu(owner, payments, account?.service?.service_type, customerMode)
+  // B.28: from md the sections stand in two columns of similar weight.
+  const columns = menuColumns(menuSections)
   const service = owner ? account?.service : null
   const ownPhoto = avatar && avatar.jwt === jwt ? avatar.url : ''
   // Mobile: the business photo first, then the user's own.
@@ -194,14 +214,17 @@ export default function ProfilimPage() {
     // The business photo is part of the shared account record.
     if (changed && service) retryAccount()
   }
-  const settingsBell = 'grid size-11 place-items-center rounded-full bg-white/25 text-mobile-text transition-colors hover:bg-white/40'
+  // B.26: on the phone and the tablet the panel header right above (PanelHeader.tsx:44) already carries the bell,
+  // so this one showed as a second bell under it; from lg that header is gone (the rail) and this is the page's own
+  // bell, as mobile ProfileTab.tsx:617-619. Settings stay one row away on every size ("Bildirimler").
+  const settingsBell = 'hidden lg:grid size-11 place-items-center rounded-full bg-white/25 text-mobile-text transition-colors hover:bg-white/40'
 
   return (
     <div className="bg-th-bg">
-      <PanelPage variant="list" columns={2} className="space-y-5 pt-0 md:pt-6">
+      <PanelPage variant="list" className="space-y-5 pt-0 md:pt-6">
 
-        {/* Phone: full width, continuing the yellow bar. From md: a card over both columns. */}
-        <section data-profile-header className="-mx-4 md:col-span-2 md:mx-0 md:overflow-hidden md:rounded-2xl md:border md:border-mobile-line md:bg-white md:pb-6 md:dark:border-th-border/20 md:dark:bg-th-overlay/[0.03]">
+        {/* Phone: full width, continuing the yellow bar. From md: a card. */}
+        <section data-profile-header className="-mx-4 md:mx-0 md:overflow-hidden md:rounded-2xl md:border md:border-mobile-line md:bg-white md:pb-6 md:dark:border-th-border/20 md:dark:bg-th-overlay/[0.03]">
           <div className="rounded-b-[50%_36px] bg-[#FFC507] px-4 pb-20 pt-2 text-mobile-text md:bg-gradient-to-b md:from-[#FFD32E] md:to-[#FFC507] md:pt-5">
             <div className="grid grid-cols-[44px_minmax(0,1fr)_44px] items-center text-center">
               <div className="col-start-2">
@@ -228,13 +251,14 @@ export default function ProfilimPage() {
             </button>
             <p className="mt-3 max-w-full break-words text-xl font-extrabold text-th-fg">{displayName}</p>
             <p className="mt-0.5 text-[13px] text-th-fg-sub">{subtitle}</p>
+            {offline && <p data-offline-badge role="status" className="mt-1.5 rounded bg-[#374151] px-2 py-0.5 text-[10px] text-white">Çevrimdışı Mod</p>}
           </div>
         </section>
 
-        {!user && <GuestBanner className="md:col-span-2" />}
+        {!user && <GuestBanner className="" />}
 
         {service && withoutHours === service.id && (
-          <Link href="/isletmem/calisma-saatleri" className="flex min-h-11 items-center gap-3 rounded-2xl border border-red-200 bg-mobile-danger-bg p-4 dark:border-red-500/30 dark:bg-red-500/10 md:col-span-2">
+          <Link href="/isletmem/calisma-saatleri" className="flex min-h-11 items-center gap-3 rounded-2xl border border-red-200 bg-mobile-danger-bg p-4 dark:border-red-500/30 dark:bg-red-500/10">
             <AlarmClock aria-hidden className="size-6 shrink-0 text-red-600 dark:text-red-400" />
             <span className="min-w-0 flex-1">
               <span className="block text-[15px] font-bold text-red-700 dark:text-red-400">Çalışma saatleriniz tanımlı değil</span>
@@ -245,42 +269,50 @@ export default function ProfilimPage() {
         )}
 
         {/* Menü Bölümleri */}
-        {menuSections.map((section) => (
-          <div key={section.title}>
-            <h2 className="mb-2.5 ml-1 text-xs font-bold tracking-[0.5px] text-th-fg-muted">
-              {section.title}
-            </h2>
-            <div className="divide-y divide-mobile-line-soft overflow-hidden rounded-2xl bg-white shadow-[0_4px_10px_rgba(0,0,0,0.04)] dark:divide-th-border/10 dark:bg-th-overlay/[0.05]">
-              {section.items.map((item) => {
-                const Icon = ICONS[item.icon] || Shield
-                const rowCls = 'flex w-full items-center gap-3 p-4 text-left transition-colors hover:bg-brand-500/[0.06]'
-                const row = (
-                  <>
-                    <span data-icon-box className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-[10px] bg-mobile-icon dark:bg-brand-500/15">
-                      <Icon aria-hidden className="h-5 w-5 text-brand-500" />
-                    </span>
-                    <span className="min-w-0 flex-1 text-[15px] font-semibold text-[#374151] dark:text-th-fg">{item.label}</span>
-                    <ChevronRight aria-hidden className="h-5 w-5 flex-shrink-0 text-th-fg-muted" />
-                  </>
-                )
-                if (!user && !guestCanOpen(item.href))
-                  return <button key={item.label} type="button" onClick={askLogin} className={rowCls}>{row}</button>
-                return <Link key={item.label} href={item.href} className={rowCls}>{row}</Link>
-              })}
+        {/* Phone: the sections one under another. From md: two columns; each keeps its own height (items-start),
+            so a short section leaves no hole under it (B.28). The wrappers are plain blocks on the phone. */}
+        <div className="space-y-5 md:grid md:grid-cols-2 md:items-start md:gap-4 md:space-y-0">
+          {columns.map((items, index) => (
+            <div key={index} className="mb-5 space-y-5 md:mb-0 md:flex md:flex-col md:gap-5 md:space-y-0">
+              {items.map((section) => (
+                <div key={section.title}>
+                  <h2 className="mb-2.5 ml-1 text-xs font-bold tracking-[0.5px] text-th-fg-muted">
+                    {section.title}
+                  </h2>
+                  <div className="divide-y divide-mobile-line-soft overflow-hidden rounded-2xl bg-white shadow-[0_4px_10px_rgba(0,0,0,0.04)] dark:divide-th-border/10 dark:bg-th-overlay/[0.05]">
+                    {section.items.map((item) => {
+                      const Icon = ICONS[item.icon] || Shield
+                      const rowCls = 'flex w-full items-center gap-3 p-4 text-left transition-colors hover:bg-brand-500/[0.06]'
+                      const row = (
+                        <>
+                          <span data-icon-box className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-[10px] bg-mobile-icon dark:bg-brand-500/15">
+                            <Icon aria-hidden className="h-5 w-5 text-brand-500" />
+                          </span>
+                          <span className="min-w-0 flex-1 text-[15px] font-semibold text-[#374151] dark:text-th-fg">{item.label}</span>
+                          <ChevronRight aria-hidden className="h-5 w-5 flex-shrink-0 text-th-fg-muted" />
+                        </>
+                      )
+                      if (!user && !guestCanOpen(item.href))
+                        return <button key={item.label} type="button" onClick={askLogin} className={rowCls}>{row}</button>
+                      return <Link key={item.label} href={item.href} className={rowCls}>{row}</Link>
+                    })}
+                  </div>
+                </div>
+              ))}
             </div>
-          </div>
-        ))}
+          ))}
+        </div>
 
         {/* Çıkış Yap */}
         {user && <button
           onClick={askLogout}
-          className="flex w-full items-center justify-center gap-2 rounded-2xl border border-[#FEE2E2] bg-mobile-danger-bg p-4 text-[15px] font-bold text-red-600 transition-colors hover:bg-red-100 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-400 dark:hover:bg-red-500/20 md:col-span-2"
+          className="flex w-full items-center justify-center gap-2 rounded-2xl border border-[#FEE2E2] bg-mobile-danger-bg p-4 text-[15px] font-bold text-red-600 transition-colors hover:bg-red-100 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-400 dark:hover:bg-red-500/20"
         >
           <LogOut aria-hidden className="h-5 w-5" />
           ÇIKIŞ YAP
         </button>}
 
-        <div data-brand-signature className="flex items-center justify-center gap-2.5 md:col-span-2">
+        <div data-brand-signature className="flex items-center justify-center gap-2.5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand-logo.png" alt="" width={34} height={34} />
           <div>

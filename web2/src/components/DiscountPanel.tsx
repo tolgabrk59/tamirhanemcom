@@ -5,6 +5,7 @@ import { ArrowLeft, Clock, Tag, X } from 'lucide-react'
 import { useHomePanel } from '@/components/layout/useHomePanel'
 import { useDiscountRights } from '@/lib/useWashRewards'
 import { api, login, mobileButton as btn, token } from '@/lib/mobil'
+import { useCampaignGate } from '@/lib/useCampaignGate'
 import { type CampaignContext } from '@/lib/discovery'
 import { happyState, happyWindow, normalizeCampaign } from '@/lib/homeRules'
 import { discountAccess } from '@/lib/discountRights'
@@ -27,10 +28,10 @@ const vehicleLabels:Record<string,string>={otomobil:'Otomobil',suv:'SUV',minibus
 
 export default function DiscountPanel({id,name,subtitle,sample,campaigns,signedIn,ctx,close}:Props) {
   const {ref,leaving,dismiss} = useHomePanel(close)
-  const [session] = useState(token)
   const [info,setInfo] = useState<number|null>(null)
   const [now,tick] = useState(Date.now)
   const action = useRef(false)
+  const gate = useCampaignGate()
   const rights = useDiscountRights(id,signedIn,ctx,campaigns.some(c=>c.campaignType==='first_wash'),
     campaigns.some(c=>c.campaignType==='loyalty'))
   const used = signedIn && (rights.status ? firstWashUsedFromStatus(rights.status) : ctx?.firstWashUsed.has(id))
@@ -74,11 +75,19 @@ export default function DiscountPanel({id,name,subtitle,sample,campaigns,signedI
     const live=happyState(campaign,now)
     // While the right is being checked, or could not be checked, the hint says so; "you cannot use it" would be a guess.
     const unknown=(rights.loading || rights.failed) && (c.campaignType==='first_wash' || c.campaignType==='loyalty')
+    const refused=gate.refusal?.id===c.id ? gate.refusal.reason : null
     function book(){
-      if (action.current || session!==token() || !discountAccess(c,id,!!sample,signedIn,rights).eligible) return
+      // The session is read at the click, not when the sheet opened: another tab may have signed in or out since.
+      // The server decides and the click is counted for the account signed in now, never for the old one.
+      const session=token()
+      if (action.current || gate.busy!=null || refused || !discountAccess(c,id,!!sample,signedIn,rights).eligible) return
       action.current=true
-      void api('/api/home?kind=click&id='+c.id,'POST',{},session).catch(()=>{})
-      dismiss('/randevu?serviceId='+id+'&campaign='+c.id)
+      const go=()=>{
+        void api('/api/home?kind=click&id='+c.id,'POST',{},session).catch(()=>{})
+        dismiss('/randevu?serviceId='+id+'&campaign='+c.id)
+      }
+      // The server's decision for a signed-in customer, asked once per click (src/lib/useCampaignGate.ts); a guest goes on as before.
+      void gate.ask(c.id,session,go).then(went=>{if (!went) action.current=false})
     }
     return <li key={c.id} className="space-y-3 rounded-2xl border border-th-border/20 p-4">
       <div className="flex items-start gap-3">
@@ -102,10 +111,11 @@ export default function DiscountPanel({id,name,subtitle,sample,campaigns,signedI
       </div>}
       {c.endDate && <p className="text-xs text-th-fg-sub">{selected ? lastValidText(c.endDate) : untilText(c.endDate)}</p>}
       {hint && <p className="rounded-xl bg-th-fg/5 p-2 text-sm">{!unknown && <strong className="block">Bu fırsattan yararlanamıyorsun</strong>}{hint}</p>}
+      {refused && <p role="alert" className="rounded-xl bg-th-fg/5 p-2 text-sm">{refused}</p>}
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         {!selected && <button type="button" className="min-h-11 font-semibold underline" onClick={()=>setInfo(c.id)}>Kullanım Koşulları</button>}
         {!signedIn && c.campaignType==='loyalty' && <button type="button" className="min-h-11 underline" onClick={()=>{dismiss(); login()}}>Giriş yap</button>}
-        <button type="button" className={btn+(selected?' flex-1':'')} disabled={!state.eligible} onClick={book}>Randevu Al</button>
+        <button type="button" className={btn+(selected?' flex-1':'')} disabled={!state.eligible || gate.busy!=null || !!refused} aria-busy={gate.busy===c.id} onClick={book}>{gate.busy===c.id ? 'Kontrol ediliyor…' : 'Randevu Al'}</button>
       </div>
     </li>
   }

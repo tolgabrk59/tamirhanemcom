@@ -118,11 +118,19 @@ async function open({ query = '', vehicles = [], shops = [SHOP], closures = [], 
       await r.settle()
     },
     date: () => dateInput()?.props.value,
-    time: () => r.find(node => node.type === 'select' && options_of(r, node).some(text => text.startsWith('Saat seçin')))[0]?.props.value,
+    // B10: the hours are chips (aria-pressed buttons); the chosen one is pressed.
+    time: () => { const on = r.find(node => node.type === 'button' && node.props['aria-pressed'] === true && /^\d\d:\d\d$/.test(r.text(node).trim()))[0]; return on ? r.text(on).trim() : '' },
     heading: () => r.find(node => node.type === 'h2').map(node => r.text(node)).at(-1),
     next: async () => { r.press('Devam Et'); await r.settle() },
     back: async () => { r.press('Geri'); await r.settle() },
     canGoNext: () => !r.button('Devam Et').props.disabled,
+    // B5: a wash service is a card (aria-pressed), a tap adds or removes it; the drop-down stays for the other types.
+    service: async name => {
+      const card = r.find(node => node.type === 'button' && node.props['aria-pressed'] !== undefined && r.text(node).trim().startsWith(name))[0]
+      assert.ok(card, 'a service card ' + name)
+      card.props.onClick()
+      await r.settle()
+    },
     // The new vehicle every step needs: plate, year and fuel (brand and model are the scenario's choice).
     vehicle: async () => {
       r.type('Plaka', '34ABC123'); await r.settle()
@@ -132,13 +140,13 @@ async function open({ query = '', vehicles = [], shops = [SHOP], closures = [], 
     toProviders: async (brand, model) => {
       await r.vehicle()
       await r.pick(brand); await r.pick(model)
-      await r.next(); await r.pick('Dış Yıkama'); await r.next()
+      await r.next(); await r.service('Dış Yıkama'); await r.next()
     },
     toDate: async (brand, model) => { await r.toProviders(brand, model); await r.next() },
     chooseSlot: async (date = linkDate(), time = '11:00') => {
       dateInput().props.onChange({ target: { value: date } })
       await r.settle()
-      await r.pick(time)
+      await r.press(time); await r.settle()
     },
   })
 }
@@ -148,6 +156,7 @@ test('F3: the link\'s date and time survive the vehicle (any class), the first s
   assert.equal(r.heading(), 'Araç Seçimi')
   await r.toProviders('Volkswagen', 'Tiguan') // SUV: another class, another duration and price
   assert.equal(r.heading(), 'Servis Seçimi')
+  await r.press('Değiştir'); await r.settle() // B6: the linked business shows as a summary; the list opens on demand
   assert.ok(r.find(node => node.type === 'button' && node.props['aria-pressed'] === true && r.text(node).includes(SHOP.name)).length === 1, 'the linked business is selected')
   await r.next()
   assert.equal(r.heading(), 'Tarih ve Saat')
@@ -177,7 +186,7 @@ test('F3: the same class keeps a chosen slot too; another class drops a slot the
   await linked.vehicle()
   await linked.pick('SEAT'); await linked.pick('Arona')
   await linked.pick('Volkswagen'); await linked.pick('Tiguan')
-  await linked.next(); await linked.pick('Dış Yıkama'); await linked.next(); await linked.next()
+  await linked.next(); await linked.service('Dış Yıkama'); await linked.next(); await linked.next()
   assert.deepEqual([linked.date(), linked.time()], [linkDate(), '11:00'], 'the link\'s slot stays through the class change')
 })
 
@@ -186,12 +195,12 @@ test('F3: a business change or the last service going away clears the linked slo
   const r = await open({ query: link(), shops: [SHOP, OTHER_SHOP], offers: [OFFER] })
   await r.toProviders('SEAT', 'Arona')
   await r.back()
-  const chip = r.find(node => node.type === 'button' && node.props['aria-label'] === 'Dış Yıkama hizmetini kaldır')[0]
-  assert.ok(chip, 'the chosen service has a remove button')
-  chip.props.onClick()
+  const card = r.find(node => node.type === 'button' && node.props['aria-pressed'] === true && r.text(node).startsWith('Dış Yıkama'))[0]
+  assert.ok(card, 'the chosen service card is pressed')
+  card.props.onClick()
   await r.settle()
   assert.equal(r.calls.confirms, 1, 'the removal asks first')
-  await r.pick('Dış Yıkama')
+  await r.service('Dış Yıkama')
   await r.next()
   await r.next()
   assert.equal(r.heading(), 'Tarih ve Saat')
@@ -199,6 +208,7 @@ test('F3: a business change or the last service going away clears the linked slo
   // Another business at step 3.
   const s = await open({ query: link(), shops: [SHOP, OTHER_SHOP], offers: [OFFER] })
   await s.toProviders('SEAT', 'Arona')
+  await s.press('Değiştir'); await s.settle()
   const other = s.find(node => node.type === 'button' && node.props['aria-pressed'] === false && s.text(node).includes(OTHER_SHOP.name))[0]
   assert.ok(other, 'the other business is listed')
   other.props.onClick()
@@ -213,9 +223,9 @@ test('F3: a business change or the last service going away clears the linked slo
   const plain = await open({ query: link(), shops: [SHOP, OTHER_SHOP] })
   await plain.toProviders('SEAT', 'Arona')
   await plain.back()
-  plain.find(node => node.type === 'button' && node.props['aria-label'] === 'Dış Yıkama hizmetini kaldır')[0].props.onClick()
+  plain.find(node => node.type === 'button' && node.props['aria-pressed'] === true && plain.text(node).startsWith('Dış Yıkama'))[0].props.onClick()
   await plain.settle()
-  await plain.pick('Dış Yıkama')
+  await plain.service('Dış Yıkama')
   await plain.next(); await plain.next()
   assert.equal(plain.heading(), 'Tarih ve Saat')
   assert.deepEqual([plain.date(), plain.time()], [linkDate(), '11:00'], 'no campaign: the last service alone keeps the slot (as before)')
@@ -229,8 +239,8 @@ test('F3: a linked slot the rules refuse is not shown as selected and cannot con
   await r.toDate('SEAT', 'Arona')
   assert.deepEqual([r.date(), r.time()], [linkDate(), ''], 'a closed hour is not selected')
   assert.equal(r.canGoNext(), false)
-  assert.equal(r.find(node => node.type === 'option' && node.props.value === '11:00' && node.props.disabled !== true).length, 0, '11:00 is not selectable')
-  await r.pick('12:00')
+  assert.equal(r.find(node => node.type === 'button' && r.text(node).trim() === '11:00' && !node.props.disabled).length, 0, '11:00 is not selectable')
+  await r.press('12:00'); await r.settle()
   assert.equal(r.canGoNext(), true, 'a listed time continues')
   // Closed that day, a closure over the hour, a time off the grid, yesterday and beyond 30 days.
   const closedDay = { ...SHOP, is_open_24_7: false, working_hours: { [day]: { closed: true } } }

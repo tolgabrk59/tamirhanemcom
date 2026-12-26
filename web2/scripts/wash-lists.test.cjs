@@ -11,13 +11,66 @@ const plain = value => JSON.parse(JSON.stringify(value))
 
 test('view of a link: wash lists only for a plain wash link, everything else is the search', () => {
   const cases = {
-    '': 'search', 'sirala=yakinlik': 'search', 'sirala=puan': 'search',
+    // The bare page is the nearby list (mobile CarWashHome.tsx:2222 "Yakındaki Oto Yıkamalar" → nearbyservices).
+    '': 'near', 'sirala=yakinlik': 'search', 'sirala=puan': 'search',
     'tip=car_wash': 'wash', 'hizmet=dis_yikama': 'wash', 'tip=car_wash&hizmet=dis_yikama&sirala=indirim': 'wash',
     'tip=car_wash&sirala=yakinlik': 'near', 'tip=car_wash&sirala=puan': 'top', 'hizmet=dis_yikama&sirala=puan': 'top',
     'tip=car_wash&q=park': 'search', 'tip=car_wash&konum=Çorlu': 'search', 'tip=car_wash&kategori=3142': 'search', 'tip=car_wash&sirala=puan&q=x': 'search',
     'tip=industrial': 'search', 'tip=all': 'search', 'tip=industrial&hizmet=dis_yikama': 'search', 'tip=roadside&sirala=yakinlik': 'search',
   }
   for (const [query, view] of Object.entries(cases)) assert.equal(discovery.listView(params(query)), view, query)
+})
+
+test('bare page: the nearby list loads by itself like mobile; the map, chips and list come first, the filters open in a window', async () => {
+  const view = await open('')
+  assert.equal(view.title(), 'Yakındaki Oto Yıkamalar')
+  // nearbyservices.tsx:296-364 — the mount asks for the location and loads the list without waiting for it.
+  assert.ok(view.requests.some(url => url.includes('catalog=nearby')), 'the nearby catalog is requested on mount')
+  assert.ok(view.state.position, 'the location is asked on mount')
+  assert.match(view.text(), /13 oto yıkama bulundu/)
+  assert.equal(view.names().length, 13, 'the list is there without a search button')
+  assert.equal(view.page.find(n => n.type === 'map-stub').length, 1, 'the map is on the page')
+  assert.match(view.text(), /En yakınEn yüksek puanEn uygun fiyat/, 'the sort chips')
+  assert.equal(view.page.find(n => n.type === 'form').length, 0, 'no inline filter form on the landing')
+  assert.equal(view.page.find(n => n.type === 'dialog').length, 0, 'the filter window is closed')
+  await view.click('Filtreler')
+  const dialog = view.page.find(n => n.type === 'dialog')[0]
+  assert.equal(view.page.find(n => n.type === 'form').length, 1, 'the filters are in the window')
+  assert.equal(dialog.props['aria-labelledby'], view.page.find(n => n.type === 'h2' && view.page.text(n) === 'Filtreler')[0].props.id)
+  const searchInput = () => view.page.find(n => n.type === 'input' && n.props.placeholder === 'Servis adı veya hizmet ara...')[0]
+  assert.ok(dialog.place.length < searchInput().place.length && searchInput().place.startsWith(dialog.place), 'the search field is inside the window')
+  view.page.find(n => n.type === 'button' && n.props['aria-label'] === 'Kapat')[0].props.onClick()
+  await view.page.settle()
+  assert.equal(view.page.find(n => n.type === 'dialog').length, 0, 'closed')
+  // "Ara" in the window applies the filters on the search page with the same state, no reload.
+  await view.click('Filtreler')
+  searchInput().props.onChange({ target: { value: 'motor' } })
+  await view.page.settle()
+  const before = view.requests.length
+  await view.page.submit(view.page.find(n => n.type === 'form')[0])
+  await view.page.settle()
+  assert.equal(view.page.find(n => n.type === 'dialog').length, 0, 'the window closes on "Ara"')
+  assert.match(view.title(), /Servis Ara/, 'the filter search page')
+  const sent = view.requests.slice(before).find(url => url.startsWith('/api/services/search'))
+  assert.ok(sent && sent.includes('q=motor'), 'the typed text is what was searched: ' + sent)
+  assert.ok(!sent.includes('catalog='), 'a filtered search is not the nearby catalog: ' + sent)
+  assert.equal(view.page.find(n => n.type === 'form').length, 1, 'the search page keeps its form')
+  assert.equal(view.page.find(n => n.type === 'dialog').length, 0)
+})
+
+test('one location button: the filter form asks for the precise location only (nearbyservices.tsx konumuAc); no IP city detection', async () => {
+  const view = await open('q=motor')
+  assert.equal(view.page.find(n => n.type === 'button' && /^Konum/.test(view.page.text(n))).length, 1, 'a single location button')
+  assert.match(view.text(), /Konumumu kullan/)
+  assert.doesNotMatch(view.text(), /otomatik tespit/i)
+  assert.ok(!view.requests.some(url => url.includes('api/geolocation')), 'no IP geolocation call')
+  await view.click('Konumumu kullan')
+  assert.ok(view.state.position, 'the browser is asked for the position')
+  view.state.position.no()
+  await view.page.settle()
+  assert.match(view.text(), /Konum izni yok/, 'a refusal keeps the list and says so; the button can be pressed again')
+  const again = view.page.find(n => n.type === 'button' && /^Konum/.test(view.page.text(n)))[0]
+  assert.equal(again.props.disabled, false)
 })
 
 test('top list: fair score with m=3, rank independent of the filter, unrated only under Tümü and last', () => {

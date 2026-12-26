@@ -6,6 +6,7 @@ import NotificationBell from '@/components/layout/NotificationBell'
 import { useTheme } from '@/components/providers/ThemeProvider'
 import { useAccount, login } from '@/lib/mobil'
 import { isTabRoot, roleHome } from '@/lib/panelTabs'
+import { useTitleBell } from '../../app/(panel)/isletmem/titleBell'
 import { cn } from '@/lib/utils'
 import { usePanelNav } from './PanelNav'
 import { useGoBack } from './useGoBack'
@@ -17,6 +18,8 @@ export default function PanelHeader() {
   const { theme, toggleTheme } = useTheme()
   const { account, error, checking } = useAccount()
   const { role, path } = usePanelNav()
+  // /isletmem carries its bell in the panel title (ServisPaneli.tsx:642-652): no second one here while it is drawn.
+  const titleBell = useTitleBell()
   // Sub pages (no tab root of their own) get a back button; tab roots show the brand. Independent of the
   // role, so the SSR and the session check show the same control.
   const tabRoot = isTabRoot(path)
@@ -38,7 +41,7 @@ export default function PanelHeader() {
           <Link href={roleHome(role)} className={cn(iconButton, 'px-3 w-auto')} aria-label="TamirHanem ana sayfa">{brand}</Link>
         )}
         <div className="flex items-center gap-1.5">
-          {account && <span data-tour="notification" className="inline-flex"><NotificationBell account={account} compact /></span>}
+  {account && !titleBell && <span data-tour="notification" className="inline-flex"><NotificationBell account={account} compact /></span>}
           <button type="button" className={iconButton} onClick={toggleTheme} aria-label={theme === 'dark' ? 'Aydınlık mod' : 'Karanlık mod'}>
             {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
           </button>

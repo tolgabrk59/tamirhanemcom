@@ -85,8 +85,9 @@ async function run(browser,origin,width){
     await layout(region('Profil Özeti'),region('Soru ve Yanıtlar')); const s=await box(region('Ara ve Filtrele')),l=await box(region('Soru ve Yanıtlar')); if(width<1024)assert.ok(l.y>=s.y+s.height); if(width===390)assert.ok(s.y>=(await box(region('Profil Özeti'))).y+100)
     for(const [n,c,z] of [['Profil Özeti','rgb(245, 158, 11)','14px'],['Ara ve Filtrele','rgb(59, 130, 246)','14px'],['Soru ve Yanıtlar','rgb(16, 185, 129)','15px']])await look(main.getByRole('heading',{name:n,exact:true}),[c,z])
     await shot('sorular-'+who); assert.equal(await ask().count(),owner?0:1)
+    // The questions pages are sub pages: below lg no tab bar is drawn (panelTabs.ts isTabBarPath); the FAB stays inside the screen, above the bar when there is one.
     if(width<1024&&!owner){
-      if(width===390){const f=await box(page.locator('[data-ask-button]')),n=await box(page.locator('nav').filter({has:page.locator('a[href="/profilim"]')}).locator('visible=true').last());assert.ok(f.y+f.height<=n.y,'FAB above bar '+JSON.stringify([f,n]))
+      if(width===390){const shown=page.locator('nav').filter({has:page.locator('a[href="/profilim"]')}).locator('visible=true'),f=await box(page.locator('[data-ask-button]')),n=await shown.count()?await box(shown.last()):null,screen=await page.evaluate(()=>innerHeight);assert.ok(f.y+f.height<=(n?n.y:screen),'FAB above bar '+JSON.stringify([f,n,screen]))
       const last=main.locator('article').last();await last.evaluate(n=>n.scrollIntoView({block:'end'}));await page.evaluate(()=>scrollBy(0,170));await pause(200);const c=await box(last);assert.ok(c.y+c.height<=f.y,'last card '+JSON.stringify([c,f]));await shot('sorular-son-kart');await page.evaluate(()=>scrollTo(0,0))}
     }
     if(!owner){

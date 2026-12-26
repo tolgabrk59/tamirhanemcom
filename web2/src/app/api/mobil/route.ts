@@ -2,8 +2,10 @@ import { NextRequest, NextResponse } from 'next/server'
 import { regionInput, serviceModes } from '@/lib/serviceMode'
 const base = (process.env.STRAPI_API_URL || 'https://api.tamirhanem.net/api').trim().replace(/\/$/, '')
 const rules: Record<string, RegExp> = {
-  GET: /^(business-campaigns\/[1-9]\d{0,14}|questions\/(?:wash-)?services|ratings\/car-wash|appointments\/[1-9]\d{0,14}\/odeme-durumu|appointments-odeme-durumu|questions\/my-questions|service-user-wash-counts\/my-all-service-stats|questions\/service-questions|legal-consent\/status|appointment-ratings\/[1-9]\d{0,14}\/[1-9]\d{0,14}(?:,[1-9]\d{0,14}){0,19}|customer-profile\/detail\/[1-9]\d{0,14}\/[1-9]\d{0,14}|customer-profile\/batch\/[1-9]\d{0,14}\/[1-9]\d{0,14}(?:,[1-9]\d{0,14}){0,49}|browser-push\/key|referrals\/my-code|hizmet-bekleme|bolge-bekleme\/durum|service-flags|customer-reviews\/batch\/[1-9]\d{0,14}(?:,[1-9]\d{0,14}){0,99}|customer-reviews\/can-review\/[1-9]\d*|user-consents|privacy-profile|notifications\/preferences|kullanici-engelleri|support-conversations\/(my|category\/(payment|account|appointment|app|feedback|other)|[1-9]\d*)|business-reviews\/[1-9]\d*\/[1-9]\d{0,3}|business-settlements\/[1-9]\d*\/[1-9]\d{0,3}|business-earnings\/[1-9]\d{0,14}|services\/[1-9]\d*|wash-home-campaigns\/my-service|app-config|service-discounts\/(active|my|service\/[1-9]\d{0,14})|wash-home-campaigns\/grouped|platform-loyalty\/(my-status|eligible-services)|service-user-wash-counts\/(?:my-loyalty-progress|my-status\/[1-9]\d{0,14})|technicians(\/atamalar)?|saat-kapatmalari\/(benim|servis\/[1-9]\d*)|payment\/pending\/[1-9]\d*|account)$/,
-  POST: /^(servis-islem-gecikmeleri|questions\/ask|wash-home-campaigns\/[1-9]\d*\/click|legal-consent\/accept|browser-push\/(subscribe|remove)|hizmet-bekleme|bolge-bekleme|icerik-bildirimleri|kullanici-engelleri|ratings|customer-reviews|user-consents|support-conversations\/(start|[1-9]\d*\/message)|story-upload|wash-home-campaigns\/my-service|appointments\/[1-9]\d*\/(hide-history|customer-no-show|no-show|extend-duration|refund-wallet|refund-card|customer-report-progress|confirm-attendance|archive|cancel|report-delay|report-issue|accept|reject|confirm-completion|vehicle-delivered|vehicle-received|send-reminder|request-new-date|matchDate|service-cancel)|technicians|saat-kapatmalari)$/,
+  GET: /^(business-campaigns\/[1-9]\d{0,14}|questions\/(?:wash-)?services|ratings\/car-wash|appointments\/[1-9]\d{0,14}\/odeme-durumu|appointments-odeme-durumu|questions\/my-questions|service-user-wash-counts\/my-all-service-stats|questions\/service-questions|legal-consent\/status|appointment-ratings\/[1-9]\d{0,14}\/[1-9]\d{0,14}(?:,[1-9]\d{0,14}){0,19}|customer-profile\/detail\/[1-9]\d{0,14}\/[1-9]\d{0,14}|customer-profile\/batch\/[1-9]\d{0,14}\/[1-9]\d{0,14}(?:,[1-9]\d{0,14}){0,49}|browser-push\/key|referrals\/my-code|hizmet-bekleme|bolge-bekleme\/durum|service-flags|customer-reviews\/batch\/[1-9]\d{0,14}(?:,[1-9]\d{0,14}){0,99}|customer-reviews\/can-review\/[1-9]\d*|user-consents|privacy-profile|notifications\/preferences|kullanici-engelleri|support-conversations\/(my|category\/(payment|account|appointment|app|feedback|other)|[1-9]\d*)|business-reviews\/[1-9]\d*\/[1-9]\d{0,3}|business-settlements\/[1-9]\d*\/[1-9]\d{0,3}|business-earnings\/[1-9]\d{0,14}|services\/[1-9]\d*|wash-home-campaigns\/my-service|wash-home-campaigns\/[1-9]\d{0,14}\/eligibility|app-config|service-discounts\/(active|my|service\/[1-9]\d{0,14})|wash-home-campaigns\/grouped|platform-loyalty\/(my-status|eligible-services)|service-user-wash-counts\/(?:my-loyalty-progress|my-status\/[1-9]\d{0,14})|technicians(\/atamalar)?|saat-kapatmalari\/(benim|servis\/[1-9]\d*)|payment\/pending\/[1-9]\d*|account)$/,
+  // guest-auth/login (user decision 2026-12-25): the web makes one guest session per visitor on the first real interaction
+  // on a panel page (src/lib/mobil.ts ensureGuest); the backend quota (guest-auth.js:9-10) is respected through Retry-After.
+  POST: /^(guest-auth\/login|servis-islem-gecikmeleri|questions\/ask|wash-home-campaigns\/[1-9]\d*\/click|legal-consent\/accept|browser-push\/(subscribe|remove)|hizmet-bekleme|bolge-bekleme|icerik-bildirimleri|kullanici-engelleri|ratings|customer-reviews|user-consents|support-conversations\/(start|[1-9]\d*\/message)|story-upload|wash-home-campaigns\/my-service|appointments\/[1-9]\d*\/(hide-history|customer-no-show|no-show|extend-duration|refund-wallet|refund-card|customer-report-progress|confirm-attendance|archive|cancel|report-delay|report-issue|accept|reject|confirm-completion|vehicle-delivered|vehicle-received|send-reminder|request-new-date|matchDate|service-cancel)|technicians|saat-kapatmalari)$/,
   PUT: /^(appointment-note\/[1-9]\d{0,14}|user-preference|questions\/[1-9]\d*\/answer|notifications\/preferences|support-conversations\/[1-9]\d*\/read|services\/[1-9]\d*|wash-home-campaigns\/my-service\/[1-9]\d*|appointments\/[1-9]\d*\/(technician|update-progress)|technicians\/[1-9]\d*)$/,
   PATCH: /^wash-home-campaigns\/my-service\/[1-9]\d*\/toggle-active$/,
   DELETE: /^(users\/delete-account$|kullanici-engelleri|support-conversations|wash-home-campaigns\/my-service|technicians|saat-kapatmalari)\/[1-9]\d*$/,
@@ -76,6 +78,13 @@ async function publicDiscounts(id: string) {
 function categoryName(value: unknown): string | null {
   const name = (value as { name?: unknown } | null | undefined)?.name
   return typeof name === 'string' && name.trim() ? name.trim() : null
+}
+
+// 'YYYY-MM-DD' that is a real calendar day (mobile PastOffers.tsx:728-740 sends a date picker's choice).
+function calendarDay(value: string) {
+  const [year, month, day] = value.split('-').map(Number)
+  const date = new Date(Date.UTC(year, month - 1, day))
+  return year >= 1900 && date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
 }
 
 function earningsSummary(raw: Raw, id: number) {
@@ -160,10 +169,45 @@ async function handle(req: NextRequest) {
   if (!(req.method==='DELETE' && path==='users/delete-account') && !rules[req.method]?.test(path)) return reply({ message: 'İşlem bulunamadı' }, 404)
   if (
     !/^Bearer \S+$/.test(auth) &&
-    !['service-flags','bolge-bekleme/durum','app-config', 'service-discounts/active', 'wash-home-campaigns/grouped', 'ratings/car-wash'].includes(path) && !/^service-discounts\/service\/[1-9]\d{0,14}$/.test(path)
+    !['guest-auth/login','service-flags','bolge-bekleme/durum','app-config', 'service-discounts/active', 'wash-home-campaigns/grouped', 'ratings/car-wash'].includes(path) && !/^service-discounts\/service\/[1-9]\d{0,14}$/.test(path)
   )
     return reply({ message: 'Giriş yapın' }, 401)
   try {
+    if (path === 'guest-auth/login') {
+      // Mobile contexts/AuthContext.tsx:164-168: POST {} with no token; the backend makes the guest and a 7-day JWT
+      // (guest-auth.js:28-99). The client's IP is not forwarded: the backend sees the address this gateway connects from.
+      // A 429 keeps Retry-After so the client waits the quota out; nothing here gets around it.
+      const r = await fetch(base + '/guest-auth/login', {
+        method: 'POST', body: '{}', cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(10000), headers: { 'Content-Type': 'application/json' },
+      })
+      const body = r.status === 204 ? {} : await r.json().catch(() => null)
+      if (r.status === 429) {
+        const retry = r.headers.get('Retry-After')
+        return NextResponse.json(
+          { message: body?.error?.message || 'Çok fazla misafir oturumu isteği. Lütfen biraz sonra tekrar deneyin.' },
+          { status: 429, headers: { 'Cache-Control': 'private, no-store', ...(retry && /^\d+$/.test(retry) ? { 'Retry-After': retry } : {}) } },
+        )
+      }
+      if (!r.ok) return reply({ message: body?.error?.message || 'Misafir oturumu oluşturulamadı.' }, r.status)
+      const id = Number(body?.user?.id)
+      if (typeof body?.jwt !== 'string' || !body.jwt || !Number.isSafeInteger(id) || id <= 0) return reply({ message: 'Misafir oturumu doğrulanamadı.' }, 502)
+      return reply({ jwt: body.jwt, user: { id } })
+    }
+    if (/^wash-home-campaigns\/[1-9]\d{0,14}\/eligibility$/.test(path)) {
+      // Mobile hooks/useWashHomeCampaigns.ts:79-104: GET wash-home-campaigns/:id/eligibility. The backend route is public
+      // and reads the signed-in user from the token (custom-routes.js:74-83); the controller only counts, it writes nothing
+      // (wash-home-campaign.js:459-565). The campaign entity of its reply stays here: the screen has it from the list.
+      // Anything but a clean answer is an error, so the screen keeps its own rule instead of acting on a guess.
+      const r = await fetch(base + '/' + path, { method: 'GET', headers: { Authorization: auth }, cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(10000) })
+      const body = r.status === 204 ? {} : await r.json().catch(() => null)
+      if (!r.ok) return reply({ message: body?.error?.message || 'Kampanya uygunluğu kontrol edilemedi.', code: typeof body?.error?.details?.code === 'string' ? body.error.details.code : undefined }, r.status)
+      if (typeof body?.eligible !== 'boolean') return reply({ message: 'Kampanya uygunluğu doğrulanamadı.' }, 502)
+      const offered = body.discount
+      const discount = offered && (offered.type === 'percentage' || offered.type === 'fixed_amount') && Number.isFinite(Number(offered.value))
+        ? { type: offered.type, value: Number(offered.value), maxAmount: offered.maxAmount != null && Number.isFinite(Number(offered.maxAmount)) ? Number(offered.maxAmount) : null }
+        : null
+      return reply({ eligible: body.eligible, reason: typeof body.reason === 'string' ? body.reason : null, discount })
+    }
     // Mobile QuestionsAndAnswers.tsx fetchServices: every service, or the wash ones when car_wash is the chosen type.
     if (path === 'questions/wash-services' || path === 'questions/services') {
       const wash = path === 'questions/wash-services'
@@ -213,7 +257,7 @@ async function handle(req: NextRequest) {
     }
     if (path.startsWith('appointment-note/') || path === 'user-preference' || path === 'servis-islem-gecikmeleri') {
       // Fixed payload shapes; nothing else from the browser reaches these endpoints.
-      const input = await req.json().catch(()=>({}))
+      const input = (await req.json().catch(()=>({}))) || {}
       let target = path, payload: unknown
       if (path === 'user-preference') {
         if (typeof input.show_only_my_vehicle_content !== 'boolean') return reply({message:'Geçersiz tercih'},400)
@@ -223,10 +267,27 @@ async function handle(req: NextRequest) {
         if (!Number.isInteger(id) || id < 1) return reply({message:'Geçersiz randevu'},400)
         payload = {data:{appointmentId:id}}
       } else {
-        const note = typeof input.data?.pastnote === 'string' ? input.data.pastnote.trim() : ''
-        if (!note || note.length > 2000) return reply({message:'Lütfen bir not girin.'},400)
+        // Mobile app/(user)/PastOffers.tsx:728-760 and 826-857 save through this same road with one field at a time:
+        // pastnote (as before), CompletedDate 'YYYY-MM-DD', PaymentHistory (a finite number of 0 or more). Anything else,
+        // or two fields, is refused here; the backend's own refusal (appointment.js:3382-3390, 400 FIELDS_NOT_ALLOWED)
+        // keeps its status at the reply below. Session and ownership stay the backend's (is-owner, appointment.js:3391-3399).
+        const data = input.data && typeof input.data === 'object' ? input.data : {}
+        const fields = Object.keys(data)
+        let field: Record<string, unknown>
+        if (fields.length === 1 && fields[0] === 'pastnote') {
+          const note = typeof data.pastnote === 'string' ? data.pastnote.trim() : ''
+          if (!note || note.length > 2000) return reply({message:'Lütfen bir not girin.'},400)
+          field = {pastnote:note}
+        } else if (fields.length === 1 && fields[0] === 'CompletedDate') {
+          if (typeof data.CompletedDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(data.CompletedDate) || !calendarDay(data.CompletedDate)) return reply({message:'Geçersiz tarih.'},400)
+          field = {CompletedDate:data.CompletedDate}
+        } else if (fields.length === 1 && fields[0] === 'PaymentHistory') {
+          const amount = data.PaymentHistory
+          if (typeof amount !== 'number' || !Number.isFinite(amount) || amount < 0) return reply({message:'Geçersiz tutar.'},400)
+          field = {PaymentHistory:amount}
+        } else return reply({message:'Geçersiz alan.'},400)
         target = 'appointments/'+path.split('/')[1]
-        payload = {data:{pastnote:note}}
+        payload = {data:field}
       }
       const r = await fetch(base+'/'+target,{method:req.method,headers:{'Content-Type':'application/json',Authorization:auth},cache:'no-store',redirect:'error',body:JSON.stringify(payload)})
       const body = r.status === 204 ? {} : await r.json().catch(()=>({}))
@@ -269,7 +330,7 @@ async function handle(req: NextRequest) {
       }
       return reply({data})
     }
-    if (path === 'service-flags' || (path==='hizmet-bekleme' && req.method==='POST')) {
+    if (path === 'service-flags') {
       // Public remote-configs row (feature_flags JSON); no token is sent, a 403 stays a failure.
       // Mirror configStore: no flags uses defaults, flags without service_types enable nothing.
       let types: Record<string, {enabled?: boolean}> | undefined
@@ -282,12 +343,14 @@ async function handle(req: NextRequest) {
         }
       } catch { /* Expo defaults to car wash on a cold start. */ }
       const disabled = serviceModes.filter(key => types ? types[key]?.enabled !== true : key !== 'car_wash')
-      if(path==='service-flags')return reply({disabled},types?200:503)
+      return reply({disabled},types?200:503)
+    }
+    if (path==='hizmet-bekleme' && req.method==='POST') {
+      // Mobile ServiceTypeSelection.tsx:2371-2376 posts {hizmetTuru} straight to the backend with the session; the flags
+      // are not read first (a closed remote-configs used to stop every registration with a 503 here).
       const input=await req.json().catch(()=>null)
       const hizmetTuru=input?.hizmetTuru
       if(!serviceModes.includes(hizmetTuru))return reply({message:'Geçersiz hizmet.'},400)
-      if(!types)return reply({message:'Hizmet durumu doğrulanamadı.'},503)
-      if(!disabled.includes(hizmetTuru))return reply({message:'Bu hizmet artık açık. Sayfayı yenileyin.'},409)
       return await join('hizmet-bekleme',{hizmetTuru})
     }
     if (path === 'hizmet-bekleme') {

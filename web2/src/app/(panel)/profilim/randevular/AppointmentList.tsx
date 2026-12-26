@@ -14,7 +14,7 @@ import { deliveryView, noShowConfirmation } from '@/lib/noShowVisibility'
 import { inVisitHistory, listVisits, pastServiceOffers, customerFilters, ownerFilters, matchesVisitFilter, visitPriority } from '@/lib/panelRules'
 import { appointmentRefresh } from '@/lib/appointmentEvents'
 import { multiDayRequestBlock } from '@/lib/dateProposal'
-import { Building2, CalendarDays, ClipboardList, HistoryIcon, RefreshCw, Star } from 'lucide-react'
+import { Building2, CalendarDays, CarFront, ClipboardList, HistoryIcon, Plus, RefreshCw, Star } from 'lucide-react'
 import AccountPage from '@/components/account/AccountPage'
 import { api, login, token, useAccount, mobileButton as btn, field, panel } from '@/lib/mobil'
 import { ownerReviewChecks } from '@/lib/review-checks'
@@ -28,7 +28,10 @@ import {receivedRatings} from '@/lib/review-checks'
 import CustomerTrust from './CustomerTrust'
 import {loadTrust, type Trust} from './TrustBadge'
 import { AppAlert } from '@/components/shared/AppAlert'
+import { actionError, actionResult, cancelRefundNote, type ActionResult } from '@/lib/appointmentResult'
 import GecmisOzet from './GecmisOzet'
+import FisKarti, { FisAyirici, FisFiyat } from './FisKarti'
+import { odemeEtiketleri } from '@/lib/fisKarti'
 import { PaymentRow, PaymentStrip, primePayments } from './PaymentStatus'
 import { autoReadyAt, extensionPlan, delayReportAt, primeIds, ownerCardPrice, money, type OwnerPriceFields } from '@/lib/paymentStatus'
 export type Appointment = OwnerPriceFields & {
@@ -70,6 +73,7 @@ export type Appointment = OwnerPriceFields & {
   timeSlot: string
   serviceId: number
   serviceName: string
+  serviceAddress?: string
   vehicleBrand: string
   vehicleModel: string
   vehiclePlate: string
@@ -681,7 +685,53 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
   const [pendingAction,setPendingAction]=useState('')
   const [issueTarget,setIssueTarget]=useState('')
   const [hideTarget,setHideTarget]=useState<Appointment|null>(null)
-  useEffect(()=>{setIssueTarget('');setHideTarget(null);notice('')},[scope])
+  // Result window of an action (mobile showResultModal). Its message is not repeated in the status line.
+  const [result, setResult] = useState<(ActionResult & { id: number }) | null>(null)
+  const resultOrigin = useRef<HTMLElement | null>(null)
+  const closedResult = useRef<number | null>(null)
+  const statusRef = useRef<HTMLParagraphElement>(null)
+  // What took the focus after "Tamam": when a later read removes it (an archived card), the focus would fall to the page.
+  const restored = useRef<HTMLElement | null>(null)
+  // origin: the button that started the action. It belongs to this window alone.
+  function showResult(id: number, shown: ActionResult, origin: HTMLElement | null = null) {
+    notice('')
+    resultOrigin.current = origin
+    setResult({ ...shown, id })
+  }
+  function closeResult() {
+    closedResult.current = result?.id ?? null
+    setResult(null)
+  }
+  // After "Tamam": back to the button that started the action; a button that is gone or disabled
+  // gives way to the card, a card that left the list to the first card, an empty list to its status line.
+  useEffect(() => {
+    const id = closedResult.current
+    if (result || id === null) return
+    closedResult.current = null
+    const origin = resultOrigin.current
+    resultOrigin.current = null
+    const usable = origin?.isConnected && !(origin as HTMLButtonElement).disabled
+    const target = usable ? origin
+      : document.getElementById('appointment-' + id)
+        ?? document.querySelector<HTMLElement>('article[id^="appointment-"]')
+        ?? statusRef.current
+    target?.focus({ preventScroll: !!usable })
+    restored.current = target ?? null
+  }, [result])
+  useEffect(() => {
+    const kept = restored.current
+    if (!kept) return
+    const active = document.activeElement
+    if (kept.isConnected) {
+      if (active !== kept) restored.current = null
+      return
+    }
+    restored.current = null
+    // Focus the reader moved elsewhere in the meantime stays there.
+    if (active && active !== document.body) return
+    (document.querySelector<HTMLElement>('article[id^="appointment-"]') ?? statusRef.current)?.focus()
+  })
+  useEffect(()=>{setIssueTarget('');setHideTarget(null);notice('');setResult(null)},[scope])
   useEffect(() => {
     let active = true
     set([])
@@ -897,10 +947,28 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
     while (end < visible.length && monthOf(visible[end]) === monthOf(visible[from])) end++
     return end - from
   }
+  // The card inside an open detail dialog holds the window: outside it would sit behind the modal.
+  const resultInDetail = !!result && !split && detailId === result.id && detailed.some(row => row.id === result.id)
+  const resultDialog = <AppAlert alert={result && { title: result.title, message: result.message, tone: result.tone }} onClose={closeResult} />
   const statusLine = (
-    <p role="status" className="sticky top-14 lg:top-0 bg-th-bg z-10">
-      {busy || refreshing ? 'Güncelleniyor…' : msg || (!embedded && !pastView && !visible.length ? 'Bu bölümde randevu yok.' : '')}
-    </p>
+    <>
+      <p ref={statusRef} tabIndex={-1} role="status" className="sticky top-14 lg:top-0 bg-th-bg z-10 outline-none">
+        {busy || refreshing ? 'Güncelleniyor…' : msg || (!embedded && !pastView && current.length && !visible.length ? 'Bu bölümde randevu yok.' : '')}
+      </p>
+      {!resultInDetail && resultDialog}
+    </>
+  )
+  // Like the result window: the card of an open detail dialog holds the confirmation.
+  const hideInDetail = !!hideTarget && !split && detailId === hideTarget.id
+  const hideDialog = hideTarget && (
+    <AppAlert alert={{
+      title: 'Randevuyu Kaldır',
+      message: 'Bu randevu listenizden kaldırılacaktır.',
+      buttons: [
+        { text: 'İptal', style: 'cancel' },
+        { text: 'Kaldır', style: 'destructive', onPress: () => void hideVisit(hideTarget.id) },
+      ],
+    }} onClose={() => setHideTarget(null)} />
   )
   const cards = (
     <>
@@ -919,8 +987,10 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
         const card = a.paymentMethod === 'card'
         const hasIssue=!!a.issue && a.issue!=='none'
         const receiveFirst=!owner && s==='Araç Hazır' && !a.received
-        async function act(key: string, title: string, body: object = {}, chosen?: { date: string; timeSlot: string }, afterReceipt?: 'complete'|'issue') {
+        async function act(key: string, title: string, body: object = {}, chosen?: { date: string; timeSlot: string }, afterReceipt?: 'complete'|'issue', refund = '') {
           if (busy || actionLock.current) return
+          // Read before the confirmation and the busy state: the button that gets the focus back after the result window.
+          const origin = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null
           const requestToken = token()
           if (!requestToken) return
           const requestScope = scope
@@ -1006,7 +1076,10 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
               const item = value as { attributes?: Record<string, unknown> } | null | undefined
               return (item?.attributes || item) as Record<string, unknown> | null | undefined
             }
-            let message = r.message || String(r.data?.message || '') || 'İşlem kaydedildi.'
+            const serverMessage = r.message || String(r.data?.message || '')
+            let message = serverMessage || 'İşlem kaydedildi.'
+            // Facts of the result window; shownKey is the action whose mobile text applies.
+            let shownKey = key, closedSlot = '', bonus = r.bonusAdded ? money(Number(r.bonusAmount) || 10) : '', completionMessage = serverMessage
             if (key === 'no-show' && r.pendingPlatformReview) {
               if (embedded) setPendingReview(row)
               else set(previous => previous.map(item => item.id === a.id ? { ...item, review: true } : item))
@@ -1056,9 +1129,13 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
                     const state=record(completed)
                     if(Number(completed?.id)!==a.id || state?.status!=='Tamamlandı' || state.userCompletionConfirmed!==true)throw Error()
                     message=result.message || 'Randevu tamamlandı.'
+                    shownKey='confirm-completion'
+                    completionMessage=message
+                    bonus=result.bonusAdded ? money(Number(result.bonusAmount) || 10) : ''
                   }catch{
                     if(!isCurrent())return
                     message='Teslim kaydedildi. Tamamlama doğrulanamadı. Güncel durumu kontrol edin.'
+                    shownKey='vehicle-received'
                   }
                 }
               }
@@ -1092,17 +1169,33 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
                   if (!isCurrent()) return
                   await api('saat-kapatmalari?service=' + owner.id, 'POST', { ...range, randevuId: a.id }, requestToken)
                   message += ' ' + range.baslangic + '–' + range.bitis + ' arası yeni randevulara kapatıldı.'
+                  closedSlot = range.baslangic + '–' + range.bitis
                 } catch {
                   message = 'Müşteri bilgilendirildi, ancak saat kapatılamadı. Kapalı Saatler ekranından yeniden deneyebilirsiniz.'
+                  closedSlot = 'failed'
                 }
             }
             if (!isCurrent()) return
-            notice(message)
+            const outcome = actionResult(shownKey, {
+              owner: !!owner,
+              status: key === 'update-progress' ? (body as { newStatus?: string }).newStatus : String(answer.status || ''),
+              serverMessage: shownKey === 'confirm-completion' ? completionMessage : serverMessage,
+              leadGen: a.leadGen,
+              pendingReview: !!r.pendingPlatformReview,
+              remaining: Number(r.remainingProposals),
+              minutes: Number((body as { gecikme_suresi_dk?: number }).gecikme_suresi_dk),
+              rebookDays: Number(r.freeRebookDays),
+              bonus,
+              refund,
+              slot: closedSlot,
+            })
+            if (outcome) showResult(a.id, outcome, origin)
+            else notice(message)
             window.dispatchEvent(new Event('th-booking'))
             await reload()
           } catch (e) {
             if (isCurrent()) {
-              notice((e as Error).message)
+              showResult(a.id, actionError(key, (e as Error).message), origin)
               if(pausedTimer){
                 // Resume only after checking whether the server applied the write.
                 try {
@@ -1134,74 +1227,7 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
             </button>
           )
         }
-        return (
-          <Fragment key={a.id}>
-          {pastView && month && <h2 className="pt-2 text-sm font-bold text-th-fg-sub md:col-span-full">{month} · {monthCount(index)} randevu</h2>}
-          <div className={pastView ? 'min-w-0 space-y-4' : 'space-y-4'}>
-          {!pastView && month && <h2 className="pt-2 text-sm font-bold text-th-fg-sub md:col-span-full">{month}</h2>}
-          <AppointmentDetail open={!split && detailId === a.id} id={a.id} close={() => setDetailId(null)}>
-          <article id={'appointment-'+a.id} tabIndex={-1} className={panel+' focus:ring-2 focus:ring-brand-500'}>
-            {detailId===a.id && <p role="status">{busy||refreshing?'Güncelleniyor…':msg}</p>}
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <strong className="min-w-0 flex-1 break-words">{owner ? a.customerName || 'Müşteri #' + a.id : a.serviceName || 'Randevu #' + a.id}</strong>
-              {embedded && detailId !== a.id && (
-                <button type="button" className="shrink-0 self-center underline min-h-11 min-w-11" onClick={() => setDetailId(a.id)}>Detay</button>
-              )}
-              <b className="shrink-0 text-brand-900 dark:text-brand-400">{delivery.status || displayStatus}</b>
-            </div>
-{owner && profiles[a.mine] && <CustomerTrust key={owner.id+"-"+a.mine} service={owner.id} profile={profiles[a.mine]} />}
-            <p>
-              {a.appointmentDate?.slice(0, 10).split('-').reverse().join('.')} · {a.timeSlot} ·{' '}
-              {a.vehicleBrand} {a.vehicleModel} {a.vehiclePlate}
-            </p>
-            <p>
-              {a.services.join(' • ')}{' '}
-              {!owner && a.price > 0 && <strong>{a.price.toLocaleString('tr-TR')} ₺</strong>} {labels[a.paid]}{' '}
-              {labels[a.refund]}
-            </p>
-            {payout && <p className="flex flex-wrap items-center gap-2 text-sm">
-              {payout.label}
-              {payout.free && <span className="rounded-lg bg-sky-500/10 px-2 py-1 text-xs">AKTARILAN</span>}
-              <strong className={'ml-auto tabular-nums ' + (payout.cancelled ? 'text-th-fg-muted line-through' : '')}>
-                {payout.free ? 'Ücretsiz' : money(payout.net)}
-              </strong>
-            </p>}
-            {owner && roster && (roster.assigned[a.id] || (s !== 'İptal' && s !== 'Reddedildi')) && (
-              <AssignmentPicker key={scope} team={roster.team} selected={roster.assigned[a.id]} busy={busy}
-                save={person => saveAssignment(a.id, person)} />
-            )}
-            {owner ? <PaymentRow a={a} /> : <PaymentStrip a={a} band={approved ? refundBand(minutes) : ''} />}
-            {!owner && !!a.pastnote && <p className="rounded-xl border border-th-border/30 p-3 text-sm">{a.pastnote}</p>}
-            {/* Explicit validity from the API (telafiNoteKind): refund notes always stay; the active
-                right and the same-service restored notice hide once used, replaced or past the
-                deadline, also while the page stays open. sameServiceOnly alone shows nothing. */}
-            {!owner && a.telafiNote && (
-              <TelafiNotice key={String(a.telafiNoteKind) + (a.telafi?.deadline ?? a.telafiNoteUntil)} title={a.telafiNote.title} text={a.telafiNote.text} kind={a.telafiNoteKind}
-               valid={a.telafiNoteValid ?? !!a.telafi}
-                until={a.telafiNoteKind === 'refund' ? null : a.telafi?.deadline ?? a.telafiNoteUntil} />
-            )}
-            {!owner && !!a.telafi && !['completed', 'requested'].includes(a.refund) && (
-              <RebookCountdown until={a.telafi.deadline} all={a.telafi.all} />
-            )}
-            {a.review && (
-              <p role="status" className="text-sm font-semibold">
-                {owner
-                  ? 'Teslim anlaşmazlığı inceleniyor. Karar size bildirilecek. Araç sizdeyse işlemi başlatabilirsiniz.'
-                  : 'Servis aracın teslim edilmediğini bildirdi. Ekibimiz sizi arayıp durumu doğrulayacak.'}
-              </p>
-            )}
-            {!owner && delivery.contact && (
-              <div className="flex flex-wrap gap-2">
-                <a className={btn} href={'tel:+' + delivery.contact}>Servisi Ara</a>
-                <a className={btn} href={'https://wa.me/' + delivery.contact + '?text=' + encodeURIComponent('Merhaba, aracımı teslim ettim ancak işlem henüz başlatılmadı.')} target="_blank" rel="noopener noreferrer">WhatsApp</a>
-              </div>
-            )}
-            {!a.review && (a.delay > 0 ? (
-              <p>{!owner && approved && !a.delivered && delayLabel ? delayLabel : a.delay + ' dk gecikme bildirildi'}</p>
-            ) : (
-              a.attendance === 'katilacak' && <p>Katılım onaylandı</p>
-            ))}
-            <div className="flex flex-wrap gap-2">
+        const actions = (<>
               {owner && s === 'Beklemede' && (
                 a.primary ? button('matchDate','Onayla',datePayload(a.primary,false),a.primary) : button('accept','Onayla')
               )}
@@ -1432,7 +1458,7 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
                             cancelReason: key === 'other' ? custom : reasons.find((x) => x.key === key)?.label || '',
                             cancelReasonKey: key,
                             ...(choice ? { cancelChoice: choice } : {}),
-                          })
+                          }, undefined, undefined, paidOnline ? cancelRefundNote(choice, policy.percent, policy.rebookOnly) : '')
                         }}
                       >
                         <select name="cancelReasonKey" required defaultValue="" className={field}>
@@ -1512,7 +1538,7 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
                 owner={!!owner} id={a.id} service={a.serviceId} user={account.id}
                 name={(owner?a.customerName:a.serviceName)||''} given={given[a.id]} received={received[a.id]}
                 allowed={reviewable[a.id]===true} disabled={busy}
-                saved={value=>{generation.current++;setGiven(prev=>({...prev,[a.id]:value}));setReviewable(prev=>({...prev,[a.id]:false}));notice('Değerlendirmeniz başarıyla kaydedildi.');requestRefresh(scope)}} />}
+                saved={value=>{generation.current++;setGiven(prev=>({...prev,[a.id]:value}));setReviewable(prev=>({...prev,[a.id]:false}));showResult(a.id, actionResult('review', { owner: !!owner })!);requestRefresh(scope)}} />}
               {s==='Tamamlandı'&&!a.noShowMarked&&!owner&&reviewable[a.id]===false&&
                 <div className="flex flex-wrap items-center gap-2 rounded-xl bg-slate-50 p-3 text-sm font-semibold text-slate-700">
                   {given[a.id]>0 ? <>
@@ -1544,7 +1570,91 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
                   Tekrar Al
                 </Link>
               })()}
+        </>)
+        return (
+          <Fragment key={a.id}>
+          {pastView && month && <h2 className="pt-2 text-sm font-bold text-th-fg-sub md:col-span-full">{month} · {monthCount(index)} randevu</h2>}
+          <div className={pastView ? 'min-w-0 space-y-4' : 'space-y-4'}>
+          {!pastView && month && <h2 className="pt-2 text-sm font-bold text-th-fg-sub md:col-span-full">{month}</h2>}
+          <AppointmentDetail open={!split && detailId === a.id} id={a.id} close={() => setDetailId(null)}>
+          <article id={'appointment-'+a.id} tabIndex={-1} className={panel+' focus:ring-2 focus:ring-brand-500'+(pastView?' overflow-hidden':'')}>
+            {detailId===a.id && <p role="status">{busy||refreshing?'Güncelleniyor…':msg}</p>}
+            {resultInDetail && result?.id === a.id && resultDialog}
+            {hideInDetail && hideTarget?.id === a.id && hideDialog}
+            {/* The past page draws the receipt of the mobile PastAppointments (FisKarti) in place of the generic header and lines. */}
+            {pastView ? <FisKarti a={a} owner={!!owner} status={String(delivery.status || displayStatus)} /> : (
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <strong className="min-w-0 flex-1 break-words">{owner ? a.customerName || 'Müşteri #' + a.id : a.serviceName || 'Randevu #' + a.id}</strong>
+              {embedded && detailId !== a.id && (
+                <button type="button" className="shrink-0 self-center underline min-h-11 min-w-11" onClick={() => setDetailId(a.id)}>Detay</button>
+              )}
+              <b className="shrink-0 text-brand-900 dark:text-brand-400">{delivery.status || displayStatus}</b>
             </div>
+            )}
+{owner && profiles[a.mine] && <CustomerTrust key={owner.id+"-"+a.mine} service={owner.id} profile={profiles[a.mine]} />}
+            {!pastView && (<>
+            <p>
+              {a.appointmentDate?.slice(0, 10).split('-').reverse().join('.')} · {a.timeSlot} ·{' '}
+              {a.vehicleBrand} {a.vehicleModel} {a.vehiclePlate}
+            </p>
+            <p>
+              {a.services.join(' • ')}{' '}
+              {!owner && a.price > 0 && <strong>{a.price.toLocaleString('tr-TR')} ₺</strong>} {labels[a.paid]}{' '}
+              {labels[a.refund]}
+            </p>
+            </>)}
+            {payout && <p className="flex flex-wrap items-center gap-2 text-sm">
+              {payout.label}
+              {payout.free && <span className="rounded-lg bg-sky-500/10 px-2 py-1 text-xs">AKTARILAN</span>}
+              <strong className={'ml-auto tabular-nums ' + (payout.cancelled ? 'text-th-fg-muted line-through' : '')}>
+                {payout.free ? 'Ücretsiz' : money(payout.net)}
+              </strong>
+            </p>}
+            {owner && roster && (roster.assigned[a.id] || (s !== 'İptal' && s !== 'Reddedildi')) && (
+              <AssignmentPicker key={scope} team={roster.team} selected={roster.assigned[a.id]} busy={busy}
+                save={person => saveAssignment(a.id, person)} />
+            )}
+            {owner ? <PaymentRow a={a} /> : <PaymentStrip a={a} band={approved ? refundBand(minutes) : ''} />}
+            {!owner && !!a.pastnote && <p className="rounded-xl border border-th-border/30 p-3 text-sm">{a.pastnote}</p>}
+            {/* Explicit validity from the API (telafiNoteKind): refund notes always stay; the active
+                right and the same-service restored notice hide once used, replaced or past the
+                deadline, also while the page stays open. sameServiceOnly alone shows nothing. */}
+            {!owner && a.telafiNote && (
+              <TelafiNotice key={String(a.telafiNoteKind) + (a.telafi?.deadline ?? a.telafiNoteUntil)} title={a.telafiNote.title} text={a.telafiNote.text} kind={a.telafiNoteKind}
+               valid={a.telafiNoteValid ?? !!a.telafi}
+                until={a.telafiNoteKind === 'refund' ? null : a.telafi?.deadline ?? a.telafiNoteUntil} />
+            )}
+            {!owner && !!a.telafi && !['completed', 'requested'].includes(a.refund) && (
+              <RebookCountdown until={a.telafi.deadline} all={a.telafi.all} />
+            )}
+            {a.review && (
+              <p role="status" className="text-sm font-semibold">
+                {owner
+                  ? 'Teslim anlaşmazlığı inceleniyor. Karar size bildirilecek. Araç sizdeyse işlemi başlatabilirsiniz.'
+                  : 'Servis aracın teslim edilmediğini bildirdi. Ekibimiz sizi arayıp durumu doğrulayacak.'}
+              </p>
+            )}
+            {!owner && delivery.contact && (
+              <div className="flex flex-wrap gap-2">
+                <a className={btn} href={'tel:+' + delivery.contact}>Servisi Ara</a>
+                <a className={btn} href={'https://wa.me/' + delivery.contact + '?text=' + encodeURIComponent('Merhaba, aracımı teslim ettim ancak işlem henüz başlatılmadı.')} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+              </div>
+            )}
+            {!a.review && (a.delay > 0 ? (
+              <p>{!owner && approved && !a.delivered && delayLabel ? delayLabel : a.delay + ' dk gecikme bildirildi'}</p>
+            ) : (
+              a.attendance === 'katilacak' && <p>Katılım onaylandı</p>
+            ))}
+            {pastView && <FisAyirici />}
+            {pastView ? (
+              <div className="flex flex-wrap items-center gap-2 pb-3">
+                <FisFiyat a={a} etiket={odemeEtiketleri(a, labels)} />
+                {/* mobile 652-665: one row of 34 px buttons, 12 px padding, 12 px text. Here the 44 px touch target stays (min-h-11); the padding and the text follow the phone. */}
+                <div className="ml-auto flex flex-wrap items-center gap-1.5 text-[12px] [&_button]:px-3 [&_a]:px-3">{actions}</div>
+              </div>
+            ) : (
+              <div className="flex flex-wrap gap-2">{actions}</div>
+            )}
           </article>
           </AppointmentDetail>
           </div>
@@ -1574,16 +1684,6 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
       if (session === token()) working(false)
     }
   }
-  const hideDialog = hideTarget && (
-    <AppAlert alert={{
-      title: 'Randevuyu Kaldır',
-      message: 'Bu randevu listenizden kaldırılacaktır.',
-      buttons: [
-        { text: 'İptal', style: 'cancel' },
-        { text: 'Kaldır', style: 'destructive', onPress: () => void hideVisit(hideTarget.id) },
-      ],
-    }} onClose={() => setHideTarget(null)} />
-  )
   const refreshButton = (
     <button type="button" className="inline-flex min-h-11 items-center gap-2 px-3 text-sm font-semibold disabled:opacity-60"
       disabled={busy || historyActions.busy} onClick={() => {
@@ -1592,6 +1692,17 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
         window.dispatchEvent(new Event(appointmentRefresh))
       }}>
       <RefreshCw size={16} aria-hidden /> Yenile
+    </button>
+  )
+  // UI-NOTLARI B.25: like the mobile Wallet header (Wallet.tsx:168), the refresh of the list page is an icon in the title row.
+  const refreshIcon = (
+    <button type="button" aria-label="Yenile" title="Yenile" className="inline-flex size-11 items-center justify-center rounded-xl border border-th-border/40 text-th-fg hover:bg-th-fg/5 disabled:opacity-60"
+      disabled={busy || historyActions.busy} onClick={() => {
+        failedReady.current.clear()
+        notice('')
+        window.dispatchEvent(new Event(appointmentRefresh))
+      }}>
+      <RefreshCw size={18} aria-hidden />
     </button>
   )
   if (embedded) return (
@@ -1612,6 +1723,19 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
     </section>
   )
   const partialNotice = owner && partial && <p role="status">Bazı müşteri puanları yüklenemedi.</p>
+  // UI-NOTLARI B.24 — mobile CarWashMyAppointments.tsx:7942-7967: once the read went well and nothing is left, the
+  // wash icon, a title, a line and (customer) "Randevu Oluştur"; a failed read keeps its error and Yenile (8055-8058).
+  const listEmpty = !busy && !refreshing && !loadFailed && loadedScope === scope && !current.length && !showingOffers
+  const emptyList = (
+    <section aria-label="Boş randevular" className={panel + ' flex flex-col items-center py-10 text-center'}>
+      <CarFront aria-hidden className="size-16 text-brand-500 opacity-50" />
+      <h2>{owner ? 'Henüz randevu yok' : 'Henüz Randevunuz Yok'}</h2>
+      <p>{owner
+        ? 'Müşterileriniz randevu aldığında burada görünür. Fiyatlarınız ve çalışma saatleriniz tam olursa sizi daha kolay bulurlar.'
+        : 'Aracınızın bakımı için ilk adımı atın ve parlak bir başlangıç yapın!'}</p>
+      {!owner && <Link className={btn + ' gap-2'} href="/randevu"><Plus aria-hidden className="size-4" />Randevu Oluştur</Link>}
+    </section>
+  )
   const businessSelect = (account.services?.length||0)>1&&<select aria-label="İşletme seç" className={field} disabled={busy} value={owner?.id} onChange={e=>{generation.current++;set([]);setAssignments(null);setSelected(Number(e.target.value))}}>{account.services?.map(v=><option key={v.id} value={v.id}>{v.name}</option>)}</select>
   const pastFilterBar = (
     <div className="flex flex-wrap gap-2" role="group" aria-label="Geçmiş filtresi">
@@ -1655,13 +1779,14 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
           </section>
         )}
         {settled && listed.length > 0 && !visible.length && <p className="py-6 text-center">Bu filtrede randevu yok.</p>}
-        {hideDialog}
+        {!hideInDetail && hideDialog}
       </AccountPage>
     )
   }
-  // Mobile filter bar: one horizontal row of chips, label and count badge (CarWashMyAppointments 6578-6633).
+  // Mobile filter bar: one horizontal row of chips, label and count badge (CarWashMyAppointments 6578-6633);
+  // without a scrollbar, as there (6575). UI-NOTLARI B.23.
   const chipBar = (
-    <div className="flex gap-2 overflow-x-auto pb-1 lg:flex-wrap lg:overflow-x-visible" role="group" aria-label="Randevu durumu">
+    <div className="flex gap-2 overflow-x-auto pb-1 lg:flex-wrap lg:overflow-x-visible [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Randevu durumu">
       {filters.map(label => (
         <button key={label} type="button" aria-pressed={tab === label}
           className={'shrink-0 whitespace-nowrap rounded-full border px-3 py-2 text-sm ' + (tab === label ? 'border-brand-500 bg-brand-500/15 font-semibold' : 'border-th-border/40')}
@@ -1736,8 +1861,9 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
     </AppointmentDetail>
     </div>)
   return (
-    <AccountPage title="Randevular" subtitle={owner ? 'İşletmenizin randevuları' : 'Randevularınızı buradan yönetin'} icon={CalendarDays} back={false}
-      actions={!owner ? <Link className={btn} href="/randevu">Randevu Al</Link> : undefined}>
+    // Mobile CarWashMyAppointments.tsx:8021-8023: customer "Randevularım" / "Oto Yıkama", owner "Randevular" / "İşletmenizin randevuları".
+    <AccountPage title={owner ? 'Randevular' : 'Randevularım'} subtitle={owner ? 'İşletmenizin randevuları' : 'Oto Yıkama'} icon={CalendarDays} back={false}
+      actions={<>{refreshIcon}{!owner ? <Link className={btn} href="/randevu">Randevu Al</Link> : undefined}</>}>
       {partialNotice}
       {businessSelect}
       <div className="flex flex-wrap items-center justify-between gap-1">
@@ -1747,7 +1873,6 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
           onClick={() => select(showingOffers ? 'Tümü' : offerTab)}>
           {showingOffers ? 'Randevular' : 'Geçmiş Servis Teklifleri'}
         </button>}
-        {refreshButton}
       </div>
       {!showingOffers && chipBar}
       {offers ? <>
@@ -1774,7 +1899,7 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
           {offerCards([chosenOffer], true)}
         </div>
         </div> : <div className='grid gap-4 md:grid-cols-2 md:items-start'>{offerCards(offers, false)}</div>}
-      </> : split
+      </> : listEmpty ? <>{statusLine}{emptyList}</> : split
         ? <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
             {rowsColumn}
             <div aria-label="Seçili randevu" className="lg:sticky lg:top-0 lg:max-h-dvh lg:overflow-y-auto">

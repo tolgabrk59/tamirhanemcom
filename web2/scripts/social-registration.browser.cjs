@@ -6,7 +6,7 @@
 // route stubs exposing exactly the surface SocialLogin.tsx uses; nothing leaves 127.0.0.1 (other hosts abort).
 // Per provider and per width:
 //   A. first login → "Profili Tamamla" (profile card, +90 and formatted phone) → OTP → register → th_user +
-//      welcome screen → "Şimdilik Geç" leaves the landing page for /hizmet-sec; credentials never stored
+//      welcome screen → "Daha sonra ekleyeceğim" (P19: the app's vehicle step) leaves the landing page for /hizmet-sec; credentials never stored
 //   B. delayed register answer: another tab changes th_user before the reply → the late reply must not
 //      overwrite that newer session (LoginModal.tsx socialLogin stale()/previous check)
 //
@@ -504,7 +504,7 @@ module.exports = async function run(browser, origin, width, state) {
         const secrets = provider === 'apple' ? [login.body.identityToken, login.body.nonce, 'auth-code-1'] : Object.values(credentialOf(provider, login))
         await checkNothingStored([...secrets, 'bilet-30dk'])
         assert.equal(new URL(page.url()).pathname, '/', 'A: the welcome step stays on the landing page')
-        await dialog().getByRole('button', { name: 'Şimdilik Geç' }).click()
+        await dialog().getByRole('button', { name: 'Daha sonra ekleyeceğim' }).click()
         await page.waitForURL(origin + '/hizmet-sec')
         assert.equal((await storedUser())?.jwt, JWT[provider], 'A: leaving the welcome step keeps the session')
       })

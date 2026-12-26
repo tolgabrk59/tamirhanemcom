@@ -2,14 +2,21 @@
 // answered here, so nothing leaves 127.0.0.1. `PROBE_WIDTH=390 node scripts/panel-guards.browser.cjs guest` runs one
 // width and one group (guest, login, state, pages, business, forms, home); without them every width and group runs.
 //
-// GUEST      : every (hesap) page and /isletmem shows "Giriş Gerekli" at its own address; no login window opens by itself.
+// GUEST      : every (hesap) page shows "Giriş Gerekli" at its own address; no login window opens by itself. /isletmem* sends
+//              a guest to /profilim with one "Erişim yok" notice (mobile (user)/_layout.tsx:44-55), like a customer.
+// SESSION    : one guest session per visitor, made on the first real interaction on a panel page (user decision
+//              2026-12-25, lib/mobil.ts ensureGuest): a page that only loads asks for none, the first click asks for one,
+//              the record sits in th_guest and never in th_user (scripts/guest-quota.test.cjs).
 // OPEN       : guest pages stay open, no guard card.
 // IN PLACE   : login from the card opens the same page without a reload; ?ekle=1 still opens the add-car form.
-// WINDOWS    : the car form and the two profile windows cover the header, the bottom bar and the rail; their close button works.
+// WINDOWS    : below lg the header and the bar stand on a tab root, on a sub page the header alone (no bar, no strip); from lg the
+//              rail. The car form and the two profile windows (sub pages) cover the header and the rail; their close button works.
 // CUSTOMER   : /isletmem and /isletmem/sorular lead to /profilim with one "Erişim yok" notice.
 // OLD URL    : every old /isletmem?bolum=...#... address opens its new page once (P07); Back does not return to it.
 // FORMS      : the business pages with a real record: each form opens, saves once and sends the expected body.
-// OWNER      : login on /isletmem/kazanc keeps the address; login elsewhere goes to /isletmem.
+// OWNER      : a guest on /isletmem* is sent to /profilim with one "Erişim yok" notice (G2); the owner's deep link keeps its
+//              address, an owner signing in on /profilim stays there (lib/loginDestination.ts) and its "Kazanç" link opens
+//              the panel; login elsewhere goes to /isletmem.
 // ERROR/SLOW : /account 503 shows the retry card (never a redirect); a slow /account never flashes the guest card.
 // PAGES      : /profilim/randevular/gecmis and /profilim/yasal (P08), their old hash addresses and the seven documents.
 // HOME       : '/' is for guests: a session goes to /hizmet-sec or /isletmem without one visible landing frame (P10).
@@ -20,6 +27,7 @@ const path = require('node:path')
 const http = require('node:http')
 const { isolateEnv } = require('./_env.cjs')
 isolateEnv()
+const { guestLogin } = require('./_guest-session.cjs')
 
 const out = path.join('output', 'playwright', 'panel-guards')
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms))
@@ -33,6 +41,8 @@ const HESAP = ['araclar', 'duzenle', 'cuzdanim', 'favoriler', 'degerlendirmeler'
   'teklifler', 'gizlilik', 'engellenenler', 'tercihler', 'sorular', 'randevular/gecmis'].map(name => '/profilim/' + name)
 const SECTIONS = { bilgiler: 'servis-bilgileri', fiyatlar: 'fiyatlar', imkanlar: 'imkanlar', saatler: 'calisma-saatleri', kapali: 'kapali-saatler', personel: 'personel', indirimler: 'indirimler', yorumlar: 'yorumlar' }
 const OWNER = ['/isletmem', '/isletmem/sorular', '/isletmem/kazanc', '/isletmem/indirimler/yeni', '/isletmem/indirimler/5', ...Object.values(SECTIONS).map(name => '/isletmem/' + name)]
+// The pages that draw the phone bar below lg (panelTabs.ts TAB_BAR_PATHS); every other panel page is a sub page without it.
+const BAR_ROOTS = ['/oto-yikama', '/profilim/randevular', '/asistan', '/firsatlar', '/profilim', '/isletmem']
 // The answer of /api/campaigns/<id> (normalizeCampaign): inside its dates, no business.
 const CAMPAIGN = { id: 5, is_active: true, publishedAt: '2026-12-01T00:00:00.000Z', title: 'Misafire açık kampanya', description: 'Test', campaign_category: 'Bakım', terms_conditions: '',
   discount_percentage: 15, start_date: '2026-12-01T00:00:00.000Z', end_date: '2030-12-31T00:00:00.000Z', createdAt: '2026-12-01T00:00:00.000Z', service_type_filter: 'all', campaign_image: null, service: null, services: [] }
@@ -134,6 +144,11 @@ module.exports = async function run(browser, origin, width, only) {
         const { services, jwt, ...profile } = USERS[body.identifier]
         return json({ success: true, jwt, user: profile })
       }
+      // E20: the versions come from the real route, which reads the mock Strapi; state.legalDown fails it.
+      if (url.pathname === '/api/legal/versions') {
+        state.legalCalls = (state.legalCalls || 0) + 1
+        return state.legalDown ? json({ success: false, data: {} }, 502) : route.continue()
+      }
       if (state.fail && target === state.fail) return json({ message: 'fixture' }, 503)
       const own = state.store && (caller?.id === 73 || url.pathname === '/api/categories') && answer(state.store, request.method(), url, request.method() === 'GET' ? null : request.postDataJSON())
       if (own) {
@@ -143,6 +158,12 @@ module.exports = async function run(browser, origin, width, only) {
       if (request.method() === 'DELETE' && target === 'users/delete-account') {
         state.deletes++
         return json({ success: true, cleanupComplete: true })
+      }
+      // The panel's one guest session (lib/mobil.ts ensureGuest): answered for this POST only and counted — GUEST below
+      // expects one after the first click, none from a page that merely loads.
+      if (guestLogin(route)) {
+        state.guestLogins = (state.guestLogins || 0) + 1
+        return
       }
       if (state.profile && url.pathname === '/api/auth/profile')
         return request.method() === 'GET' ? json({ success: true, user: state.profile }) : json({ code: 'PHONE_CHANGE_REAUTH_REQUIRED', methods: ['password'], oldPhoneLast4: '4567' }, 403)
@@ -167,6 +188,12 @@ module.exports = async function run(browser, origin, width, only) {
       if (target === 'support-conversations/my') return json({ success: true, categoryStats: {}, totalUnread: caller?.id === 71 ? 7 : 0 })
       if (target === 'legal-consent/status') return json({ success: true, data: { documents: [] } })
       if (target === 'notifications/preferences') return json({ success: true, data: { masterEnabled: true, categorySettings: {} } })
+      // G3: the bell of the panel title reads /api/user/notifications-full (Strapi GET /notifications, ServisPaneli.tsx:221);
+      // the owner has twelve unread, so the badge shows 9+.
+      if (url.pathname === '/api/user/notifications-full') {
+        const rows = caller?.id === 73 ? Array.from({ length: 12 }, (_, i) => ({ id: i + 1, title: 'Bildirim ' + (i + 1), type: 'system', description: 'Test', date: '2026-12-20T10:00:00.000Z', read: false, relatedId: null })) : []
+        return json({ success: true, userId: caller?.id, data: rows, panelCount: rows.length })
+      }
       return json({ success: true, data: [], disabled: [], features: { paymentMode: 'lead_gen' } })
     })
     return state
@@ -206,7 +233,7 @@ module.exports = async function run(browser, origin, width, only) {
     if (group('guest')) {
     current = 'GUEST'
     state = await session()
-    for (const url of [...HESAP, ...OWNER]) {
+      for (const url of HESAP) {
       current = 'GUEST ' + url
       await go(state, url)
       await card(state).waitFor()
@@ -229,9 +256,36 @@ module.exports = async function run(browser, origin, width, only) {
     assert.equal(await button(gate,'Giriş Yap').count(),1)
     assert.equal(await button(gate,'Vazgeç').count(),1)
     assert.equal(await modal(state).count(),0)
+      // G2 (mobile (user)/_layout.tsx:44-55): a guest on a business screen is sent to the profile tab with the
+      // notice, as a customer is; no sign-in card, no login window.
+      for (const url of OWNER) {
+        current = 'GUEST ' + url
+        await go(state, url)
+        await atPath(state, '/profilim')
+        await alert(state).getByText('Erişim yok', { exact: true }).waitFor()
+        assert.equal(await card(state).count(), 0, 'no sign-in card')
+        assert.equal(await modal(state).count(), 0, 'the login window does not open by itself')
+        await button(alert(state), 'Tamam').click()
+        await alert(state).waitFor({ state: 'detached' })
+        await pause(300)
+        assert.equal(address(state), '/profilim', 'the notice leaves no query behind')
+        assert.equal(await main(state).getByText('Misafir Kullanıcı').first().isVisible(), true)
+        await state.page.reload({ waitUntil: 'domcontentloaded' })
+        await main(state).getByText('Misafir Kullanıcı').first().waitFor()
+        await pause(300)
+        assert.equal(await alert(state).count(), 0, 'shown once')
+      }
+      // The pages above only loaded (no interaction): zero guest sessions so far. The "Tamam" clicks of the OWNER loop were
+      // the first real interactions on /profilim: exactly one guest session, its record in th_guest, never in th_user.
+      current = 'GUEST session'
+      assert.equal(state.guestLogins || 0, 1, 'one POST guest-auth/login after the first click, none for a page that only loads')
+      assert.match(await state.page.evaluate(() => localStorage.getItem('th_guest')), /fixture-guest/, 'the guest record')
+      assert.equal(await state.page.evaluate(() => localStorage.getItem('th_user')), null, 'never a signed-in record')
+      assert.equal(await seen(state, 'Giriş Gerekli'), false, 'no guard card on the way')
     for (const url of OPEN) {
       current = 'OPEN ' + url
       state.campaignCalls = []
+      const guestLogins = state.guestLogins || 0
       await go(state, url)
       await main(state).waitFor()
       if (url === CAMPAIGN_PAGE) await main(state).getByRole('heading', { name: CAMPAIGN.title, exact: true }).waitFor()
@@ -240,6 +294,7 @@ module.exports = async function run(browser, origin, width, only) {
       assert.equal(await card(state).count(), 0, 'open to guests')
       assert.equal(await seen(state, 'Giriş Gerekli'), false, 'the guard card never flashes')
       assert.equal(address(state).split('?')[0], url)
+  assert.equal(state.guestLogins || 0, guestLogins, url + ': the page opens without a new guest-auth call')
       const api = { [CAMPAIGN_PAGE]: '/api/campaigns/' + CAMPAIGN.id, '/firsatlar/indirimler': '/api/campaigns/wash-services' }[url]
       if (api) {
         assert.ok(state.campaignCalls.some(call => call.path === api), 'the page asks for ' + api)
@@ -341,22 +396,41 @@ module.exports = async function run(browser, origin, width, only) {
 
     current = 'WINDOWS car form'
     state = await session('musteri', { profile: { id: 71, username: 'musteri', firstName: 'Test', lastName: 'Müşteri', email: '', phone: '5321234567', gender: 'Kadın', birthDate: '1990-01-01' } })
-    // Every fixed bar of the panel is sampled at its centre and near its corners: the point must belong to the window.
+    // The bar is drawn on the tab roots only (panelTabs.ts TAB_BAR_PATHS): below lg a root has the header and the bar, a sub page
+    // (/profilim/araclar, /profilim/duzenle) the header alone — no bar, no strip; from lg the rail alone.
+    const onRoot = () => BAR_ROOTS.includes(new URL(state.page.url()).pathname)
+    // The fixed bars of the panel, each sampled at its centre and near its corners; with a window open (box) the point must belong to it.
     const covers = async name => {
       const dialog = state.page.getByRole('dialog', { name, exact: true })
       await dialog.waitFor()
       await pause(800) // the page has faded in
-      const bars = await dialog.evaluate(box => [...document.querySelectorAll('header, nav')].flatMap(bar => {
-        const r = bar.getBoundingClientRect()
-        if (getComputedStyle(bar).position !== 'fixed' || !r.width || !r.height || box.contains(bar)) return []
-        const points = [[r.left + r.width / 2, r.top + r.height / 2], [r.left + 24, r.top + 24], [r.right - 24, r.top + 24], [r.left + 24, r.bottom - 12], [r.right - 24, r.bottom - 12]]
-        return [{ bar: bar.tagName + ' ' + [r.left, r.top, r.width, r.height].map(Math.round).join(','), covered: points.map(([x, y]) => box.contains(document.elementFromPoint(x, y))) }]
-      }))
-      assert.equal(bars.length, width < 1024 ? 2 : 1, 'the bars of this width ' + JSON.stringify(bars))
-      assert.ok(bars.every(item => item.covered.every(Boolean)), name + ' covers the bars ' + JSON.stringify(bars))
+      expectBars(name, await barsOf(await dialog.elementHandle()))
       return dialog
     }
+    const barsOf = box => state.page.evaluate(box => {
+      const bars = [...document.querySelectorAll('header, nav')].flatMap(bar => {
+        const r = bar.getBoundingClientRect()
+        if (getComputedStyle(bar).position !== 'fixed' || !r.width || !r.height || (box && box.contains(bar))) return []
+        const points = [[r.left + r.width / 2, r.top + r.height / 2], [r.left + 24, r.top + 24], [r.right - 24, r.top + 24], [r.left + 24, r.bottom - 12], [r.right - 24, r.bottom - 12]]
+        return [{ bar: bar.tagName + ' ' + [r.left, r.top, r.width, r.height].map(Math.round).join(','), covered: points.map(([x, y]) => !box || box.contains(document.elementFromPoint(x, y))) }]
+      })
+      const drawn = [...document.querySelectorAll('nav[aria-label="Uygulama"], [data-panel-bar]')].filter(node => node.getClientRects().length).length
+      return { bars, drawn }
+    }, box)
+    const expectBars = (name, { bars, drawn }) => {
+      const root = onRoot()
+      assert.equal(bars.length, width < 1024 && root ? 2 : 1, name + ': the bars of this width ' + JSON.stringify(bars))
+      assert.equal(drawn, width < 1024 && !root ? 0 : 1, name + ': the bar on a tab root only, the rail from lg ' + JSON.stringify(bars))
+      assert.ok(bars.every(item => item.covered.every(Boolean)), name + ' covers the bars ' + JSON.stringify(bars))
+    }
+    await go(state, '/profilim')
+    await state.page.locator('nav[aria-label="Uygulama"]').locator('visible=true').first().waitFor() // the bar below lg, the rail from lg
+    await pause(300)
+    expectBars('WINDOWS /profilim', await barsOf(null))
     await go(state, '/profilim/araclar')
+    await main(state).waitFor()
+    await pause(300)
+    expectBars('WINDOWS /profilim/araclar', await barsOf(null))
     await button(main(state), 'Araç Ekle').first().click()
     let shown = await covers('Yeni Araç Ekle')
     await shot(state, 'pencere-arac')
@@ -415,18 +489,40 @@ module.exports = async function run(browser, origin, width, only) {
     }
     await done(state, 'CUSTOMER')
 
+    // G2 (mobile (user)/_layout.tsx:44-55, BusinessOnly.tsx): a guest never sits on a business screen, so "in place" is the
+    // owner's own deep link — it keeps its address and draws the panel, no notice — and the guest's way in is the profile.
     current = 'OWNER in place'
+    state = await session('isletme')
+    await go(state, '/isletmem/kazanc')
+    await main(state).locator('[data-owner-panel]').first().waitFor()
+    await pause(800)
+    assert.equal(address(state), '/isletmem/kazanc', 'the owner deep link keeps the address')
+    assert.equal(await alert(state).count(), 0, 'no notice for an owner')
+    await done(state, 'OWNER in place')
+
+    current = 'OWNER after the bounce'
     state = await session()
     await go(state, '/isletmem/kazanc')
-    await card(state).waitFor()
+    await atPath(state, '/profilim')
+    await alert(state).getByText('Erişim yok', { exact: true }).waitFor()
+    await button(alert(state), 'Tamam').click()
+    await alert(state).waitFor({ state: 'detached' })
     await state.page.evaluate(() => { window.sameDocument = true })
     await button(main(state), 'Giriş Yap').click()
     await signIn(state, 'isletme')
+    // lib/loginDestination.ts: an owner is sent to the panel unless it signs in on a panel account page (/isletmem*, /profilim*),
+    // so the profile keeps it in place; its own "Kazanç" link then opens the panel at the deep address, in the same document.
+    await main(state).getByText('Test işletmesi').first().waitFor() // the owner's profile names its business
+    await pause(800)
+    assert.equal(address(state), '/profilim', 'the owner signs in on the profile and stays there')
+    assert.equal(await state.page.evaluate(() => window.sameDocument), true, 'no reload')
+    await state.page.getByRole('link', { name: /^Kazanç/ }).locator('visible=true').first().click() // the owner's own tab
+    await atPath(state, '/isletmem/kazanc')
     await main(state).locator('[data-owner-panel]').first().waitFor()
     await pause(800)
     assert.equal(address(state), '/isletmem/kazanc')
     assert.equal(await state.page.evaluate(() => window.sameDocument), true, 'no reload')
-    await done(state, 'OWNER in place')
+    await done(state, 'OWNER after the bounce')
 
     current = 'OWNER elsewhere'
     state = await session()
@@ -461,11 +557,19 @@ module.exports = async function run(browser, origin, width, only) {
     current = 'CUSTOMER logs in on /isletmem'
     state = await session()
     await go(state, '/isletmem')
-    await card(state).waitFor()
+    // The guest is sent to the profile with the notice before it can sign in (G2); the customer then signs in there.
+    await atPath(state, '/profilim')
+    await alert(state).getByText('Erişim yok', { exact: true }).waitFor()
+    await button(alert(state), 'Tamam').click()
+    await alert(state).waitFor({ state: 'detached' })
     await button(main(state), 'Giriş Yap').click()
     await signIn(state, 'musteri')
     await atPath(state, '/profilim')
-    await alert(state).getByText('Erişim yok', { exact: true }).waitFor()
+    await main(state).getByText('Test Müşteri').first().waitFor()
+    await pause(800)
+    assert.equal(address(state), '/profilim', 'the customer stays on the profile')
+    assert.equal(await alert(state).count(), 0, 'the notice was shown once, to the guest')
+    assert.equal(await main(state).locator('[data-owner-panel]').count(), 0, 'no panel for a customer')
     await done(state, 'CUSTOMER logs in on /isletmem')
     }
 
@@ -589,8 +693,35 @@ module.exports = async function run(browser, origin, width, only) {
     const hrefs = await links.evaluateAll(items => items.map(item => item.getAttribute('href')))
     const titles = new Set()
     assert.deepEqual(hrefs.map(href => href.split('/').pop()), ['kullanici-sozlesmesi', 'kvkk', 'gizlilik-politikasi', 'acik-riza', 'mesafeli-hizmet', 'iptal-iade', 'etk'])
+    // E20: every row has a version line from the first paint. The API's values replace the bundled ones ...
+    const versions = () => main(state).getByText(/^Sürüm v\d/).allInnerTexts()
+    assert.equal((await versions()).length, 7)
+    await main(state).getByText('Sürüm v1.0 • 2026-12-01').first().waitFor()
+    assert.deepEqual(await versions(), Array(7).fill('Sürüm v1.0 • 2026-12-01'))
+    // ... and when the API fails the rows keep the values of the mobile constants.
+    state.legalDown = true
+    const asked = state.legalCalls
+    await go(state, '/profilim/yasal')
+    await h1(state, 'Yasal Dokümanlar').waitFor()
+    for (let i = 0; i < 50 && state.legalCalls === asked; i++) await pause(100)
+    assert.ok(state.legalCalls > asked, 'the versions were asked again')
+    await pause(300)
+    assert.deepEqual(await versions(), ['Sürüm v1.5 • 2026-12-10', 'Sürüm v1.3 • 2026-12-10', 'Sürüm v1.2 • 2026-12-10', 'Sürüm v1.2 • 2026-04-22',
+      'Sürüm v1.4 • 2026-10-24', 'Sürüm v1.4 • 2026-10-24', 'Sürüm v1.2 • 2026-04-22'])
+    state.legalDown = false
     await fits(state, 'legal list')
     await shot(state, 'yasal')
+    // E51: the panel help centre draws the coloured category icons of mobile; the public page keeps its own look.
+    const helpIcons = () => main(state).locator('button[aria-expanded] > span[aria-hidden]:first-child')
+    await go(state, '/profilim/yardim')
+    await h1(state, 'Yardım Merkezi').waitFor()
+    assert.deepEqual(await helpIcons().evaluateAll(items => items.map(item => [getComputedStyle(item).color, !!item.querySelector('svg')])),
+      [['rgb(59, 130, 246)', true], ['rgb(16, 185, 129)', true], ['rgb(245, 158, 11)', true], ['rgb(139, 92, 246)', true], ['rgb(236, 72, 153)', true]])
+    await fits(state, 'panel help')
+    await shot(state, 'yardim')
+    await go(state, '/yardim')
+    await main(state).getByText('Randevu İşlemleri').first().waitFor()
+    assert.equal(await helpIcons().count(), 0)
     for (const href of hrefs) {
       current = 'LEGAL ' + href
       const response = await go(state, href)
@@ -692,6 +823,52 @@ module.exports = async function run(browser, origin, width, only) {
     }
     console.log(width, titles.join(' | '))
     await done(state, 'BUSINESS')
+    // The title (and its bell) is drawn once the four mandatory setup steps are done (lib/panelRules.ts setupSteps, mobile
+    // kurulum.ts): the fixture record is at 3 / 4 (no photo), so /isletmem shows the setup scene. While it does there is no
+    // title bell and the phone header / the rail keep theirs, with the same unread (titleBell.ts, PanelHeader.tsx, PanelRail.tsx).
+    current = 'BELL during setup'
+    state = await session('isletme', { store: business() })
+    await go(state, '/isletmem')
+    await main(state).locator('[data-setup-scene]').waitFor()
+    assert.equal(await main(state).getByText('3 / 4', { exact: true }).count(), 2, 'the fixture business is at 3 / 4')
+    assert.equal(await main(state).locator('[data-panel-bell]').count(), 0, 'no title bell during the setup')
+    const barBell = state.page.locator('[data-tour="notification"] button[aria-haspopup="dialog"]:visible')
+    await barBell.waitFor()
+    await state.page.waitForFunction(() => document.querySelector('[data-tour="notification"] button')?.getAttribute('aria-label') === 'Bildirimler, 12 okunmamış')
+    // The phone header and the rail both keep theirs in the DOM; one of them is on screen at a width.
+    assert.equal(await state.page.locator('[data-panel-bell], [data-tour="notification"]:visible').count(), 1, 'one bell during the setup')
+    assert.equal(await barBell.locator('span').last().innerText(), '9+', 'the unread of the panel list, 9+ over nine')
+    await shot(state, 'panel-bell-setup')
+    await done(state, 'BELL during setup')
+    // G3 (ServisPaneli.tsx:642-652): the bell sits in the panel title, with the unread of the panel list (9+ over nine);
+    // it opens the notification window over the panel, which closes back onto the bell.
+    current = 'BELL'
+    const ready = business()
+    ready.service.ProfilePicture = { url: '/uploads/fixture-isletme.jpg' } // the fourth mandatory step
+    state = await session('isletme', { store: ready })
+    await go(state, '/isletmem')
+    const bell = main(state).locator('[data-panel-bell]')
+    await bell.waitFor()
+    await state.page.waitForFunction(() => document.querySelector('[data-panel-bell]')?.getAttribute('aria-label') === 'Bildirimler, 12 okunmamış')
+    assert.equal(await bell.locator('[data-panel-bell-badge]').innerText(), '9+')
+    assert.equal(await bell.getAttribute('aria-haspopup'), 'dialog')
+    assert.equal(await main(state).locator('[data-panel-hero] h1').count(), 1, 'the bell adds no heading')
+    // One bell in all (ServisPaneli.tsx:642-652): while the title bell is drawn, the phone header (PanelHeader.tsx)
+    // and the rail (PanelRail.tsx) hide theirs, whatever the width; the title bell is the tour target.
+    assert.equal(await state.page.locator('[data-panel-bell], [data-tour="notification"]').count(), 1, 'the title bell is the only bell')
+    assert.equal(await bell.getAttribute('data-tour'), 'notification')
+    await fits(state, 'BELL')
+    await shot(state, 'panel-bell')
+    await bell.click()
+    const window_ = state.page.locator('[data-notification-panel]').first()
+    await window_.waitFor()
+    await window_.getByText('12 bildirim • 12 okunmamış').waitFor()
+    assert.equal(await bell.getAttribute('aria-expanded'), 'true')
+    await shot(state, 'panel-bell-open')
+    await window_.getByRole('button', { name: 'Geri' }).click()
+    await window_.waitFor({ state: 'detached' })
+    assert.equal(await bell.getAttribute('aria-expanded'), 'false')
+    await done(state, 'BELL')
     }
 
     if (group('forms')) {
@@ -729,14 +906,26 @@ module.exports = async function run(browser, origin, width, only) {
     }
     const columns = selector => page.evaluate(selector => getComputedStyle(document.querySelector(selector)).gridTemplateColumns.split(' ').length, selector)
     // Phone keys go with the page: the user must be able to read the last row while it is open.
+    // The business forms are sub pages: below lg no tab bar is drawn there (panelTabs.ts isTabBarPath), so the fixed Kaydet
+    // sits on the safe area — the bottom edge of the screen — uncovered, and no bar or strip is drawn under it.
     const saveClearsTabs = async () => {
-      const result = await page.evaluate(() => {
-        const save = [...document.querySelectorAll('button')].filter(node => node.textContent.trim() === 'Kaydet').map(node => node.getBoundingClientRect()).find(r => r.bottom > innerHeight - 200)
-        const bar = [...document.querySelectorAll('div')].map(node => ({ node, r: node.getBoundingClientRect() }))
-          .filter(item => getComputedStyle(item.node).position === 'fixed' && item.r.bottom >= innerHeight - 2 && item.r.top < innerHeight - 20).map(item => item.r)[0]
-        return save && bar ? save.bottom <= bar.top + 1 : true
+      // A short viewport makes the sticky Kaydet stick; the viewport is put back before the form goes on.
+      await page.setViewportSize({ width, height: 500 })
+      await pause(300)
+      const found = await page.evaluate(() => {
+        const save = [...document.querySelectorAll('button')].filter(node => node.textContent.trim() === 'Kaydet').map(node => ({ node, r: node.getBoundingClientRect() })).find(item => item.r.bottom > innerHeight - 200)
+        let holder = null
+        for (let at = save && save.node; at; at = at.parentElement) if (/fixed|sticky/.test(getComputedStyle(at).position)) { holder = at.getBoundingClientRect().bottom; break }
+        const hit = save && save.node.contains(document.elementFromPoint(save.r.left + save.r.width / 2, save.r.top + save.r.height / 2))
+        const drawn = [...document.querySelectorAll('nav[aria-label="Uygulama"], [data-panel-bar]')].filter(node => node.getClientRects().length).length
+        return { save: save ? save.r.bottom : null, holder, hit, drawn, edge: innerHeight }
       })
-      assert.ok(result, current + ': the fixed Kaydet stays above the tab bar')
+      await page.setViewportSize({ width, height: 900 })
+      await pause(300)
+      assert.ok(found.save !== null && found.save <= found.edge + 1, current + ': the fixed Kaydet is inside the screen ' + JSON.stringify(found))
+      assert.ok(found.holder !== null && Math.abs(found.holder - found.edge) <= 1, current + ': without a tab bar the Kaydet holder sits on the safe area ' + JSON.stringify(found))
+      assert.equal(found.hit, true, current + ': nothing covers the Kaydet ' + JSON.stringify(found))
+      assert.equal(found.drawn, 0, current + ': a sub page draws no tab bar below lg ' + JSON.stringify(found))
     }
 
     // Tamam of a result window goes back: there must be a real page before the first form, not about:blank.
@@ -993,12 +1182,14 @@ module.exports = async function run(browser, origin, width, only) {
     store.slow = 1500
     await button(area, 'İndirimi Güncelle').click()
     await pause(200)
-    await page.locator('a[href="/profilim/randevular"]:visible').first().click()
-    await atPath(state, '/profilim/randevular')
+    // The form is a sub page: below lg it draws no tab bar (panelTabs.ts isTabBarPath), so the user leaves through the page's
+    // own legal footer, an in-app link at every width; Geri would lead to the list the finished save opens itself.
+    await page.locator('footer nav[aria-label="Yasal"] a[href="/kvkk"]').click()
+    await atPath(state, '/kvkk')
     await pause(2000)
     store.slow = 0
     assert.equal(store.writes.length, count + 1)
-    assert.equal(address(state), '/profilim/randevular', 'a finished save does not pull the user back')
+    assert.equal(address(state), '/kvkk', 'a finished save does not pull the user back')
 
     // Opened in a new tab (no history): Geri goes up the parents and never bounces back.
     current = 'FORM back without history'
@@ -1042,6 +1233,8 @@ module.exports = async function run(browser, origin, width, only) {
           const box = hero.getBoundingClientRect()
           const top = document.elementFromPoint(innerWidth / 2, Math.min(innerHeight - 100, Math.max(box.top + 100, 100)))
           if (getComputedStyle(hero).visibility === 'visible' && top && hero.contains(top)) add('landing-frames')
+          // What stood on the sample point while the hero was visible but not on top (diagnosis of a low count).
+          else if (getComputedStyle(hero).visibility === 'visible') sessionStorage.setItem('landing-cover', top ? top.tagName + (top.id ? '#' + top.id : '') + '.' + String(top.className).slice(0, 60) : 'none')
         }
         const channel = new MessageChannel()
         channel.port1.onmessage = sample // right after the paint of the frame
@@ -1052,7 +1245,16 @@ module.exports = async function run(browser, origin, width, only) {
       return target
     }
     const count = (target, key = 'landing-frames') => target.page.evaluate(name => Number(sessionStorage.getItem(name) || 0), key)
-    const field = target => target.page.locator('#home-service-search')
+    // The landing replaces the streamed skeleton (the recorded cover, DIV.min-h-[60vh]) some samples after its field is
+    // visible, and how many samples fit in a fixed window depends on the machine's load (2026-12-25, 1366: 89-109 alone,
+    // 41-45 beside three probes, 9 in the four-wide package). The claim is that the counter does see the landing, so
+    // wait for the count, within the page's own default timeout, not for the clock.
+    const seenByCounter = target => target.page.waitForFunction(() => Number(sessionStorage.getItem('landing-frames') || 0) > 10)
+    // The landing arrives as a hidden streamed segment that a script moves into <main>. Until that script runs, the hidden
+    // copy sits beside the drawn field for a moment (measured: 22 ms, never two visible), whatever SessionGates does: its
+    // store (SessionGates.tsx:23-29) keeps React from throwing the server HTML away and drawing a second VISIBLE copy, which
+    // a context did (12 of 12). So: one field AND visible. A copy that stays fails here after the timeout.
+    const field = target => ({ waitFor: () => target.page.waitForFunction(() => { const all = document.querySelectorAll('#home-service-search'); return all.length === 1 && all[0].getClientRects().length > 0 }) })
     const hub = target => main(target).getByRole('heading', { level: 1, name: 'Hangi hizmeti arıyorsunuz?', exact: true })
     const brand = target => target.page.getByRole('link', { name: 'TamirHanem ana sayfa', exact: true })
     const publicSite = target => target.page.getByRole('link', { name: 'Normal Site', exact: true })
@@ -1067,8 +1269,9 @@ module.exports = async function run(browser, origin, width, only) {
     state = await watch(await session())
     await go(state, '/')
     await field(state).waitFor()
-    await pause(1500)
+    await seenByCounter(state)
     assert.equal(address(state), '/', 'a guest stays on the landing')
+    console.log('landing frames of a guest', await count(state), 'cover:', await state.page.evaluate(() => sessionStorage.getItem('landing-cover')))
     assert.ok(await count(state) > 10, 'the frame counter sees the landing of a guest: ' + await count(state))
     await fits(state, current)
     await shot(state, 'home-misafir')
@@ -1162,7 +1365,7 @@ module.exports = async function run(browser, origin, width, only) {
     await state.page.addInitScript(() => localStorage.setItem('th_user', '{bozuk'))
     await go(state, '/')
     await field(state).waitFor()
-    await pause(1500)
+    await seenByCounter(state)
     assert.equal(address(state), '/')
     assert.ok(await count(state) > 10, 'the landing is shown')
     assert.deepEqual(complaints, [], 'no console error')

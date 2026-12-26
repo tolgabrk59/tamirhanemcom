@@ -172,7 +172,8 @@ function Row({ item, state, now, priority, last }: { item: Flow['items'][number]
   return line(otherDay ? originalDay(original, now) : end, (
     <Link href={href} prefetch={false} className={cn(focus, 'block space-y-1.5 rounded-xl border p-3 text-sm hover:border-brand-500', border, priority && 'bg-brand-500/[0.06] shadow-md')}>
       {tag && <span className="flex flex-wrap items-center gap-2 text-xs">
-        <span className={cn('rounded-full bg-gradient-to-r px-2.5 py-0.5 font-bold text-mobile-ink', fill)}>{tag}</span>
+        {/* The ink reads 4.43:1 on the dark end of the blue (#0EA5E9); sky-950 reads 5.01:1 there. The yellow tags keep the ink (5.71:1 or more). */}
+        <span className={cn('rounded-full bg-gradient-to-r px-2.5 py-0.5 font-bold', state === 'ongoing' ? 'text-sky-950' : 'text-mobile-ink', fill)}>{tag}</span>
         {otherDay && <span className="text-th-fg-sub">{originalDay(original, now)} · {time(original)} randevusu</span>}
       </span>}
       <span className="flex items-center gap-2"><Plate plate={a.vehiclePlate} />{customer}<b className="tabular-nums">{price}</b></span>

@@ -7,12 +7,13 @@ import { bookingSteps, type FlowStep } from '@/lib/bookingSteps'
 import { BookingGate, PriceOptions, RightOption } from './BookingControls'
 import { useServiceMode } from '@/components/ServiceMode'
 import {bestWashOffer, listOfferEligible, type ServiceStats, MAX_PENDING_APPOINTMENTS, PENDING_LIMIT_MESSAGE, pendingSummary, eligibleCampaign, type WashStatus, campaignEntry, coversSelection, giftCampaign,discount,grid,isClosureList,type ClosedPeriod,overlapsClosure,happy,happyNotice,type Campaign,type Preference} from '@/lib/wash'
+import {appointmentLabel} from '@/lib/wash'
 import { providerOffer, sortProviders, type ProviderSort } from '@/lib/providerList'
 import { useBookingLocation } from '@/lib/useBookingLocation'
 import { useRoadDistances } from '@/lib/useRoadDistances'
 import { distanceText, haversineKm, ratingText } from '@/lib/homeRules'
 import { validPoint } from '@/lib/roadDistance'
-import {vehicleKind,keyOf,SERVICE_LABELS,conflictsWithSelection} from '@/lib/washCatalog'
+import {vehicleKind,keyOf,SERVICE_LABELS,SERVICE_INCLUDED_BY,conflictsWithSelection} from '@/lib/washCatalog'
 import { telafiPreview } from '@/lib/telafi'
 import {agreement} from '@/lib/washAgreement'
 import { iframeReturnPaymentId, paymentId, returnedPending, storePaymentSummary, storePending, rememberSelection, matchingPending } from '@/lib/paymentReturn'
@@ -39,8 +40,11 @@ import {
   Star,
   Send,
   CircleCheckBig,
+  Sparkles,
+  Building2,
+  Lock,
+  Plus,
 } from 'lucide-react'
-import AnimatedSection from '@/components/shared/AnimatedSection'
 import { cn } from '@/lib/utils'
 import { categoryMatchesType, classifyCategoryType } from '@/lib/serviceCategory'
 import { bookableModes } from '@/lib/serviceMode'
@@ -355,6 +359,16 @@ export default function RandevuPage() {
   const [searchAttempt, setSearchAttempt] = useState(0)
   const [servicesLoading, setServicesLoading] = useState(false)
   const [loading, setLoading] = useState(false)
+  // Entering the provider step with a business already chosen (a link, or back from the date step): the summary alone,
+  // as mobile has no provider step for a fixed service (CarWashAppointment.tsx:8071-8075); "Değiştir" opens the list.
+  // The discount is chosen at the provider step; the date step only offers "Kampanyayı Değiştir" (:3316-3325, :6587-6599).
+  const [providerListOpen, setProviderListOpen] = useState(true)
+  const [campaignOpen, setCampaignOpen] = useState(false)
+  useEffect(() => {
+    if (currentStep === 'form-provider') setProviderListOpen(!selectedService)
+    setCampaignOpen(false)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per step entry; a pick from the list must not close it
+  }, [currentStep])
 
   // Status
   const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error'>('idle')
@@ -1442,7 +1456,7 @@ export default function RandevuPage() {
             <div className="w-20 h-20 rounded-full bg-green-500/20 border-2 border-green-500 flex items-center justify-center mx-auto mb-6">
               <Check className="w-10 h-10 text-green-500" />
             </div>
-            <h2 id="booking-result" ref={focusBookingHeading} tabIndex={-1} className="text-2xl font-display font-bold text-th-fg mb-3">Randevunuz Alındı!</h2>
+            <h2 id="booking-result" ref={focusBookingHeading} tabIndex={-1} className="text-2xl font-display font-bold text-th-fg mb-3 outline-none">Randevunuz Alındı!</h2>
             <p className="text-th-fg-sub mb-6">{submitMessage}</p>
 
             <div className="p-4 rounded-xl bg-th-overlay/[0.03] border border-th-border/[0.08] text-left space-y-2 text-sm mb-8 [&>div]:gap-4 [&>div>span:last-child]:text-right [&>div>span:last-child]:break-words [&>div>span:last-child]:min-w-0">
@@ -1465,7 +1479,7 @@ export default function RandevuPage() {
               {appointmentDate && (
                 <div className="flex justify-between">
                   <span className="text-th-fg-sub">Tarih</span>
-                  <span className="text-th-fg font-medium">{appointmentDate}{appointmentTime ? ` ${appointmentTime}` : ''}</span>
+                  <span className="text-th-fg font-medium">{appointmentLabel(appointmentDate, appointmentTime)}</span>
                 </div>
               )}
               {phone && <div className="flex justify-between">
@@ -1541,6 +1555,7 @@ export default function RandevuPage() {
   const index = visibleSteps.findIndex(step => step.key === currentStep)
   const next = visibleSteps[index + 1]
   const pickingServices = currentStep === 'form-services'
+  const providerCollapsed = wash && currentStep === 'form-provider' && !!selectedService && !providerListOpen
   const goToStep = (target: number) => {
     const step = visibleSteps[target]
     if (!step || loading || (target > index && !step.reachable)) return
@@ -1582,35 +1597,28 @@ export default function RandevuPage() {
           <span className="text-sm font-bold text-amber-900 dark:text-brand-500">{formatPrice(confirmedPayable ?? finalPricing.discounted)}</span>
         </div>
         <p className="text-xs text-th-fg-sub">Tahmini süre: {finalPricing.duration} dakika</p>
+        {wash && chosen && !finalPricing.savings && (!appointmentDate || !appointmentTime) && <p className="text-xs text-th-fg-sub">Seçili indirim tarih ve saat seçilince uygulanır.</p>}
       </div>
     </section>
   ) : null
   // ─── Render ────────────────────────────────────────────────
   return (
-    <PanelPage variant="split" aside={priceSummary} className="overflow-x-clip pb-28">{!rebook&&wash&&!!jwt&&submitStatus!=='success'&&activeRight && <TelafiReminder key={activeRight.id} active={activeRight}/>}
-
-      {/* Page Header */}
-      <section className="section-container mb-12">
-        <AnimatedSection>
-          <div className="text-center">
-            <h1 className="text-4xl md:text-5xl font-display font-bold mb-4">
-              Randevu <span className="text-gold">Al</span>
-            </h1>
-            <p className="text-th-fg-sub text-lg max-w-2xl mx-auto">
-              Aracın için en uygun servise hızlıca randevu oluştur.
-            </p>
-          </div>
-        </AnimatedSection>
-      </section>
-      <nav aria-label="Randevu adımları" className="mb-6 flex items-start">
+    // Mobile CarWashAppointment.tsx:8013-8015: GlobalHeader "Oto Yıkama Randevusu" / "Adım N/M". The mobile app has no
+    // active appointment screen for the other types (its general screen was retired), so they keep the former title.
+    <PanelPage variant="split" aside={priceSummary} className="overflow-x-clip pb-28" title={wash ? 'Oto Yıkama Randevusu' : 'Randevu Al'} subtitle={index < 0 ? '' : `Adım ${index + 1}/${visibleSteps.length}`}>{!rebook&&wash&&!!jwt&&submitStatus!=='success'&&activeRight && <TelafiReminder key={activeRight.id} active={activeRight}/>}
+      {/* Mobile CarWashAppointment.tsx:8050-8063: a 3 px bar filled up to the current step, the indicators under it. */}
+      <nav aria-label="Randevu adımları" className="mb-4">
+        <div aria-hidden="true" className="h-[3px] overflow-hidden rounded-full bg-brand-500/15"><div className="h-full rounded-full bg-gradient-to-r from-[#FFF4D1] via-[#FFD968] to-[#FFC507]" style={{ width: `${index < 0 ? 0 : Math.round(((index + 1) / visibleSteps.length) * 100)}%` }} /></div>
+        <div className="mt-3 flex items-start">
         {visibleSteps.map((step, position) => (
           <button key={step.key} type="button" aria-current={position === index ? 'step' : undefined}
             disabled={loading || (position > index && !step.reachable)} onClick={() => goToStep(position)}
-            className="flex min-w-0 flex-1 flex-col items-center gap-2 text-[11px] font-semibold disabled:opacity-60 md:text-sm">
-            <span className={cn('grid size-9 place-items-center rounded-full',position <= index ? 'bg-brand-500 text-[#5A5A5A]' : 'bg-th-bg-alt')}>{step.number}</span>
+            className="flex min-w-0 flex-1 flex-col items-center gap-2 text-[11px] font-semibold disabled:cursor-default md:text-sm">
+            <span className={cn('grid size-7 place-items-center rounded-full',position <= index ? 'bg-brand-500 text-mobile-ink' : 'bg-th-overlay/10 text-th-fg')}>{step.number}</span>
             <span>{step.label}</span>
           </button>
         ))}
+        </div>
       </nav>
         <AnimatePresence mode="wait" custom={direction}>
 
@@ -1625,7 +1633,7 @@ export default function RandevuPage() {
               transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
             >
               <div className="glass-card p-6 md:p-8">
-                <h2 className="text-xl font-display font-bold text-th-fg mb-6 flex items-center gap-3">
+                <h2 className="text-xl font-display font-bold text-th-fg mb-4 flex items-center gap-3">
                   <Car className="w-5 h-5 text-brand-500" />
                   Araç Seçimi
                 </h2>
@@ -1651,9 +1659,9 @@ export default function RandevuPage() {
                                 : 'border-th-border/[0.08] bg-th-overlay/[0.03] hover:border-brand-500/30'
                             )}
                           >
-                            <Car className={cn('w-5 h-5 shrink-0', selectedVehicleId === String(v.id) ? 'text-brand-500' : 'text-th-fg-sub')} />
+                            <Car className={cn('w-5 h-5 shrink-0', selectedVehicleId === String(v.id) ? 'text-amber-900 dark:text-brand-500' : 'text-th-fg-sub')} />
                             <div className="flex-1 min-w-0">
-                              <span className={cn('font-medium', selectedVehicleId === String(v.id) ? 'text-brand-500' : 'text-th-fg')}>
+                              <span className={cn('font-medium', selectedVehicleId === String(v.id) ? 'text-amber-900 dark:text-brand-500' : 'text-th-fg')}>
                                 {v.brand} {v.model}
                               </span>
                               {(v.year || v.fuelType) && (
@@ -1663,7 +1671,7 @@ export default function RandevuPage() {
                               )}
                             </div>
                             {selectedVehicleId === String(v.id) && (
-                              <Check className="w-4 h-4 text-brand-500 shrink-0" />
+                              <Check className="w-4 h-4 text-amber-900 dark:text-brand-500 shrink-0" />
                             )}
                           </button>
                         ))}
@@ -1678,8 +1686,8 @@ export default function RandevuPage() {
                               : 'border-th-border/[0.08] bg-th-overlay/[0.03] hover:border-brand-500/30 border-dashed'
                           )}
                         >
-                          <span className={cn('text-lg leading-none', selectedVehicleId === 'new' ? 'text-brand-500' : 'text-th-fg-sub')}>+</span>
-                          <span className={cn('font-medium', selectedVehicleId === 'new' ? 'text-brand-500' : 'text-th-fg-sub')}>
+                          <span className={cn('text-lg leading-none', selectedVehicleId === 'new' ? 'text-amber-900 dark:text-brand-500' : 'text-th-fg-sub')}>+</span>
+                          <span className={cn('font-medium', selectedVehicleId === 'new' ? 'text-amber-900 dark:text-brand-500' : 'text-th-fg-sub')}>
                             Yeni araç ekle
                           </span>
                         </button>
@@ -1717,7 +1725,7 @@ export default function RandevuPage() {
                                 className={cn(
                                   'flex items-center justify-center gap-2 py-3 rounded-xl border text-sm font-medium transition-all duration-200',
                                   vehicleType === 'otomobil'
-                                    ? 'bg-brand-500/10 border-brand-500 text-brand-500 shadow-glow-sm'
+                                    ? 'bg-brand-500/10 border-brand-500 text-amber-900 dark:text-brand-500 shadow-glow-sm'
                                     : 'border-th-border/[0.08] text-th-fg hover:border-brand-500/30'
                                 )}
                               >
@@ -1730,7 +1738,7 @@ export default function RandevuPage() {
                                 className={cn(
                                   'flex items-center justify-center gap-2 py-3 rounded-xl border text-sm font-medium transition-all duration-200',
                                   vehicleType === 'motorsiklet'
-                                    ? 'bg-brand-500/10 border-brand-500 text-brand-500 shadow-glow-sm'
+                                    ? 'bg-brand-500/10 border-brand-500 text-amber-900 dark:text-brand-500 shadow-glow-sm'
                                     : 'border-th-border/[0.08] text-th-fg hover:border-brand-500/30'
                                 )}
                               >
@@ -1742,7 +1750,7 @@ export default function RandevuPage() {
 
                           {vehicleType === 'otomobil' && <BodyTypePicker value={vehicleBodyType} change={setVehicleBodyType}/>}
 
-                          <label>Plaka<input required className="input-dark" value={plate} maxLength={14} onChange={e=>setPlate(e.target.value.toUpperCase().replace(/\s/g,''))}/></label>
+                          <label className="block text-sm text-th-fg mb-2 font-medium">Plaka *<input required className="input-dark mt-2 font-normal" value={plate} maxLength={14} onChange={e=>setPlate(e.target.value.toUpperCase().replace(/\s/g,''))}/></label>
                           {/* Marka */}
                           <div>
                             <label className="block text-sm text-th-fg mb-2 font-medium">Marka *</label>
@@ -1846,8 +1854,8 @@ export default function RandevuPage() {
               transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
             >
               <div className="glass-card p-6 md:p-8">
-                <h2 ref={focusBookingHeading} tabIndex={-1} className="text-xl font-display font-bold text-th-fg mb-6 flex items-center gap-3">
-                  <Wrench className="w-5 h-5 text-brand-500" />
+                <h2 ref={focusBookingHeading} tabIndex={-1} className="text-xl font-display font-bold text-th-fg mb-4 flex items-center gap-3 outline-none">
+                  {pickingServices ? <Sparkles className="w-5 h-5 text-brand-500" /> : currentStep === 'form-provider' ? <Building2 className="w-5 h-5 text-brand-500" /> : <Calendar className="w-5 h-5 text-brand-500" />}
                   {pickingServices ? 'Hizmetler' : currentStep === 'form-provider' ? 'Servis Seçimi' : 'Tarih ve Saat'}
                 </h2>
 
@@ -1913,6 +1921,40 @@ export default function RandevuPage() {
                       <p className="text-sm text-th-fg-muted">Önce hizmet türü seçin</p>
                     ) : filteredCategories.length === 0 ? (
                       <p className="text-sm text-th-fg-sub">Bu türde kategori bulunamadı.</p>
+                    ) : wash ? (
+                      // Mobile CarWashAppointment.tsx:4654-4700 (HizmetKarti): one card per service; a tap adds or removes it.
+                      <div role="group" aria-label="Hizmetler" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        {filteredCategories
+                          .filter(cat => (!incoming && !fixedRight) || originService?.car_wash_pricing?.[keyOf(cat.slug)]?.[vehicleBodyType]?.active)
+                          .map(cat => {
+                          const key = keyOf(cat.slug)
+                          const on = selectedCategories.includes(cat.name)
+                          const includedBy = !on && SERVICE_INCLUDED_BY[key] && selectedCategorySlugs.map(keyOf).includes(SERVICE_INCLUDED_BY[key]) ? SERVICE_INCLUDED_BY[key] : ''
+                          const locked = !on && conflictsWithSelection(key, selectedCategorySlugs.map(keyOf))
+                          const entry = selectedServiceData?.car_wash_pricing?.[key]?.[vehicleBodyType]
+                          const priced = !!entry?.active && Number(entry.price) > 0
+                          return <button key={cat.id} type="button" aria-pressed={on} disabled={locked}
+                            onClick={() => changeServiceSelection(cat.name, on)}
+                            className={cn('flex items-start gap-3 rounded-xl border p-3 text-left text-sm transition-all duration-200', on
+                              ? 'border-brand-500 bg-brand-500/10 shadow-glow-sm'
+                              : locked ? 'border-th-border/[0.08] bg-th-overlay/[0.03] opacity-60'
+                              : 'border-th-border/[0.08] bg-th-overlay/[0.03] hover:border-brand-500/30')}>
+                            <span className="min-w-0 flex-1 space-y-1">
+                              <span className={cn('block font-semibold', on ? 'text-amber-900 dark:text-brand-500' : 'text-th-fg')}>{cat.name}</span>
+                              <span className="block text-xs text-th-fg-sub">{includedBy ? `${SERVICE_LABELS[includedBy]}'e dahil` : locked ? 'Birlikte seçilemez' : `~${entry?.duration || 30} dk`}</span>
+                            </span>
+                            <span className="shrink-0 text-right">
+                              {priced ? <>
+                                <span className="block font-bold text-th-fg">{formatPrice(Number(entry.price))}</span>
+                                <span className="block text-[10px] text-th-fg-sub">KDV Dahil</span>
+                              </> : <span className="block text-xs text-th-fg-sub">Fiyat servise göre</span>}
+                            </span>
+                            {on ? <Check className="w-4 h-4 text-amber-900 dark:text-brand-500 shrink-0" />
+                              : locked ? <Lock className="w-4 h-4 text-th-fg-sub shrink-0" />
+                              : <Plus className="w-4 h-4 text-amber-900 dark:text-brand-500 shrink-0" />}
+                          </button>
+                        })}
+                      </div>
                     ) : (
                       <div className="relative">
                         <select
@@ -1945,7 +1987,7 @@ export default function RandevuPage() {
                             {selectedCategories.map((catName) => (
                               <span
                                 key={catName}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-brand-500/10 border border-brand-500/30 text-brand-500 text-xs font-medium"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-brand-500/10 border border-brand-500/30 text-amber-900 dark:text-brand-500 text-xs font-medium"
                               >
                                 {catName}
                                 <button
@@ -1969,7 +2011,7 @@ export default function RandevuPage() {
                   {pickingServices && selectedServiceData && !incoming && <p className="rounded-xl bg-th-bg-alt p-3 text-sm">
                     Seçili işletme · <strong>{selectedServiceData.name}</strong>
                   </p>}
-                  {(currentStep === 'form-provider' || (pickingServices && !wash)) && <>
+                  {((currentStep === 'form-provider' && !providerCollapsed) || (pickingServices && !wash)) && <>
                   {/* Şehir & İlçe */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
@@ -2008,7 +2050,11 @@ export default function RandevuPage() {
 
                   {pickingServices && !city && <div>Önce şehir seçin</div>}
                   </>}
-                  {currentStep === 'form-provider' && <>
+                  {providerCollapsed && <div className="space-y-1 rounded-xl border border-th-border/20 p-3">
+                    <strong>{selectedServiceData?.name}</strong>
+                    <p>{activeCategories} · <button type="button" className="underline" onClick={() => setProviderListOpen(true)}>Değiştir</button></p>
+                  </div>}
+                  {currentStep === 'form-provider' && !providerCollapsed && <>
                   <div>
                     <div className="block text-sm text-th-fg mb-2 font-medium">
                       <ShieldCheck className="w-3.5 h-3.5 inline mr-1" />
@@ -2171,7 +2217,11 @@ export default function RandevuPage() {
                   </p>}
                   {currentStep === 'form-date' && !incoming && <p className="text-sm">{selectedServiceData?.name} · {activeCategories}</p>}
                   {rightOption}
-                  {wash && selectedService && !hediye && campaignPicker}
+                  {wash && selectedService && !hediye && currentStep === 'form-provider' && campaignPicker}
+                  {wash && selectedService && !hediye && currentStep === 'form-date' && (applicable.length > 0 || atBusiness.length > 0) && <div className="space-y-2">
+                    <p role="status" className="text-sm">Seçili indirim · {chosen ? chosen.title : 'Yok'} <button type="button" className="underline" onClick={() => setCampaignOpen(open => !open)}>{campaignOpen ? 'Kapat' : 'Kampanyayı Değiştir'}</button></p>
+                    {campaignOpen && campaignPicker}
+                  </div>}
                   {hediye && selectedService && !giftReady && (
                     <div role="status" className="text-sm text-th-fg-sub">
                       {!hasExterior ? 'Hediye yıkama için Dış Yıkama hizmetini seçin.' : !checked ? 'Hediye hakkınız kontrol ediliyor…' : <>
@@ -2202,17 +2252,22 @@ export default function RandevuPage() {
                         <Clock className="w-3.5 h-3.5 inline mr-1" />
                         Saat
                       </label>
-                      <select
-                        value={appointmentTime}
-                        onChange={(e) => setAppointmentTime(e.target.value)}
-                        className="input-dark appearance-none cursor-pointer"
-                      >
-                        <option value="" className="bg-th-bg-alt">Saat seçin</option>
-                        {(wash?Array.from(new Set([...(appointmentTime?[appointmentTime]:[]),...times(appointmentDate)])).sort():timeSlots).map((t) => (
-                          <option disabled={unavailable(t)} key={t} value={t} className="bg-th-bg-alt">{t}{unavailable(t)?" · Kapalı":""}</option>
-                        ))}
-                      </select>
-                      {wash&&!!appointmentDate&&!times(appointmentDate).length&&<p className="text-sm mt-2">Bu tarihte müsait saat bulunmuyor</p>}
+                      {/* Mobile CarWashAppointment.tsx:5610-5703: the free hours as a grid of chips, closed ones dimmed. */}
+                      {wash && !appointmentDate && !appointmentTime ? <p className="text-sm text-th-fg-sub">Önce tarih seçin</p> : <>
+                        <div role="group" aria-label="Saat" className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                          {(wash?Array.from(new Set([...(appointmentTime?[appointmentTime]:[]),...times(appointmentDate)])).sort():timeSlots).map((t) => {
+                            const off = wash ? unavailable(t) : false
+                            const on = appointmentTime === t
+                            return <button key={t} type="button" aria-pressed={on} aria-label={off ? `${t}, kapalı` : t} disabled={off}
+                              onClick={() => setAppointmentTime(t)}
+                              className={cn('min-h-11 rounded-xl border px-2 py-2 text-sm font-bold transition-all duration-200', on
+                                ? 'border-green-600 bg-green-500/15 text-green-800 dark:text-green-300'
+                                : off ? 'border-th-border/20 text-th-fg-muted opacity-40'
+                                : 'border-slate-400/30 bg-th-bg text-th-fg hover:border-brand-500/50')}>{t}</button>
+                          })}
+                        </div>
+                        {wash&&!!appointmentDate&&!times(appointmentDate).length&&<p className="text-sm mt-2">Bu tarihte müsait saat bulunmuyor</p>}
+                      </>}
                     </div>
                   </div>
                   </>}
@@ -2248,7 +2303,7 @@ export default function RandevuPage() {
               transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
             >
               <div className="glass-card p-6 md:p-8">
-                <h2 ref={focusBookingHeading} tabIndex={-1} className="text-xl font-display font-bold text-th-fg mb-6 flex items-center gap-3">
+                <h2 ref={focusBookingHeading} tabIndex={-1} className="text-xl font-display font-bold text-th-fg mb-4 flex items-center gap-3 outline-none">
                   <CircleCheckBig className="w-5 h-5 text-brand-500" />
                   Randevu Onayı
                 </h2>
@@ -2293,7 +2348,7 @@ export default function RandevuPage() {
 
                 {/* Summary Card */}
                 <div className="p-5 rounded-xl bg-th-overlay/[0.03] border border-th-border/[0.08]">
-                  <h3 className="text-sm font-display font-semibold text-brand-500 mb-4">Randevu Özeti</h3>
+                  <h3 className="text-sm font-display font-semibold text-amber-900 dark:text-brand-500 mb-4">Randevu Özeti</h3>
                   <div className="space-y-3 text-sm">
                     {phone && (
                       <div className="flex justify-between items-center">
@@ -2349,7 +2404,7 @@ export default function RandevuPage() {
                         <span className="text-th-fg font-medium flex items-center gap-1">
                           {selectedServiceData?.name || '-'}
                               {Number(selectedServiceData?.rating) > 0 && (
-                            <span className="text-brand-500 text-xs flex items-center gap-0.5">
+                            <span className="text-amber-900 dark:text-brand-500 text-xs flex items-center gap-0.5">
                               <Star className="w-3 h-3 fill-current" />
                                   {Number(selectedServiceData?.rating).toFixed(1).replace('.',',')}
                             </span>
@@ -2363,7 +2418,7 @@ export default function RandevuPage() {
                           <Calendar className="w-3.5 h-3.5" /> Tarih
                         </span>
                         <span className="text-th-fg font-medium">
-                          {appointmentDate}{appointmentTime ? ` ${appointmentTime}` : ''}
+                          {appointmentLabel(appointmentDate, appointmentTime)}
                         </span>
                       </div>
                     )}
@@ -2399,17 +2454,22 @@ export default function RandevuPage() {
                       :<><p>Telafi kredin: <strong>{lira(quote.credit)}</strong> · Ödenecek tutar {lira(quote.payable)}</p>{(quote.diff||0)>0.01&&<p>Artan {lira(quote.diff)} cüzdanında kredi olarak kalır.</p>}</>)}
                     {hak&&hak.deadline>0&&<p className="text-sm">Son kullanma: {new Date(hak.deadline).toLocaleString('tr-TR',{day:'numeric',month:'long',weekday:'long',hour:'2-digit',minute:'2-digit'})}</p>}
                   </div>}{!pending&&<div className="space-y-2">
-                    <p><strong>Alternatif tarih/saat</strong> · {extras.length+1}/3 tercih seçildi</p>
-                    {extras.length<2&&<p className="text-sm">Servisin müsait olmama durumunda alternatif {2-extras.length} tercih daha ekleyebilirsiniz. Bu, randevu bulma şansınızı artırır.</p>}
-                    {extras.length>0&&<ul className="space-y-1 text-sm">{extras.map((p,i)=><li key={p.date+p.time}>{p.date} · {p.time}{unavailable(p.time,p.date)?' · Kapalı':''} <button type="button" className="underline" onClick={()=>setExtras(extras.filter((_,n)=>n!==i))}>Kaldır</button></li>)}</ul>}
-                    {extras.length<2&&<div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                      <input type="date" aria-label="Alternatif tarih" className="input-dark cursor-pointer" value={altDate} min={today} max={maxDate} onChange={e=>{setAltDate(e.target.value);setAltTime('');setAltError('')}}/>
-                      <select aria-label="Alternatif saat" className="input-dark cursor-pointer" value={altTime} onChange={e=>{setAltTime(e.target.value);setAltError('')}}><option value="">Saat seçin</option>{times(altDate).map(t=><option disabled={unavailable(t,altDate)} key={t} value={t}>{t}{unavailable(t,altDate)?' · Kapalı':''}</option>)}</select>
-                      <button type="button" className="btn-ghost px-4 py-2 text-sm disabled:opacity-50" disabled={!altDate||!altTime} onClick={addExtra}>Alternatif Ekle ({2-extras.length} kaldı)</button>
-                    </div>}
-                    {extras.length<2&&!!altDate&&!times(altDate).length&&<p className="text-sm">Bu tarihte müsait saat bulunmuyor</p>}
-                    {altError&&<p role="alert" className="text-red-500 text-sm">{altError}</p>}
-                  </div>}{!pending&&!rebook&&firstWashBlocked&&<p>Bu serviste bekleyen veya onaylanmış bir ilk yıkama randevunuz var. İlk yıkama indirimi yalnız bir kez kullanılabilir.</p>}{!pending && campaignPicker}
+                    {/* Mobile :5720-5799 adds alternatives from a secondary action; :7344-7370 only lists them. */}
+                    {extras.length>0&&<ul className="space-y-1 text-sm">{extras.map((p,i)=><li key={p.date+p.time}>{appointmentLabel(p.date,p.time)}{unavailable(p.time,p.date)?' · Kapalı':''} <button type="button" className="underline" onClick={()=>setExtras(extras.filter((_,n)=>n!==i))}>Kaldır</button></li>)}</ul>}
+                    {extras.length<2&&<details className="rounded-xl border border-th-border/20 px-3 py-2">
+                      <summary className="cursor-pointer text-sm font-semibold">Alternatif tarih/saat · {extras.length+1}/3 tercih seçildi</summary>
+                      <div className="mt-2 space-y-2">
+                        <p className="text-sm">Servisin müsait olmama durumunda alternatif {2-extras.length} tercih daha ekleyebilirsiniz. Bu, randevu bulma şansınızı artırır.</p>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                          <input type="date" aria-label="Alternatif tarih" className="input-dark cursor-pointer" value={altDate} min={today} max={maxDate} onChange={e=>{setAltDate(e.target.value);setAltTime('');setAltError('')}}/>
+                          <select aria-label="Alternatif saat" className="input-dark cursor-pointer" value={altTime} onChange={e=>{setAltTime(e.target.value);setAltError('')}}><option value="">Saat seçin</option>{times(altDate).map(t=><option disabled={unavailable(t,altDate)} key={t} value={t}>{t}{unavailable(t,altDate)?' · Kapalı':''}</option>)}</select>
+                          <button type="button" className="btn-ghost px-4 py-2 text-sm disabled:opacity-50" disabled={!altDate||!altTime} onClick={addExtra}>Alternatif Ekle ({2-extras.length} kaldı)</button>
+                        </div>
+                        {!!altDate&&!times(altDate).length&&<p className="text-sm">Bu tarihte müsait saat bulunmuyor</p>}
+                        {altError&&<p role="alert" className="text-red-500 text-sm">{altError}</p>}
+                      </div>
+                    </details>}
+                  </div>}{!pending&&!rebook&&firstWashBlocked&&<p>Bu serviste bekleyen veya onaylanmış bir ilk yıkama randevunuz var. İlk yıkama indirimi yalnız bir kez kullanılabilir.</p>}
                   {incoming && <div><strong>{incoming.offer.title}</strong> <a className="underline" href={'/randevu?serviceId=' + businessParam}>Kampanyasız devam et</a></div>}
                   {campaignError && <p role="alert">{campaignError}</p>}
                   {!incoming&&chosen&&!finalPricing?.savings&&<p>Bu seçim için kampanya uygulanamıyor.</p>}

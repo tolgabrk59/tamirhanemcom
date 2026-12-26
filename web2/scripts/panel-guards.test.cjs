@@ -175,7 +175,7 @@ test('RequireBusiness: only a loaded account without a business is sent away, on
 test('layouts: (hesap) needs an account, isletmem an account and a business; the shell stays open', () => {
   for (const [file, expected] of [
     [path.join(PROFILE, '(hesap)', 'layout.tsx'), { guest: 'Giriş Gerekli', customer: 'GİZLİ İÇERİK', owner: 'GİZLİ İÇERİK' }],
-    [path.join(APP, '(panel)', 'isletmem', 'layout.tsx'), { guest: 'Giriş Gerekli', customer: 'Erişim yok', owner: 'GİZLİ İÇERİK' }],
+    [path.join(APP, '(panel)', 'isletmem', 'layout.tsx'), { guest: 'Erişim yok', customer: 'Erişim yok', owner: 'GİZLİ İÇERİK' }],
   ]) for (const [role, session] of Object.entries({ guest: {}, customer: { account: customer }, owner: { account: owner } })) {
     const w = world({ session })
     const html = w.render(h(w.load(file).default, null, child))
@@ -183,6 +183,25 @@ test('layouts: (hesap) needs an account, isletmem an account and a business; the
     assert.equal(html.includes('GİZLİ İÇERİK'), expected[role] === 'GİZLİ İÇERİK', file + ' ' + role)
   }
   for (const file of [path.join(APP, '(panel)', 'layout.tsx'), srcPath('src/components/panel/PanelShell.tsx')]) assert.doesNotMatch(read(file), /RequireAccount|RequireBusiness/)
+})
+
+// Mobile app/(user)/_layout.tsx:44-55: a business screen opened without a business account — a guest included, its
+// isServiceOwner is false — gets "Erişim yok / Bu sayfa yalnız işletme hesapları içindir." and lands on the profile tab.
+test('isletmem for a guest: no sign-in card; "Erişim yok" and one replace to /profilim, where the notice is drawn', () => {
+  const w = world({ session: {} })
+  const file = path.join(APP, '(panel)', 'isletmem', 'layout.tsx')
+  const html = w.render(h(w.load(file).default, null, child))
+  assert.match(html, /<p role="status">Erişim yok<\/p>/)
+  assert.doesNotMatch(html, /Giriş Gerekli|Giriş Yap|Kayıt Ol|GİZLİ İÇERİK/)
+  assert.equal(w.log.logins, 0, 'no login window')
+  assert.deepEqual(w.log.events, [])
+  assert.deepEqual(w.log.replaced, [], 'no navigation while rendering')
+  assert.equal(w.log.effects.length, 1)
+  w.log.effects.forEach(run => run())
+  assert.deepEqual(w.log.replaced, ['/profilim?erisim=yok'], 'the address RequireBusiness sends a customer to; /profilim shows the notice once')
+  // The account pages keep the sign-in card for a guest (ProfileTab.tsx:335-341 asks to sign in, the page never opens).
+  const hesap = world({ session: {} }).render(h(w.load(path.join(PROFILE, '(hesap)', 'layout.tsx')).default, null, child))
+  assert.match(hesap, /<h1[^>]*>Giriş Gerekli<\/h1>/)
 })
 
 test('route places: twelve account pages under (hesap); profile, support and appointments outside; shared modules stay', () => {

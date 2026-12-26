@@ -14,8 +14,13 @@ import {
 } from '@/lib/homeRules'
 import { ghostButton } from './HomeCards'
 
-const row = 'flex gap-3 overflow-x-auto snap-x pb-3 -mx-4 px-4 sm:mx-0 sm:px-0 [scrollbar-width:thin]'
-const card = 'shrink-0 snap-start rounded-2xl border border-th-border/30 bg-th-bg overflow-hidden'
+// Mobile lists their rows without a scrollbar (CarWashHome.tsx:5191 showsHorizontalScrollIndicator={false}); UI-NOTLARI
+// B.20/B.23: the web scroller hides it too. From sm the rows open into grids: B.21, two cards share the whole width.
+const row = 'flex gap-3 overflow-x-auto snap-x pb-3 -mx-4 px-4 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
+// B.20: the 15 services fit a five-column grid on the tablet and the desktop; names are no longer cut by a scroller.
+const tiles = ' sm:grid sm:grid-cols-5 sm:snap-none sm:overflow-visible sm:pb-0'
+const spread = ' sm:grid sm:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] sm:snap-none sm:overflow-visible sm:pb-0'
+const card = 'shrink-0 snap-start sm:w-auto rounded-2xl border border-th-border/30 bg-th-bg overflow-hidden'
 
 function Header({ icon, title, href, badge, children }: { icon: React.ReactNode; title: string; href?: string; badge?: number; children?: React.ReactNode }) {
   return (
@@ -61,9 +66,9 @@ export function Categories({ categories }: { categories: HomeCategory[] }) {
   return (
     <section className="section-container mb-10">
       <Header icon={<Droplets className="w-5 h-5 text-brand-500" />} title="Hizmetler" badge={categories.length} />
-      <div className={row}>
+      <div className={row + tiles}>
         {categories.map((c) => (
-          <Link key={c.id} href={`/servis-ara?tip=car_wash&hizmet=${c.key}`} className="shrink-0 snap-start w-28 text-center group">
+          <Link key={c.id} href={`/servis-ara?tip=car_wash&hizmet=${c.key}`} className="shrink-0 snap-start w-28 sm:w-auto text-center group">
             <span className="mx-auto w-14 h-14 rounded-2xl border border-brand-500/30 bg-brand-500/10 flex items-center justify-center">
               {c.icon ? <img src={c.icon} alt="" loading="lazy" className="w-7 h-7 object-contain" /> : <Droplets className="w-6 h-6 text-brand-500" />}
             </span>
@@ -87,11 +92,11 @@ export function DiscountedWashes({ items, ctx, signedIn }: { items: Discounted[]
   return (
     <section className="section-container mb-10">
       <Header icon={<Tag className="w-5 h-5 text-[#D93A3A]" />} title="İndirimli Yıkamalar" href="/firsatlar/indirimler" />
-      <div className={row}>
+      <div className={row + spread}>
         {items.map((item) => (
           <div key={item.id} className={card + ' w-44 flex flex-col'}>
             <Link href={`/servis-ara/${item.id}`} className="block flex-1">
-              <Photo src={item.image} className="w-full h-24" />
+              <Photo src={item.image} className="w-full h-24 sm:h-auto sm:aspect-video" />
               <div className="p-2.5 space-y-1">
                 <p className="inline-flex max-w-full items-center gap-1 rounded-full bg-[#D93A3A]/10 px-2 py-0.5 text-[11px] font-bold text-[#D93A3A]">
                   <Tag className="w-3 h-3 shrink-0" />
@@ -135,7 +140,7 @@ function ServiceCard({ service, nearby }: { service: HomeService; nearby?: boole
   return (
     <Link href={`/servis-ara/${service.id}`} className={card + ' w-44 block hover:border-brand-500/40'}>
       <span className="relative block">
-        <Photo src={service.image} className="w-full h-24" />
+      <Photo src={service.image} className="w-full h-24 sm:h-auto sm:aspect-video" />
         {service.available === false && <span className="absolute left-2 top-2 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-semibold text-white">Randevuya kapalı</span>}
       </span>
       <span className="block p-2.5 space-y-1">
@@ -158,7 +163,7 @@ export function ServiceRow({ title, icon, href, services, nearby, children }: { 
   return (
     <section className="section-container mb-10">
       <Header icon={icon} title={title} href={href}>{children}</Header>
-      <div className={row}>
+      <div className={row + spread}>
         {services.map((s) => <ServiceCard key={s.id} service={s} nearby={nearby} />)}
       </div>
     </section>
@@ -171,10 +176,10 @@ export function Favorites({ services }: { services: HomeService[] }) {
     <section className="section-container mb-10">
       <Header icon={<Heart className="w-5 h-5 fill-[#FF6B6B] text-[#FF6B6B]" />} title="Favori Servislerim" />
       {services.length > 0 ? (
-        <div className={row}>
+        <div className={row + spread}>
           {services.map((s) => (
             <Link key={s.id} href={`/servis-ara/${s.id}`} className={card + ' w-32 block hover:border-brand-500/40'}>
-              <Photo src={s.image} className="w-full h-20" />
+              <Photo src={s.image} className="w-full h-20 sm:h-auto sm:aspect-video" />
               <span className="block p-2 space-y-0.5">
                 <span className="block text-xs font-semibold text-th-fg truncate">{s.name}</span>
                 <SampleBadge show={s.ornekIsletme} />
@@ -223,7 +228,7 @@ export function Reviews() {
   return (
     <section className="section-container mb-10">
       <Header icon={<MessageSquareText className="w-5 h-5 text-brand-500" />} title="Son Yorumlar" />
-      <div className={row}>
+      <div className={row + spread}>
         {reviews.map((review) => (
           <article key={review.id} className={card + ' w-64 p-3 flex flex-col gap-2'}>
             <div className="flex items-center gap-2">
@@ -277,7 +282,7 @@ export function Tips() {
   return (
     <section className="section-container mb-12">
       <Header icon={<Lightbulb className="w-5 h-5 text-[#FFB800]" />} title="Hızlı İpuçları" />
-      <div className={row}>
+      <div className={row + spread}>
         {tips.map((tip) => (
           <div key={tip.id} className={card + ' w-64 p-3 flex items-center gap-3'}>
             <span className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: tip.color + '26' }}><Lightbulb className="w-5 h-5" style={{ color: tip.color }} /></span>

@@ -32,6 +32,7 @@
 // between two businesses of /servis-ara/[id].
 
 const assert = require('node:assert/strict')
+const { GUEST, isGuestLogin } = require('./_guest-session.cjs')
 const fs = require('node:fs')
 const path = require('node:path')
 const http = require('node:http')
@@ -153,6 +154,7 @@ const mock = http.createServer(async (req, res) => {
     res.writeHead(status, { 'Content-Type': 'application/json' })
     res.end(JSON.stringify(data))
   }
+if (pathname === '/api/guest-auth/login') return reply(GUEST) // the panel's one guest session (lib/mobil.ts ensureGuest); every other write is still counted
   if (req.method !== 'GET') {
     writes.push(req.method + ' ' + pathname)
     return reply({ message: 'read-only fixture' }, 405)
@@ -227,7 +229,7 @@ module.exports = async function runServiceEntry(browser, origin, width) {
   const isSearch = request => new URL(request.url()).pathname === '/api/services/search'
   page.on('pageerror', e => errors.push(String(e)))
   page.on('request', request => { if (isSearch(request)) searches.push(Object.fromEntries(new URL(request.url()).searchParams)) })
-  page.on('request', request => { const url = new URL(request.url()); if (url.pathname !== summaryPath && url.pathname.startsWith('/api/') && request.method() !== 'GET') pageWrites.push(request.method() + ' ' + url.pathname) })
+page.on('request', request => { const url = new URL(request.url()); if (url.pathname !== summaryPath && url.pathname.startsWith('/api/') && request.method() !== 'GET' && !isGuestLogin(request, url)) pageWrites.push(request.method() + ' ' + url.pathname) })
   page.on('requestfinished', request => { if (isSearch(request)) finished++ })
   page.on('requestfailed', request => { if (isSearch(request)) finished++ })
   page.on('response', async response => {
@@ -302,12 +304,16 @@ module.exports = async function runServiceEntry(browser, origin, width) {
   }
   // The service-ara main type selector (page.tsx:801-816, the form's first select). Its "Ana Kategori"
   // option is rendered only while the 'all' mode is enabled (810): during the outage the list is the open
-  // wash alone.
-  const araType = () => page.locator('form.glass-card select').first()
+  // wash alone. Since P19 the bare page is the nearby wash list (lib/discovery.ts listView) and the same filter
+  // form opens in the "Filtreler" window without the glass-card class: the form is told by its search field.
+  const araForm = () => page.locator('form:has(input[placeholder="Servis adı veya hizmet ara..."])').first()
+  const araType = () => araForm().locator('select').first()
   const araOptions = async () => (await araType().locator('option').allTextContents()).map(text => text.trim())
   const araValues = async () => araType().locator('option').evaluateAll(options => options.map(option => option.value))
-  const araNotice = () => page.locator('p.text-th-fg-sub.mb-6')
-  const araSearch = () => page.locator('form.glass-card button[type="submit"]')
+  // The search page prints the parked-search notice under the form (page.tsx:1159); the nearby landing prints it in its
+  // list notice "Bir Hata Oluştu" (page.tsx:1097).
+  const araNotice = () => page.locator('main p.text-th-fg-sub.mb-6, main h2:text-is("Bir Hata Oluştu") + p')
+  const araSearch = () => araForm().locator('button[type="submit"]')
   const cards = () => page.locator('h3 a[href^="/servis-ara/"]')
   // The booking calendar of the detail page is on every width (guests too); below lg it closes the page under the tab panel. A guest who taps a slot logs in first.
   const lg = width >= 1024
@@ -334,6 +340,11 @@ module.exports = async function runServiceEntry(browser, origin, width) {
     const searchStart = searches.length
     const start = flagReads.length
     await page.goto(origin + '/servis-ara' + query, { waitUntil: 'domcontentloaded' })
+    // The bare page keeps its filter form in the "Filtreler" window (page.tsx filterForm(true)): opened to reach the selector.
+    if (!query) {
+      await page.getByRole('button', { name: 'Filtreler', exact: true }).click()
+      await page.getByRole('dialog', { name: 'Filtreler', exact: true }).waitFor()
+    }
     await araType().waitFor()
     await waitFlags(start, label)
     return searchStart
@@ -412,7 +423,11 @@ module.exports = async function runServiceEntry(browser, origin, width) {
 
     // ---- ALL: every flag closed ----
     Object.assign(fixture, { flags: flagsWith(MODES), flagDelay: 0 })
-    start = await openAra('', 'ALL ara')
+    // Since P19 the bare /servis-ara is the nearby wash landing, where wash stays bookable whatever its flag says
+    // (lib/serviceMode.ts bookableModes, D1: the car_wash flag closes only /hizmet-sec; page.tsx:391-392 keeps the wash
+    // default there). "Nothing is open" is the answer of the search view, opened by the "Ana Kategori" link (tip=all),
+    // which needs the all mode itself (page.tsx:402). The landing is checked right after, with its own claim.
+    start = await openAra('?tip=all', 'ALL ara')
     const allAraValues = await araValues()
     const allAra = await araOptions()
     assert.deepEqual(allAraValues, [], 'ALL: no service or all option is available ' + JSON.stringify(allAra))
@@ -424,6 +439,16 @@ module.exports = async function runServiceEntry(browser, origin, width) {
     assert.deepEqual(searches.slice(start), [], 'ALL: nothing was searched ' + JSON.stringify(searches.slice(start)))
     await shot('ALL-ara')
     const allAraSearches = searches.slice(start)
+    const landingStart = await openAra('', 'ALL landing')
+    const landingValues = await araValues()
+    assert.deepEqual(landingValues, ['car_wash'], 'ALL landing: the nearby list offers the wash alone ' + JSON.stringify(await araOptions()))
+    assert.equal(await araType().inputValue(), 'car_wash', 'ALL landing: the wash stays the default')
+    assert.equal(await page.getByRole('heading', { name: 'Bir Hata Oluştu', exact: true }).count(), 0, 'ALL landing: no "nothing is open" notice while the wash is offered')
+    await settle('ALL landing')
+    const landingSearches = searches.slice(landingStart)
+    assert.ok(landingSearches.length > 0 && landingSearches.every(entry => entry.categoryType === 'car_wash' || !('categoryType' in entry)), 'ALL landing: only the wash search ran ' + JSON.stringify(landingSearches))
+    await shot('ALL-landing')
+    start = searches.length
     await openBooking('ALL booking')
     const allBookingValues = await typeValues()
     const allBooking = await typeOptions()
@@ -431,11 +456,11 @@ module.exports = async function runServiceEntry(browser, origin, width) {
     assert.equal(await typeSelect().inputValue(), 'car_wash', 'ALL: the wash stays the booking default (D1)')
     assert.equal(await page.getByText('Önce hizmet türü seçin').count(), 0, 'ALL: a type is chosen, so the page does not ask for one')
     assert.equal(await nextIn('Hizmetler').isDisabled(), true, 'ALL: Devam Et stays disabled until a business and a service are chosen')
-    const allBookingSearches = searches.slice(start + allAraSearches.length)
+    const allBookingSearches = searches.slice(start)
     assert.ok(allBookingSearches.length > 0 && allBookingSearches.every(entry => entry.wash === '1' && !('categoryType' in entry)), 'ALL: the booking page lists wash only ' + JSON.stringify(allBookingSearches))
     await shot('ALL-booking')
-    report.ALL = { ara: allAra, notice: allNotice, araSearches: allAraSearches, booking: allBooking, bookingSearches: allBookingSearches, bookingDefault: await typeSelect().inputValue(), devamDisabled: true }
-    console.log(width, 'ALL: /servis-ara ' + JSON.stringify(allAra) + ' notice "' + allNotice + '" searches ' + JSON.stringify(searches.slice(start)) + ' | /randevu ' + JSON.stringify(allBooking))
+    report.ALL = { ara: allAra, notice: allNotice, araSearches: allAraSearches, landing: landingValues, landingSearches, booking: allBooking, bookingSearches: allBookingSearches, bookingDefault: await typeSelect().inputValue(), devamDisabled: true }
+    console.log(width, 'ALL: /servis-ara?tip=all ' + JSON.stringify(allAra) + ' notice "' + allNotice + '" searches ' + JSON.stringify(allAraSearches) + ' | landing ' + JSON.stringify(landingValues) + ' searches ' + JSON.stringify(landingSearches) + ' | /randevu ' + JSON.stringify(allBooking))
 
     // ---- OUT: the row carries no flags (503): wash only ----
     Object.assign(fixture, { flags: null, flagDelay: 0 })
@@ -1142,7 +1167,7 @@ module.exports = async function runServiceEntry(browser, origin, width) {
       const start = flagReads.length
       const fetchStart = campaignFetches.length
       await page.goto(origin + '/servis-ara/' + provider.id + query, { waitUntil: 'domcontentloaded' })
-      await page.getByRole('heading', { level: 1, name: provider.name, exact: true }).waitFor({ timeout: 15000 })
+      await page.getByRole('heading', { level: 2, name: provider.name, exact: true }).waitFor({ timeout: 15000 })
       await waitFlags(start, label + ' flags')
       await settle(label + ' page')
       if (!query.includes('hizmet=')) await openTab('Hizmetler')
@@ -1525,7 +1550,11 @@ async function runDetailAcceptance(browser, origin, width) {
     const guestDetails = detailReads.length
     const reviewsAnswer = page.waitForResponse(response => new URL(response.url()).pathname === '/api/services/' + RICH.id + '/reviews')
     await page.goto(origin + '/servis-ara/' + RICH.id)
-    await h1(RICH.name).waitFor()
+    await heading(RICH.name).waitFor()
+    // P19: the one h1 is the panel title (mobile service-detail.tsx:934); the business name stays on the cover as an h2.
+    await h1('Servis Detayı').waitFor()
+    assert.equal(await page.getByRole('heading', { level: 1 }).count(), 1, label + ': one h1, the panel title')
+    assert.equal(await page.locator('main h1 + p').innerText(), 'Hizmet bilgileri ve randevu', label + ': the panel subtitle')
     // Reviews: the public name only; no username, e-mail or phone in the answer.
     const reviewsText = await (await reviewsAnswer).text()
     assert.deepEqual(JSON.parse(reviewsText).data.map(review => [review.id, review.user.name, review.comment]), [[32, 'Müşteri', null], [31, 'Ayşe Y.', 'Akdeniz yorumu: çok temiz.']], label + ': reviewer names')
@@ -1546,16 +1575,22 @@ async function runDetailAcceptance(browser, origin, width) {
     const noPhone = async name => assert.equal(await page.evaluate(() => /555\s*0100/.test(document.documentElement.innerText) || !!document.querySelector('main a[href^="tel:"]')), false, label + ' ' + name + ': the business phone is not shown')
     // Below lg the bar reaches the screen edge behind the tab bar (its colour fills the notch), its controls stay
     // above the tab bar and the end of the document scrolls clear of it.
+    // The service page is a sub page: the tab bar is drawn on the tab roots only (panelTabs.ts isTabBarPath), so
+    // there is none below lg and the bar ends with the screen.
     const checkBar = async name => {
       const position = await bar.evaluate(el => getComputedStyle(el).position)
       if (lg) return assert.equal(position, 'static', label + ' ' + name + ': no fixed bar from lg')
       assert.equal(position, 'fixed', label + ' ' + name + ': the booking bar is fixed')
-      const tabs = await box(page.locator('nav[aria-label="Uygulama"]').filter({ visible: true }))
+      assert.equal(await page.locator('nav[aria-label="Uygulama"]').filter({ visible: true }).count(), 0, label + ' ' + name + ': a sub page draws no tab bar below lg')
       const barBox = await box(bar)
       assert.ok(barBox.x === 0 && Math.abs(barBox.width - width) <= 1, label + ' ' + name + ': the bar has the full width ' + JSON.stringify(barBox))
-      assert.ok(Math.abs(barBox.y + barBox.height - tabs.y - tabs.height) <= 2, label + ' ' + name + ': the bar ends with the tab bar ' + JSON.stringify([barBox, tabs]))
+      const edge = await page.evaluate(() => innerHeight)
+      assert.ok(Math.abs(barBox.y + barBox.height - edge) <= 2, label + ' ' + name + ': without a tab bar the bar ends with the screen ' + JSON.stringify([barBox, edge]))
       const controls = await bar.locator('a, button').evaluateAll(list => list.filter(el => el.getClientRects().length).map(el => el.getBoundingClientRect().bottom))
-      assert.ok(controls.length > 0 && Math.max(...controls) <= tabs.y - 17, label + ' ' + name + ': the controls clear the raised centre button ' + JSON.stringify([controls, tabs]))
+      // Without a tab bar the page's own bar keeps its padding only (pb-[calc(1.5rem+…)], no 65px strip): the controls end on it.
+      const padding = await bar.evaluate(el => parseFloat(getComputedStyle(el).paddingBottom))
+      const lowest = Math.max(...controls)
+      assert.ok(padding < 65 && controls.length > 0 && Math.abs(edge - lowest - padding) <= 1, label + ' ' + name + ': no strip under the controls, the bar ends with the screen ' + JSON.stringify([controls, padding, edge]))
       await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }))
       await page.waitForTimeout(200)
       const end = await page.evaluate(() => {
@@ -1645,7 +1680,7 @@ async function runDetailAcceptance(browser, origin, width) {
     await page.getByRole('status').filter({ hasText: 'Yükleniyor...' }).first().waitFor()
     await nothingOf(RICH, 'while loading')
     await releasePlain()
-    await h1(PLAIN.name).waitFor()
+    await heading(PLAIN.name).waitFor()
     await nothingOf(RICH, 'after loading')
     await tab('Yorumlar').click()
     await page.getByRole('tabpanel').getByText('Henüz yorum yok', { exact: true }).waitFor()
@@ -1655,10 +1690,10 @@ async function runDetailAcceptance(browser, origin, width) {
     await page.waitForURL('**/servis-ara/' + RICH.id)
     await goTo('/servis-ara/' + PLAIN.id)
     await page.waitForURL('**/servis-ara/' + PLAIN.id)
-    await h1(PLAIN.name).waitFor()
+    await heading(PLAIN.name).waitFor()
     await releaseRich()
     await page.waitForTimeout(500)
-    await h1(PLAIN.name).waitFor()
+    await heading(PLAIN.name).waitFor()
     await nothingOf(RICH, 'after a late answer')
 
     // Failures: a 500 can be retried in place, an unknown business is its own page.
@@ -1669,7 +1704,7 @@ async function runDetailAcceptance(browser, origin, width) {
     await shot('error')
     fixture.failDetail = 0
     await page.getByRole('button', { name: 'Tekrar dene', exact: true }).click()
-    await h1(RICH.name).waitFor()
+    await heading(RICH.name).waitFor()
     assert.deepEqual([...new Set(serverErrors)], ['/api/services/' + RICH.id], label + ': only the asked 500')
     await page.goto(origin + '/servis-ara/999999')
     await h1('Servis Bulunamadı').waitFor()

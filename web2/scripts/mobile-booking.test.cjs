@@ -451,8 +451,8 @@ test('happy hours window applies to every preference', () => {
   assert.equal(happy(c, '2099-03-10', '12:30'), false)
   assert.equal(happy(c, '2099-03-11', '11:00'), false)
   assert.equal(happy({ campaign_type: 'first_wash' }, '2099-03-11', '11:00'), true)
-  assert.match(happyNotice(c), /^Fırsat Saati indirimini seçtiniz\. Bu indirim sadece \S+ günü 10:00 - 12:00 saatleri arasında geçerlidir\.$/)
-  assert.match(happyNotice({}), /kampanya günleri günü kampanya saatleri/)
+  assert.match(happyNotice(c), /^Fırsat Saati indirimini seçtiniz\. Bu indirim \S+ 10:00 - 12:00 saatleri arasında geçerlidir\.$/)
+  assert.match(happyNotice({}), /^Fırsat Saati indirimini seçtiniz\. Bu indirim kampanya günlerinde belirlenen saatlerde geçerlidir\.$/)
 })
 
 test('incoming campaign validates the pair and only preselects a single service',()=>{

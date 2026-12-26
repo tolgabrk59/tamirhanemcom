@@ -91,7 +91,7 @@ test('MobileTabs: the Home tab is derived from the account only; the public bar 
   assert.ok(panelTabs.includes("url: homeTarget(false)") && panelTabs.includes("url: homeTarget(true)"), 'Home url is derived from the owner flag alone')
   assert.ok(!panelTabs.includes("url: owner ? '/isletmem' : '/oto-yikama'"), 'the url is not hardcoded')
   assert.ok(!/url: homeTarget\(owner, /.test(panelTabs), 'no flag argument is passed')
-  assert.ok(/className=\{\s*panel\s*\?\s*'lg:hidden fixed bottom-0[^']*'\s*:\s*'fixed bottom-0 inset-x-0 lg:hidden[^']*'/.test(tabs), 'no route regex: hidden from lg on every page, visible below lg (so on /hizmet-sec at phone widths)')
+  assert.ok(/className=\{\s*panel\s*\?\s*'lg:hidden fixed bottom-0[^']*'\s*:\s*'fixed bottom-0 inset-x-0 lg:hidden[^']*'/.test(tabs), 'no route regex: hidden from lg; below lg drawn on the tab roots only (isTabBarPath in panelTabs.ts), so not on /hizmet-sec')
   assert.ok(!tabs.includes('(oto-yikama|hizmet-sec|servis-ara|'), 'the desktop route regex is gone')
   assert.ok(panelTabs.includes("path === tab.url"), 'selection follows the derived url')
 })
@@ -284,7 +284,11 @@ test('campaign detail: no flags, no closed notice — a wash campaign renders li
   // The bar reaches the screen edge and fills the tab bar's notch; the extra 1.5rem clears the raised centre button.
   assert.ok(body.includes("const booking = <>\n    <style>{'@media (max-width:1023.98px){body{padding-bottom:6rem}}'}</style>\n    <div className=\"fixed "), 'the room comes and goes with the bar')
   assert.ok(!/pb-24|lg:pb-0/.test(body), 'no padding in the aside')
-  assert.match(body, /fixed inset-x-0 bottom-0[^"']*pb-\[calc\(65px\+1\.5rem\+env\(safe-area-inset-bottom\)\)\][^"']* lg:static/)
+  // The 65px of the tab bar is paid only where the bar is drawn (a tab root, below lg); on a sub page (/firsatlar/kampanya/5)
+  // the box rests on the safe area. The body room above belongs to the fixed box, not to the tab bar: it stays.
+  const bookingBox = body.match(/<div className="([^"]*)">\s*<button className=\{btn \+ ' w-full'\} onClick=\{book\}>/)[1].split(' ')
+  for (const token of ['fixed', 'inset-x-0', 'bottom-0', 'pb-[calc(1.5rem+env(safe-area-inset-bottom))]', 'max-lg:[body:has([data-panel-bar])_&]:pb-[calc(65px+1.5rem+env(safe-area-inset-bottom))]', 'lg:static', 'lg:p-0']) assert.ok(bookingBox.includes(token), token)
+  assert.ok(!bookingBox.includes('pb-[calc(65px+1.5rem+env(safe-area-inset-bottom))]'), 'no unconditional 65px room on a sub page')
   assert.ok(body.indexOf('const booking = <>') > loading, 'an invalid campaign has no booking button')
   const book = evalTS(body.match(/function book\(\) \{\n([\s\S]*?)\n  \}\n/)[1],
     ['campaign', 'service', 'isActiveCampaign', 'setNotice', 'setAlert', 'NO_SERVICE_ALERT', 'router', 'serviceBookingLink'])

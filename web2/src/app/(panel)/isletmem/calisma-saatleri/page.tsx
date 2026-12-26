@@ -102,8 +102,8 @@ function WorkingHours({ data }: { data: BusinessService }) {
             </div>
           )}
         </fieldset>
-        {/* Phone: always in reach, above the tab bar. */}
-        <div className="sticky bottom-[calc(65px+env(safe-area-inset-bottom))] z-20 -mx-4 mt-3 bg-th-bg px-4 py-3 md:static md:mx-0 md:px-0">
+        {/* Phone: always in reach — above the tab bar where it is drawn (tab roots), otherwise on the safe area. */}
+        <div className="sticky bottom-[env(safe-area-inset-bottom)] max-lg:[body:has([data-panel-bar])_&]:bottom-[calc(65px+env(safe-area-inset-bottom))] z-20 -mx-4 mt-3 bg-th-bg px-4 py-3 md:static md:mx-0 md:px-0">
           <button disabled={busy || !payload} className={cn(btn, 'min-h-12 w-full gap-2')}>
             <CircleCheck aria-hidden className="size-5" /> Kaydet
           </button>

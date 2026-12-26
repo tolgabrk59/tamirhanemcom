@@ -1,20 +1,21 @@
 'use client'
 
-import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Bell, Bot, CalendarDays, Heart, LogIn, Tag, User } from 'lucide-react'
-import { TutorialReady } from '@/components/SessionGates'
+import { useTutorialReady } from '@/components/SessionGates'
 import { mobileButton, token } from '@/lib/mobil'
 
-const guest = {target:'login',icon:LogIn,title:'Giriş Yap',message:'Hesabınıza giriş yaparak tüm özelliklere erişebilirsiniz.'}
+// Texts and order of the mobile guide (components/tutorial/HomeTutorial.tsx:121-195), without a final period as there.
+const guest = {target:'login',icon:LogIn,title:'Giriş Yap',message:'Hesabınıza giriş yaparak tüm özelliklere erişebilirsiniz'}
 const customer = [
-  {target:'notification',icon:Bell,title:'Bildirimler',message:'Randevu güncellemelerini ve önemli bildirimleri buradan takip edebilirsiniz.'},
-  {target:'favourite',icon:Heart,title:'Favoriler',message:'Beğendiğiniz servisleri favorilere ekleyerek hızlıca ulaşabilirsiniz.'},
+  {target:'notification',icon:Bell,title:'Bildirimler',message:'Randevu güncellemeleri ve önemli bildirimleri buradan takip edebilirsiniz'},
+  {target:'favourite',icon:Heart,title:'Favoriler',message:'Beğendiğiniz servisleri favorilere ekleyerek hızlıca ulaşabilirsiniz'},
 ]
 const common = [
-  {target:'appointments',icon:CalendarDays,title:'Randevularım',message:'Tüm randevularınızı buradan görüntüleyebilir ve yönetebilirsiniz.'},
-  {target:'assistant',icon:Bot,title:'TamirHanem Asistan',message:'Asistana sorularınızı sorun, aracınız hakkında bilgi alın.'},
-  {target:'campaigns',icon:Tag,title:'Kampanyalar',message:'Özel indirimler ve kampanyalardan yararlanın.'},
-  {target:'profile',icon:User,title:'Profilim',message:'Araçlarınızı ekleyin, profilinizi düzenleyin.'},
+  {target:'appointments',icon:CalendarDays,title:'Randevularım',message:'Tüm randevularınızı buradan görüntüleyebilir ve yönetebilirsiniz'},
+  {target:'assistant',icon:Bot,title:'TamirHanem Asistan',message:'Yapay zeka destekli asistanımız ile sorularınızı sorun, aracınız hakkında bilgi alın'},
+  {target:'campaigns',icon:Tag,title:'Kampanyalar',message:'Özel indirimler ve kampanyalardan yararlanın'},
+  {target:'profile',icon:User,title:'Profilim',message:'Araçlarınızı ekleyin, profilinizi düzenleyin'},
 ]
 
 function findTarget(id:string){
@@ -23,8 +24,11 @@ function findTarget(id:string){
 }
 
 export default function HomeTutorial({accountId}:{accountId?:number}) {
-  const ready=useContext(TutorialReady)
+  const ready=useTutorialReady()
   const [step,setStep]=useState<number|null>(null)
+  // The step belongs to one account: after a sign-out or another sign-in the guide closes and that account starts its own.
+  const [owner,setOwner]=useState(accountId)
+  if(owner!==accountId){setOwner(accountId);setStep(null)}
   const key='th-home-tour-'+(accountId || 'guest')
   const count=common.length+(accountId?customer.length:1)
   useEffect(()=>{
@@ -72,8 +76,9 @@ export default function HomeTutorial({accountId}:{accountId?:number}) {
     }
   },[ready,accountId,count,key])
 
-  if(!ready || step===null)return null
   const steps=accountId?[...customer,...common]:[guest,...common]
+  // A guest has one step less than a customer: a step past the end is never drawn.
+  if(!ready || step===null || owner!==accountId || step>=steps.length)return null
   function update(next:number|null){
     setStep(next)
     try {localStorage.setItem(key,next===null?'done':String(next))} catch { /* In-memory dismissal. */ }

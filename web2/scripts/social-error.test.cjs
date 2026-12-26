@@ -17,10 +17,16 @@ function load(file, map) {
 const rules = load('src/lib/authRules.ts', {})
 const file = 'src/components/shared/SocialRegistration.tsx'
 const source = fs.readFileSync(file, 'utf8')
+// The consent names open the shared reader (P19); closed, it draws nothing. Real markup, real React for the static renders below.
+const legal = load('src/components/shared/LegalReader.tsx', {
+  'lucide-react': new Proxy({}, { get: () => () => null }),
+  'react-dom': { createPortal: children => children },
+})
 const mod = load(file, {
   './OtpStep': { __esModule: true, default: () => null },
   'lucide-react': { User: () => null },
   '@/lib/authRules': rules,
+  './LegalReader': legal,
 })
 
 test('otpErrorText turns the 429 rate-limit object, plain strings and malformed bodies into safe text', () => {
@@ -81,6 +87,8 @@ const React = require('react')
 const stub = () => null
 const proxy = new Proxy({}, { get: () => stub })
 const modalSource = fs.readFileSync('src/components/shared/LoginModal.tsx', 'utf8')
+// P19: the consent links and their reader are a stand-in here; the real reader runs in legal-reader.test.cjs and p19-auth-parity.test.cjs.
+const legalStub = { __esModule: true, default: 'legal-reader', LegalLink: 'legal-link' }
 const modal = load('src/components/shared/LoginModal.tsx', {
   'next/link': { __esModule: true, default: stub },
   'framer-motion': { motion: proxy, AnimatePresence: stub },
@@ -92,7 +100,10 @@ const modal = load('src/components/shared/LoginModal.tsx', {
   './SocialLogin': { __esModule: true, default: stub },
   './SocialRegistration': { __esModule: true, default: stub },
   './OtpStep': { __esModule: true, default: stub },
+  './LegalReader': legalStub,
   '@/lib/authRules': rules,
+  // P19: the helpers of the welcome/vehicle step; the real ones run in p19-auth-parity.test.cjs.
+  './RegisterSteps': { PostRegisterVehicle: stub, RegisterPhoto: stub, uploadRegisterPhoto: async () => true, WELCOME: { register: { title: 'Kayıt tamamlandı!', message: '' }, social: { title: 'Kayıt Başarılı!', message: '' } }, LOGIN_SUCCESS: { title: 'Giriş Başarılı!', message: '' }, LOGIN_FAILED: 'Giriş Başarısız', LOGIN_OFFLINE: 'Bağlantı Hatası', PHOTO_FAILED: 'Profil fotoğrafı yüklenemedi' },
 })
 
 test('LoginModal errorText turns route strings, 429 objects and malformed bodies into safe text', () => {
@@ -157,7 +168,8 @@ assert.ok(form.indexOf('if (stale()) return') < form.indexOf('await sendOtp(phon
   assert.match(resend, /if \(!stale\(\)\) setError\(/)
   assert.match(resend, /finally \{\s*if \(otpOwner\.current === owner\) \{ otpOwner\.current = null; setOtpSending\(false\) \}/)
   // cancel() releases loading and the resend flag at once; the in-flight finally then sees another owner.
-  assert.match(modalSource, /if \(loginAttempt\.current === attempt\) attempt\.version\+\+\s*abandonPending\(\)\s*setSocialEpoch\(e=>e\+1\)[\s\S]{0,200}?setChoice\(null\)/)
+  // P19: the picker is dropped by abandonPending itself, on every close path (X, backdrop, Escape included).
+  assert.match(modalSource, /if \(loginAttempt\.current === attempt\) attempt\.version\+\+\s*abandonPending\(\)\s*setSocialEpoch\(e=>e\+1\)\s*\}/)
 })
 
 test('SocialLogin refuses provider callbacks from a closed, superseded or changed session generation', () => {
@@ -180,20 +192,22 @@ test('LoginModal owns the social generation: every close path invalidates callba
   assert.match(modalSource, /const socialGen = useRef\(0\)/)
   assert.equal((modalSource.match(/generation=\{socialGen\}/g) || []).length, 2)
   // Shared close wrapper bumps first, then calls the prop; overlay, X and welcome close use it.
-assert.match(modalSource, /const requestClose = useCallback\(\(\) => \{ abandonPending\(\); onClose\(\) \}, \[abandonPending, onClose\]\)/)
-  assert.match(modalSource, /onClick=\{choice \? undefined : dismiss\}/)
-  // X button; the overlay is the ternary form asserted above.
-  assert.equal((modalSource.match(/onClick=\{dismiss\}/g) || []).length, 1)
+  assert.match(modalSource, /const requestClose = useCallback\(\(\) => \{ abandonPending\(\); onClose\(\) \}, \[abandonPending, onClose\]\)/)
+  // P19: the backdrop and the X button close the business picker too (user decision); neither is held back by `choice`.
+  assert.doesNotMatch(modalSource, /choice \? undefined : dismiss/)
+  assert.equal((modalSource.match(/onClick=\{dismiss\}/g) || []).length, 2)
+  assert.doesNotMatch(modalSource, /\{!choice && <button/)
   assert.match(modalSource, /setWelcomeName\(null\)\s*requestClose\(\)/)
   assert.match(modalSource, /onLogin\(user\)\s*requestClose\(\)/)
   // Escape bumps synchronously in the key handler; no raw onClose() call is left in any close path.
   assert.match(modalSource, /e\.key === 'Escape'\) dismiss\(\)/)
-  assert.match(modalSource, /\}, \[isOpen, choice, dismiss\]\)/)
+  assert.doesNotMatch(modalSource, /if \(!choice && e\.key === 'Escape'\)/, 'Escape closes the picker as well')
+  assert.match(modalSource, /\}, \[isOpen, dismiss\]\)/)
   // Only one raw call remains: the requestClose wrapper, which abandons everything before calling the prop.
   assert.equal((modalSource.match(/onClose\(\)/g) || []).length, 1)
   // Prop-driven close and a session change in another tab (cancel) bump too.
-  assert.match(modalSource, /if \(!isOpen\) \{ abandonPending\(\); setChoice\(null\); return \}/)
-  assert.match(modalSource, /if \(loginAttempt\.current === attempt\) attempt\.version\+\+\s*abandonPending\(\)\s*setSocialEpoch\(e=>e\+1\)[\s\S]{0,200}?setChoice\(null\)/)
+  assert.match(modalSource, /if \(!isOpen\) \{ abandonPending\(\); return \}/)
+  assert.match(modalSource, /if \(loginAttempt\.current === attempt\) attempt\.version\+\+\s*abandonPending\(\)\s*setSocialEpoch\(e=>e\+1\)\s*\}/)
   // A session change while open remounts the social buttons so the Google SDK re-binds with the new generation.
   assert.match(modalSource, /const \[socialEpoch,setSocialEpoch\]=useState\(0\)/)
   assert.equal(modalSource.split("generation={socialGen} key={'social/'+socialEpoch}").length - 1, 2)
@@ -202,11 +216,13 @@ assert.match(modalSource, /const requestClose = useCallback\(\(\) => \{ abandonP
   assert.match(modalSource, /if\(loading\|\|!isOpen\|\|socialSubmitting\.current!==null\)return/)
 })
 test('LoginModal abandonPending releases every in-flight social/OTP ref and flag on every close path', () => {
-  assert.match(modalSource, /const abandonPending = useCallback\(\(\) => \{\s*socialGen\.current\+\+\s*loginAttempt\.current\.version\+\+\s*loadingAttempt\.current = null; setLoading\(false\)\s*socialSubmitting\.current = null\s*otpOwner\.current = null; setOtpSending\(false\)\s*socialPendingRef\.current = null; setSocialPending\(null\)\s*\}, \[\]\)/)
+  // P19: it also counts the close (a business check answered after it shows no picker) and drops the picker.
+  assert.match(modalSource, /const closeGen = useRef\(0\)/)
+  assert.match(modalSource, /const abandonPending = useCallback\(\(\) => \{\s*closeGen\.current\+\+\s*socialGen\.current\+\+\s*loginAttempt\.current\.version\+\+\s*loadingAttempt\.current = null; setLoading\(false\)\s*socialSubmitting\.current = null\s*otpOwner\.current = null; setOtpSending\(false\)\s*socialPendingRef\.current = null; setSocialPending\(null\)\s*setChoice\(null\)\s*\}, \[\]\)/)
   // Close paths that run it: requestClose (X, overlay, welcome), Escape, prop-driven close, session change.
   assert.match(modalSource, /const requestClose = useCallback\(\(\) => \{ abandonPending\(\); onClose\(\) \}, \[abandonPending, onClose\]\)/)
   assert.match(modalSource, /e\.key === 'Escape'\) dismiss\(\)/)
-  assert.match(modalSource, /if \(!isOpen\) \{ abandonPending\(\); setChoice\(null\); return \}/)
+  assert.match(modalSource, /if \(!isOpen\) \{ abandonPending\(\); return \}/)
   assert.match(modalSource, /if \(loginAttempt\.current === attempt\) attempt\.version\+\+\s*abandonPending\(\)/)
   // No close path keeps a hand-rolled partial invalidation.
   assert.doesNotMatch(modalSource, /!isOpen\) \{ loginAttempt\.current\.version\+\+/)
@@ -332,7 +348,9 @@ function runModal({ props = {}, url = '/', stored = {}, account, fetch = async (
     './SocialLogin': { __esModule: true, default: 'social-login' },
     './SocialRegistration': { __esModule: true, default: 'social-registration' },
     './OtpStep': { __esModule: true, default: 'otp-step' },
+    './LegalReader': legalStub,
     '@/lib/authRules': rules,
+    './RegisterSteps': { PostRegisterVehicle: 'post-register-vehicle', RegisterPhoto: 'register-photo', uploadRegisterPhoto: async () => true, WELCOME: { register: { title: 'Kayıt tamamlandı!', message: '' }, social: { title: 'Kayıt Başarılı!', message: '' } }, LOGIN_SUCCESS: { title: 'Giriş Başarılı!', message: '' }, LOGIN_FAILED: 'Giriş Başarısız', LOGIN_OFFLINE: 'Bağlantı Hatası', PHOTO_FAILED: 'Profil fotoğrafı yüklenemedi' },
   }
   const code = ts.transpileModule(modalSource, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText
   const out = {}
@@ -373,6 +391,8 @@ function runModal({ props = {}, url = '/', stored = {}, account, fetch = async (
   return {
     nav, calls, written, store, picked, props: current, all, button, input, type, text, nodes, one,
     html: () => nodes().length && text(tree),
+    /** The window is opened again (the prop turns true): the form comes back as on a fresh open. */
+    reopen: () => { current.isOpen = true; dirty = true; nodes() },
     submit: async () => { one(all('form'), 'form').props.onSubmit({ preventDefault() {} }); await flush() },
     key: key => { nodes(); window.dispatchEvent({ type: 'keydown', key }) },
     document, card, focusable, timers,
@@ -386,7 +406,8 @@ const json = (body, status = 200) => ({ ok: status < 400, status, json: async ()
 const htmlPage = { ok: false, status: 502, json: async () => JSON.parse('<html>') }
 const user = { id: 8, username: 'ayse_y', name: 'Ayşe Yılmaz', firstName: 'Ayşe', lastName: 'Yılmaz' }
 async function signIn(options) {
-  const m = runModal({ fetch: async () => json({ success: true, jwt: 'j', user }), account: { id: 8, services: [] }, ...options })
+  // P19: the "Giriş Başarılı!" window is skipped here (feedbackMs 0); its own test is in p19-auth-parity.test.cjs.
+  const m = runModal({ fetch: async () => json({ success: true, jwt: 'j', user }), account: { id: 8, services: [] }, ...options, props: { feedbackMs: 0, ...options.props } })
   m.type('autoComplete', 'username', 'ayse_y')
   m.type('autoComplete', 'current-password', 'GizliSifre1')
   await m.submit()
@@ -440,7 +461,8 @@ test('welcome step: X, backdrop, Escape and the button all leave to the hub on t
     x: m => m.button('Kapat').props.onClick(),
     backdrop: m => m.one(m.all('div').filter(node => /backdrop-blur/.test(node.props.className ?? '')), 'backdrop').props.onClick(),
     escape: m => m.key('Escape'),
-    button: m => m.button('Şimdilik Geç').props.onClick(),
+    // P19: the vehicle step's "Daha sonra ekleyeceğim" (Onboarding.tsx:3796) replaced "Şimdilik Geç".
+    button: m => m.button('Daha sonra ekleyeceğim').props.onClick(),
   }
   for (const [name, leave] of Object.entries(ways))
     for (const [url, expected] of [['/', [['replace', '/hizmet-sec']]], ['/randevu', []]]) {
@@ -454,9 +476,10 @@ test('welcome step: X, backdrop, Escape and the button all leave to the hub on t
     ways[name](m); m.nodes()
     assert.deepEqual([m.nav, m.props.isOpen], [[], false], name)
   }
+  // P19: the vehicle form sits inside the window (the stand-in is drawn); the garage route is no longer opened from here.
   const add = await signUp('/randevu')
-  add.button('Aracımı Ekle').props.onClick()
-  assert.deepEqual(add.nav, [['assign', '/profilim/araclar?ekle=1']])
+  assert.equal(add.all('post-register-vehicle').length, 1)
+  assert.doesNotMatch(add.html(), /Aracımı Ekle/)
 })
 
 test('register tab opens the form at once, in the mobile order, with the business line below', () => {
@@ -572,8 +595,9 @@ test('an invalid optional e-mail stops before any request; a valid or empty one 
 
 test('login errors: a dropped connection and an unreadable answer have their own texts, both in Turkish', async () => {
   const failed = async options => (await signIn(options)).alert()
-  assert.deepEqual(await failed({ fetch: undefined }), ['İnternet bağlantınızı kontrol edip tekrar deneyin.'])
-  assert.deepEqual(await failed({ fetch: async () => htmlPage }), ['Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin.'])
+  // P19: the app's window titles sit over the same texts (SignIn.tsx:425, 435).
+  assert.deepEqual(await failed({ fetch: undefined }), ['Bağlantı Hatasıİnternet bağlantınızı kontrol edip tekrar deneyin.'])
+  assert.deepEqual(await failed({ fetch: async () => htmlPage }), ['Giriş BaşarısızBeklenmeyen bir hata oluştu. Lütfen tekrar deneyin.'])
   const social = async options => {
     const m = runModal(options)
     m.one(m.all('social-login'), 'social').props.onCredential({ provider: 'google', idToken: 'g' })
@@ -603,7 +627,7 @@ test('social sign-up: the profile lives in the pending state only, never in stor
   assert.deepEqual(m.calls[1].body, { provider: 'google', idToken: 'g', action: 'register', username: 'ayse_y', phone: '5321234567', otpCode: '123456', agreements: { service: true } })
   assert.doesNotMatch(JSON.stringify([m.written, [...m.store]]), /gizli@ornek|googleusercontent|profile/)
   assert.match(m.html(), /Hoş Geldin, Ayşe!/, 'the welcome step stays for a social sign-up')
-  m.button('Şimdilik Geç').props.onClick()
+  m.button('Daha sonra ekleyeceğim').props.onClick()
   assert.deepEqual(m.nav, [['replace', '/hizmet-sec']])
 })
 
@@ -616,21 +640,64 @@ test("'Beni Hatırla' is gone: nothing is prefilled or stored and the old value 
   for (const part of ['Hesabınıza güvenle erişin', 'Hesabınız yok mu?', 'Misafir olarak devam et', 'Şifremi Unuttum']) assert.ok(fresh.html().includes(part), part)
 })
 
-test('business picker: full name, photo or icon, type badge and location; it cannot be dismissed', async () => {
+const twoServices = [{ id: 4, name: 'A' }, { id: 5, name: 'B' }]
+test('business picker: full name, photo or icon, type badge and location; a row signs in to that business', async () => {
   const services = [{ id: 4, name: 'A', service_type: 'car_wash', location: 'Kadıköy', picture: 'https://api.example.org/a.jpg' }, { id: 5, name: 'B', service_type: 'all', location: '', picture: '' },
     ...['industrial', 'roadside', 'car_rental', 'insurance', undefined].map((service_type, n) => ({ id: 6 + n, name: 'S', service_type }))]
   const m = await signIn({ account: { id: 8, services } })
   assert.match(m.html(), /Hoş Geldiniz, Ayşe Yılmaz!Servisinizi Seçin/)
-  const rows = m.all('button')
+  const rows = m.all('button').filter(b => b.props['aria-label'] !== 'Kapat')
   assert.deepEqual(rows.map(m.text), ['AOto YıkamaKadıköy', 'BServis', 'SSanayi', 'SYol Yardım', 'SAraç Kiralama', 'SSigorta', 'SServis'])
   assert.deepEqual(m.all('img').map(img => [img.props.src, img.props.alt]), [['https://api.example.org/a.jpg', '']])
   assert.equal(m.all('svg-Building2').length, 6)
-  m.key('Escape'); m.nodes()
-  assert.equal(m.props.isOpen, true)
   rows[0].props.onClick()
   assert.deepEqual([m.picked, m.nav], [[4], [['replace', '/isletmem']]])
   const unnamed = await signIn({ account: { id: 8, services }, fetch: async () => json({ success: true, jwt: 'j', user: { id: 8, username: 'ayse_y' } }) })
   assert.match(unnamed.html(), /^Hoş Geldiniz!Servisinizi/)
+})
+
+// P19 (user decision 2026-12-26): the picker is a window like the others. Mobile SignIn.tsx:807 keeps it (Android back does
+// nothing); on the web X, Escape and the backdrop close it: nothing is signed in, the choice is gone and the window
+// opens again on the form, not on the old account.
+test('business picker: X, Escape and the backdrop close it; no sign-in, nothing written, and on reopen the form is back without the old account', async () => {
+  const closes = {
+    X: m => m.button('Kapat').props.onClick(),
+    Escape: m => m.key('Escape'),
+    backdrop: m => m.one(m.all('div').filter(node => /backdrop-blur/.test(node.props.className ?? '')), 'backdrop').props.onClick(),
+  }
+  for (const [how, close] of Object.entries(closes)) {
+    const m = await signIn({ account: { id: 8, services: twoServices } })
+    assert.match(m.html(), /Servisinizi Seçin/, how)
+    assert.equal(m.all('button').filter(b => b.props['aria-label'] === 'Kapat').length, 1, how + ': the X is there')
+    close(m); m.nodes()
+    assert.equal(m.props.isOpen, false, how + ': closed')
+    assert.deepEqual([m.picked, m.nav, m.written, m.store.has('th_user')], [[], [], [], false], how + ': no sign-in, no session')
+    m.reopen()
+    assert.doesNotMatch(m.html(), /Servisinizi Seçin|Hoş Geldiniz/, how + ': the form, not the old account')
+    assert.equal(m.props.isOpen, true, how + ': open again')
+  }
+})
+
+// P19: the business check is in flight when the window closes (LoginModal.tsx resolveLogin). A single business or a
+// customer still completes the sign-in (p19-auth-parity.test.cjs:318); a choice cannot be made for a window that is
+// gone, so its late answer is dropped: no picker is left in the state, the reopened window shows the form and the token
+// of that attempt signs nothing in.
+test('a business check answered after the window closed leaves no picker: the late answer is dropped and the old token signs nothing in', async () => {
+  for (const how of ['X', 'Escape', 'backdrop']) {
+    let release
+    const gate = new Promise(resolve => { release = resolve })
+    const m = await signIn({ account: () => gate })
+    assert.equal(m.store.has('th_user'), false, 'nothing is written before the choice')
+    const closes = { X: () => m.button('Kapat').props.onClick(), Escape: () => m.key('Escape'), backdrop: () => m.one(m.all('div').filter(node => /backdrop-blur/.test(node.props.className ?? '')), 'backdrop').props.onClick() }
+    closes[how](); m.nodes()
+    assert.equal(m.props.isOpen, false, how + ': closed during the business check')
+    release({ id: 8, services: twoServices })
+    await flush(); await flush()
+    assert.deepEqual([m.picked, m.nav, m.written, m.store.has('th_user')], [[], [], [], false], how + ': the late answer signs nothing in')
+    m.reopen()
+    assert.doesNotMatch(m.html(), /Servisinizi Seçin|Hoş Geldiniz/, how + ': no picker for the old account')
+    assert.equal(m.all('button').filter(b => /^A$|^B$/.test(m.text(b).trim())).length, 0, how + ': no row of the old account to click')
+  }
 })
 
 test('the card is a labelled dialog, fills a phone screen and has a 44 px close button', async () => {

@@ -217,18 +217,41 @@ test('history: ?appointmentId= of a visit outside the history only loses the que
 const chips = html => [...html.match(/role="group" aria-label="Randevu durumu"[\s\S]*?<\/div>/)[0].matchAll(/aria-pressed="(true|false)"[^>]*>([^<]+)</g)]
   .map(match => [match[1], match[2]])
 
-test('the normal list: one chip row in the mobile order, default Tümü, no tabs, title and empty line', async () => {
+test('the normal list: one chip row in the mobile order, default Tümü, no tabs, title and empty state', async () => {
   const { html } = await openList({ view: null, url: 'https://example.org/profilim/randevular' })
-  assert.match(html, /data-back="false"><h1>Randevular<\/h1>/)
+  // P19: mobile CarWashMyAppointments.tsx:8021-8023 — customer "Randevularım" / "Oto Yıkama" whatever the stored type (was "Randevular" / "Randevularınızı buradan yönetin").
+  assert.match(html, /data-back="false"><h1>Randevularım<\/h1>Oto Yıkama/)
   assert.deepEqual(chips(html), [['true', 'Tümü (0)'], ['false', 'Yaklaşan (0)'], ['false', 'Onaylı (0)'], ['false', 'Red/İptal (0)'], ['false', 'Geçmiş (0)']])
-  assert.match(html, /Bu bölümde randevu yok\./)
+  // B24 (UI-NOTLARI): mobile CarWashMyAppointments.tsx:7942-7967 — an empty list is the icon state, not a plain line.
+  assert.match(html, /Henüz Randevunuz Yok/)
   assert.doesNotMatch(html, /Geçmiş Randevu Yok|Geçmiş filtresi|>Aktif<|>Geçmiş<|Tamamlanan \(/)
   // Business: Tümü first, then the eight mobile chips; no history tab (that is the /gecmis page).
   const owner = await openList({ view: null, owner: true, url: 'https://example.org/profilim/randevular' })
+  assert.match(owner.html, /data-back="false"><h1>Randevular<\/h1>İşletmenizin randevuları/)
   assert.deepEqual(chips(owner.html).map(([, label]) => label.replace(/ \(\d+\)$/, '')),
     ['Tümü', 'Aksiyon Bekleyen', 'Yanıt Bekleyen', 'Yaklaşanlar', 'Onaylanan', 'İşlemde', 'Tamamlama/Telafi', 'Tamamlanan', 'İptal/Red'])
   assert.equal(chips(owner.html)[0][0], 'true')
   assert.match(owner.html, /İşletmenizin randevuları/)
+})
+
+test('B24/B25 the normal list: the mobile empty state only after a good read; a filter without rows keeps its line; Yenile is an icon in the title row', async () => {
+  const customer = await openList({ view: null, url: 'https://example.org/profilim/randevular' })
+  assert.match(customer.html, /Henüz Randevunuz Yok.*Aracınızın bakımı için ilk adımı atın ve parlak bir başlangıç yapın!.*<a href="\/randevu">.*Randevu Oluştur<\/a>/)
+  assert.doesNotMatch(customer.html, /Bu bölümde randevu yok/)
+  const owner = await openList({ view: null, owner: true, url: 'https://example.org/profilim/randevular' })
+  assert.match(owner.html, /Henüz randevu yok.*Müşterileriniz randevu aldığında burada görünür\. Fiyatlarınız ve çalışma saatleriniz tam olursa sizi daha kolay bulurlar\./)
+  assert.doesNotMatch(owner.html, /Randevu Oluştur/)
+  const failed = await openList({ view: null, url: 'https://example.org/profilim/randevular', fail: true })
+  assert.match(failed.html, /Bağlantı kurulamadı\./)
+  assert.doesNotMatch(failed.html, /Henüz Randevunuz Yok|Boş randevular/)
+  const list = await openList({ rows: [row(4, '2026-12-03', { status: 'Onaylandı' })], view: null, url: 'https://example.org/profilim/randevular' })
+  assert.doesNotMatch(list.html, /Henüz Randevunuz Yok/)
+  await list.press('Red/İptal (0)')
+  assert.match(list.html, /Bu bölümde randevu yok\./)
+  // B25: Wallet.tsx:168 — the refresh is an icon beside "Randevu Al", above the chips; it is not a row of its own any more.
+  const yenile = customer.html.indexOf('aria-label="Yenile"')
+  assert.ok(yenile > 0 && yenile < customer.html.indexOf('aria-label="Randevu durumu"'), 'Yenile sits in the title row')
+  assert.match(customer.html.slice(yenile), /^aria-label="Yenile" title="Yenile"[^>]*><svg[^>]*>[\s\S]*?<\/svg><\/button><a href="\/randevu"(?: class="[^"]*")?>Randevu Al<\/a>/)
 })
 
 test('the normal list: Tümü is every unarchived, unhidden visit; Geçmiş is completed and not a no-show', async () => {
@@ -281,5 +304,6 @@ test('legal routes: the seven slugs, public canonical, links stay in the panel',
   assert.match(html, /^<main>Yasal Dokümanlar\|Sözleşme ve politika metinleri/)
   assert.deepEqual([...html.matchAll(/href="([^"]+)"/g)].map(match => match[1]), LEGAL_DOCUMENTS.map(({ slug }) => '/profilim/yasal/' + slug))
   assert.ok(html.indexOf('Yasal Dokümanlar Merkezi') < html.indexOf('<ul') && html.indexOf('</ul>') < html.indexOf('İletişim ve Hak Kullanımı'), 'phone order: info, list, contact')
-  assert.doesNotMatch(html, /Sürüm v?\d/, 'no version line without data')
+  // E20: before the API answers each row shows the bundled version and date, as on mobile.
+  assert.equal([...html.matchAll(/Sürüm v\d\.\d • \d{4}-\d{2}-\d{2}/g)].length, LEGAL_DOCUMENTS.length)
 })

@@ -1,11 +1,11 @@
 'use client'
-import { useContext, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { BellRing, CalendarClock, MapPin, ShieldCheck, Tag, X } from 'lucide-react'
 import { api, login, mobileButton as btn, panel, field, token } from '@/lib/mobil'
 import { ILLER } from '@/lib/iller'
 import { regionInput } from '@/lib/serviceMode'
-import { TutorialReady } from '@/components/SessionGates'
+import { useTutorialReady } from '@/components/SessionGates'
 
 type Area={il:string;ilce:string}
 const benefits=[
@@ -25,7 +25,7 @@ export function RegionAlert({userId}:{userId?:number}){
   const [revision,retry]=useState(0)
   const [ready,setReady]=useState(false)
   const [welcome,setWelcome]=useState(false)
-  const legalReady=useContext(TutorialReady)
+  const legalReady=useTutorialReady()
   const welcomeDialog=useRef<HTMLDialogElement>(null)
   const citySelect=useRef<HTMLSelectElement>(null)
   const writing=useRef(false)

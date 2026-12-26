@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { usePathname } from 'next/navigation'
 import Link from 'next/link'
@@ -35,10 +35,15 @@ function PanelTrigger({ account, className, label, children }: {
 }) {
   const [open, show] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
-  const close = useCallback(() => {
-    show(false)
-    requestAnimationFrame(() => trigger.current?.focus({preventScroll:true}))
-  }, [])
+  const opened = useRef(false)
+  // The focus goes back once the window is out of the page: an effect after the commit that removed it. A frame
+  // asked for at the close can run before that commit, while the modal dialog still makes the rest of the page
+  // inert, and that focus is lost.
+  useEffect(() => {
+    if (open) { opened.current = true; return }
+    if (opened.current) { opened.current = false; trigger.current?.focus({ preventScroll: true }) }
+  }, [open])
+  const close = useCallback(() => show(false), [])
   return <>
     <button ref={trigger} type="button" className={className} aria-label={label} aria-haspopup="dialog"
       aria-expanded={open} onClick={() => show(true)}>{children}</button>

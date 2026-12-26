@@ -1,13 +1,14 @@
 'use client'
 
 import { useState, useEffect, useRef, useCallback } from 'react'
-import Link from 'next/link'
 import { api, token } from '@/lib/mobil'
 import { loginBusiness, selectBusiness, type Account } from '@/lib/business-selection'
 import { loginDestination } from '@/lib/loginDestination'
 import SocialLogin from './SocialLogin'
 import SocialRegistration, { type SocialProfile } from './SocialRegistration'
 import OtpStep from './OtpStep'
+import { LegalLink } from './LegalReader'
+import { LOGIN_FAILED, LOGIN_OFFLINE, LOGIN_SUCCESS, PHOTO_FAILED, PostRegisterVehicle, RegisterPhoto, WELCOME, uploadRegisterPhoto } from './RegisterSteps'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   X, Eye, EyeOff, LogIn, UserPlus,
@@ -62,6 +63,8 @@ interface LoginModalProps {
   defaultTab?: 'login' | 'register'
   introRegistration?:boolean
   defaultEmail?: string
+  /** How long "Giriş Başarılı!" stays up before the redirect; the app shows it 1200 ms (SignIn.tsx:404). */
+  feedbackMs?: number
 }
 
 export default function LoginModal({
@@ -71,11 +74,21 @@ export default function LoginModal({
   defaultTab = 'login',
   introRegistration = false,
   defaultEmail,
+  feedbackMs = 1200,
 }: LoginModalProps) {
   const [tab, setTab] = useState<'login' | 'register'>(defaultTab)
 
   const [choice, setChoice] = useState<{ account: Account; user: ThUser; previous: string } | null>(null)
+  // Count of every close (abandonPending). An attempt remembers the count it started at: a business check that answers
+  // after a close shows no picker for a window that is gone (reopen would offer the old account and its token).
+  const closeGen = useRef(0)
   const loginAttempt = useRef({ version: 0 })
+  // The last attempt that started. A sign-in the server has already granted (the password answer, a social answer) is
+  // not cancelled by closing the window any more, neither during "Giriş Başarılı!" nor while the business check is in
+  // flight: th_user is written and the redirect runs once, whenever the close comes (the app's own 1200 ms timer runs
+  // on regardless, SignIn.tsx:401-404). Only a newer attempt or a session another tab wrote in the meantime stops it;
+  // the close still bumps the version for everything that has no answer yet (abandonPending, invalidate).
+  const newest = useRef(0)
   // Social SDK callback generation, owned here: every close path bumps it synchronously, so a credential
   // that arrives during the exit animation (AnimatePresence keeps the child mounted) or after a rapid
   // reopen is refused by SocialLogin before it can start socialLogin.
@@ -94,14 +107,17 @@ export default function LoginModal({
   // that never settles cannot block the next login.
   // Synchronous invalidation shared by every close path (refs + state setters only, so it is stable): no
   // in-flight request keeps loading, the OTP owner or the same-tick social guard, and a half-finished social
-  // registration is dropped with its ticket/token (never re-submitted against a newer session).
+  // registration is dropped with its ticket/token (never re-submitted against a newer session). The business
+  // picker goes with it: X, backdrop and Escape close it like the rest of the window, without a sign-in.
   const abandonPending = useCallback(() => {
+    closeGen.current++
     socialGen.current++
     loginAttempt.current.version++
     loadingAttempt.current = null; setLoading(false)
     socialSubmitting.current = null
     otpOwner.current = null; setOtpSending(false)
     socialPendingRef.current = null; setSocialPending(null)
+    setChoice(null)
   }, [])
   const requestClose = useCallback(() => { abandonPending(); onClose() }, [abandonPending, onClose])
   useEffect(() => {
@@ -110,7 +126,6 @@ export default function LoginModal({
       if (loginAttempt.current === attempt) attempt.version++
       abandonPending()
       setSocialEpoch(e=>e+1)
-      setChoice(null)
     }
     function onStorage(event: StorageEvent) {
       if (!event.key || event.key === 'th_user') cancel()
@@ -140,12 +155,15 @@ export default function LoginModal({
     if (destination) location[location.pathname === '/' ? 'replace' : 'assign'](destination)
   }
 
-  async function resolveLogin(user: ThUser, previous: string, attempt: number) {
+  async function resolveLogin(user: ThUser, previous: string, attempt: number, opened: number) {
     const account: Account = await api('account', 'GET', undefined, user.jwt)
-    if (attempt !== loginAttempt.current.version || previous !== token()) return
+    // Granted already (see `newest`): a close while this check was in flight does not cancel the sign-in.
+    if (newest.current !== attempt || previous !== token()) return
     if (account.id !== user.id) throw Error('Oturum doğrulanamadı.')
     const selected = loginBusiness(account)
     if (!selected && (account.services?.length ?? 0) > 1) {
+      // A choice needs the window: closed since the attempt began (X, backdrop, Escape), so nothing is left to choose from.
+      if (closeGen.current !== opened) return
       setChoice({ account, user, previous })
       return
     }
@@ -161,18 +179,28 @@ export default function LoginModal({
   const [regStep, setRegStep] = useState<'form' | 'otp'>('form')
   // First name shown on the post-registration welcome step; null while it is hidden
   const [welcomeName, setWelcomeName] = useState<string | null>(null)
-  // Leaves the window: also 'Misafir olarak devam et' and 'Şimdilik geç'. From the landing page it goes on to
-  // the service hub, on any other page the visitor (and a draft there) stays.
-  const closeWelcome = useCallback((addVehicle: boolean) => {
+  // Words over the step: the app's "Kayıt tamamlandı!" (Onboarding.tsx:4006) or the social "Kayıt Başarılı!" (CompleteGoogleProfile.tsx:393)
+  const [welcomeTitle, setWelcomeTitle] = useState<string>(WELCOME.register.title)
+  const [welcomeMessage, setWelcomeMessage] = useState<string>(WELCOME.register.message)
+  // A failed photo upload is noted on the step; the account itself is not touched.
+  const [photoNote, setPhotoNote] = useState<string | null>(null)
+  // Leaves the window: also 'Misafir olarak devam et', 'Şimdilik geç' and 'Daha sonra ekleyeceğim'. From the
+  // landing page it goes on to the service hub, on any other page the visitor (and a draft there) stays.
+  const closeWelcome = useCallback(() => {
     setWelcomeName(null)
     requestClose()
-    if (addVehicle) { location.assign('/profilim/araclar?ekle=1'); return }
     const destination = loginDestination(location.pathname, location.search, location.hash, false)
     if (destination) location[welcomeName !== null ? 'replace' : 'assign'](destination)
   }, [requestClose, welcomeName])
-  // X, backdrop and Escape: a finished sign-up leaves like 'Şimdilik Geç'.
+  // The vehicle is saved: on to the service hub, as the garage's post-register form and the app's completeOnboarding.
+  const vehicleSaved = useCallback(() => {
+    setWelcomeName(null)
+    requestClose()
+    location[location.pathname === '/' ? 'replace' : 'assign']('/hizmet-sec')
+  }, [requestClose])
+  // X, backdrop and Escape: a finished sign-up leaves like 'Daha sonra ekleyeceğim'.
   const dismiss = useCallback(() => {
-    if (welcomeName !== null) closeWelcome(false)
+    if (welcomeName !== null) closeWelcome()
     else requestClose()
   }, [welcomeName, closeWelcome, requestClose])
   const [regFirst, setRegFirst] = useState('')
@@ -214,6 +242,8 @@ export default function LoginModal({
   }, [regPhoneDigits])
   const [regPassword, setRegPassword] = useState('')
   const [regPasswordRepeat, setRegPasswordRepeat] = useState('')
+  // Profile photo of the optional part (Onboarding.tsx:3271-3283); uploaded once the account exists.
+  const [photoFile, setPhotoFile] = useState<File | null>(null)
   const [showRegPass, setShowRegPass] = useState(false)
   const [showRegRepeat, setShowRegRepeat] = useState(false)
   const [otpCode, setOtpCode] = useState('')
@@ -238,6 +268,10 @@ export default function LoginModal({
   // owner or the same-tick social guard, and a half-finished social registration is dropped with its
   // ticket/token (it must not be re-submitted against a newer session; the OTP form unmounts with it).
   const [error, setError] = useState<string | null>(null)
+  // Title over `error` for the app's sign-in windows ("Giriş Başarısız", "Bağlantı Hatası"; SignIn.tsx:422-439); plain messages have none.
+  const [errorTitle, setErrorTitle] = useState<string | null>(null)
+  // "Giriş Başarılı!" (SignIn.tsx:389-394): up for feedbackMs before the business check and the redirect.
+  const [feedback, setFeedback] = useState<{ title: string; message: string } | null>(null)
 
   // Tab change → reset error
   const switchTab = (t: 'login' | 'register') => {
@@ -249,8 +283,12 @@ export default function LoginModal({
     setTab(t)
     setError(null)
     setLoading(false)
+    setErrorTitle(null)
+    setFeedback(null)
     if (t === 'register') setRegStep('form')
   }
+  // "Hesap Oluştur" of the "Hesap Gerekli" window (Onboarding.tsx:3900-3911): back to the registration form.
+  const createAccount = () => { setWelcomeName(null); switchTab('register') }
 
   // Referral code: checked 500 ms after typing stops, from 3 characters; the result never blocks sign-up
   const validateReferral = async (code: string) => {
@@ -287,10 +325,16 @@ export default function LoginModal({
   // Reset on open
   useEffect(() => {
     // Closing the modal invalidates every in-flight attempt (social and password) like a storage change.
-    if (!isOpen) { abandonPending(); setChoice(null); return }
+    if (!isOpen) { abandonPending(); return }
     socialPendingRef.current=null
     setSocialPending(null)
     setWelcomeName(null)
+    setWelcomeTitle(WELCOME.register.title)
+    setWelcomeMessage(WELCOME.register.message)
+    setPhotoFile(null)
+    setPhotoNote(null)
+    setErrorTitle(null)
+    setFeedback(null)
     setTab(defaultTab)
     // A code stored by /ref/[code] opens the sign-up form directly, prefilled and validated
     let pending = ''
@@ -347,7 +391,7 @@ export default function LoginModal({
   useEffect(() => {
     if (!isOpen) return
     const handler = (e: KeyboardEvent) => {
-      if (!choice && e.key === 'Escape') dismiss()
+      if (e.key === 'Escape') dismiss()
       const node = card.current
       if (e.key !== 'Tab' || !node) return
       const stops = [...node.querySelectorAll<HTMLElement>('a[href], button:enabled, input:enabled, iframe')]
@@ -366,7 +410,7 @@ export default function LoginModal({
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [isOpen, choice, dismiss])
+  }, [isOpen, dismiss])
 
   // Scroll lock
   useEffect(() => {
@@ -390,6 +434,8 @@ export default function LoginModal({
     const registering=credential.action==='register'
     loadingAttempt.current = attempt
     socialSubmitting.current = attempt
+    newest.current = attempt
+    const opened = closeGen.current
     // Another tab changed th_user, the modal closed (cancel bumps the version) or a newer attempt
     // started while this request was in flight: its answer, error and session write are dropped.
     const stale=()=>attempt!==loginAttempt.current.version||previous!==token()
@@ -408,9 +454,11 @@ export default function LoginModal({
       }
       socialPendingRef.current=null;setSocialPending(null)
       const userObj:ThUser={...d.user,jwt:d.jwt}
-      if (!registering) return await resolveLogin(userObj, previous, attempt)
+      if (!registering) return await resolveLogin(userObj, previous, attempt, opened)
       localStorage.setItem('th_user',JSON.stringify(userObj));window.dispatchEvent(new Event('th-auth'));onLogin(userObj)
-      // A new account sees the welcome step (add a vehicle / skip) instead of closing
+      // A new account sees the welcome step (add a vehicle / skip) instead of closing; its words are the app's (CompleteGoogleProfile.tsx:393-394)
+      setWelcomeTitle(WELCOME.social.title)
+      setWelcomeMessage(WELCOME.social.message)
       setWelcomeName(d.user.firstName || d.user.name || '')
     }catch(e){
       // fetch rejects with TypeError (no connection), an unreadable body with SyntaxError; both texts are English.
@@ -420,6 +468,8 @@ export default function LoginModal({
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
+    setErrorTitle(null)
+    setFeedback(null)
     const previous = token(), attempt = ++loginAttempt.current.version
     const invalid = loginInputError(identifier, password)
     if (invalid) {
@@ -428,6 +478,8 @@ export default function LoginModal({
     }
     setLoading(true)
     loadingAttempt.current = attempt
+    newest.current = attempt
+    const opened = closeGen.current
     const stale = () => attempt !== loginAttempt.current.version || previous !== token()
     try {
       const res = await fetch('/api/auth/login', {
@@ -449,12 +501,20 @@ export default function LoginModal({
           firstName: data.user.firstName,
           lastName: data.user.lastName,
         }
-        await resolveLogin(userObj, previous, attempt)
+        // "Giriş Başarılı!" as on mobile (SignIn.tsx:389-404): up for feedbackMs, then the business check and the redirect.
+        setFeedback(LOGIN_SUCCESS)
+        if (feedbackMs > 0) await new Promise(resolve => setTimeout(resolve, feedbackMs))
+        // Granted by now: a close during the wait does not cancel it (see `newest`).
+        if (newest.current !== attempt || previous !== token()) return
+        setFeedback(null)
+        await resolveLogin(userObj, previous, attempt, opened)
       } else {
+        setErrorTitle(LOGIN_FAILED)
         setError(errorText(data.error, 'Kullanıcı adı veya şifre hatalı.'))
       }
     } catch (e) {
       if (!stale()) setError(e instanceof TypeError ? LOGIN_NETWORK_ERROR : LOGIN_UNEXPECTED_ERROR)
+      if (!stale()) setErrorTitle(e instanceof TypeError ? LOGIN_OFFLINE : LOGIN_FAILED)
     } finally {
       release(attempt)
     }
@@ -500,6 +560,7 @@ export default function LoginModal({
     setLoading(true)
     const previous = token(), attempt = ++loginAttempt.current.version
     loadingAttempt.current = attempt
+    newest.current = attempt
     const stale = () => attempt !== loginAttempt.current.version || previous !== token()
     try {
       // SMS gönderilmeden önce kullanıcı adını ve telefonu sor. Fail-closed: yanıt alınamayan kontrol kaydı durdurur,
@@ -554,6 +615,7 @@ export default function LoginModal({
     setLoading(true)
     const previous = token(), attempt = ++loginAttempt.current.version
     loadingAttempt.current = attempt
+    newest.current = attempt
     const stale = () => attempt !== loginAttempt.current.version || previous !== token()
     try {
       const res = await fetch('/api/auth/register', {
@@ -600,8 +662,14 @@ export default function LoginModal({
         setRegPassword('')
         setRegPasswordRepeat('')
         setOtpCode('')
+        setWelcomeTitle(WELCOME.register.title)
+        setWelcomeMessage(WELCOME.register.message)
         onLogin(userObj)
         setWelcomeName(regFirst.trim())
+        // The photo of the optional part goes up once the account exists, as on mobile (Onboarding.tsx:1794-1834); a failure is only noted.
+        const photo = photoFile
+        // (th-auth above already bumped the attempt; the note belongs to the session that was just created)
+        if (photo) void uploadRegisterPhoto(data.jwt, photo).then(ok => { if (!ok && token() === data.jwt) setPhotoNote(PHOTO_FAILED) })
       } else {
         setError(errorText(data?.error, 'Kayıt başarısız oldu'))
       }
@@ -650,7 +718,7 @@ export default function LoginModal({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="absolute inset-0 bg-black/70 backdrop-blur-sm"
-            onClick={choice ? undefined : dismiss}
+            onClick={dismiss}
           />
 
           {/* Kart */}
@@ -668,14 +736,14 @@ export default function LoginModal({
             aria-labelledby={TITLE_ID}
             className="relative w-full max-w-md outline-none max-h-[92vh] overflow-y-auto bg-th-bg border border-th-border/10 rounded-2xl shadow-2xl max-md:h-full max-md:max-h-none max-md:max-w-none max-md:rounded-none max-md:border-0"
           >
-            {!choice && <button
+            <button
               type="button"
               onClick={dismiss}
               className="absolute top-3 right-3 z-10 w-11 h-11 rounded-lg flex items-center justify-center text-th-fg-muted hover:text-th-fg hover:bg-th-overlay/8 transition-colors"
               aria-label="Kapat"
             >
               <X className="w-4 h-4" />
-            </button>}
+            </button>
 
             {choice ? (
               <div className="p-6 space-y-4">
@@ -701,25 +769,41 @@ export default function LoginModal({
                 ))}
               </div>
             ) : welcomeName !== null ? (
+              !token() ? (
+              /* The vehicle step without a session (Onboarding.tsx:2379-2383, 3879-3915): the app's "Hesap Gerekli" window. */
+              <div className="px-6 py-8 space-y-4 text-center" data-account-required>
+                <div className="mx-auto w-16 h-16 rounded-full bg-brand-500/15 flex items-center justify-center">
+                  <Car className="w-8 h-8 text-amber-800 dark:text-brand-500" />
+                </div>
+                <h2 id={TITLE_ID} className="text-xl font-bold text-th-fg">Hesap Gerekli</h2>
+                <p className="text-sm text-th-fg-sub">Aracınızı kaydedebilmek ve TamirHanem&apos;in tüm özelliklerinden faydalanabilmek için hesap oluşturmanız gerekmektedir.</p>
+                <div className="flex gap-2">
+                  <button type="button" onClick={closeWelcome} className="flex-1 py-2.5 px-3 text-sm rounded-xl border border-th-border/20 text-th-fg-sub hover:text-th-fg transition-colors">
+                    Şimdilik Geç
+                  </button>
+                  <button type="button" onClick={createAccount} className="flex-1 btn-gold py-2.5 text-sm rounded-xl">
+                    Hesap Oluştur
+                  </button>
+                </div>
+              </div>
+              ) : (
+              /* The app's vehicle step inside the window (Onboarding.tsx:3560-3807): the garage's post-register form. */
               <div className="px-6 py-8 space-y-4 text-center">
                 <div className="mx-auto w-16 h-16 rounded-full bg-green-500 flex items-center justify-center">
                   <CheckCircle2 className="w-9 h-9 text-white" />
                 </div>
-                <h2 id={TITLE_ID} className="text-xl font-bold text-th-fg">{welcomeName ? `Hoş Geldin, ${welcomeName}! 🎉` : 'Hoş Geldin! 🎉'}</h2>
-                <p className="text-sm font-medium text-th-fg">TamirHanem ailesine katıldın!</p>
-                <p className="text-sm text-th-fg-sub">Aracını ekle, yıkama randevunu<br />dakikalar içinde oluştur.</p>
-                <ul className="flex justify-center gap-4 text-xs text-th-fg-sub">
-                  <li>Oto Yıkama</li>
-                  <li>Hızlı Randevu</li>
-                  <li>Kampanyalar</li>
-                </ul>
-                <button type="button" onClick={() => closeWelcome(true)} className="w-full btn-gold py-2.5 text-sm rounded-xl">
-                  <span className="flex items-center justify-center gap-2"><Car className="w-4 h-4" />Aracımı Ekle</span>
-                </button>
-                <button type="button" onClick={() => closeWelcome(false)} className="w-full text-sm text-th-fg-muted hover:text-th-fg transition-colors">
-                  Şimdilik Geç
+                <h2 id={TITLE_ID} className="text-xl font-bold text-th-fg">{welcomeTitle}</h2>
+                <p className="text-sm font-medium text-th-fg">{welcomeName ? `Hoş Geldin, ${welcomeName}! 🎉` : 'Hoş Geldin! 🎉'}</p>
+                <p className="text-sm text-th-fg-sub">{welcomeMessage}</p>
+                {photoNote && <p role="status" className="text-xs text-amber-800 dark:text-brand-500">{photoNote}</p>}
+                <div className="rounded-xl border border-th-border/10 p-3">
+                  <PostRegisterVehicle jwt={token()} onSaved={vehicleSaved} />
+                </div>
+                <button type="button" onClick={closeWelcome} className="w-full text-sm text-th-fg-muted hover:text-th-fg transition-colors">
+                  Daha sonra ekleyeceğim
                 </button>
               </div>
+              )
             ) : (<>
             {/* Üst - Logo + Sekmeler */}
             <div className="px-6 pt-6 pb-4">
@@ -856,11 +940,19 @@ export default function LoginModal({
                       </button>
                     </div>
 
-                    {/* Hata */}
+                    {/* "Giriş Başarılı!" (SignIn.tsx:389-394) */}
+                    {feedback && (
+                      <div role="status" className="flex items-start gap-2 p-3 rounded-xl bg-green-500/10 border border-green-500/20">
+                        <CheckCircle2 className="w-4 h-4 text-green-500 shrink-0 mt-0.5" />
+                        <span className="text-xs text-th-fg"><strong className="block text-sm">{feedback.title}</strong>{feedback.message}</span>
+                      </div>
+                    )}
+
+                    {/* Hata: the app's window title over the message when there is one (SignIn.tsx:422-439) */}
                     {error && (
                       <div role="alert" className="flex items-start gap-2 p-3 rounded-xl bg-red-500/10 border border-red-500/20">
                         <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
-                        <span className="text-xs text-red-400">{error}</span>
+                        <span className="text-xs text-red-400">{errorTitle && <strong className="block text-sm">{errorTitle}</strong>}{error}</span>
                       </div>
                     )}
 
@@ -873,7 +965,7 @@ export default function LoginModal({
                       {loading ? (
                         <span className="flex items-center justify-center gap-2">
                           <Loader2 className="w-4 h-4 animate-spin" />
-                          Giriş yapılıyor...
+                          {feedback ? 'Yönlendiriliyorsun...' : 'Giriş yapılıyor...'}
                         </span>
                       ) : (
                         <span className="flex items-center justify-center gap-2">
@@ -894,7 +986,7 @@ export default function LoginModal({
                         Kayıt Ol
                       </button>
                     </p>
-                    <button type="button" onClick={() => closeWelcome(false)}
+                    <button type="button" onClick={() => closeWelcome()}
                       className="flex min-h-11 w-full items-center justify-center gap-2 text-sm text-th-fg-sub hover:text-th-fg transition-colors">
                       <Eye className="w-4 h-4" />
                       Misafir olarak devam et
@@ -993,6 +1085,7 @@ export default function LoginModal({
                         </button>
                         {moreInfo && (
                           <>
+                            <RegisterPhoto file={photoFile} onPick={file => { invalidate(); setPhotoFile(file) }} />
                             <div className="space-y-1.5">
                               <label className="text-xs font-medium text-th-fg-sub">E-posta (opsiyonel)</label>
                               <div className="relative">
@@ -1046,28 +1139,28 @@ export default function LoginModal({
                           <label className="flex items-start gap-2 text-xs text-th-fg-sub cursor-pointer">
                             <input type="checkbox" checked={consentTerms} onChange={e => { invalidate(); setConsentTerms(e.target.checked) }} className="accent-brand-500 mt-0.5 shrink-0" />
                             <span>
-                              <Link href="/kullanim-sartlari" target="_blank" className="text-brand-500 underline">Kullanıcı Sözleşmesi</Link>,{' '}
-                              <Link href="/gizlilik" target="_blank" className="text-brand-500 underline">Gizlilik Politikası</Link>,{' '}
-                              <Link href="/mesafeli-satis-sozlesmesi" target="_blank" className="text-brand-500 underline">Mesafeli Hizmet Sözleşmesi</Link> ve{' '}
-                              <Link href="/iptal-iade" target="_blank" className="text-brand-500 underline">İptal ve İade Politikası</Link>&apos;nı okudum, kabul ediyorum. <span className="text-red-400">*</span>
+                              <LegalLink href="/kullanim-sartlari" className="text-brand-500 underline">Kullanıcı Sözleşmesi</LegalLink>,{' '}
+                              <LegalLink href="/gizlilik" className="text-brand-500 underline">Gizlilik Politikası</LegalLink>,{' '}
+                              <LegalLink href="/mesafeli-satis-sozlesmesi" className="text-brand-500 underline">Mesafeli Hizmet Sözleşmesi</LegalLink> ve{' '}
+                              <LegalLink href="/iptal-iade" className="text-brand-500 underline">İptal ve İade Politikası</LegalLink>&apos;nı okudum, kabul ediyorum. <span className="text-red-400">*</span>
                             </span>
                           </label>
                           <label className="flex items-start gap-2 text-xs text-th-fg-sub cursor-pointer">
                             <input type="checkbox" checked={consentKvkk} onChange={e => { invalidate(); setConsentKvkk(e.target.checked) }} className="accent-brand-500 mt-0.5 shrink-0" />
                             <span>
-                              <Link href="/kvkk" target="_blank" className="text-brand-500 underline">KVKK Aydınlatma Metni</Link>&apos;ni okudum. Kişisel verilerimin burada belirtilen amaçlarla işleneceğini anladım. <span className="text-red-400">*</span>
+                              <LegalLink href="/kvkk" className="text-brand-500 underline">KVKK Aydınlatma Metni</LegalLink>&apos;ni okudum. Kişisel verilerimin burada belirtilen amaçlarla işleneceğini anladım. <span className="text-red-400">*</span>
                             </span>
                           </label>
                           <label className="flex items-start gap-2 text-xs text-th-fg-sub cursor-pointer">
                             <input type="checkbox" checked={consentExplicit} onChange={e => { invalidate(); setConsentExplicit(e.target.checked) }} className="accent-brand-500 mt-0.5 shrink-0" />
                             <span>
-                              <Link href="/acik-riza" target="_blank" className="text-brand-500 underline">Açık Rıza Metni</Link> kapsamında kişiselleştirilmiş kampanya önerileri için randevu geçmişim ve tercihlerimin pazarlama amaçlı profillemeye tabi tutulmasına rıza veriyorum (opsiyonel).
+                              <LegalLink href="/acik-riza" className="text-brand-500 underline">Açık Rıza Metni</LegalLink> kapsamında kişiselleştirilmiş kampanya önerileri için randevu geçmişim ve tercihlerimin pazarlama amaçlı profillemeye tabi tutulmasına rıza veriyorum (opsiyonel).
                             </span>
                           </label>
                           <label className="flex items-start gap-2 text-xs text-th-fg-sub cursor-pointer">
                             <input type="checkbox" checked={consentMarketing} onChange={e => { invalidate(); setConsentMarketing(e.target.checked) }} className="accent-brand-500 mt-0.5 shrink-0" />
                             <span>
-                              <Link href="/etk" target="_blank" className="text-brand-500 underline">Kampanya ve bilgilendirme</Link> mesajları (SMS, e-posta, bildirim) almayı kabul ediyorum.
+                              <LegalLink href="/etk" className="text-brand-500 underline">Kampanya ve bilgilendirme</LegalLink> mesajları (SMS, e-posta, bildirim) almayı kabul ediyorum.
                             </span>
                           </label>
                           <p className="text-[11px] text-th-fg-muted"><span className="text-red-400">*</span> zorunlu alanlar. Açık rıza ve ticari ileti isteğe bağlıdır; üyeliğinizi etkilemez.</p>
@@ -1110,7 +1203,7 @@ export default function LoginModal({
                       </button>
                     </p>
                     {regStep === 'form' && introRegistration && (
-                      <button type="button" onClick={() => closeWelcome(false)} className="min-h-11 w-full text-sm text-th-fg-muted hover:text-th-fg transition-colors">
+                      <button type="button" onClick={() => closeWelcome()} className="min-h-11 w-full text-sm text-th-fg-muted hover:text-th-fg transition-colors">
                         Şimdilik geç
                       </button>
                     )}

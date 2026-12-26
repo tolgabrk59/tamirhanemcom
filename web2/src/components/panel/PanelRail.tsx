@@ -6,6 +6,7 @@ import { Suspense } from 'react'
 import { LogIn, Moon, Sun, User } from 'lucide-react'
 import { ASSISTANT_IMAGE, TabBadge, tabLabel } from '@/components/layout/MobileTabs'
 import NotificationBell from '@/components/layout/NotificationBell'
+import { useTitleBell } from '../../app/(panel)/isletmem/titleBell'
 import { useTheme } from '@/components/providers/ThemeProvider'
 import { useAccount, login } from '@/lib/mobil'
 import { isTabSelected, panelTabs, roleHome, type PanelTab } from '@/lib/panelTabs'
@@ -32,6 +33,8 @@ function Rail() {
   const { role, checking, count, path } = usePanelNav()
   const { account, error } = useAccount()
   const { theme, toggleTheme } = useTheme()
+  // /isletmem carries its bell in the panel title (ServisPaneli.tsx:642-652): no second one here while it is drawn.
+  const titleBell = useTitleBell()
   const tabs = panelTabs(role)
   const owner = role === 'owner'
   const brand = <Image src="/brand-logo.png" alt="TamirHanem" width={40} height={40} className="h-10 w-10 object-contain" />
@@ -76,7 +79,7 @@ function Rail() {
         })}
       </ul>
       <div className="mt-auto flex flex-col items-center gap-1">
-        {account && <span data-tour="notification" className="inline-flex"><NotificationBell account={account} compact /></span>}
+  {account && !titleBell && <span data-tour="notification" className="inline-flex"><NotificationBell account={account} compact /></span>}
         <button type="button" className={cn(button, 'h-11 bg-white/25 hover:bg-white/40')} onClick={toggleTheme} aria-label={theme === 'dark' ? 'Aydınlık mod' : 'Karanlık mod'}>
           {theme === 'dark' ? <Sun size={18} color={ACTIVE_ICON} /> : <Moon size={18} color={ACTIVE_ICON} />}
         </button>

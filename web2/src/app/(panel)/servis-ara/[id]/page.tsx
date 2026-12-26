@@ -6,6 +6,7 @@ import { awaitsFlags, bookableModes } from '@/lib/serviceMode'
 import ReportReview from '@/components/ReportReview'
 import { grid } from '@/lib/wash'
 import { api, panel, token } from '@/lib/mobil'
+import { useCampaignGate } from '@/lib/useCampaignGate'
 import { formatMoney, ratingText } from '@/lib/homeRules'
 import { SERVICE_LABELS } from '@/lib/washCatalog'
 import {
@@ -76,6 +77,7 @@ export default function ServiceDetailPage() {
   const service = result?.service
   const [activeTab, setActiveTab] = useState<DetailTab>(initialDetailTab(wanted))
   const [discountKey, setDiscountKey] = useState<string>()
+  const campaignGate = useCampaignGate()
   useEffect(() => {
     setActiveTab(initialDetailTab(wanted))
     setDiscountKey(undefined)
@@ -380,12 +382,17 @@ export default function ServiceDetailPage() {
   }
 
   async function openCampaign(campaign: CampaignPayload) {
-    // The sheet is a top-layer dialog: close it first, or the login window opens behind it.
-    setDiscountKey(undefined)
     // A wash campaign books wash only: a closed-only provider never reaches /randevu from here.
-    if (!bookingAccess.allow() || !typeOpen) return
-    await api(`wash-home-campaigns/${campaign.id}/click`, 'POST', {}, currentUser?.jwt || '').catch(() => {})
-    router.push(`/randevu?serviceId=${params.id}`+(bookingTip ? '&tip='+encodeURIComponent(bookingTip) : '')+`&campaign=${campaign.id}`)
+    // The sheet is a top-layer dialog: when the access check opens its window, the sheet closes first, or it stays behind.
+    if (!bookingAccess.allow() || !typeOpen) { setDiscountKey(undefined); return }
+    const go = async () => {
+      // The sheet closes before the click is counted and the page changes.
+      setDiscountKey(undefined)
+      await api(`wash-home-campaigns/${campaign.id}/click`, 'POST', {}, currentUser?.jwt || '').catch(() => {})
+      router.push(`/randevu?serviceId=${params.id}`+(bookingTip ? '&tip='+encodeURIComponent(bookingTip) : '')+`&campaign=${campaign.id}`)
+    }
+    // The server's decision for a signed-in customer, asked once per click (src/lib/useCampaignGate.ts); a guest goes on as before.
+    void campaignGate.ask(campaign.id, currentUser?.jwt || '', go)
   }
 
   // Slot, dolu aralıklardan herhangi biriyle çakışıyor mu?
@@ -493,7 +500,9 @@ export default function ServiceDetailPage() {
         It reaches the screen edge behind the tab bar, so the page does not show through the bar's notch;
         the padding (tab bar + 1.5rem) keeps the buttons clear of the raised assistant button. */}
     <style>{`@media (max-width:1023.98px){body{padding-bottom:${blocked ? '11.75rem' : '6.75rem'}}}`}</style>
-    <PanelPage variant="split">
+    {/* Mobile service-detail.tsx:934: GlobalHeader "Servis Detayı" / "Hizmet bilgileri ve randevu"; the business name
+        stays on the cover as its heading (h2), so the page has one h1 like every panel page. */}
+    <PanelPage variant="split" title="Servis Detayı" subtitle="Hizmet bilgileri ve randevu">
       <nav aria-label="Sayfa yolu" className="hidden lg:block mb-4 text-sm text-th-fg-sub">
         <Link href="/oto-yikama" className="hover:text-th-fg">Anasayfa</Link> / <Link href="/servis-ara" className="hover:text-th-fg">Servisler</Link> / <span className="font-medium text-th-fg">{attrs.name}</span>
       </nav>
@@ -511,7 +520,7 @@ export default function ServiceDetailPage() {
                 {!canBook && bookingInfo.coverBadge && <span className="inline-flex items-center gap-1 rounded-full bg-black/65 px-2.5 py-1">{bookingInfo.state === 'not_accepting' ? <CalendarX className="size-3" aria-hidden /> : <Clock className="size-3" aria-hidden />}{bookingInfo.coverBadge}</span>}
               </div>
               <div className="relative space-y-2 p-4 pt-20 md:p-6">
-                <h1 className="font-display text-2xl font-extrabold break-words md:text-3xl">{attrs.name}</h1>
+                <h2 className="font-display text-2xl font-extrabold break-words md:text-3xl">{attrs.name}</h2>
                 <p className="flex items-center gap-1.5 text-sm"><MapPin className="size-4 shrink-0" aria-hidden /><span className="truncate">{locationText || 'Konum bilgisi yok'}</span></p>
                 <div className="flex flex-wrap gap-2 text-xs font-bold">
                   <span className={heroBadge}><Star className="size-3.5 fill-mobile-brand text-mobile-brand" aria-hidden />{ratingText(average, reviewCount)}</span>
@@ -824,7 +833,7 @@ export default function ServiceDetailPage() {
         </div>
 
         <aside className="contents lg:flex lg:flex-col lg:gap-4 lg:sticky lg:top-6">
-          <section aria-label="Randevu" className="fixed inset-x-0 bottom-0 z-30 border-t border-mobile-line bg-white px-4 pt-3 pb-[calc(65px+1.5rem+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(90,90,90,0.12)] dark:border-th-border/30 dark:bg-th-bg md:px-6 lg:static lg:z-auto lg:rounded-2xl lg:border lg:p-4 lg:shadow-[0_8px_24px_rgba(90,90,90,0.06)]">
+          <section aria-label="Randevu" className="fixed inset-x-0 bottom-0 z-30 border-t border-mobile-line bg-white px-4 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))] max-lg:[body:has([data-panel-bar])_&]:pb-[calc(65px+1.5rem+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(90,90,90,0.12)] dark:border-th-border/30 dark:bg-th-bg md:px-6 lg:static lg:z-auto lg:rounded-2xl lg:border lg:p-4 lg:shadow-[0_8px_24px_rgba(90,90,90,0.06)]">
             {blocked && (
               <div className="mb-3 flex items-start gap-3 rounded-xl border border-amber-500/25 bg-amber-500/10 p-3">
                 {bookingInfo.state === 'not_accepting' ? <CalendarX className="size-4 shrink-0 text-amber-700" aria-hidden /> : <Clock className="size-4 shrink-0 text-amber-700" aria-hidden />}
@@ -878,8 +887,9 @@ export default function ServiceDetailPage() {
           openLogin('discounts')
         }} state={campaign => {
         const eligibility = isUserEligibleForCampaign(campaign, Number(params.id), userCampaignContext)
-        const ctaEnabled = canBook && !ornekIsletme && eligibility.eligible
-        return { enabled: ctaEnabled, reason: eligibility.reason, login: !currentUser && campaign.campaignType === 'loyalty' }
+        const refused = campaignGate.refusal?.id === campaign.id ? campaignGate.refusal.reason : null
+        const ctaEnabled = canBook && !ornekIsletme && eligibility.eligible && campaignGate.busy == null && !refused
+        return { enabled: ctaEnabled, reason: eligibility.reason, login: !currentUser && campaign.campaignType === 'loyalty', busy: campaignGate.busy != null, refusal: refused }
       }}/>
     )}
 

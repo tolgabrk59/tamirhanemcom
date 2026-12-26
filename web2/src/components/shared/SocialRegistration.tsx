@@ -2,6 +2,7 @@
 import {useState,useEffect,useRef} from 'react'
 import {User} from 'lucide-react'
 import OtpStep from './OtpStep'
+import {LegalLink} from './LegalReader'
 import {availabilityState,cleanUsername,formatPhone,socialRegistrationError,OTP_LENGTH_ERROR,type Availability} from '@/lib/authRules'
 
 function useAvailability(type:'username'|'phone',value:string,min:number){
@@ -138,10 +139,10 @@ export default function SocialRegistration({onSubmit,onCancel,busy,provider,prof
     </label>
     <Hint state={phoneState}/>
     <div className="space-y-2 text-xs text-th-fg-sub">
-      <label className="flex items-start gap-2 cursor-pointer"><input type="checkbox" className="accent-brand-500 mt-0.5 shrink-0" checked={terms} onChange={e=>edit(()=>setTerms(e.target.checked))}/><span><a className="text-brand-500 underline" href="/kullanim-sartlari" target="_blank" rel="noreferrer">Kullanıcı Sözleşmesi</a>&apos;ni okudum, kabul ediyorum. <span className="text-red-400">*</span></span></label>
-      <label className="flex items-start gap-2 cursor-pointer"><input type="checkbox" className="accent-brand-500 mt-0.5 shrink-0" checked={kvkk} onChange={e=>edit(()=>setKvkk(e.target.checked))}/><span><a className="text-brand-500 underline" href="/kvkk" target="_blank" rel="noreferrer">KVKK Aydınlatma Metni</a>&apos;ni okudum. Kişisel verilerimin burada belirtilen amaçlarla işleneceğini anladım. <span className="text-red-400">*</span></span></label>
-      <label className="flex items-start gap-2 cursor-pointer"><input type="checkbox" className="accent-brand-500 mt-0.5 shrink-0" checked={explicit} onChange={e=>edit(()=>setExplicit(e.target.checked))}/><span><a className="text-brand-500 underline" href="/acik-riza" target="_blank" rel="noreferrer">Açık Rıza Metni</a> kapsamında kişiselleştirilmiş kampanya önerileri için randevu geçmişim ve tercihlerimin pazarlama amaçlı profillemeye tabi tutulmasına rıza veriyorum (opsiyonel).</span></label>
-      <label className="flex items-start gap-2 cursor-pointer"><input type="checkbox" className="accent-brand-500 mt-0.5 shrink-0" checked={marketing} onChange={e=>edit(()=>setMarketing(e.target.checked))}/><span><a className="text-brand-500 underline" href="/etk" target="_blank" rel="noreferrer">Kampanya ve bilgilendirme</a> mesajları (SMS, e-posta, bildirim) almayı kabul ediyorum.</span></label>
+      <label className="flex items-start gap-2 cursor-pointer"><input type="checkbox" className="accent-brand-500 mt-0.5 shrink-0" checked={terms} onChange={e=>edit(()=>setTerms(e.target.checked))}/><span><LegalLink className="text-brand-500 underline" href="/kullanim-sartlari">Kullanıcı Sözleşmesi</LegalLink>&apos;ni okudum, kabul ediyorum. <span className="text-red-400">*</span></span></label>
+      <label className="flex items-start gap-2 cursor-pointer"><input type="checkbox" className="accent-brand-500 mt-0.5 shrink-0" checked={kvkk} onChange={e=>edit(()=>setKvkk(e.target.checked))}/><span><LegalLink className="text-brand-500 underline" href="/kvkk">KVKK Aydınlatma Metni</LegalLink>&apos;ni okudum. Kişisel verilerimin burada belirtilen amaçlarla işleneceğini anladım. <span className="text-red-400">*</span></span></label>
+      <label className="flex items-start gap-2 cursor-pointer"><input type="checkbox" className="accent-brand-500 mt-0.5 shrink-0" checked={explicit} onChange={e=>edit(()=>setExplicit(e.target.checked))}/><span><LegalLink className="text-brand-500 underline" href="/acik-riza">Açık Rıza Metni</LegalLink> kapsamında kişiselleştirilmiş kampanya önerileri için randevu geçmişim ve tercihlerimin pazarlama amaçlı profillemeye tabi tutulmasına rıza veriyorum (opsiyonel).</span></label>
+      <label className="flex items-start gap-2 cursor-pointer"><input type="checkbox" className="accent-brand-500 mt-0.5 shrink-0" checked={marketing} onChange={e=>edit(()=>setMarketing(e.target.checked))}/><span><LegalLink className="text-brand-500 underline" href="/etk">Kampanya ve bilgilendirme</LegalLink> mesajları (SMS, e-posta, bildirim) almayı kabul ediyorum.</span></label>
     </div>
     </fieldset>
     {(localError||error)&&<p role="alert" className="text-xs text-red-400">{localError||error}</p>}

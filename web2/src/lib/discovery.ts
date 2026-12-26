@@ -86,12 +86,16 @@ export function sortServices<T extends Sortable>(list: T[], sortBy: SortKey, veh
   return copy
 }
 
-// The /servis-ara view of a link. The wash lists (mobile CarWashServiceList, nearbyservices, TopRated) open only from a
-// plain wash link; a query, a place, a category or any other type is the filter search.
+// The /servis-ara view of a link. The bare page opens on the nearby list like the mobile wash home's
+// "Yakındaki Oto Yıkamalar" (CarWashHome.tsx:2222 → nearbyservices, which asks for the location and loads the
+// list on mount). The wash lists (mobile CarWashServiceList, nearbyservices, TopRated) open only from a plain
+// wash link; a query, a place, a category or any other type is the filter search.
 export type ListView = 'search' | 'wash' | 'near' | 'top'
+const LINK_KEYS = ['tip', 'hizmet', 'sirala', 'q', 'konum', 'kategori']
 export function listView(params: { get(key: string): string | null }): ListView {
   const tip = params.get('tip'), sort = params.get('sirala')
   const wash = tip ? tip === 'car_wash' : !!params.get('hizmet')
+  if (LINK_KEYS.every((key) => !params.get(key))) return 'near'
   if (!wash || params.get('q') || params.get('konum') || params.get('kategori')) return 'search'
   return sort === 'yakinlik' ? 'near' : sort === 'puan' ? 'top' : 'wash'
 }

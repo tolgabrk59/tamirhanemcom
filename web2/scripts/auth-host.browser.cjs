@@ -16,6 +16,7 @@
 //   LAYOUT     : login and sign-up fill the screen below 768 px and are a 448 px card above (screenshots of both).
 
 const assert = require('node:assert/strict')
+const { GUEST, isGuestLogin } = require('./_guest-session.cjs')
 const fs = require('node:fs')
 const path = require('node:path')
 const http = require('node:http')
@@ -48,6 +49,7 @@ const mock = http.createServer(async (req, res) => {
     res.end(JSON.stringify(data))
   }
   const authorized = () => req.headers.authorization === 'Bearer ' + JWT
+if (pathname === '/api/guest-auth/login') return reply(GUEST) // the panel's one guest session (lib/mobil.ts ensureGuest); every other write is still counted
   if (req.method !== 'GET') {
     let raw = ''
     for await (const chunk of req) raw += chunk
@@ -94,7 +96,7 @@ module.exports = async function runAuthHost(browser, origin, width) {
     page.on('pageerror', e => state.errors.push(String(e)))
     page.on('request', request => {
       const url = new URL(request.url())
-      if (request.method() !== 'GET' && url.pathname.startsWith('/api/')) state.pageWrites.push(request.method() + ' ' + url.pathname)
+ if (request.method() !== 'GET' && url.pathname.startsWith('/api/') && !isGuestLogin(request, url)) state.pageWrites.push(request.method() + ' ' + url.pathname)
       if (request.method() === 'POST' && url.pathname === '/api/favorites') state.favoritePosts++
       if (request.method() === 'POST' && url.pathname === '/api/auth/login') state.loginPosts++
     })

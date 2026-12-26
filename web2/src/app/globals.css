@@ -169,6 +169,11 @@
   .light [data-panel] .btn-gold:hover {
     box-shadow: 0 2px 6px rgba(53, 53, 53, 0.16);
   }
+  /* P19: the ghost button's text was var(--brand) = #FFC507, 1,59:1 on the panel's white cards (measured
+     on /randevu "Geri"); ink reads at 6,9:1. The yellow outline stays as it is. */
+  .light [data-panel] .btn-ghost {
+    color: rgb(var(--th-fg));
+  }
   /* Panel typeface: Poppins (loaded in (panel)/layout.tsx) everywhere in scope, display headings and
      font-body included; the public site keeps Inter/Jakarta. */
   [data-panel] {
@@ -606,6 +611,10 @@ body { font-feature-settings: 'cv11', 'ss01'; }
 /* Kartlar: daha yumuşak köşe, hafif kaldırma, ince marka çizgisi */
 .glass-card { border-radius: 1.25rem; }
 .glass-card:hover { transform: translateY(-2px); }
+/* Panel (P19): the big cards do not lift on hover. A pointer resting 1 px above a card's bottom edge made the card
+   rise from under it, fall back and rise again (2 px flicker, measured on /randevu at 1366; the discounts probe's
+   "Devam Et" click timed out on it). Mobile has no hover; the public site keeps the lift. */
+[data-panel] .glass-card:hover { transform: none; }
 
 /* Birincil düğme: düz sarı, pill, yumuşak gölge */
 .btn-gold {
@@ -681,6 +690,17 @@ main > section:first-child h1 { line-height: 1.18 !important; padding-bottom: 0.
 [data-account-panel] .opacity-60 {
   opacity: 1;
   color: rgb(var(--th-fg-muted));
+}
+
+/* UI-NOTLARI B.15: a select that gave up the native arrow (appearance-none) and draws no chevron of its own
+   looked like a text box on /randevu. It gets the arrow, like the mobile pickers; a select with an icon beside it
+   (servis-ara: ChevronDownIcon after the select) is left alone. Unlayered on purpose: it outranks the utilities. */
+[data-panel] select.appearance-none:not(:has(~ svg)) {
+  padding-right: 2.25rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236B7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 1rem;
 }
 body:has(dialog[data-notification-panel][open], dialog[data-favorites-panel][open], #wash-results, [data-home-guide][open]) [data-loyalty-bubble] {
   visibility: hidden;

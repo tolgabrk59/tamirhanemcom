@@ -1,7 +1,9 @@
 // Loopback-only browser probe for P13 PC (E26 12, 13, 15, 16) on /profilim/teklifler?gecmis=1: the card in the mobile
 // PastOffers order, the actions on the card, the in-card details, the plain rating window (a refused 403 on an
 // approved offer; saved only when the backend allows a completed one), the note PUT (a refused 400 on an approved
-// offer, 200 on a completed one), the three dialogs, light and dark, 390/820/1366. Every /api call is
+// offer, 200 on a completed one), the completion date and paid amount PUTs on the same path (mobile PastOffers
+// 728-885, 1441-1511: one field each, the shown value changed only after the backend's 200), the dialogs, light and
+// dark, 390/820/1366. Every /api call is
 // answered here; nothing leaves 127.0.0.1. `node scripts/past-offers.browser.cjs` boots the existing production build.
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
@@ -85,6 +87,9 @@ module.exports = async function run(browser, origin, width) {
   const main = page.locator('main')
   const card = id => main.locator('[data-offer-card="' + id + '"]')
   const ask = name => page.getByRole('dialog', { name, exact: true })
+    // The picker's selects sit inside their own labels (<label>Gün<select>…), so a label's text also carries the selected
+    // option ("Gün20"): the day, month and year are told apart by the start of the label text.
+    const pickerSelect = (picker, label) => picker.getByLabel(new RegExp('^' + label))
   const button = (scope, name) => scope.getByRole('button', { name, exact: true })
   const text = async scope => (await scope.innerText()).replace(/\s+/g, ' ')
   // The buttons carry a color transition and keep the previous theme's color until it starts, so poll for this
@@ -108,7 +113,7 @@ module.exports = async function run(browser, origin, width) {
     await card(503).waitFor()
     await button(card(501), 'Değerlendir').waitFor()
     await check('history texts and the three cards render (16)', async () => {
-      assert.equal(await main.getByText('Aldığınız teklifler').count(), 1)
+      assert.equal(await main.getByText('Aldığınız ve verdiğiniz teklifler').count(), 1)
       assert.equal(await main.locator('[data-offer-card]').count(), 3)
       assert.equal(await button(main, 'Tümünü geçmişten kaldır').count(), 1)
     })
@@ -280,6 +285,81 @@ module.exports = async function run(browser, origin, width) {
       await card(502).getByText('Kaporta sol on').waitFor()
       assert.equal(await card(502).getByText('Taslak').count(), 0)
       assert.equal(writes.filter(write => write.target === 'appointment-note/502').length, 1, 'one refused write')
+    })
+    await check('completion date and paid amount show in the details with their edit buttons (PastOffers 1441-1511)', async () => {
+      await button(card(501), 'Detayları Göster').click()
+      await button(card(501), 'Tamamlanma Tarihi').waitFor()
+      assert.match(await text(card(501)), /Tamamlanma 03\.11\.2026 12:00-15:00/, 'the completion time stands in for the missing date')
+      assert.match(await text(card(501)), /Ödenecek Tutar 500,00 ₺/)
+      assert.equal(await button(card(501), 'Tamamlanma Tarihi').count(), 1)
+      assert.equal(await button(card(501), 'Ödenecek Tutar').count(), 1)
+    })
+    await check('backend değişikliği bekleyen (tamamlandı teklif 503): the date window is the mobile picker and one PUT carries CompletedDate alone (728-788, 1935-2065)', async () => {
+      await button(card(503), 'Detayları Göster').click()
+      await button(card(503), 'Tamamlanma Tarihi').click()
+      const picker = ask('Tamamlanma Tarihi')
+      await picker.waitFor()
+      assert.equal(await button(picker, 'İptal').count(), 1)
+      assert.equal(await button(picker, 'Kaydet').count(), 1)
+      const year = String(new Date().getFullYear())
+      await pickerSelect(picker, 'Gün').selectOption('20')
+      await pickerSelect(picker, 'Ay').selectOption('11')
+      assert.equal(await pickerSelect(picker, 'Yıl').inputValue(), year)
+      assert.match(await text(picker), /20 Aralık/)
+      await button(picker, 'Kaydet').click()
+      await picker.waitFor({ state: 'detached' })
+      const sent = writes.find(write => write.target === 'appointment-note/503' && 'CompletedDate' in write.body.data)
+      assert.deepEqual(sent, { method: 'PUT', target: 'appointment-note/503', body: { data: { CompletedDate: year + '-12-20' } } })
+      assert.equal(await main.getByRole('status').innerText(), 'Tamamlanma tarihi güncellendi')
+      await card(503).getByText('20.12.' + year).waitFor()
+    })
+    await check('the backend refuses the date of an approved offer (400): the mobile error text shows in the window, the shown date stays', async () => {
+      await button(card(501), 'Detayları Göster').click()
+      await button(card(501), 'Tamamlanma Tarihi').click()
+      const picker = ask('Tamamlanma Tarihi')
+      await picker.waitFor()
+      await pickerSelect(picker, 'Gün').selectOption('20')
+      await button(picker, 'Kaydet').click()
+      await picker.getByRole('alert').waitFor()
+      assert.equal(await picker.getByRole('alert').innerText(), 'Güncelleme başarısız: FIELDS_NOT_ALLOWED')
+      assert.equal(await picker.count(), 1, 'the window stays open')
+      await button(picker, 'İptal').click()
+      await picker.waitFor({ state: 'detached' })
+      assert.match(await text(card(501)), /Tamamlanma 03\.11\.2026 12:00-15:00/)
+      assert.doesNotMatch(await text(card(501)), /20\.12\./)
+    })
+    await check('paid amount: an empty input is refused with the mobile text and sends nothing; a number goes as PaymentHistory alone (826-885)', async () => {
+      await button(card(503), 'Detayları Göster').click()
+      await button(card(503), 'Ödenecek Tutar').click()
+      const amount = ask('Ödenecek Tutar')
+      await amount.waitFor()
+      const input = amount.getByLabel('Ödenecek Tutar')
+      assert.equal(await input.getAttribute('placeholder'), '0.00')
+      assert.equal(await input.inputValue(), '500')
+      const before = writes.length
+      await input.fill('')
+      await button(amount, 'Kaydet').click()
+      assert.equal(await amount.getByRole('alert').innerText(), 'Lütfen bir tutar girin.')
+      assert.equal(writes.length, before, 'nothing is sent for an empty amount')
+      await input.fill('375,5')
+      await button(amount, 'Kaydet').click()
+      await amount.waitFor({ state: 'detached' })
+      assert.deepEqual(writes[before], { method: 'PUT', target: 'appointment-note/503', body: { data: { PaymentHistory: 375.5 } } })
+      assert.equal(await main.getByRole('status').innerText(), 'Ödenecek tutar güncellendi')
+      await card(503).getByText('375,50 ₺').waitFor()
+    })
+    await check('the backend refuses the amount of an approved offer (400): the mobile error text shows, the shown amount stays', async () => {
+      await button(card(501), 'Detayları Göster').click()
+      await button(card(501), 'Ödenecek Tutar').click()
+      const amount = ask('Ödenecek Tutar')
+      await amount.waitFor()
+      await amount.getByLabel('Ödenecek Tutar').fill('1')
+      await button(amount, 'Kaydet').click()
+      await amount.getByRole('alert').waitFor()
+      assert.equal(await amount.getByRole('alert').innerText(), 'Güncelleme başarısız: FIELDS_NOT_ALLOWED')
+      await button(amount, 'İptal').click()
+      await amount.waitFor({ state: 'detached' })
+      assert.match(await text(card(501)), /Ödenecek Tutar 500,00 ₺/)
     })
     await check('rebook dialog carries the service and category rows, then the booking link (15)', async () => {
       await button(card(501), 'Yeniden Al').click()

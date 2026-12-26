@@ -195,7 +195,7 @@ test('mobil update-progress, technician, ratings, pending payment and note keep 
     ['GET', 'appointments/71/odeme-durumu', 'appointments/71/odeme-durumu'],
     ['PUT', 'appointment-note/71', 'appointments/71'],
   ]) for (const status of [403, 404]) {
-    const r = await mobil(method, target, { data: { appointment: 71, value: 5, pastnote: 'not' } }, refusal(status))
+    const r = await mobil(method, target, { data: target.startsWith('appointment-note/') ? { pastnote: 'not' } : { appointment: 71, value: 5 } }, refusal(status))
     assert.equal(r.status, status, target)
     noSecret(r.text)
     assert.equal(r.calls.length, 1, target)
@@ -204,9 +204,11 @@ test('mobil update-progress, technician, ratings, pending payment and note keep 
   }
 })
 
-test('mobil: the note body is fixed and a pending payment exposes three fields', async () => {
-  const note = await mobil('PUT', 'appointment-note/71', { data: { pastnote: ' not ', status: 'Tamamlandı', total_price: 1 } }, () => Response.json({}))
+test('mobil: the note body is one field (pastnote, CompletedDate or PaymentHistory); a second field is refused here, never stripped and sent; a pending payment exposes three fields', async () => {
+  const note = await mobil('PUT', 'appointment-note/71', { data: { pastnote: ' not ' } }, () => Response.json({}))
   assert.deepEqual(JSON.parse(note.calls[0].init.body), { data: { pastnote: 'not' } })
+  const extra = await mobil('PUT', 'appointment-note/71', { data: { pastnote: ' not ', status: 'Tamamlandı', total_price: 1 } }, () => Response.json({}))
+  assert.deepEqual([extra.status, extra.calls.length], [400, 0], 'a second field is refused (contract of 2026-12-25, scripts/appointment-note.test.cjs)')
   const pay = await mobil('GET', 'payment/pending/5', undefined, () =>
     Response.json({ status: 'pending', amount: 425, redirectUrl: 'https://pay.invalid/x', appointmentId: null, error: null }))
   assert.deepEqual(pay.body, { status: 'pending', appointmentId: null, error: null })

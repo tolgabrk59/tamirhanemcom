@@ -1,7 +1,7 @@
 'use client'
 /* eslint-disable @next/next/no-img-element */
 
-import { BadgeCheck, Banknote, CalendarCheck, Car, CheckCircle2, ChevronDown, ChevronUp, Star, StickyNote, Trash2, Wrench } from 'lucide-react'
+import { BadgeCheck, Banknote, CalendarCheck, CalendarClock, Car, CheckCircle2, ChevronDown, ChevronUp, Pencil, Star, StickyNote, Trash2, Wrench } from 'lucide-react'
 import RatingDialog from '../../randevular/RatingDialog'
 import OfferInfo, { offerDay } from '../../teklifler/OfferInfo'
 import type { OfferRow } from './page'
@@ -18,6 +18,8 @@ type Props = {
   onNote: () => void
   onRebook: () => void
   onDelete: () => void
+  onEditDate: () => void
+  onEditPayment: () => void
 }
 
 function Info({ icon, label, children }: { icon: React.ReactNode; label: string; children: React.ReactNode }) {
@@ -31,9 +33,10 @@ function Info({ icon, label, children }: { icon: React.ReactNode; label: string;
 }
 
 const action = 'inline-flex min-h-9 flex-1 basis-[88px] items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-th-border/10 px-2 text-[11px] font-semibold transition active:scale-[0.98] disabled:opacity-50'
+const edit = 'grid size-8 shrink-0 place-items-center rounded-full text-brand-500 transition hover:bg-brand-500/10 active:scale-95 disabled:opacity-50'
 
 // Mobile PastOffers.tsx 989-1565, in its order: header, vehicle, price, info cards, note, actions, details.
-export default function PastOfferCard({ row, userId, given, busy, expanded, onToggle, onRated, onNote, onRebook, onDelete }: Props) {
+export default function PastOfferCard({ row, userId, given, busy, expanded, onToggle, onRated, onNote, onRebook, onDelete, onEditDate, onEditPayment }: Props) {
   const info = row.details
   const car = info?.vehicle
   const rated = given?.[row.id]
@@ -42,6 +45,8 @@ export default function PastOfferCard({ row, userId, given, busy, expanded, onTo
   const name = row.serviceName || 'Bilinmeyen Servis'
   const year = car?.year || 'Model Yılı Belirtilmemiş'
   const canRate = !!given && !rated && !!row.serviceId && userId > 0
+  // PastOffers.tsx 1445-1449: the saved day, else the completion time, else Belirtilmemiş.
+  const completed = info?.completed ? offerDay(info.completed) : info?.completedAt ? completedTime(info.completedAt) : 'Belirtilmemiş'
   return <article data-offer-card={row.id}
     className="min-w-0 overflow-hidden rounded-2xl border border-th-border/15 bg-th-bg bg-gradient-to-br from-brand-500/[0.07] to-orange-300/[0.09] p-4 text-th-fg shadow-card">
     <div className="mb-3.5 flex items-center">
@@ -126,8 +131,35 @@ export default function PastOfferCard({ row, userId, given, busy, expanded, onTo
         {expanded ? <ChevronUp className="size-5" /> : <ChevronDown className="size-5" />}
       </button>
       {expanded && <div className="mt-3 border-t border-th-border/10 pt-3">
+        {/* PastOffers.tsx 1441-1511: Tamamlanma and Ödenecek Tutar with their edit buttons, above the full details. */}
+        <dl className="mb-3 space-y-2 text-sm">
+          <div className="flex items-center justify-between gap-3">
+            <dt className="text-th-fg-sub">Tamamlanma</dt>
+            <dd className="flex min-w-0 items-center gap-1 font-medium tabular-nums">
+              <span>{completed}</span>
+              <button type="button" aria-label="Tamamlanma Tarihi" disabled={busy} onClick={onEditDate} className={edit}>
+                <CalendarClock className="size-4" />
+              </button>
+            </dd>
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <dt className="text-th-fg-sub">Ödenecek Tutar</dt>
+            <dd className="flex min-w-0 items-center gap-1 font-medium tabular-nums">
+              <span>{info.payment ? money(info.payment) : 'Belirtilmemiş'}</span>
+              <button type="button" aria-label="Ödenecek Tutar" disabled={busy} onClick={onEditPayment} className={edit}>
+                <Pencil className="size-4" />
+              </button>
+            </dd>
+          </div>
+        </dl>
         <OfferInfo info={info} name={name} category={row.categoryName} note={row.notes} />
       </div>}
     </>}
   </article>
+}
+
+// PastOffers.tsx 370-407 formatDateTime: the day and the working-hour slot of the completion time.
+function completedTime(value: string) {
+  const time = new Date(value).toLocaleTimeString('tr-TR', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit' })
+  return offerDay(value) + ' ' + (time < '09:00' || time >= '18:00' ? time : time < '12:00' ? '09:00-12:00' : time < '15:00' ? '12:00-15:00' : '15:00-18:00')
 }

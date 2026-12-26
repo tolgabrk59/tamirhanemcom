@@ -3,7 +3,7 @@ import {useState,useEffect} from 'react'
 import {field,mobileButton as btn,panel,login} from '@/lib/mobil'
 import {otpClock,recoveryErrorMessage,recoveryInputError,recoveryPasswordError,RECOVERY_VALIDITY_SECONDS} from '@/lib/authRules'
 
-import { ArrowLeft, Eye, EyeOff } from 'lucide-react'
+import { ArrowLeft, Clock, Eye, EyeOff } from 'lucide-react'
 
 function PasswordField({id,label,value,placeholder,onChange}:{
   id:string
@@ -141,7 +141,10 @@ export default function Recovery(){
       <p className="text-sm">+90 {phone} numarasına gönderilen 6 haneli kodu girin.</p>
       <input className={field+' text-center tracking-[0.4em]'} value={code} placeholder="000000" inputMode="numeric" autoComplete="one-time-code" maxLength={6} aria-label="Doğrulama Kodu" autoFocus onChange={e=>{setCode(e.target.value.replace(/\D/g,'').slice(0,6));setError('')}}/>
       <div className="flex items-center justify-between text-sm">
-        <span role="timer" aria-label="Kalan süre">{clock.text}</span>
+        <span role="timer" aria-label="Kalan süre" className="inline-flex items-center gap-1 rounded-lg bg-[#FFC107]/10 px-2.5 py-1.5 text-[13px] font-semibold">
+          <Clock size={14} aria-hidden />
+          {clock.text}
+        </span>
         <button type="button" className="underline disabled:opacity-40 disabled:no-underline" disabled={!clock.canResend||busy} onClick={()=>sendCode(true)}>Tekrar Gönder</button>
       </div>
       {errorBox}

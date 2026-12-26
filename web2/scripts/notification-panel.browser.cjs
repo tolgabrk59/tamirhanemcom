@@ -1,6 +1,7 @@
 // Run with node scripts/inbox.browser.cjs --panel, which supplies the two loopback servers.
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
+const { guestLogin } = require('./_guest-session.cjs')
 const out = 'output/playwright/notification-panel'
 const pause = ms => new Promise(resolve=>setTimeout(resolve,ms))
 const makeRows = (size,user=71) => Array.from({length:size},(_,i)=>({
@@ -62,6 +63,8 @@ module.exports = async function exercisePanel(browser,origin,width,state){
   await page.route('**/*',route=>{
     const req=route.request(),url=new URL(req.url()),path=url.pathname
     if(url.origin!==origin)return route.abort()
+    // The panel's one guest session on the first click of a guest (lib/mobil.ts ensureGuest); every other write below still counts.
+    if(guestLogin(route))return
     if(path==='/_next/image' && /^https?:/.test(url.searchParams.get('url'))){
       state.errors.push('unexpected remote image request')
       return route.abort()
@@ -161,6 +164,8 @@ module.exports = async function exercisePanel(browser,origin,width,state){
     assert.equal(page.url(),home)
     assert.equal(await text.inputValue(),'köpük')
     await waitBell(4)
+    // Shown once here because this check failed once in five runs on 2026-12-25 without a capture of what had the focus.
+    console.log('focus after close', JSON.stringify(await page.evaluate(()=>{const el=document.activeElement;return {tag:el?.tagName,label:el?.getAttribute('aria-label'),guest:localStorage.getItem('th_guest'),bells:[...document.querySelectorAll('button[aria-haspopup="dialog"][aria-label^="Bildirimler"]')].map(b=>({w:b.getBoundingClientRect().width,expanded:b.getAttribute('aria-expanded')}))}})))
     await page.waitForFunction(()=>document.activeElement?.matches('button[aria-haspopup="dialog"][aria-label^="Bildirimler"]'))
     await open()
     await btn('Seç').click()

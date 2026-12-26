@@ -60,6 +60,18 @@ export function isTabRoot(path: string): boolean {
   return clean === '/hizmet-sec'
 }
 
+/** The pages that draw the phone tab bar at every role: the tab roots, the owner's included (the app's bar belongs to its (tabs) group only). /hizmet-sec is a root for the header, not for the bar. */
+export const TAB_BAR_PATHS = ['/oto-yikama', '/profilim/randevular', '/asistan', '/firsatlar', '/profilim', '/isletmem']
+
+/** The owner's fourth tab (Kazanç): mobile app/(tabs)/Campaigns.tsx:570 shows Ödeme Takibi there, under the same bar. A bar page of the business account only: a customer or a guest at this address is sent away by the page and gets no bar. */
+export const OWNER_TAB_BAR_PATH = '/isletmem/kazanc'
+
+/** Whether the phone tab bar is drawn at this address: a tab root (TAB_BAR_PATHS), whatever the role; for the owner also OWNER_TAB_BAR_PATH. A sub page has no bar, no strip and no badge request. Query string and trailing slash ignored. */
+export function isTabBarPath(path: string, owner = false): boolean {
+  const clean = (path.split('?')[0].replace(/\/+$/, '') || '/')
+  return TAB_BAR_PATHS.includes(clean) || (owner && clean === OWNER_TAB_BAR_PATH)
+}
+
 /** Where "Geri" goes when there is no history: the section's own root, otherwise the role's home. */
 export function parentPath(path: string, owner: boolean): string {
   const clean = path.split('?')[0].replace(/\/+$/, '') || '/'

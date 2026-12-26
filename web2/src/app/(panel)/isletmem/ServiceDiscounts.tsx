@@ -445,7 +445,7 @@ function BusinessDiscounts({ id, revision = 0, onLoading }: ListProps) {
   return (
     <section id="indirimler">
       <div className="flex justify-end">{create('mb-3 hidden min-h-11 rounded-xl px-4 lg:grid')}</div>
-      <div className="fixed right-5 bottom-[calc(65px+env(safe-area-inset-bottom)+24px)] z-30 lg:hidden">
+      <div className="fixed right-5 bottom-[calc(env(safe-area-inset-bottom)+24px)] max-lg:[body:has([data-panel-bar])_&]:bottom-[calc(65px+env(safe-area-inset-bottom)+24px)] z-30 lg:hidden">
         {create('size-14 shadow-lg')}
       </div>
       {error && <p role="alert">{error}</p>}

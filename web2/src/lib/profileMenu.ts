@@ -4,16 +4,26 @@ export type MenuSection = { title: string; items: MenuItem[] }
 
 export const LEGAL_HREF = '/profilim/yasal'
 
-/** Same seven documents, in the same order, as mobile LegalPolicies.tsx. */
-export const LEGAL_DOCUMENTS: { slug: string; title: string; href: string }[] = [
-  { slug: 'kullanici-sozlesmesi', title: 'Kullanıcı Sözleşmesi', href: '/kullanim-sartlari' },
-  { slug: 'kvkk', title: 'KVKK Aydınlatma Metni', href: '/kvkk' },
-  { slug: 'gizlilik-politikasi', title: 'Gizlilik Politikası', href: '/gizlilik' },
-  { slug: 'acik-riza', title: 'Açık Rıza Metni', href: '/acik-riza' },
-  { slug: 'mesafeli-hizmet', title: 'Mesafeli Hizmet Sözleşmesi ve Ön Bilgilendirme Formu', href: '/mesafeli-satis-sozlesmesi' },
-  { slug: 'iptal-iade', title: 'İptal ve İade Politikası', href: '/iptal-iade' },
-  { slug: 'etk', title: 'Ticari Elektronik İleti (ETK) Onay Metni', href: '/etk' },
+/**
+ * Same seven documents, in the same order, as mobile LegalPolicies.tsx. version and effectiveDate are the
+ * bundled values of mobile constants/legal/documents.ts: shown until the API answers, like the mobile list.
+ */
+export type LegalMeta = { version: string; effectiveDate: string }
+export const LEGAL_DOCUMENTS: ({ slug: string; title: string; href: string } & LegalMeta)[] = [
+  { slug: 'kullanici-sozlesmesi', title: 'Kullanıcı Sözleşmesi', href: '/kullanim-sartlari', version: 'v1.5', effectiveDate: '2026-12-10' },
+  { slug: 'kvkk', title: 'KVKK Aydınlatma Metni', href: '/kvkk', version: 'v1.3', effectiveDate: '2026-12-10' },
+  { slug: 'gizlilik-politikasi', title: 'Gizlilik Politikası', href: '/gizlilik', version: 'v1.2', effectiveDate: '2026-12-10' },
+  { slug: 'acik-riza', title: 'Açık Rıza Metni', href: '/acik-riza', version: 'v1.2', effectiveDate: '2026-04-22' },
+  { slug: 'mesafeli-hizmet', title: 'Mesafeli Hizmet Sözleşmesi ve Ön Bilgilendirme Formu', href: '/mesafeli-satis-sozlesmesi', version: 'v1.4', effectiveDate: '2026-10-24' },
+  { slug: 'iptal-iade', title: 'İptal ve İade Politikası', href: '/iptal-iade', version: 'v1.4', effectiveDate: '2026-10-24' },
+  { slug: 'etk', title: 'Ticari Elektronik İleti (ETK) Onay Metni', href: '/etk', version: 'v1.2', effectiveDate: '2026-04-22' },
 ]
+
+/** Meta line of a document row, "Sürüm v1.5 • 2026-12-10". An API record with a version replaces the bundled pair as a whole. */
+export function legalMeta(doc: LegalMeta, live?: LegalMeta | null) {
+  const { version, effectiveDate } = live?.version ? live : doc
+  return 'Sürüm ' + version + (effectiveDate ? ' • ' + effectiveDate : '')
+}
 
 // Help, support and legal texts stay reachable without an account.
 const GUEST_OPEN = ['/profilim/yardim', '/profilim/destek', LEGAL_HREF]
@@ -46,9 +56,10 @@ const SETTINGS: MenuSection = {
 const EDIT_PROFILE: MenuItem = { label: 'Profili Düzenle', href: '/profilim/duzenle', icon: 'user' }
 
 /** Exists only on the web, for customers. An owner opens the inbox with the bell. */
+// UI-NOTLARI B.26: its own icon, so it is not a second "Bildirimler" row with the bell (mobile has one row, ProfileTab.tsx:315).
 const WEB_ONLY: MenuSection = {
   title: 'DİĞER',
-  items: [{ label: 'Gelen Bildirimler', href: '/profilim/bildirimler', icon: 'bell' }],
+  items: [{ label: 'Gelen Bildirimler', href: '/profilim/bildirimler', icon: 'inbox' }],
 }
 
 /** payments=false is the lead-gen mode: wallet and payment history are hidden. customerMode is the stored
@@ -105,4 +116,25 @@ export function profileMenu(owner: boolean, payments: boolean, serviceType?: str
     SETTINGS,
     WEB_ONLY,
   ]
+}
+
+/**
+ * UI-NOTLARI B.28: from md the sections stand in two columns. The menu is cut once, in its order, where the two
+ * halves weigh the most alike (a section = its rows + the heading); on a tie the later cut, so a short rest sits
+ * at the end of the right column rather than as a hole under the left one.
+ */
+export function menuColumns(sections: MenuSection[]): MenuSection[][] {
+  if (sections.length < 2) return [sections]
+  const weight = (section: MenuSection) => section.items.length + 1.5
+  const total = sections.reduce((sum, section) => sum + weight(section), 0)
+  let left = 0, best = Infinity, cut = 1
+  for (let i = 0; i < sections.length - 1; i++) {
+    left += weight(sections[i])
+    const cost = Math.abs(left - (total - left))
+    if (cost <= best) {
+      best = cost
+      cut = i + 1
+    }
+  }
+  return [sections.slice(0, cut), sections.slice(cut)]
 }

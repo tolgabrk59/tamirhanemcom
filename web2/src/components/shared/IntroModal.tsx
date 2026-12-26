@@ -6,7 +6,6 @@ import { type LucideIcon } from 'lucide-react'
 import {
   X,
   ChevronRight,
-  ChevronLeft,
   Sparkles,
   Droplets,
   Wrench,
@@ -329,12 +328,12 @@ function Slide5({ anyActive }: { anyActive: boolean }) {
 /* ------------------------------------------------------------------ */
 
 type IntroProps = { services: ReturnType<typeof introPlan>['services']; loading: boolean; anyActive: boolean }
-const slideById: Record<IntroSlideId, { Illustration: ComponentType<IntroProps>; cta: string }> = {
-  journey: { Illustration: Slide1, cta: 'Keşfet' },
-  wash: { Illustration: Slide2, cta: 'Devam Et' },
-  how: { Illustration: Slide3, cta: 'Anladım' },
-  campaigns: { Illustration: Slide4, cta: 'Devam Et' },
-  start: { Illustration: Slide5, cta: 'Haydi Başlayalım' },
+const slideById: Record<IntroSlideId, { Illustration: ComponentType<IntroProps> }> = {
+  journey: { Illustration: Slide1 },
+  wash: { Illustration: Slide2 },
+  how: { Illustration: Slide3 },
+  campaigns: { Illustration: Slide4 },
+  start: { Illustration: Slide5 },
 }
 // Before the flags are read only the journey slide exists; a closed wash drops its slides.
 const slidesFor = (enabled: ServiceMode[] | undefined) => introPlan(enabled).slides.map(id => ({ id, ...slideById[id] }))
@@ -507,14 +506,8 @@ export default function IntroModal() {
           <div className="flex items-center gap-2">
             {pending ? <p role="status" className="flex flex-1 items-center justify-center gap-2 min-h-11 text-sm text-th-fg-sub">
               <span className="h-4 w-4 rounded-full border-2 border-th-fg-sub/40 border-t-brand-500 animate-spin" aria-hidden="true"/>Hizmetler yükleniyor…
-            </p> : <>
-            {currentSlide>0 && <button type="button" aria-label="Geri" onClick={()=>go(currentSlide-1)}
-              className="grid size-11 place-items-center rounded-xl border border-th-border/20"><ChevronLeft size={19}/></button>}
-            <button type="button" className="flex flex-1 items-center justify-center gap-2 min-h-11 rounded-xl bg-[#FFC507] text-slate-950 font-semibold text-sm"
-              onClick={()=>last?finish('register'):go(currentSlide+1)}>
-              {slide.cta}{last && <ChevronRight size={17}/>}
-            </button>
-            </>}
+            </p> : <button type="button" className="flex w-full items-center justify-center min-h-11 rounded-xl bg-[#FFC507] text-slate-950 font-semibold text-sm"
+              onClick={()=>last?finish('register'):go(currentSlide+1)}>İlerle</button>}
           </div>
           {!pending && last && <p className="text-center text-sm text-th-fg-sub">Zaten hesabın var mı?{' '}
             <button type="button" className="min-h-11 font-semibold text-amber-800 dark:text-brand-500 underline underline-offset-2" onClick={()=>finish('login')}>Giriş yap</button>

@@ -1,13 +1,22 @@
 'use client'
-// Mobile reference: components/servisPaneli/ServisPaneli.tsx (header, summary strip, open switch) and DonemMenusu.tsx.
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+// Mobile reference: components/servisPaneli/ServisPaneli.tsx (header, bell, summary strip, open switch) and DonemMenusu.tsx.
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import Link from 'next/link'
-import { CarFront, Check, ChevronDown, Lock, Star } from 'lucide-react'
+import { createPortal } from 'react-dom'
+import { Bell, CarFront, Check, ChevronDown, Lock, Star } from 'lucide-react'
+import NotificationPanel from '@/components/layout/NotificationPanel'
 import { mediaUrl } from '@/lib/businessRules'
 import { panel } from '@/lib/mobil'
+import { refreshBadge, useUnreadCount } from '@/lib/notification-badge'
+import type { Account } from '@/lib/business-selection'
 import { PERIODS, photoUrl, todayHours, type Period, type Service } from '@/lib/panelRules'
+import { portalRoot } from '@/lib/portalRoot'
 import { cn } from '@/lib/utils'
 import { useBusiness, type BusinessService } from './BusinessProvider'
+import { titleBellDrawn } from './titleBell'
+
+// Before the browser paints, and silent on the server (the first draw of a page is the server's).
+const useBeforePaint = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
 export function logoUrl(service?: Service | null) {
   const url = photoUrl(service)
@@ -19,6 +28,63 @@ export const ratingText = (service?: Service | null) => Number(service?.rating |
 export const lira = (value: number) => Math.round(value).toLocaleString('tr-TR') + ' ₺'
 
 const chip = 'inline-flex items-center gap-1.5 rounded-full bg-white/45 px-2.5 py-1 text-xs font-bold'
+const focus = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500'
+
+/**
+  The bell of the panel title (ServisPaneli.tsx:642-652): the unread of the panel list in its name, 9+ over nine,
+  read again whenever the panel comes into view (:344); the window is the notification panel of the home page, over
+  the panel (:922-929). The list is the server's /notifications for the signed-in account, like :221.
+*/
+export function PanelBell() {
+  const { session } = useBusiness()
+  const account = session.account
+  // While this bell is on the page, the header and the rail hide theirs (titleBell.ts).
+  useBeforePaint(() => { titleBellDrawn(true); return () => titleBellDrawn(false) }, [])
+  if (!account) return null
+  return <PanelTrigger key={[account.id, account.service?.id].join('/')} account={account} />
+}
+
+function PanelTrigger({ account }: { account: Account }) {
+  const unread = useUnreadCount(true)
+  const [open, show] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
+  useEffect(() => { refreshBadge() }, [])
+  const opened = useRef(false)
+  // The focus goes back once the window is out of the page: an effect after the commit that removed it. A frame
+  // asked for at the close can run before that commit, while the modal dialog still makes the rest of the page
+  // inert, and that focus is lost.
+  useEffect(() => {
+    if (open) { opened.current = true; return }
+    if (opened.current) { opened.current = false; trigger.current?.focus({ preventScroll: true }) }
+  }, [open])
+  const close = useCallback(() => show(false), [])
+  return (
+    <>
+      <button
+        ref={trigger}
+        type="button"
+        data-panel-bell
+        data-tour="notification"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-label={unread > 0 ? `Bildirimler, ${unread} okunmamış` : 'Bildirimler'}
+        onClick={() => show(true)}
+        className={cn(focus, 'relative grid size-[46px] shrink-0 place-items-center rounded-2xl border border-white/80 bg-white/50 text-mobile-ink transition-colors hover:bg-white/70')}
+      >
+        <Bell aria-hidden size={20} />
+        {unread > 0 && (
+          <span
+            data-panel-bell-badge
+            className="absolute -right-1 -top-1 flex h-[19px] min-w-[19px] items-center justify-center rounded-full border-2 border-[#FFE27A] bg-[#EF4444] px-1 text-[10px] font-bold text-white"
+          >
+            {unread > 9 ? '9+' : unread}
+          </span>
+        )}
+      </button>
+      {open && createPortal(<NotificationPanel account={account} close={close} />, portalRoot())}
+    </>
+  )
+}
 
 export default function PanelHero({ name, service, now = new Date() }: { name: string; service: BusinessService; now?: Date }) {
   const logo = logoUrl(service)
@@ -47,6 +113,7 @@ export default function PanelHero({ name, service, now = new Date() }: { name: s
             </span>
           </div>
         </div>
+        <PanelBell />
       </div>
     </section>
   )
@@ -54,7 +121,6 @@ export default function PanelHero({ name, service, now = new Date() }: { name: s
 
 const card = 'min-w-0 rounded-2xl border border-mobile-line bg-white text-center shadow-[0_8px_24px_rgba(90,90,90,0.10)] dark:border-th-border/30 dark:bg-th-bg'
 const label = 'flex min-h-11 items-center justify-center gap-1 px-1 text-xs font-semibold text-th-fg-sub'
-const focus = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500'
 
 /** A number that is not read yet is a dash, never a zero. */
 export function SummaryStrip({ today, pending, amount, period, onPeriod }: {

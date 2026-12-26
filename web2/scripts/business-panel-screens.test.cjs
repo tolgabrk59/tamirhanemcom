@@ -81,11 +81,11 @@ const DOC = summaryOf({
 })
 const refused = () => Object.assign(Error('Forbidden'), { status: 403 })
 function clockAt(t) { t.mock.timers.enable({ apis: ['setInterval', 'setTimeout', 'Date'], now: NOON }) }
-async function panel(t, { visits = [], summary = summaryOf(), reviews = [], questions = [], blocks = [], service = {}, fail, services } = {}) {
+async function panel(t, { visits = [], summary = summaryOf(), reviews = [], questions = [], blocks = [], service = {}, fail, services, stubs = {} } = {}) {
   clockAt(t)
   const w = await open('/isletmem', {
     records: { 12: { rating: 4.8, ratingCount: 3, ...service } }, services,
-    stubs: { './PanelDashboard': null, './PanelSetup': null, './PanelExtras': null, '../profilim/randevular/AppointmentList': { default: box('visits') }, '@/components/BrowserPush': { BrowserPush: box('push') } },
+    stubs: { './PanelDashboard': null, './PanelSetup': null, './PanelExtras': null, '../profilim/randevular/AppointmentList': { default: box('visits') }, '@/components/BrowserPush': { BrowserPush: box('push') }, ...stubs },
     answer: ({ target }) => {
       if (fail?.test(target)) throw Error('Sunucu hatası')
       if (target.startsWith('/api/user/appointments')) return { data: visits }
@@ -106,17 +106,63 @@ function screenTools(w) {
   return { has, label, by, press, alert: () => by('role', 'alertdialog').map(node => r.text(node))[0] }
 }
 
-test('E39-01 hero: one h1, the stored rating, open or closed, no second bell', async t => {
+test('E39-01 hero: one h1, the stored rating, open or closed, one bell (in the title)', async t => {
   const w = await panel(t)
   const hero = () => w.r.text(w.by('data-panel-hero')[0])
   assert.deepEqual(w.r.find(node => node.type === 'h1').map(node => w.r.text(node)), ['Oto 12'])
   assert.match(hero(), /SERVİS PANELİOto 124,8 · 3 yorumAçık · 18:00$/)
-  assert.equal(w.label('Bildirimler').length, 0)
+  assert.deepEqual(w.label('Bildirimler').map(node => w.by('data-panel-hero')[0] === node.parents.find(p => 'data-panel-hero' in p.props)), [true], 'the one bell sits in the title (ServisPaneli.tsx:642-652)')
   for (const [service, text] of [[{ available: false }, /Kapalı$/], [{ is_open_24_7: true }, /Açık$/], [{ ratingCount: 0 }, /Yorum yokAçık/]]) {
     t.mock.timers.reset()
     const other = await panel(t, { service })
     assert.match(other.r.text(other.by('data-panel-hero')[0]), text)
   }
+})
+
+// Mobile components/servisPaneli/ServisPaneli.tsx:213-245 (the list and okunmamis), :344 (read again on focus),
+// :642-652 (the bell of the title: "Bildirimler, N okunmamış", 9+ over nine, opens the notification window).
+test('E39-01b bell: the unread of the panel list in the name and the badge, read again when the panel appears; the window opens over the panel with the account and closes', async t => {
+  let unread = 0, refreshed = 0
+  const stubs = {
+    '@/lib/notification-badge': { useUnreadCount: panel => { assert.equal(panel, true, 'the whole panel list, not the filtered one'); return unread }, refreshBadge: () => { refreshed++ } },
+    'react-dom': { createPortal: node => node },
+    '@/components/layout/NotificationPanel': { default: box('notifications') },
+  }
+  const w = await panel(t, { stubs })
+  const hero = () => w.by('data-panel-hero')[0]
+  const bell = () => hero().children.flatMap(function find(node) { return node.type === 'button' && 'data-panel-bell' in node.props ? [node] : (node.children || []).flatMap(find) })
+  const window_ = () => w.r.find(node => node.type === 'x-notifications')
+  assert.equal(bell().length, 1)
+  assert.equal(refreshed, 1, 'useFocusEffect → bildirimleriCek(false) (:344)')
+  assert.equal(bell()[0].props['aria-label'], 'Bildirimler')
+  assert.equal(bell()[0].props['aria-haspopup'], 'dialog')
+  // While this bell is on the page the phone header and the rail hide theirs (titleBell.ts; ServisPaneli has one bell,
+  // :642-652), so it is also the tour target of the panel.
+  assert.equal(bell()[0].props['data-tour'], 'notification')
+  const { titleBellIsDrawn } = w.r.load(srcPath('src/app/isletmem/titleBell.ts'))
+  assert.equal(titleBellIsDrawn(), true, 'the hero tells the header and the rail that a second bell is not needed')
+  assert.equal(w.by('data-panel-bell-badge').length, 0, 'no badge without unread')
+  assert.equal(window_().length, 0, 'closed')
+  for (const [count, name, badge] of [[12, 'Bildirimler, 12 okunmamış', '9+'], [3, 'Bildirimler, 3 okunmamış', '3'], [9, 'Bildirimler, 9 okunmamış', '9'], [1, 'Bildirimler, 1 okunmamış', '1']]) {
+    unread = count
+    w.r.touch(); await w.r.settle()
+    assert.equal(bell()[0].props['aria-label'], name)
+    assert.equal(w.r.text(w.by('data-panel-bell-badge')[0]), badge)
+  }
+  await w.press(bell()[0])
+  assert.equal(bell()[0].props['aria-expanded'], true)
+  assert.equal(window_().length, 1, 'the window is over the panel (a portal)')
+  assert.equal(window_()[0].props.account.id, 14, 'the signed-in account')
+  assert.equal(window_()[0].props.account.service.id, 12)
+  assert.ok(w.by('data-panel-hero').length, 'the panel stays under it')
+  await w.do(() => window_()[0].props.close())
+  assert.equal(window_().length, 0, 'closed')
+  assert.equal(bell()[0].props['aria-expanded'], false)
+  // The hero text carries the badge only; the name stays.
+  unread = 0; w.r.touch(); await w.r.settle()
+  assert.match(w.r.text(hero()), /Açık · 18:00$/)
+  w.r.set(null); await w.r.settle()
+  assert.equal(titleBellIsDrawn(), false, 'the hero left (loading, setup, error): the header and the rail get their bell back')
 })
 
 test('E39-02 strip: three cards in order, the period menu changes the amount and closes with Escape', async t => {
@@ -315,6 +361,28 @@ test('E39-12 the page card has the logo, or the eye without a photo', async t =>
   const card = w => w.r.find((node, parents) => node.type === 'img' && parents.some(p => p.props.href === '/servis-ara/12'))
   const w = await panel(t)
   assert.equal(card(w)[0].props.src, 'https://api.tamirhanem.com/kapak.webp')
+})
+
+test('E39-13b flow: the tag of a card (SAATİ GELDİ, ŞİMDİ, SIRADAKİ) reads at 4.5:1 or more on both ends of its gradient', async t => {
+  const w = await panel(t, { visits: [near(35), near(-30, { id: 7, status: 'İşlem Başladı' }), near(-10, { id: 8 })] })
+  const tags = w.r.find(node => node.type === 'span' && /\bbg-gradient-to-r\b/.test(node.props.className || '') && /^(SAATİ GELDİ|ŞİMDİ|SIRADAKİ)/.test(w.r.text(node)))
+  assert.deepEqual(tags.map(node => w.r.text(node).split(' · ')[0]).sort(), ['SAATİ GELDİ', 'SIRADAKİ', 'ŞİMDİ'], 'the three states that draw a tag')
+  // The colours behind the class names: the fixed mobile ink of tailwind.config.ts and the stock palette.
+  const config = fs.readFileSync(path.join(__dirname, '..', 'tailwind.config.ts'), 'utf8')
+  const palette = require('tailwindcss/colors')
+  const ink = { 'text-mobile-ink': /mobile: \{[^}]*?ink: '(#[0-9A-Fa-f]{6})'/.exec(config)[1], 'text-sky-950': palette.sky[950], 'text-white': '#ffffff' }
+  const channel = value => { const c = value / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 }
+  const light = hex => { const n = parseInt(hex.slice(1), 16); return 0.2126 * channel(n >> 16) + 0.7152 * channel(n >> 8 & 255) + 0.0722 * channel(n & 255) }
+  const ratio = (a, b) => (Math.max(light(a), light(b)) + 0.05) / (Math.min(light(a), light(b)) + 0.05)
+  for (const node of tags) {
+    const classes = node.props.className.split(/\s+/)
+    assert.equal(classes.some(name => name.startsWith('dark:')), false, 'one look in both themes: ' + node.props.className)
+    const text = classes.filter(name => name in ink)
+    assert.equal(text.length, 1, 'one known text colour: ' + node.props.className)
+    const ends = classes.map(name => /^(?:from|to)-\[(#[0-9A-Fa-f]{6})\]$/.exec(name)?.[1]).filter(Boolean)
+    assert.equal(ends.length, 2, 'both ends of the gradient: ' + node.props.className)
+    for (const end of ends) assert.ok(ratio(ink[text[0]], end) >= 4.5, `${w.r.text(node)}: ${text[0]} on ${end} is ${ratio(ink[text[0]], end).toFixed(2)}:1`)
+  }
 })
 
 test('E39-13 flow: progress, the next visit, the ŞİMDİ line before it, a finished row on one line', async t => {

@@ -129,3 +129,71 @@ export function storedUserId(value: unknown) {
     return Number.isSafeInteger(id) && id > 0 ? id : null
   } catch { return null }
 }
+
+// Mobile PastOffers.tsx 809-814: the completion date picker — twelve Turkish months, the current year first,
+// five years in total; a month never offers more days than it has.
+export const OFFER_MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık']
+export function offerPickerYears(now = new Date()) {
+  return Array.from({ length: 5 }, (_, i) => now.getFullYear() - i)
+}
+export function daysInMonth(year: number, month: number) {
+  return new Date(year, month + 1, 0).getDate()
+}
+// Contract: CompletedDate is one real calendar day written as YYYY-MM-DD (PastOffers.tsx 728-732); anything else is ''.
+export function completedDateInput(day: number, month: number, year: number) {
+  if (![day, month, year].every(Number.isInteger) || year < 1000 || month < 0 || month > 11 || day < 1 || day > daysInMonth(year, month)) return ''
+  return `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+}
+// PastOffers.tsx 790-806: the picker opens on the saved date, or on today when there is none.
+export function completedDateParts(value: unknown, now = new Date()) {
+  const match = typeof value === 'string' ? /^(\d{4})-(\d\d)-(\d\d)/.exec(value.trim()) : null
+  const today = { day: now.getDate(), month: now.getMonth(), year: now.getFullYear() }
+  if (!match) return today
+  const day = Number(match[3]), month = Number(match[2]) - 1, year = Number(match[1])
+  return completedDateInput(day, month, year) ? { day, month, year } : today
+}
+// PastOffers.tsx 826-838 reads parseFloat of the trimmed text; the contract asks for a finite number of 0 or more.
+// The decimal comma of the Turkish keypad is accepted; anything else is null and sends nothing.
+export function paymentAmountInput(raw: string) {
+  const text = raw.trim()
+  if (!text) return null
+  const value = Number(text.replace(',', '.'))
+  return Number.isFinite(value) && value >= 0 ? value : null
+}
+
+// PastOffers.tsx 767, 865, 1442, 1461: the row labels and the done texts.
+export const OFFER_FIELD_TEXT = {
+  CompletedDate: { label: 'Tamamlanma', done: 'Tamamlanma tarihi güncellendi' },
+  PaymentHistory: { label: 'Ödenecek Tutar', done: 'Ödenecek tutar güncellendi' },
+}
+export type OfferField = keyof typeof OFFER_FIELD_TEXT
+
+// PastOffers.tsx 773, 780: the refusal keeps the server's text; a failure without one says Bilinmeyen hata.
+export function offerUpdateError(error: unknown) {
+  return 'Güncelleme başarısız: ' + (error instanceof Error && error.message ? error.message : 'Bilinmeyen hata')
+}
+
+// PastOffers.tsx 728-751 and 826-849: one field per PUT. The web goes through the note's path and method (the proxy
+// forwards {data:{field}} to Strapi PUT /appointments/:id); the backend's refusal (400 FIELDS_NOT_ALLOWED,
+// appointment.js 3383-3389) arrives as the rejection with its own status and text, so the caller changes the shown
+// value only once this has resolved.
+export async function saveOfferField(id: number, field: OfferField, value: string | number,
+  put: (path: string, method: 'PUT', body: { data: Partial<Record<OfferField, unknown>> }) => Promise<unknown>) {
+  let result: unknown
+  try { result = await put('appointment-note/' + id, 'PUT', { data: { [field]: value } }) }
+  catch (error) {
+    const refused = error as { status?: unknown; code?: unknown }
+    throw Object.assign(new Error(offerUpdateError(error)), { status: refused?.status, code: refused?.code })
+  }
+  const saved = result as { ok?: unknown; success?: unknown } | null
+  if (!saved || (saved.ok !== true && saved.success !== true)) throw new Error(offerUpdateError(null))
+  return { id, field, value }
+}
+
+// PastOffers.tsx 756-762, 854-860: after the save, the one row gets the saved value; nothing else is touched.
+export function applyOfferField<T extends { id: number; details?: { completed: string; payment: number | null } }>(
+  rows: T[], id: number, field: OfferField, value: string | number): T[] {
+  return rows.map(row => row.details && row.id === id
+    ? { ...row, details: { ...row.details, ...(field === 'CompletedDate' ? { completed: String(value) } : { payment: Number(value) }) } }
+    : row)
+}

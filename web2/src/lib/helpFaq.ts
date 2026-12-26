@@ -1,11 +1,13 @@
 /** Help center questions, copied verbatim from mobile app/(user)/HelpCenter.tsx. */
 export type HelpItem = { q: string; a: string }
-export type HelpCategory = { id: string; title: string; items: HelpItem[] }
+/** color: the category colour of the mobile list, drawn by the panel only. */
+export type HelpCategory = { id: string; title: string; color: string; items: HelpItem[] }
 
 export const HELP_FAQ: HelpCategory[] = [
   {
     id: 'randevu',
     title: 'Randevu İşlemleri',
+    color: '#3B82F6',
     items: [
       {
         q: 'Randevu nasıl oluşturulur?',
@@ -32,6 +34,7 @@ export const HELP_FAQ: HelpCategory[] = [
   {
     id: 'odeme',
     title: 'Ödeme ve İadeler',
+    color: '#10B981',
     items: [
       {
         q: 'Hangi ödeme yöntemleri kabul ediliyor?',
@@ -54,6 +57,7 @@ export const HELP_FAQ: HelpCategory[] = [
   {
     id: 'hizmet',
     title: 'Hizmetler ve Fiyatlandırma',
+    color: '#F59E0B',
     items: [
       {
         q: 'Hangi yıkama hizmetleri mevcut?',
@@ -76,6 +80,7 @@ export const HELP_FAQ: HelpCategory[] = [
   {
     id: 'hesap',
     title: 'Hesap ve Profil',
+    color: '#8B5CF6',
     items: [
       {
         q: 'Araç bilgilerimi nasıl güncellerim?',
@@ -98,6 +103,7 @@ export const HELP_FAQ: HelpCategory[] = [
   {
     id: 'genel',
     title: 'Genel Sorular',
+    color: '#EC4899',
     items: [
       {
         q: 'Servisler nasıl değerlendiriliyor?',

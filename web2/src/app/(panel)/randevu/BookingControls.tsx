@@ -112,10 +112,14 @@ export function PriceOptions({ offers, applicable, status, selected, automatic, 
           {subtitle && <span className="block text-th-fg-sub">{subtitle}</span>}
           {id === -1 && <small>{row?.title}</small>}
           {first && disabled && used && <small>Bu serviste ilk yıkamanı zaten yaptın</small>}
-          {loyalty && disabled && <>
-            <progress aria-label="Müdavim ilerlemesi" className="block w-full accent-indigo-500" value={current} max={target}/>
-            <small>Henüz yeterli yıkaman yok · Bu serviste {target-current} yıkama daha yaptığında açılır</small>
-          </>}
+          {loyalty && disabled && <div className="space-y-1">
+            <small className="block font-semibold">İLERLEME</small>
+            <div role="progressbar" aria-label="Müdavim ilerlemesi" aria-valuemin={0} aria-valuemax={target} aria-valuenow={current}
+              className="h-1.5 w-full overflow-hidden rounded-full bg-th-border/30">
+              <div className="h-full rounded-full bg-indigo-500" style={{ width: `${(current / target) * 100}%` }} />
+            </div>
+            <small><strong className="text-indigo-700 dark:text-indigo-300">{current}</strong> / {target} yıkama</small>
+          </div>}
           {happy && <><strong className="block text-xs">{always ? 'Her gün, tüm gün geçerli' : windowLabel}</strong>
             {!always && <small>Randevu tarihini bu aralıktan seçmelisin</small>}</>}
         </span>

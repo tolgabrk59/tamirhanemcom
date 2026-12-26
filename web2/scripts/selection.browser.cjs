@@ -1,5 +1,6 @@
 // node scripts/inbox.browser.cjs --selection. All reads and writes are loopback-only.
 const assert=require('node:assert/strict')
+const {guestLogin}=require('./_guest-session.cjs')
 const fs=require('node:fs')
 const out='output/playwright/selection'
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms))
@@ -251,7 +252,8 @@ module.exports=async function runSelection(browser,origin,width,state){
     if(['/api/campaigns','/api/user/appointments','/api/user/vehicles','/api/assistant','/api/services/search'].includes(p)
       ||(p==='/api/home'&&['slides','directory','rounds','search'].includes(kind))
       ||(p==='/api/mobil'&&['app-config','service-flags','hizmet-bekleme','bolge-bekleme','bolge-bekleme/durum'].includes(path)))return r.continue()
-    if(req.method()!=='GET'){errors.push([req.method(),p,path]);return r.abort()}
+  if(guestLogin(r))return // the panel's one guest session (lib/mobil.ts ensureGuest); every other write is still unexpected
+  if(req.method()!=='GET'){errors.push([req.method(),p,path]);return r.abort()}
     const json=json=>r.fulfill({json})
     if(path==='account'){if(accountHold)await accountHold;return json({id,services:owner?[shop]:[],service:owner?shop:null})}
     if(path==='legal-consent/status')return json({data:{documents:[]}})
@@ -303,6 +305,8 @@ module.exports=async function runSelection(browser,origin,width,state){
   }
   // The category filter of /servis-ara; "tip=all" opens the unfiltered list with a blank "Ana Kategori".
   // With "all" off and a single open mode the blank option is left out, so the select is found by its mode options too.
+  // The bare /servis-ara (no link) is the nearby wash list since P19: its form opens in the "Filtreler" window;
+  // every link with a tip keeps the inline filter search this locator reads.
   const categoryFilter=()=>page.locator(['option:text-is("Ana Kategori")',...['car_wash','industrial','roadside','car_rental','insurance'].map(key=>`option[value="${key}"]`)].map(option=>`select:has(${option})`).join(',')).first()
   // The select's value is the client state initialised by the URL; the server HTML carries the default
   // type until hydration. The read waits for the URL's type to settle and still fails if it never does.
@@ -1165,7 +1169,10 @@ module.exports=async function runSelection(browser,origin,width,state){
     const join=btn('Açılınca Bana Haber Ver',wait)
     refusePost=true
     await join.click()
-    await wait.getByText('Sınır aşıldı.').waitFor()
+    // mobile ServiceTypeSelection.tsx:2377: a refused save shows its own fixed text, never the server's words
+    await wait.getByText('Kaydedilemedi',{exact:true}).waitFor()
+    await wait.getByText('Lütfen daha sonra tekrar deneyin.').waitFor()
+    assert.equal(await wait.getByText('Sınır aşıldı.').count(),0)
     refusePost=false
     blockedJoin=new Promise(resolve=>{finishJoin=resolve})
     await join.evaluate(el=>{el.click();el.click()})
@@ -1192,8 +1199,13 @@ module.exports=async function runSelection(browser,origin,width,state){
     await btn('Açılınca Bana Haber Ver',popup('Oto Sanayi')).waitFor()
     types.push('industrial')
     await tap('Açılınca Bana Haber Ver',popup('Oto Sanayi'))
-    await popup('Oto Sanayi').getByText(/artık açık/).waitFor()
-    assert.equal(writes.length,2)
+    // The flags on the server now say the type is open; the join goes through all the same, as on mobile
+    // (ServiceTypeSelection.tsx:2363-2376 posts whenever the visitor is not listed; the web route's former 409
+    // "Bu hizmet artık açık" is gone) and the window shows the mobile "Listedesiniz" text.
+    await popup('Oto Sanayi').getByText('Listedesiniz. Bu hizmet açıldığında size bildirim göndereceğiz.',{exact:true}).waitFor()
+    await btn('Listedesiniz ✓',popup('Oto Sanayi')).waitFor()
+    assert.equal(writes.length,3)
+    assert.deepEqual(writes[2],['/api/hizmet-bekleme',71,{hizmetTuru:'industrial'}])
     await close('Oto Sanayi')
     types=['car_wash']
     await search.fill('motor')
@@ -1212,19 +1224,19 @@ module.exports=async function runSelection(browser,origin,width,state){
     await tap('Gönder',assistant)
     await shot('consent')
     await tap('Vazgeç',assistant)
-    assert.equal(writes.length,2)
+    assert.equal(writes.length,3)
     await tap('Gönder',assistant)
     await tap('Kabul Ediyorum',assistant)
     await assistant.getByText('Yerel yanıt',{exact:true}).waitFor()
     await shot('assistant')
-    assert.deepEqual(writes[2],['/api/assistant/chat',71,{text:'Yerel deneme',media:[]}])
+    assert.deepEqual(writes[3],['/api/assistant/chat',71,{text:'Yerel deneme',media:[]}])
     // Closing only hides the chat: the conversation is there when it opens again, without a new request.
     await tap('Kapat',assistant)
     await assistant.waitFor({state:'hidden'})
     await tap('Asistan')
     await assistant.getByText('Yerel deneme',{exact:true}).waitFor()
     await assistant.getByText('Yerel yanıt',{exact:true}).waitFor()
-    assert.equal(writes.length,3)
+    assert.equal(writes.length,4)
     await tap('Kapat',assistant)
     const n=calls.filter(([p])=>p==='/api/hizmet-bekleme').length
     blockRead=new Promise(r=>{release=r})
@@ -1245,12 +1257,14 @@ module.exports=async function runSelection(browser,origin,width,state){
     await page.waitForURL(origin+'/oto-yikama')
     assert.equal(await stored(72),'car_wash')
     await go()
-    // every other mode is blocked without a navigation or a waiting write
+    // a type shown as closed opens the waiting list from the flags on screen (mobile ServiceTypeSelection.tsx:1697-1704):
+    // no navigation, no notice, and opening it alone writes nothing
     await tap('Oto Sanayi · Yakında',grid)
-    await page.getByText(/Hizmet durumu doğrulanamadı/).waitFor()
+    await popup('Oto Sanayi').waitFor()
     assert.equal(new URL(page.url()).pathname,'/hizmet-sec')
-    assert.equal(await popup('Oto Sanayi').count(),0)
+    assert.equal(await page.getByText(/Hizmet durumu doğrulanamadı/).count(),0)
     assert.equal(writes.length,before)
+    await close('Oto Sanayi')
     // a wash category opens the filtered list directly during the outage
     await search.fill('vakum')
     await results.getByRole('button',{name:'İç Temizlik'}).click()
@@ -1293,12 +1307,12 @@ module.exports=async function runSelection(browser,origin,width,state){
     await district.fill('!123')
     await tap('Eklendiğinde Haber Ver',region)
     await region.getByText(/Geçerli bir il/).waitFor()
-    assert.equal(writes.length,3)
+    assert.equal(writes.length,4)
     await city.selectOption('İzmir')
     await district.fill(' Konak ')
     await tap('Eklendiğinde Haber Ver',region)
     await btn('Listedesiniz ✓',region).waitFor()
-    assert.deepEqual(writes[3],['/api/bolge-bekleme',72,{il:'İzmir',ilce:'Konak'}])
+    assert.deepEqual(writes[4],['/api/bolge-bekleme',72,{il:'İzmir',ilce:'Konak'}])
     await region.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
     await shot('region')
     await page.reload()
@@ -1309,7 +1323,7 @@ module.exports=async function runSelection(browser,origin,width,state){
     await district.fill('Osmangazi')
     await tap('Eklendiğinde Haber Ver',region)
     await btn('Listedesiniz ✓',region).waitFor()
-    assert.deepEqual(writes[4],['/api/bolge-bekleme',72,{il:'Bursa',ilce:'Osmangazi'}])
+    assert.deepEqual(writes[5],['/api/bolge-bekleme',72,{il:'Bursa',ilce:'Osmangazi'}])
     await go()
     types=['industrial','insurance']
     await page.reload()
@@ -1333,7 +1347,7 @@ module.exports=async function runSelection(browser,origin,width,state){
     await results.getByRole('button',{name:'İç Temizlik'}).click()
     await page.waitForURL(origin+'/servis-ara?tip=car_wash&hizmet=ic_temizlik')
     assert.equal(await stored(72),'car_wash')
-    assert.equal(writes.length,5)
+    assert.equal(writes.length,6)
     for(const [key,label,target] of [['roadside','Yol Yardım','/servis-ara?tip=roadside'],['car_rental','Araç Kiralama','/oto-kiralama'],['insurance','Sigorta','/oto-sigorta'],['all','Tüm Hizmetler','/servis-ara?tip=all']]){
       types=[key]
       await go()
@@ -1384,7 +1398,7 @@ module.exports=async function runSelection(browser,origin,width,state){
     await tap('Gönder')
     await popup('Asistan ve Yapay Zekâ').waitFor()
     await tap('Vazgeç')
-    assert.equal(writes.length,5)
+    assert.equal(writes.length,6)
     assert.equal(await page.getByRole('textbox',{name:'Mesajınız'}).inputValue(),'Tam ekran deneme')
     await login(userA)
     await page.waitForFunction(()=>document.querySelector('textarea[aria-label="Mesajınız"]')?.value==='')
@@ -1438,14 +1452,14 @@ module.exports=async function runSelection(browser,origin,width,state){
         await shut()
         await state(false)
       }
-      assert.equal(writes.length,5,'opening and closing the card sends nothing')
+      assert.equal(writes.length,6,'opening and closing the card sends nothing')
       await quick.click()
       await state(true)
     }else assert.equal(await btn('Hazır Mesajlar').count(),0,'the quick messages are inline from md')
     await btn('Araçlarımı göster').evaluate(el=>el.click())
     await remove.nth(1).evaluate(el=>el.click())
     await pause(450)
-    assert.equal(writes.length,5)
+    assert.equal(writes.length,6)
     await page.getByRole('textbox',{name:'Mesajınız'}).fill('Tam ekran deneme')
     await picker.setInputFiles({...file('bozuk.png'),buffer:Buffer.from('invalid')})
     await page.waitForFunction(()=>window.held.length===1)
@@ -1454,7 +1468,7 @@ module.exports=async function runSelection(browser,origin,width,state){
     assert.equal(await remove.count(),2)
     await tap('Gönder')
     await page.getByText('Yerel yanıt',{exact:true}).waitFor()
-    const [endpoint,caller,body]=writes[5]
+    const [endpoint,caller,body]=writes[6]
     assert.deepEqual([endpoint,caller,body.text,body.media.map(m=>m.name)],['/api/assistant/chat',71,'Tam ekran deneme',['ilk.png','üçüncü.png']])
     assert.ok(body.media.every(m=>m.data.startsWith('data:image/jpeg;base64,')))
     await picker.setInputFiles(file('eski.png'))
@@ -1470,7 +1484,7 @@ module.exports=async function runSelection(browser,origin,width,state){
     await city.selectOption('İzmir')
     await tap('Haber almak için giriş yapın',region)
     await card.waitFor()
-    assert.equal(writes.length,6)
+    assert.equal(writes.length,7)
     regionUnavailable=true
     const failedRegion=page.waitForResponse(response=>{
       const url=new URL(response.url())
@@ -1514,7 +1528,7 @@ module.exports=async function runSelection(browser,origin,width,state){
     await page.goto(origin+'/isletmem/kazanc')
     await page.getByText(/Komisyon ve hesaplaşma takibi şu anda kapalı/).waitFor()
     assert.ok(calls.some(([path,id])=>path==='/api/app-config'&&id===72))
-    assert.equal(writes.length,6)
+    assert.equal(writes.length,7)
     assert.deepEqual(errors,[])
     assert.deepEqual(findings,[],'layout findings')
     console.log(width,'PASS intro → selector, guest/member/owner, 6 cards, slider, retry, 429, double tap, reopen pending, config outage, changed flags, closed catalogue search, saved scope, assistant consent and full page, stale user, region outage, welcome, closure, persistence, replacement, no live requests, bottom',lower.y+lower.height)

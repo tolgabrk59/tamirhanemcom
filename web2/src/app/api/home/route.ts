@@ -111,8 +111,8 @@ function shape(kind: string, raw: any): unknown {
   switch (kind) {
     case 'slides':
       return list(raw).map(flat).filter((row):row is Row=>!!row && Number.isSafeInteger(row.id) && row.id>0)
-        .map(row=>({id:row.id,title:String(row.Title||''),subtitle:String(row.SubTitle||''),badge:String(row.Badge||'Özel Kampanya'),
-          image:imageUrl(row.SlideImage)}))
+        .map(row=>({id:row.id,title:String(row.Title||''),subtitle:String(row.SubTitle||''),description:String(row.Description||row.SubTitle||''),
+          badge:String(row.Badge||'Özel Kampanya'),image:imageUrl(row.SlideImage)}))
     case 'services':
       return list(raw).map((s) => serviceOut(flat(s) as Row))
     case 'directory':

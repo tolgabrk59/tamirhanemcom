@@ -78,7 +78,7 @@ async function open(browser, origin, width, name, user, rows, scenario, theme = 
   const context = await browser.newContext({ viewport: { width, height: 900 }, timezoneId: 'Europe/Istanbul', serviceWorkers: 'block' })
   const page = await context.newPage()
   page.setDefaultTimeout(10000)
-  const errors = [], bad = [], gets = [], writes = [], hold = { promise: null }
+  const errors = [], bad = [], gets = [], writes = [], hold = { promise: null }, fail = {}
   page.on('pageerror', error => errors.push(page.url() + ' ' + error.message))
   page.on('response', response => {
     const url = new URL(response.url())
@@ -98,6 +98,8 @@ async function open(browser, origin, width, name, user, rows, scenario, theme = 
     const target = url.searchParams.get('path') || url.pathname.slice(5)
     if (request.method() !== 'GET') {
       writes.push(request.method() + ' ' + target)
+      // A refused write: the list shows its message in the error window.
+      if (fail[target]) return json({ success: false, message: fail[target] })
       if (target.endsWith('/hide-history')) {
         const id = Number(target.split('/')[1])
         const row = list.find(row => row.id === id)
@@ -130,7 +132,7 @@ async function open(browser, origin, width, name, user, rows, scenario, theme = 
     }
     return json({ success: true, data: [], disabled: [], features: { paymentMode: 'lead_gen' } })
   })
-  const helpers = { gets, errors, bad, writes, hold }
+  const helpers = { gets, errors, bad, writes, hold, fail }
   try {
     await scenario(page, helpers)
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll')
@@ -457,6 +459,22 @@ module.exports = async function run(browser, origin, width) {
     hold.promise = null
     await page.waitForFunction(() => !document.body.innerText.includes('Güncelleniyor'))
     assert.equal(await page.locator('#appointment-3').count(), 0, 'the stale refresh answer does not restore the archived visit')
+    // E11: the result is a window with the mobile texts and one button; no status line repeats it.
+    // The card left the list with its button, so Tamam moves the focus to the first card that is left.
+    const result = page.getByRole('alertdialog')
+    await result.waitFor()
+    assert.equal(await result.getByRole('heading').innerText(), 'Arşivlendi')
+    assert.equal(await result.locator('#app-alert-message').innerText(),
+      'Randevu aktif listenizden kaldırıldı. Geçmiş Randevularım bölümünden görüntüleyebilirsiniz.')
+    assert.deepEqual(await result.getByRole('button').allInnerTexts(), ['Tamam'])
+    assert.equal(await page.getByRole('status').filter({ hasText: 'Randevu aktif listenizden' }).count(), 0)
+    await result.getByRole('button', { name: 'Tamam' }).click()
+    await result.waitFor({ state: 'detached' })
+    const focused = await page.evaluate(() => {
+      const active = document.activeElement
+      return { card: !!active?.matches('article[id^="appointment-"]'), first: active === document.querySelector('article[id^="appointment-"]'), id: active?.id }
+    })
+    assert.deepEqual([focused.card, focused.first, focused.id === 'appointment-3'], [true, true, false], 'focus lands on the first remaining card')
     // A cancelled confirm does not invalidate the pending refresh: the badges and the rating button survive.
     await page.goto(origin + '/profilim/randevular', { waitUntil: 'domcontentloaded' })
     await group(page).waitFor()
@@ -487,7 +505,7 @@ module.exports = async function run(browser, origin, width) {
     }
   })
 
-  await open(browser, origin, width, 'isletme', business, businessRows, async (page, { gets }) => {
+  await open(browser, origin, width, 'isletme', business, businessRows, async (page, { gets, writes }) => {
     await page.goto(origin + '/profilim/randevular', { waitUntil: 'domcontentloaded' })
     await businessChips(page, width)
     assert.equal(await page.locator('[data-appointment="16"], #appointment-16').count(), 0, 'a non-wash visit is not listed for a wash business')
@@ -522,6 +540,125 @@ module.exports = async function run(browser, origin, width) {
     await page.goto(origin + '/profilim/randevular?appointmentId=14', { waitUntil: 'domcontentloaded' })
     await page.waitForURL(url => url.pathname === '/profilim/randevular/gecmis')
     await page.locator('#appointment-14').waitFor()
+    // The linked visit opens in its detail window: the confirmation of "Geçmişten kaldır" is drawn in it, not behind it.
+    const detail = page.getByRole('dialog', { name: 'Randevu detayı #14' })
+    await detail.waitFor()
+    const remove = detail.getByRole('button', { name: 'Geçmişten kaldır', exact: true })
+    const confirmBox = page.getByRole('alertdialog')
+    await remove.click()
+    await confirmBox.waitFor()
+    assert.equal(await detail.locator('[role=alertdialog]').count(), 1, 'the confirmation is inside the open detail')
+    assert.equal(await confirmBox.getByRole('heading').innerText(), 'Randevuyu Kaldır')
+    // Escape answers the confirmation alone: the detail stays, nothing is sent.
+    await page.keyboard.press('Escape')
+    await confirmBox.waitFor({ state: 'detached' })
+    await page.waitForTimeout(200)
+    assert.ok(await detail.evaluate(node => node.open), 'the detail stays open after Escape in the confirmation')
+    assert.ok(!writes.includes('POST appointments/14/hide-history'))
+    await remove.click()
+    await confirmBox.getByRole('button', { name: 'Kaldır', exact: true }).click()
+    await page.locator('#appointment-14').waitFor({ state: 'detached' })
+    assert.ok(writes.includes('POST appointments/14/hide-history'), 'the confirmed removal is sent')
+  })
+
+  // E11 behaviour of the result window: focus and keys, in the list and inside the detail window.
+  await open(browser, origin, width, 'sonuc-penceresi', customer, customerRows, async (page, { hold, fail }) => {
+    await page.goto(origin + '/profilim/randevular', { waitUntil: 'domcontentloaded' })
+    await group(page).waitFor()
+    const box = page.getByRole('alertdialog')
+    const archiveOf = (id, scope = page) => scope.locator('#appointment-' + id).getByRole('button', { name: 'Arşivle', exact: true })
+    const active = () => page.evaluate(() => {
+      const node = document.activeElement
+      return node?.getAttribute('role') === 'alertdialog' ? 'window' : node?.tagName === 'BUTTON' ? 'button:' + node.textContent.trim() : node?.id || node?.tagName
+    })
+    const idle = () => page.waitForFunction(() => !document.body.innerText.includes('Güncelleniyor'))
+    const archive = async (id, title) => {
+      if (split && !(await page.locator('#appointment-' + id).count())) await rowButton(page, id).click()
+      page.once('dialog', dialog => dialog.accept())
+      await archiveOf(id).click()
+      await box.waitFor()
+      assert.equal(await box.getByRole('heading').innerText(), title)
+    }
+    // A refused write: the server text is one long word.
+    fail['appointments/2/archive'] = 'X'.repeat(400)
+    await archive(2, 'Arşivlenemedi')
+    assert.equal(await active(), 'window', 'the window takes the focus when it opens')
+    assert.ok(await box.evaluate(node => node.scrollWidth <= node.clientWidth), 'a long word wraps: no sideways scroll in the window')
+    // Tab, then the list draws again under the window (a read): the focus stays on Tamam and Enter closes.
+    await page.keyboard.press('Tab')
+    assert.equal(await active(), 'button:Tamam')
+    await idle()
+    const reread = page.waitForResponse(response => new URL(response.url()).pathname === '/api/user/appointments')
+    await page.evaluate(() => window.dispatchEvent(new Event('th-appointment-refresh')))
+    await reread
+    await idle()
+    await page.waitForTimeout(300)
+    assert.equal(await active(), 'button:Tamam', 'a redraw of the list leaves the focus on Tamam')
+    await page.keyboard.press('Enter')
+    await box.waitFor({ state: 'detached' })
+    assert.equal(await active(), 'button:Arşivle', 'Enter on Tamam: back on the button that started the action')
+    // Escape in the list.
+    await archive(2, 'Arşivlenemedi')
+    await page.keyboard.press('Escape')
+    await box.waitFor({ state: 'detached' })
+    assert.equal(await active(), 'button:Arşivle', 'Escape: back on the button that started the action')
+    if (!split) {
+      // Inside the detail window: Escape and Tamam close the result alone, the detail stays and keeps the focus.
+      await idle()
+      await page.evaluate(() => { history.pushState({}, '', '?appointmentId=2') })
+      const detail = page.getByRole('dialog', { name: 'Randevu detayı #2' })
+      await detail.waitFor()
+      for (const how of ['Escape', 'Tamam']) {
+        await idle()
+        page.once('dialog', dialog => dialog.accept())
+        await archiveOf(2, detail).click()
+        await box.waitFor()
+        assert.equal(await detail.locator('[role=alertdialog]').count(), 1, 'the result is drawn inside the open detail')
+        if (how === 'Escape') await page.keyboard.press('Escape')
+        else await box.getByRole('button', { name: 'Tamam' }).click()
+        await box.waitFor({ state: 'detached' })
+        await page.waitForTimeout(200)
+        assert.equal(await detail.count() && await detail.evaluate(node => node.open), true, 'the detail stays open after ' + how)
+        assert.equal(await active(), 'button:Arşivle', how + ': back on the button inside the detail')
+        assert.ok(await page.evaluate(() => !!document.activeElement.closest('dialog[open]')), 'the focus is inside the detail')
+      }
+      await detail.getByRole('button', { name: 'Kapat' }).click()
+      await detail.waitFor({ state: 'detached' })
+    }
+    // Tamam before the read after an archive has ended: the card takes the focus, then leaves the list.
+    // The focus follows to the first card that is left; focus the reader moved elsewhere is not touched.
+    delete fail['appointments/2/archive']
+    for (const [id, moved] of [[3, false], [2, true]]) {
+      await idle()
+      let release = () => {}
+      hold.promise = new Promise(resolve => { release = resolve })
+      await archive(id, 'Arşivlendi')
+      await box.getByRole('button', { name: 'Tamam' }).click()
+      await box.waitFor({ state: 'detached' })
+      assert.equal(await active(), 'appointment-' + id, 'the read is not over: the card is still there and takes the focus')
+      if (moved) await chip(page, 'Tümü').focus()
+      release()
+      hold.promise = null
+      await page.locator('#appointment-' + id).waitFor({ state: 'detached' })
+      await idle()
+      await page.waitForTimeout(200)
+      const at = await page.evaluate(() => ({ body: document.activeElement === document.body, first: document.activeElement === document.querySelector('article[id^="appointment-"]') }))
+      if (moved) assert.match(await active(), /^button:Tümü/, 'focus the reader moved stays where it is')
+      else assert.deepEqual(at, { body: false, first: true }, 'the focus moves to the first card that is left')
+    }
+    // Another account: the window of the old one closes.
+    fail['appointments/4/archive'] = 'Olmadı'
+    await idle()
+    await archive(4, 'Arşivlenemedi')
+    await page.evaluate(next => {
+      localStorage.setItem('th_user', JSON.stringify(next))
+      window.dispatchEvent(new Event('th-auth'))
+    }, { ...customer, id: 72, jwt: 'fixture-musteri-2' })
+    await box.waitFor({ state: 'detached' })
+    await group(page).waitFor()
+    await idle()
+    await page.waitForTimeout(300)
+    assert.equal(await box.count(), 0, 'no result window of the previous account')
   })
 
   await open(browser, origin, width, 'sanayi', industrial, industrialRows, async page => {

@@ -1,6 +1,7 @@
 // Run via node scripts/inbox.browser.cjs --search. No live tiles, routing or location.
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
+const {guestLogin}=require('./_guest-session.cjs')
 const out = 'output/playwright/search'
 const pause = ms=>new Promise(r=>setTimeout(r,ms))
 const row = id=>({id,attributes:{
@@ -91,6 +92,7 @@ module.exports=async function exercise(browser,origin,width,state){
     if(u.origin!==origin)return r.abort()
     if(['/api/services/search','/api/services/distance','/api/user/favorites','/api/favorites'].includes(p) || /^\/api\/services\/\d+$/.test(p))return r.continue()
     const json=json=>r.fulfill({json})
+    if(guestLogin(r))return // the panel's one guest session (lib/mobil.ts ensureGuest); every other write is still unexpected
     if(req.method()!=='GET'){state.errors.push([req.method(),p]);return r.abort()}
     if(!p.startsWith('/api/'))return r.continue()
     if(p==='/api/user/vehicles')vehicleReads.push(p)
@@ -385,6 +387,7 @@ async function washViews(browser,origin,width,state,{serve,flags,ratingsDown,clo
   const link=origin+'/servis-ara?tip=car_wash'
   const cards=page.locator('article')
   const card=id=>cards.filter({has:page.getByRole('heading',{name:'Servis '+id,exact:true})})
+  const nearCards=cards.filter({has:page.getByRole('heading',{name:/^Servis \d+$/})})
   const h1=name=>page.getByRole('heading',{level:1,name,exact:true}).waitFor()
   const chips=name=>page.getByRole('group',{name,exact:true})
   const chip=(name,group='Sıralama')=>chips(group).getByRole('button',{name,exact:true})
@@ -550,12 +553,24 @@ async function washViews(browser,origin,width,state,{serve,flags,ratingsDown,clo
       assert.doesNotMatch(text,/5550100|"phone"/,path)
     }
     flags(['industrial','insurance','car_rental','roadside','all'])
-    for(const query of ['','?q=Servis','?konum=%C4%B0zmir','?kategori=Oto%20Y%C4%B1kama','?tip=industrial','?tip=car_wash&q=Servis']){
+    // The bare page is the nearby wash list (lib/discovery.listView; mobile CarWashHome "Yakındaki Oto Yıkamalar"
+    // → nearbyservices): map, chips and list come first and the filters open in the "Filtreler" window.
+    await page.goto(origin+'/servis-ara')
+    await h1('Yakındaki Oto Yıkamalar')
+    await nearCards.first().waitFor()
+    assert.equal(await chips('Sıralama').count(),1)
+    assert.equal(await page.getByPlaceholder('Servis adı veya hizmet ara...').count(),0,'no inline filter form on the landing')
+    await page.getByRole('button',{name:'Filtreler',exact:true}).click()
+    await page.getByRole('dialog').getByPlaceholder('Servis adı veya hizmet ara...').waitFor()
+    await page.getByRole('button',{name:'Kapat',exact:true}).click()
+    await page.getByRole('dialog').waitFor({state:'hidden'})
+    // Every link that names a type, a text, a place or a category is still the filter search.
+    for(const query of ['?q=Servis','?konum=%C4%B0zmir','?kategori=Oto%20Y%C4%B1kama','?tip=industrial','?tip=car_wash&q=Servis']){
       await page.goto(origin+'/servis-ara'+query)
       await page.getByPlaceholder('Servis adı veya hizmet ara...').waitFor()
       await h1('Servis Ara')
       assert.equal(await chips('Sıralama').count()+await chips('Filtre').count(),0,query)
-      if(!query || query==='?tip=industrial')continue
+      if(query==='?tip=industrial')continue
       const first=page.locator('.glass-card').filter({has:page.getByRole('heading',{name:'Servis 1',exact:true})})
       await first.waitFor()
       const text=await first.innerText()

@@ -110,7 +110,8 @@ const TYPE_NAMES:Partial<Record<CampaignPayload['campaignType'],string>>={first_
 /** "Mevcut İndirimler": the offers of one row of the price list, cheapest first. */
 export function ServiceDiscounts({row,onClose,state,onBook,onLogin}:{
   row?:PriceRow; onClose:()=>void
-  state:(campaign:CampaignPayload)=>{enabled:boolean; reason:string|null; login?:boolean}; onBook:(campaign:CampaignPayload)=>void
+  // busy: the server is being asked for this click, the button waits; refusal: the server's reason, shown as an alert.
+  state:(campaign:CampaignPayload)=>{enabled:boolean; reason:string|null; login?:boolean; busy?:boolean; refusal?:string|null}; onBook:(campaign:CampaignPayload)=>void
   onLogin?:()=>void
 }) {
   const [info,setInfo] = useState<CampaignPayload>()
@@ -118,7 +119,7 @@ export function ServiceDiscounts({row,onClose,state,onBook,onLogin}:{
   return <>
     <Sheet title="Mevcut İndirimler" subtitle={SERVICE_LABELS[row.key] || row.key} onClose={onClose}>
       {row.offers.map(({campaign,amount},index)=>{
-        const {enabled,reason,login}=state(campaign)
+        const {enabled,reason,login,busy,refusal}=state(campaign)
         return <article key={campaign.id} className={'space-y-3 rounded-2xl border p-4 '+(index===0?'border-pink-500':'border-th-border/20')}>
           <div className="flex items-start gap-3">
             <div className="min-w-0 flex-1 space-y-1">
@@ -137,9 +138,10 @@ export function ServiceDiscounts({row,onClose,state,onBook,onLogin}:{
             <span className="ml-auto text-xs font-semibold text-emerald-700 dark:text-emerald-400">{formatMoney(row.price-amount)} tasarruf</span>
           </p>
           {reason && <p className="text-sm text-amber-800 dark:text-amber-400">{reason}</p>}
+          {refusal && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{refusal}</p>}
           <div className="flex flex-wrap gap-2">
             {login && onLogin && <button type="button" className={mobileButton+' flex-1'} onClick={onLogin}>Giriş yap</button>}
-            <button type="button" className={mobileButton+' '+(login && onLogin ? 'flex-1' : 'w-full')} disabled={!enabled} onClick={()=>onBook(campaign)}>Randevu Al</button>
+            <button type="button" className={mobileButton+' '+(login && onLogin ? 'flex-1' : 'w-full')} disabled={!enabled} aria-busy={!!busy} onClick={()=>onBook(campaign)}>{busy?'Kontrol ediliyor…':'Randevu Al'}</button>
           </div>
         </article>
       })}

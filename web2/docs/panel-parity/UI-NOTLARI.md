@@ -9,10 +9,10 @@ Görsel maddeler bir inceleme görüşüdür. Uygulamadan önce mobil ekranla ka
 
 | # | Hata | Kanıt / kök neden | Durum |
 |---|---|---|---|
-| F1 | Yerel tarayıcı testleri canlı Redis'e yazıyor. 24 Aralık 17:21–18:21 arasında canlıda kategori listesi boş kaldı, web'den yıkama randevusunda hizmet seçilemedi. | Redis `categories` kaydı 17:21:09'da boş yazılmış; o sırada `auth-lifecycle.browser.cjs` koşuyordu. `.env.local` canlı Upstash'i gösteriyor. 26 `*.browser.cjs` dosyasında `UPSTASH_*` temizliği geçmiyor (bir kısmı başka testin içinden çağrılıyor olabilir). Kayıt süresi dolunca 18:21'de düzeldi. | açık; düzelene kadar bu testler koşulmamalı |
-| F2 | Boş liste geçerli veri gibi önbelleğe alınıyor, 1 saat kalıyor. | `api/categories/route.ts`, `cache-manager.ts`. Bayat kayıt 30. dakikadan sonra da yenilenmedi; arka plan yenilemesi Workers'ta yanıt bitince kesiliyor olabilir (doğrulanmadı). | açık |
-| F3 | Servis sayfasında seçilen tarih ve saat randevuda kayboluyor. Adreste duruyor, 4. adımda alanlar boş. | `randevu/page.tsx:1747`: model seçimi `resetBookingTimes()` çağırıyor. Yeni müşteri modeli hep seçtiği için her seferinde silinir. | açık |
-| F4 | Model yılı 2025'te bitiyor, 2026 araç seçilemiyor. | `randevu/page.tsx:52`, sabit `2025 - i`. | açık |
+| F1 | Yerel tarayıcı testleri canlı Redis'e yazıyor. 24 Aralık 17:21–18:21 arasında canlıda kategori listesi boş kaldı, web'den yıkama randevusunda hizmet seçilemedi. | Redis `categories` kaydı 17:21:09'da boş yazılmış; o sırada `auth-lifecycle.browser.cjs` koşuyordu. `.env.local` canlı Upstash'i gösteriyor. 26 `*.browser.cjs` dosyasında `UPSTASH_*` temizliği geçmiyor (bir kısmı başka testin içinden çağrılıyor olabilir). Kayıt süresi dolunca 18:21'de düzeldi. | **kapandı 2026-12-24 (af8f1a7):** scripts/_env.cjs Next başlatan tarayıcı testlerinde canlı anahtarları boşaltıyor (scripts/_env.test.cjs 6/6). |
+| F2 | Boş liste geçerli veri gibi önbelleğe alınıyor, 1 saat kalıyor. | `api/categories/route.ts`, `cache-manager.ts`. Bayat kayıt 30. dakikadan sonra da yenilenmedi; arka plan yenilemesi Workers'ta yanıt bitince kesiliyor olabilir (doğrulanmadı). | **kapandı 2026-12-24 (af8f1a7):** boş liste Redis yazılmıyor, önbellekte yok sayılıyor, no-store (scripts/cache-rules.test.cjs). Bayat kaydın 30. dk yenilenmesi ölçülmedi. |
+| F3 | Servis sayfasında seçilen tarih ve saat randevuda kayboluyor. Adreste duruyor, 4. adımda alanlar boş. | `randevu/page.tsx:1747`: model seçimi `resetBookingTimes()` çağırıyor. Yeni müşteri modeli hep seçtiği için her seferinde silinir. | **kapandı 2026-12-24 (af8f1a7):** randevu/page.tsx:789-1010 tarih+saat araç ve ilk hizmet seçiminde korunuyor (booking-steps.test.cjs). |
+| F4 | Model yılı 2025'te bitiyor, 2026 araç seçilemiyor. | `randevu/page.tsx:52`, sabit `2025 - i`. | **kapandı 2026-12-24 (af8f1a7):** vehicleRules.modelYears, Ekim'den itibaren yıl+1 (1985'e kadar). |
 | F5 | Ana sayfada "Filtre Bakım" reklam görseli kırık göründü (403). | Sonraki denemelerde aynı adres 200 döndü; aralıklı, neden bilinmiyor. | izlenecek |
 | F6 | `service-flags` her sayfada 503 üretiyor, konsol hata doluyor. | Bilinen durum (D2). | bilinen |
 
@@ -58,6 +58,7 @@ Görsel maddeler bir inceleme görüşüdür. Uygulamadan önce mobil ekranla ka
 31. Alt çubuktaki asistan düğmesi içeriğin ortasını kapatıyor (menü satırı, fiyat, kart metni).
 32. Panel sayfalarında uzun yasal alt bilgi içerikten çok yer kaplıyor; tek satıra inebilir (yasal zorunluluk kontrol edilmeli).
 33. Sarı üstüne beyaz ve açık krem üstüne sarı metinlerde karşıtlık düşük görünüyor; ölçülmedi.
+    - 2026-12-25, işletme paneli "Bugünün akışı" kart etiketi ölçüldü (`PanelFlow.tsx`, mürekkep `#353535`, degradenin açık/koyu ucu): SAATİ GELDİ 8,51/5,71; SIRADAKİ 9,59/7,73; ŞİMDİ 7,36/4,43 (sınırın altı). ŞİMDİ etiketi `text-sky-950` oldu: 8,32/5,01. Etiketin `dark:` sınıfı yok, iki temada aynı. Mobil beyaz yazar (ŞİMDİ 1,67/2,77); web bilerek ayrılır.
 
 ### İyi olanlar (korunsun)
 Servis ayrıntısı, Cüzdan, Araçlarım boş hâli, saat ızgarası ve kayıt sonrası karşılama ekranı.

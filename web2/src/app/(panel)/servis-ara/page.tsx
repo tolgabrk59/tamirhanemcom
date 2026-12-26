@@ -30,7 +30,7 @@ import Image from 'next/image'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import { cn } from '@/lib/utils'
 import { isServiceOpen } from '@/lib/service-utils'
-import { bookingBadge, haversineKm, sortServices, ratingLabel, offersWashKey, listView, SORT_PARAMS, startingPrice, trSade, type SortKey, type LatLng } from '@/lib/discovery'
+import { bookingBadge, haversineKm, sortServices, ratingLabel, offersWashKey, listView, SORT_PARAMS, startingPrice, trSade, type SortKey, type LatLng, type ListView } from '@/lib/discovery'
 import { distanceText as formatDistance, formatMoney } from '@/lib/homeRules'
 import { driveTime, drivingLink, validPoint } from '@/lib/roadDistance'
 import { useRoadDistances } from '@/lib/useRoadDistances'
@@ -46,6 +46,7 @@ import { categoryMatchesType as categoryMatchesTypeShared, classifyCategoryType,
 import ServiceDetailPanel from '@/components/service-search/ServiceDetailPanel'
 import { cityList, getDistrictsByCity } from '@/data/turkey-locations'
 import PanelPage from '@/components/panel/PanelPage'
+import BottomSheet from '@/components/panel/BottomSheet'
 
 interface ServiceResult {
   id: number
@@ -377,7 +378,10 @@ function ServiceCard({
 
 function ServisAraContent() {
   const searchParams = useSearchParams()
-  const view = listView(searchParams)
+  const linkView = listView(searchParams)
+  // "Ara" in the nearby landing's filter window shows the filter search page with the same state (no reload).
+  const [filtered, setFiltered] = useState(false)
+  const view: ListView = filtered ? 'search' : linkView
 
   // Filter states - initialized from URL params (defaults: Tekirdağ / Çorlu)
   const [searchQuery, setSearchQuery] = useState(searchParams.get('q') || '')
@@ -414,7 +418,9 @@ function ServisAraContent() {
   // A query parked without an explicit tip (q / konum / kategori link) is replayed once on the default.
   const replayOnDefault = useRef(false)
   const [selectedCategory, setSelectedCategory] = useState(searchParams.get('kategori') || '')
-  const nearby = searchParams.get('sirala') === 'yakinlik'
+  // The nearby landing (bare page or a wash link with sirala=yakinlik) asks for the location and reads the
+  // nearby catalog, like nearbyservices.tsx:296-364; a filtered search from it does neither.
+  const nearby = view === 'near' || (!filtered && searchParams.get('sirala') === 'yakinlik')
   const washLink = searchParams.get('tip') === 'car_wash' || !!searchParams.get('hizmet')
   // No link inherits a place: the list is nationwide unless the visitor chose a location (konum) or
   // a nearby/wash link asks for geolocation.
@@ -458,8 +464,6 @@ function ServisAraContent() {
   const [discounts, setDiscounts] = useState<Record<number, number>>({})
   const [userLocation, setUserLocation] = useState<LatLng | null>(null)
   const [geoState, setGeoState] = useState<'idle' | 'asking' | 'denied'>('idle')
-  const [locationDetecting, setLocationDetecting] = useState(false)
-  const [locationDetected, setLocationDetected] = useState(false)
 
   // Data states
   const [services, setServices] = useState<ServiceResult[]>([])
@@ -472,51 +476,10 @@ function ServisAraContent() {
   const [viewMode, setViewMode] = useState<ViewMode>('grid')
   const [selectedService, setSelectedService] = useState<ServiceResult | null>(null)
   const [mapOpen, setMapOpen] = useState(false)
+  const [filtersOpen, setFiltersOpen] = useState(false)
 
-  // Match geolocation city name to our static city list
-  const matchCity = useCallback((geoCity: string): string => {
-    if (!geoCity) return ''
-    // Exact match first
-    if (cityList.includes(geoCity)) return geoCity
-    // Normalize and try case-insensitive match
-    const normalize = (s: string) => s.toLowerCase().replace(/\s+/g, '').replace(/ı/g, 'i').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ş/g, 's').replace(/ç/g, 'c').replace(/ğ/g, 'g')
-    const normalizedGeo = normalize(geoCity)
-    return cityList.find((c) => normalize(c) === normalizedGeo) || ''
-  }, [])
-
-  // Match district name to city's district list
-  const matchDistrict = useCallback((city: string, geoDistrict: string): string => {
-    if (!city || !geoDistrict) return ''
-    const districts = getDistrictsByCity(city)
-    if (districts.includes(geoDistrict)) return geoDistrict
-    const normalize = (s: string) => s.toLowerCase().replace(/\s+/g, '').replace(/ı/g, 'i').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ş/g, 's').replace(/ç/g, 'c').replace(/ğ/g, 'g')
-    const normalizedGeo = normalize(geoDistrict)
-    return districts.find((d) => normalize(d) === normalizedGeo) || ''
-  }, [])
-
-  // Auto-detect location via IP
-  const detectLocation = useCallback(async () => {
-    setLocationDetecting(true)
-    try {
-      const res = await fetch('/api/geolocation')
-      const data = await res.json()
-      if (data.success && data.city) {
-        const matchedCity = matchCity(data.city)
-        if (matchedCity) {
-          setSelectedCity(matchedCity)
-          const matchedDistrict = matchDistrict(matchedCity, data.district || '')
-          setSelectedDistrict(matchedDistrict)
-          setLocationDetected(true)
-        }
-      }
-    } catch {
-      // Silent fail
-    } finally {
-      setLocationDetecting(false)
-    }
-  }, [matchCity, matchDistrict])
-
-  // Precise location opt-in (nearbyservices.tsx konumuAc); IP-city detection above stays as the fallback
+  // The one location action of the page (nearbyservices.tsx konumuAc): the precise position; a refusal keeps
+  // the list and the visitor can try again or pick the il / ilçe by hand.
   const requestLocation = useCallback(() => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) return setGeoState('denied')
     const version = Symbol()
@@ -710,11 +673,17 @@ function ServisAraContent() {
 
   // Auto-search if URL has params
   useEffect(() => {
-    // Like the mobile lists, a link that names the service type, a wash service or a sort opens with results.
-    if (['q', 'kategori', 'konum', 'tip', 'hizmet', 'sirala'].some((k) => searchParams.get(k))) {
+    // Like the mobile lists, a link that names the service type, a wash service or a sort opens with results,
+    // and the bare page opens on its nearby list (nearbyservices.tsx:296-364 loads it on mount).
+    if (view === 'near' || ['q', 'kategori', 'konum', 'tip', 'hizmet', 'sirala'].some((k) => searchParams.get(k))) {
       handleSearch()
     }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // "Ara" in the landing's filter window: the page has switched to the search view, so the search runs there.
+  useEffect(() => {
+    if (filtered) handleSearch()
+  }, [filtered]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Categories load after the first search. Once they are in, a search by service type without a
   // subcategory is repeated so the category names travel with it; the request aborts the stale one.
@@ -761,7 +730,10 @@ function ServisAraContent() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    handleSearch()
+    setFiltersOpen(false)
+    // From the nearby landing the filters apply on the search page; the effect above runs that search.
+    if (view === 'search') handleSearch()
+    else setFiltered(true)
   }
 
   // Filter categories by selected category type
@@ -794,11 +766,246 @@ function ServisAraContent() {
     setHasSearched(false)
     setError(null)
     setServices([])
-    setLocationDetected(false)
   }
 
   const hasActiveFilters =
     searchQuery || selectedCategoryType || selectedCategory || selectedCity || selectedDistrict || selectedBrand || showOpenOnly || showOfficialOnly || onlyDiscount || washKey || userLocation
+
+  // The filter form of the search page; on the nearby landing the same form opens in a window.
+  const filterForm = (sheet = false) => (
+    <form onSubmit={handleSubmit} className={sheet ? '' : 'glass-card p-6 md:p-8'}>
+      <div className={sheet ? 'grid grid-cols-1 gap-3 sm:grid-cols-2' : 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-7 gap-3'}>
+        {/* Search Input */}
+        <div className={cn('relative', !sheet && 'md:col-span-2')}>
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-th-fg-sub" />
+          <input
+            type="text"
+            placeholder="Servis adı veya hizmet ara..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="input-dark pl-9"
+          />
+        </div>
+
+        {/* Category Type Select */}
+        <div className="relative">
+          <Wrench className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-th-fg-sub pointer-events-none z-10" />
+          <select
+            value={selectedCategoryType}
+            onChange={(e) => {
+              setSelectedCategoryType(e.target.value)
+              setSelectedCategory('')
+              setWashKey('')
+            }}
+            className="input-dark pl-8 pr-7 appearance-none cursor-pointer text-xs"
+          >
+            {!(enabledModes && !enabledModes.includes('all') && !multiType) && <option value="">Ana Kategori</option>}
+            {CATEGORY_TYPES.filter((type) => !!enabledModes?.includes(type.key)).map((type) => (
+              <option key={type.key} value={type.key}>
+                {type.label}
+              </option>
+            ))}
+          </select>
+          <ChevronDownIcon className="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-th-fg-muted pointer-events-none" />
+        </div>
+
+        {/* Sub-Category Select — a retained category (also from a category-only link) stays visible and clearable */}
+        <div className="relative">
+          <select
+            value={selectedCategory}
+            onChange={(e) => setSelectedCategory(e.target.value)}
+            disabled={!selectedCategoryType && !selectedCategory}
+            className={cn(
+              'input-dark pr-7 appearance-none cursor-pointer text-xs',
+              !selectedCategoryType && !selectedCategory && 'opacity-50 cursor-not-allowed',
+              selectedCategory && !selectedCategoryType && 'border-brand-500/30'
+            )}
+            aria-label="Alt kategori"
+          >
+            <option value="">
+              {selectedCategoryType ? 'Alt Kategori' : selectedCategory ? 'Alt Kategori (ana kategori seçili değil)' : 'Önce ana kategori seçin'}
+            </option>
+            {selectedCategory && !filteredCategories.some((cat) => cat.name === selectedCategory) && (
+              <option value={selectedCategory}>{selectedCategory}</option>
+            )}
+            {filteredCategories
+              .filter((cat) => cat.name !== 'Tüm Kategoriler' && cat.name !== 'Diğer')
+              .map((cat) => (
+                <option key={cat.id} value={cat.name}>
+                  {cat.name}
+                </option>
+              ))}
+          </select>
+          <ChevronDownIcon className="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-th-fg-muted pointer-events-none" />
+        </div>
+
+        {/* City Select */}
+        <div className="relative">
+          <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-th-fg-sub pointer-events-none z-10" />
+          <select value={selectedCity} onChange={(e) => { setSelectedCity(e.target.value); setSelectedDistrict('') }}
+            className="input-dark pl-8 pr-7 appearance-none cursor-pointer text-xs">
+            <option value="">İl</option>
+            {cityList.map((city) => (
+              <option key={city} value={city}>
+                {city}
+              </option>
+            ))}
+          </select>
+          <ChevronDownIcon className="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-th-fg-muted pointer-events-none" />
+        </div>
+
+        {/* District Select */}
+        <div className="relative">
+          <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-th-fg-muted pointer-events-none z-10" />
+          <select value={selectedDistrict} onChange={(e) => setSelectedDistrict(e.target.value)} disabled={!selectedCity}
+            className={cn('input-dark pl-8 pr-7 appearance-none cursor-pointer text-xs', !selectedCity && 'opacity-50 cursor-not-allowed')}>
+            <option value="">
+              {selectedCity ? 'İlçe' : 'Önce il seçin'}
+            </option>
+            {selectedCity && getDistrictsByCity(selectedCity).map((district) => (
+              <option key={district} value={district}>
+                {district}
+              </option>
+            ))}
+          </select>
+          <ChevronDownIcon className="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-th-fg-muted pointer-events-none" />
+        </div>
+
+        {/* Brand Select */}
+        <div className="relative">
+          <select
+            value={selectedBrand}
+            onChange={(e) => setSelectedBrand(e.target.value)}
+            className="input-dark appearance-none cursor-pointer pr-7 text-xs"
+          >
+            <option value="">Marka</option>
+            {brands.map((b) => (
+              <option key={b.brand} value={b.brand}>
+                {b.brand}
+              </option>
+            ))}
+          </select>
+          <ChevronDownIcon className="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-th-fg-muted pointer-events-none" />
+        </div>
+      </div>
+
+      {/* Extra Filters & Search Button */}
+      <div className="mt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-3">
+          {/* Open Only Toggle */}
+          <button
+            type="button"
+            onClick={() => setShowOpenOnly(!showOpenOnly)}
+            className={cn(
+              'inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-all border',
+              showOpenOnly
+                ? 'bg-green-500/10 border-green-500/30 text-green-400'
+                : 'bg-th-overlay/[0.03] border-th-border/[0.06] text-th-fg-sub hover:border-th-border/10'
+            )}
+          >
+            <span
+              className={cn(
+                'w-1.5 h-1.5 rounded-full',
+                showOpenOnly ? 'bg-green-500' : 'bg-th-fg-muted'
+              )}
+            />
+            Sadece Açık
+          </button>
+
+          {washKey && (
+            <button type="button" onClick={() => setWashKey('')} aria-label={SERVICE_LABELS[washKey] + ' filtresini kaldır'}
+              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium border bg-brand-500/10 border-brand-500/30 text-brand-400">
+              {SERVICE_LABELS[washKey]} ×
+            </button>
+          )}
+          <button type="button" onClick={() => setOnlyDiscount(!onlyDiscount)} aria-pressed={onlyDiscount}
+            className={cn('inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-all border',
+              onlyDiscount ? 'bg-brand-500/10 border-brand-500/30 text-brand-400' : 'bg-th-overlay/[0.03] border-th-border/[0.06] text-th-fg-sub hover:border-th-border/10')}>
+            Sadece indirimli
+          </button>
+
+          {/* Official Only Toggle */}
+          <button
+            type="button"
+            onClick={() => setShowOfficialOnly(!showOfficialOnly)}
+            className={cn(
+              'inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-all border',
+              showOfficialOnly
+                ? 'bg-brand-500/10 border-brand-500/30 text-brand-400'
+                : 'bg-th-overlay/[0.03] border-th-border/[0.06] text-th-fg-sub hover:border-th-border/10'
+            )}
+          >
+            <Shield className="w-3 h-3" />
+            Yetkili Servis
+          </button>
+
+          {/* Sort */}
+          <div className="flex items-center gap-1 text-xs text-th-fg-muted">
+            <SlidersHorizontal className="w-3 h-3" />
+            <select
+              aria-label="Sıralama"
+              value={sortBy}
+              onChange={(e) => {
+                const next = e.target.value as SortKey
+                setSortBy(next)
+                if (next === 'distance' && !userLocation) requestLocation()
+              }}
+              className="bg-transparent border-none text-th-fg-sub text-xs cursor-pointer outline-none"
+            >
+              <option value="rating">Puana Göre</option>
+              <option value="reviews">Yoruma Göre</option>
+              <option value="distance">Yakınlık</option>
+              <option value="price">Fiyat</option>
+              <option value="discount">İndirim</option>
+            </select>
+          </div>
+
+          {/* The one location action (nearbyservices.tsx konumuAc): the precise position sorts by distance */}
+          <button
+            type="button"
+            onClick={()=>{setSortBy('distance');requestLocation()}}
+            disabled={geoState === 'asking'}
+            aria-pressed={!!userLocation}
+            className={cn(
+              'inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-all border',
+              userLocation
+                ? 'bg-brand-500/10 border-brand-500/30 text-brand-400'
+                : 'bg-th-overlay/[0.03] border-th-border/[0.06] text-th-fg-sub hover:border-th-border/10'
+            )}
+          >
+            {geoState === 'asking' ? <Loader2 className="w-3 h-3 animate-spin" /> : <LocateFixed className="w-3 h-3" />}
+            {userLocation ? 'Konum kullanılıyor' : geoState === 'denied' ? 'Konum izni yok' : 'Konumumu kullan'}
+          </button>
+
+          {/* Clear Filters */}
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="inline-flex items-center gap-1 px-2 py-1 text-xs text-red-400 hover:text-red-300 transition-colors"
+            >
+              <X className="w-3 h-3" />
+              Temizle
+            </button>
+          )}
+        </div>
+
+        <button type="submit" className="btn-gold px-10 py-3 text-sm shrink-0" disabled={loading}>
+          {loading ? (
+            <>
+              <Loader2 className="w-4 h-4 animate-spin" />
+              Aranıyor...
+            </>
+          ) : (
+            <>
+              <Search className="w-4 h-4" />
+              Ara
+            </>
+          )}
+        </button>
+      </div>
+    </form>
+  )
 
   if (view !== 'search') {
     const label = washKey ? SERVICE_LABELS[washKey] : ''
@@ -834,11 +1041,17 @@ function ServisAraContent() {
     )
 
     return (
-      <PanelPage variant="grid" back title={title} wrapTitle={view === 'near'} subtitle={subtitle} actions={view === 'near' && mappable && !pending && (
-        <button type="button" onClick={() => setMapOpen(true)} aria-label="Haritada görüntüle" className="flex min-h-11 items-center gap-2 rounded-xl border border-th-border/20 px-3 text-sm font-semibold text-th-fg">
-          <MapIcon size={18} aria-hidden /><span className="hidden sm:inline">Haritada görüntüle</span>
+      <PanelPage variant="grid" back title={title} wrapTitle={view === 'near'} subtitle={subtitle} actions={view === 'near' && (<>
+        {/* The list comes first like mobile (nearbyservices.tsx:774-846); the filters open in a window */}
+        <button type="button" onClick={() => setFiltersOpen(true)} aria-label="Filtreler" aria-haspopup="dialog" className="flex min-h-11 items-center gap-2 rounded-xl border border-th-border/20 px-3 text-sm font-semibold text-th-fg">
+          <SlidersHorizontal size={18} aria-hidden /><span className="hidden sm:inline">Filtreler</span>
         </button>
-      )}>
+        {mappable && !pending && (
+          <button type="button" onClick={() => setMapOpen(true)} aria-label="Haritada görüntüle" className="flex min-h-11 items-center gap-2 rounded-xl border border-th-border/20 px-3 text-sm font-semibold text-th-fg">
+            <MapIcon size={18} aria-hidden /><span className="hidden sm:inline">Haritada görüntüle</span>
+          </button>
+        )}
+      </>)}>
         {favorite.message && <p role="status" className="mb-3 text-sm">{favorite.message}</p>}
 
         {view === 'wash' && <>
@@ -896,6 +1109,7 @@ function ServisAraContent() {
           {/* Mounted while the list loads so the reviews are requested next to it. */}
           <div hidden={pending || !!error}><TopRated services={processedServices} hasLocation={!!userLocation} geoState={geoState} onRequestLocation={requestLocation} tipOf={tipOf} washKey={washKey} /></div>
         </>}
+        {view === 'near' && filtersOpen && <BottomSheet title="Filtreler" onClose={() => setFiltersOpen(false)}>{filterForm(true)}</BottomSheet>}
       </PanelPage>
     )
   }
@@ -922,304 +1136,7 @@ function ServisAraContent() {
       {/* Search & Filter Section */}
       <section className="mb-12">
         <AnimatedSection delay={0.1}>
-          <form onSubmit={handleSubmit} className="glass-card p-6 md:p-8">
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-7 gap-3">
-              {/* Search Input */}
-              <div className="relative md:col-span-2">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-th-fg-sub" />
-                <input
-                  type="text"
-                  placeholder="Servis adı veya hizmet ara..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="input-dark pl-9"
-                />
-              </div>
-
-              {/* Category Type Select */}
-              <div className="relative">
-                <Wrench className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-th-fg-sub pointer-events-none z-10" />
-                <select
-                  value={selectedCategoryType}
-                  onChange={(e) => {
-                    setSelectedCategoryType(e.target.value)
-                    setSelectedCategory('')
-                    setWashKey('')
-                  }}
-                  className="input-dark pl-8 pr-7 appearance-none cursor-pointer text-xs"
-                >
-                  {!(enabledModes && !enabledModes.includes('all') && !multiType) && <option value="">Ana Kategori</option>}
-                  {CATEGORY_TYPES.filter((type) => !!enabledModes?.includes(type.key)).map((type) => (
-                    <option key={type.key} value={type.key}>
-                      {type.label}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDownIcon className="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-th-fg-muted pointer-events-none" />
-              </div>
-
-              {/* Sub-Category Select — a retained category (also from a category-only link) stays visible and clearable */}
-              <div className="relative">
-                <select
-                  value={selectedCategory}
-                  onChange={(e) => setSelectedCategory(e.target.value)}
-                  disabled={!selectedCategoryType && !selectedCategory}
-                  className={cn(
-                    'input-dark pr-7 appearance-none cursor-pointer text-xs',
-                    !selectedCategoryType && !selectedCategory && 'opacity-50 cursor-not-allowed',
-                    selectedCategory && !selectedCategoryType && 'border-brand-500/30'
-                  )}
-                  aria-label="Alt kategori"
-                >
-                  <option value="">
-                    {selectedCategoryType ? 'Alt Kategori' : selectedCategory ? 'Alt Kategori (ana kategori seçili değil)' : 'Önce ana kategori seçin'}
-                  </option>
-                  {selectedCategory && !filteredCategories.some((cat) => cat.name === selectedCategory) && (
-                    <option value={selectedCategory}>{selectedCategory}</option>
-                  )}
-                  {filteredCategories
-                    .filter((cat) => cat.name !== 'Tüm Kategoriler' && cat.name !== 'Diğer')
-                    .map((cat) => (
-                      <option key={cat.id} value={cat.name}>
-                        {cat.name}
-                      </option>
-                    ))}
-                </select>
-                <ChevronDownIcon className="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-th-fg-muted pointer-events-none" />
-              </div>
-
-              {/* City Select */}
-              <div className="relative">
-                <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-th-fg-sub pointer-events-none z-10" />
-                <select
-                  value={selectedCity}
-                  onChange={(e) => {
-                    setSelectedCity(e.target.value)
-                    setSelectedDistrict('')
-                    setLocationDetected(false)
-                  }}
-                  className={cn('input-dark pl-8 pr-7 appearance-none cursor-pointer text-xs', locationDetected && 'border-brand-500/30')}
-                >
-                  <option value="">İl</option>
-                  {cityList.map((city) => (
-                    <option key={city} value={city}>
-                      {city}
-                    </option>
-                  ))}
-                </select>
-                {locationDetected ? (
-                  <span className="absolute right-2 top-1/2 -translate-y-1/2">
-                    <LocateFixed className="w-3 h-3 text-brand-500" />
-                  </span>
-                ) : (
-                  <ChevronDownIcon className="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-th-fg-muted pointer-events-none" />
-                )}
-              </div>
-
-              {/* District Select */}
-              <div className="relative">
-                <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-th-fg-muted pointer-events-none z-10" />
-                <select
-                  value={selectedDistrict}
-                  onChange={(e) => {
-                    setSelectedDistrict(e.target.value)
-                    setLocationDetected(false)
-                  }}
-                  disabled={!selectedCity}
-                  className={cn(
-                    'input-dark pl-8 pr-7 appearance-none cursor-pointer text-xs',
-                    locationDetected && 'border-brand-500/30',
-                    !selectedCity && 'opacity-50 cursor-not-allowed'
-                  )}
-                >
-                  <option value="">
-                    {selectedCity ? 'İlçe' : 'Önce il seçin'}
-                  </option>
-                  {selectedCity && getDistrictsByCity(selectedCity).map((district) => (
-                    <option key={district} value={district}>
-                      {district}
-                    </option>
-                  ))}
-                </select>
-                {locationDetected && selectedDistrict ? (
-                  <span className="absolute right-2 top-1/2 -translate-y-1/2">
-                    <LocateFixed className="w-3 h-3 text-brand-500" />
-                  </span>
-                ) : (
-                  <ChevronDownIcon className="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-th-fg-muted pointer-events-none" />
-                )}
-              </div>
-
-              {/* Brand Select */}
-              <div className="relative">
-                <select
-                  value={selectedBrand}
-                  onChange={(e) => setSelectedBrand(e.target.value)}
-                  className="input-dark appearance-none cursor-pointer pr-7 text-xs"
-                >
-                  <option value="">Marka</option>
-                  {brands.map((b) => (
-                    <option key={b.brand} value={b.brand}>
-                      {b.brand}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDownIcon className="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-th-fg-muted pointer-events-none" />
-              </div>
-            </div>
-
-            {/* Location Detection Info */}
-            {locationDetected && (
-              <div className="mt-3 flex items-center gap-2 text-xs text-brand-400">
-                <LocateFixed className="w-3 h-3" />
-                <span>Konumunuz otomatik tespit edildi</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedCity('')
-                    setSelectedDistrict('')
-                    setLocationDetected(false)
-                  }}
-                  className="text-th-fg-muted hover:text-th-fg transition-colors ml-1"
-                >
-                  (Temizle)
-                </button>
-              </div>
-            )}
-            {!locationDetected && !selectedCity && !locationDetecting && (
-              <div className="mt-3">
-                <button
-                  type="button"
-                  onClick={detectLocation}
-                  className="inline-flex items-center gap-1.5 text-xs text-th-fg-sub hover:text-brand-400 transition-colors"
-                >
-                  <LocateFixed className="w-3 h-3" />
-                  Konumumu otomatik tespit et
-                </button>
-              </div>
-            )}
-            {locationDetecting && (
-              <div className="mt-3 flex items-center gap-2 text-xs text-th-fg-muted">
-                <Loader2 className="w-3 h-3 animate-spin" />
-                <span>Konum tespit ediliyor...</span>
-              </div>
-            )}
-
-            {/* Extra Filters & Search Button */}
-            <div className="mt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-              <div className="flex flex-wrap items-center gap-3">
-                {/* Open Only Toggle */}
-                <button
-                  type="button"
-                  onClick={() => setShowOpenOnly(!showOpenOnly)}
-                  className={cn(
-                    'inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-all border',
-                    showOpenOnly
-                      ? 'bg-green-500/10 border-green-500/30 text-green-400'
-                      : 'bg-th-overlay/[0.03] border-th-border/[0.06] text-th-fg-sub hover:border-th-border/10'
-                  )}
-                >
-                  <span
-                    className={cn(
-                      'w-1.5 h-1.5 rounded-full',
-                      showOpenOnly ? 'bg-green-500' : 'bg-th-fg-muted'
-                    )}
-                  />
-                  Sadece Açık
-                </button>
-
-                {washKey && (
-                  <button type="button" onClick={() => setWashKey('')} aria-label={SERVICE_LABELS[washKey] + ' filtresini kaldır'}
-                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium border bg-brand-500/10 border-brand-500/30 text-brand-400">
-                    {SERVICE_LABELS[washKey]} ×
-                  </button>
-                )}
-                <button type="button" onClick={() => setOnlyDiscount(!onlyDiscount)} aria-pressed={onlyDiscount}
-                  className={cn('inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-all border',
-                    onlyDiscount ? 'bg-brand-500/10 border-brand-500/30 text-brand-400' : 'bg-th-overlay/[0.03] border-th-border/[0.06] text-th-fg-sub hover:border-th-border/10')}>
-                  Sadece indirimli
-                </button>
-
-                {/* Official Only Toggle */}
-                <button
-                  type="button"
-                  onClick={() => setShowOfficialOnly(!showOfficialOnly)}
-                  className={cn(
-                    'inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-all border',
-                    showOfficialOnly
-                      ? 'bg-brand-500/10 border-brand-500/30 text-brand-400'
-                      : 'bg-th-overlay/[0.03] border-th-border/[0.06] text-th-fg-sub hover:border-th-border/10'
-                  )}
-                >
-                  <Shield className="w-3 h-3" />
-                  Yetkili Servis
-                </button>
-
-                {/* Sort */}
-                <div className="flex items-center gap-1 text-xs text-th-fg-muted">
-                  <SlidersHorizontal className="w-3 h-3" />
-                  <select
-                    aria-label="Sıralama"
-                    value={sortBy}
-                    onChange={(e) => {
-                      const next = e.target.value as SortKey
-                      setSortBy(next)
-                      if (next === 'distance' && !userLocation) requestLocation()
-                    }}
-                    className="bg-transparent border-none text-th-fg-sub text-xs cursor-pointer outline-none"
-                  >
-                    <option value="rating">Puana Göre</option>
-                    <option value="reviews">Yoruma Göre</option>
-                    <option value="distance">Yakınlık</option>
-                    <option value="price">Fiyat</option>
-                    <option value="discount">İndirim</option>
-                  </select>
-                </div>
-
-                {/* Precise location opt-in for distance */}
-                <button
-                  type="button"
-                  onClick={()=>{setSortBy('distance');requestLocation()}}
-                  disabled={geoState === 'asking'}
-                  className={cn(
-                    'inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-all border',
-                    userLocation
-                      ? 'bg-brand-500/10 border-brand-500/30 text-brand-400'
-                      : 'bg-th-overlay/[0.03] border-th-border/[0.06] text-th-fg-sub hover:border-th-border/10'
-                  )}
-                >
-                  {geoState === 'asking' ? <Loader2 className="w-3 h-3 animate-spin" /> : <LocateFixed className="w-3 h-3" />}
-                  {userLocation ? 'Konum kullanılıyor' : geoState === 'denied' ? 'Konum izni yok' : 'Konumumu kullan'}
-                </button>
-
-                {/* Clear Filters */}
-                {hasActiveFilters && (
-                  <button
-                    type="button"
-                    onClick={clearFilters}
-                    className="inline-flex items-center gap-1 px-2 py-1 text-xs text-red-400 hover:text-red-300 transition-colors"
-                  >
-                    <X className="w-3 h-3" />
-                    Temizle
-                  </button>
-                )}
-              </div>
-
-              <button type="submit" className="btn-gold px-10 py-3 text-sm shrink-0" disabled={loading}>
-                {loading ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    Aranıyor...
-                  </>
-                ) : (
-                  <>
-                    <Search className="w-4 h-4" />
-                    Ara
-                  </>
-                )}
-              </button>
-            </div>
-          </form>
+          {filterForm(false)}
         </AnimatedSection>
       </section>
 

@@ -66,7 +66,8 @@ function open({ answers, id = '5', query = '', enabled = ['car_wash'], campaigns
   const element = { closest: empty, focus() {}, scrollIntoView() {} }
   const answer = async (url, options) => {
     nav.calls.push([url, options])
-    const found = await (answers[url] ?? { body: { success: true, data: url.endsWith('/appointments') ? {} : [], next: null } })
+    // A late answer (a promise) or a failing one (a function that rejects when asked) is given per request.
+    const found = await (typeof answers[url] === 'function' ? answers[url]() : answers[url] ?? { body: { success: true, data: url.endsWith('/appointments') ? {} : [], next: null } })
     return { ok: (found.status ?? 200) < 400, status: found.status ?? 200, json: async () => found.body }
   }
   const listeners = {}
@@ -114,7 +115,13 @@ const shop = (name, more = {}) => ({ body: { success: true, data: { id: 5, attri
 test('overview first: three actions, four tabs, one panel, one booking link; no phone', async () => {
   const r = open({ answers: { '/api/services/5': shop('Parlak Yıkama', { car_wash_pricing: pricing, phone: 'TELEFON-1', success_rate: 96, has_wifi: true, latitude: 41, longitude: 29 }) } })
   await r.settle()
-  assert.deepEqual(r.find(node => node.type === 'h1').map(node => r.text(node)), ['Parlak Yıkama'])
+  // P19: the one h1 is the panel header "Servis Detayı" / "Hizmet bilgileri ve randevu" (mobile service-detail.tsx:934);
+  // PanelPage is the `main` stub here, so its props are read. The business name stays on the cover as an h2.
+  // Before: h1 = the business name, no page title.
+  const shell = r.find(node => node.type === 'main')[0]
+  assert.deepEqual([shell.props.title, shell.props.subtitle], ['Servis Detayı', 'Hizmet bilgileri ve randevu'])
+  assert.deepEqual(r.find(node => node.type === 'h1'), [], 'the page draws no h1 of its own: the title in PanelPage is the only h1')
+  assert.deepEqual(r.find(node => node.type === 'h2').map(node => r.text(node)).slice(0, 1), ['Parlak Yıkama'], 'the business name is the cover heading')
   assert.deepEqual(r.find(node => node.props.role === 'tab').map(node => r.text(node)), ['Genel Bakış', 'Hizmetler', 'Yorumlar', 'Fotoğraflar'])
   assert.equal(r.find(node => node.props.role === 'tabpanel').length, 1)
   assert.equal(r.tab(), 'Genel Bakış')
@@ -306,8 +313,10 @@ test('the fixed booking bar stays clear of the raised assistant button and the p
     await r.settle()
     const bar = r.find(node => node.props['aria-label'] === 'Randevu')[0].props.className.split(' ')
     // Below lg the bar reaches the screen edge and fills the tab bar's notch with its own colour;
-    // the bottom padding clears the 65px bar plus the raised centre button (1.5rem).
-    assert.ok(['pt-3', 'pb-[calc(65px+1.5rem+env(safe-area-inset-bottom))]', 'lg:p-4'].every(name => bar.includes(name)) && !bar.includes('pb-6'))
+    // the bottom padding clears the 65px bar plus the raised centre button (1.5rem) — only under a drawn bar.
+    // /servis-ara/5 is a sub page: without the bar the box rests on the safe area.
+    assert.ok(['pt-3', 'pb-[calc(1.5rem+env(safe-area-inset-bottom))]', 'max-lg:[body:has([data-panel-bar])_&]:pb-[calc(65px+1.5rem+env(safe-area-inset-bottom))]', 'lg:p-4'].every(name => bar.includes(name)) && !bar.includes('pb-6'), 'the box rests on the safe area; the 65px room only under a drawn bar')
+    assert.ok(!bar.includes('pb-[calc(65px+1.5rem+env(safe-area-inset-bottom))]'), 'no unconditional 65px room on a sub page')
     assert.ok(r.text(r.find(node => node.type === 'style')[0]).includes('padding-bottom:' + room))
   }
 })
@@ -371,7 +380,7 @@ test('discounts: badge texts, cheapest first, the sheet and its information', as
   assert.deepEqual(r.nav.pushed, ['/randevu?serviceId=5&tip=car_wash&campaign=1'])
 })
 
-test('booking from the discount sheet closes it before the access check, so a login window is not behind it', async () => {
+test('booking from the discount sheet: the access check refusal closes it, so its window is not behind it', async () => {
   const campaigns = [{ id: 1, serviceId: 5, campaignType: 'first_wash', title: 'Hoş geldin', discountType: 'percentage', discountValue: 10, applicableServices: ['dis_yikama'] }]
   const r = open({ query: 'hizmet=dis_yikama', campaigns, allow: () => false, answers: { '/api/services/5': shop('A', { car_wash_pricing: pricing }) } })
   await r.settle()
@@ -383,7 +392,103 @@ test('booking from the discount sheet closes it before the access check, so a lo
   assert.equal(r.find(node => node.type === 'article').length, 0, 'closed although the access check refused')
   assert.deepEqual(r.nav.pushed, [])
   const body = read(PAGE).match(/async function openCampaign\([^)]*\) \{\n([\s\S]*?)\n  \}/)[1]
-  assert.ok(body.indexOf('setDiscountKey(undefined)') < body.indexOf('bookingAccess.allow()'), 'closed before the check')
+  // P20: the sheet stays open while the server is asked (the button shows that it is busy), so the access check
+  // comes first; on its refusal the sheet closes at once, before a window opens over the page.
+  assert.ok(body.indexOf('bookingAccess.allow()') < body.indexOf('setDiscountKey(undefined)'), 'closed on the refusal')
+})
+
+// ---- the server's decision (campaign eligibility): asked once when a signed-in customer moves from a campaign to booking ----
+const ELIG = id => '/api/mobil?path=' + encodeURIComponent(`wash-home-campaigns/${id}/eligibility`)
+const asked = r => r.nav.calls.map(call => call[0]).filter(url => url.includes('eligibility'))
+const firstWash = { id: 1, serviceId: 5, campaignType: 'first_wash', title: 'Hoş geldin', discountType: 'percentage', discountValue: 10, applicableServices: ['dis_yikama'] }
+async function campaignSheet(options) {
+  const r = open({ query: 'hizmet=dis_yikama', campaigns: [firstWash], ...options, answers: { '/api/services/5': shop('A', { car_wash_pricing: pricing }), ...options.answers } })
+  await r.settle()
+  r.find(node => node.props['aria-haspopup'] === 'dialog' && /indirim$/.test(node.props['aria-label']))[0].props.onClick()
+  await r.settle()
+  const book = () => r.find(node => node.type === 'button' && /^(Randevu Al|Kontrol ediliyor…)$/.test(r.text(node)))
+  return Object.assign(r, { book, click() { book()[0].props.onClick(); book()[0].props.onClick() } })
+}
+const withUser = answers => ({ user: { id: 7, jwt: 't' }, answers })
+
+test('campaign to booking, signed in: the server is asked once per click (a double click is one); allowed goes on as before', async () => {
+  const r = await campaignSheet(withUser({ [ELIG(1)]: { body: { eligible: true, reason: null, discount: null } } }))
+  assert.equal(r.book().length, 1)
+  r.click()
+  await r.settle()
+  assert.deepEqual(asked(r), [ELIG(1)], 'one query')
+  assert.equal(r.nav.calls.find(call => call[0] === ELIG(1))[1].headers.Authorization, 'Bearer t')
+  assert.deepEqual(r.nav.pushed, ['/randevu?serviceId=5&tip=car_wash&campaign=1'])
+  assert.ok(r.nav.api.includes('wash-home-campaigns/1/click'), 'the click is still counted')
+  assert.equal(r.find(node => node.type === 'article').length, 0, 'the sheet closed')
+  assert.equal(r.find(node => node.props.role === 'alert').length, 0)
+})
+
+test('campaign to booking, signed in: while the answer is out the button is busy, the page is not locked and the sheet stays', async () => {
+  let answer
+  const r = await campaignSheet(withUser({ [ELIG(1)]: new Promise(done => { answer = done }) }))
+  r.click()
+  await r.settle()
+  assert.deepEqual(asked(r), [ELIG(1)], 'the double click made one query')
+  assert.equal(r.book()[0].props.disabled, true)
+  assert.equal(r.book()[0].props['aria-busy'], true)
+  assert.equal(r.text(r.book()[0]), 'Kontrol ediliyor…')
+  assert.equal(r.find(node => node.type === 'article').length, 1, 'the sheet stays')
+  assert.equal(r.find(node => node.type === 'button' && node.props['aria-label'] === 'Kapat')[0].props.disabled, undefined, 'the sheet can still be closed')
+  assert.deepEqual(r.nav.pushed, [])
+  answer({ body: { eligible: true, reason: null, discount: null } })
+  await r.settle()
+  assert.deepEqual(r.nav.pushed, ['/randevu?serviceId=5&tip=car_wash&campaign=1'])
+})
+
+test('campaign to booking, signed in: denied does not go on, the click is not counted and the server\'s reason is an alert', async () => {
+  const r = await campaignSheet(withUser({ [ELIG(1)]: { body: { eligible: false, reason: 'Bu serviste ilk yıkama hakkını kullandın' } } }))
+  r.click()
+  await r.settle()
+  assert.deepEqual(r.nav.pushed, [])
+  assert.ok(!r.nav.api.includes('wash-home-campaigns/1/click'), 'no click for a refused campaign')
+  assert.equal(r.find(node => node.type === 'article').length, 1, 'the sheet stays')
+  const alerts = r.find(node => node.props.role === 'alert')
+  assert.equal(alerts.length, 1)
+  assert.equal(r.text(alerts[0]), 'Bu serviste ilk yıkama hakkını kullandın', 'the server\'s text, as mobile shows it')
+  assert.equal(r.book()[0].props.disabled, true, 'the refused campaign cannot be asked again from this sheet')
+  assert.equal(r.text(r.book()[0]), 'Randevu Al')
+  assert.equal(r.find(node => node.type === 'button' && node.props['aria-label'] === 'Kapat')[0].props.disabled, undefined)
+})
+
+test('campaign to booking, signed in: unknown (5xx, a network error, a reply in another shape) keeps today\'s way', async () => {
+  for (const [name, make] of [
+    ['502', () => ({ status: 502, body: { message: 'Kampanya uygunluğu doğrulanamadı.' } })],
+    ['network', () => Promise.reject(Error('ağ'))],
+    ['another shape', () => ({ body: { eligible: 'yes' } })],
+    ['empty', () => ({ body: {} })],
+  ]) {
+    const r = await campaignSheet(withUser({ [ELIG(1)]: make }))
+    r.click()
+    await r.settle()
+    assert.deepEqual(r.nav.pushed, ['/randevu?serviceId=5&tip=car_wash&campaign=1'], name)
+    assert.equal(r.find(node => node.props.role === 'alert').length, 0, name)
+  }
+})
+
+test('campaign to booking: a guest is never asked; a session change while the answer is out drops it', async () => {
+  const guest = await campaignSheet({})
+  guest.book()[0].props.onClick()
+  await guest.settle()
+  assert.deepEqual(asked(guest), [], 'no query for a guest')
+  assert.deepEqual(guest.nav.pushed, ['/randevu?serviceId=5&tip=car_wash&campaign=1'])
+  let answer
+  const changed = await campaignSheet(withUser({ [ELIG(1)]: new Promise(done => { answer = done }) }))
+  changed.click()
+  await changed.settle()
+  assert.deepEqual(asked(changed), [ELIG(1)])
+  changed.signIn({ id: 8, jwt: 'u' })
+  await changed.settle()
+  answer({ body: { eligible: false, reason: 'Başka hesabın cevabı' } })
+  await changed.settle()
+  assert.deepEqual(changed.nav.pushed, [], 'not gone on')
+  assert.equal(changed.find(node => node.props.role === 'alert').length, 0, 'nothing of the old account is shown')
+  assert.equal(changed.book()[0].props.disabled, false, 'busy is over')
 })
 
 test('question dialog: named, empty text cannot be sent', async () => {

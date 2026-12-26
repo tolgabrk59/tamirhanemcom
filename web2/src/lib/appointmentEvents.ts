@@ -5,6 +5,8 @@ import type { Account } from './business-selection'
 import { token } from './mobil'
 
 export const appointmentRefresh = 'th-appointment-refresh'
+/** The backend's weather:updated row for the wash home's weather card (weatherFromPush projects it). */
+export const weatherUpdated = 'th-weather-updated'
 
 // Expo CarWashMyAppointments. Treat messages as invalidations, never as authorized records.
 const events = [
@@ -56,6 +58,12 @@ export function useAppointmentEvents(account: Account | null) {
         schedule()
       })
       for (const name of events) client.on(name, schedule)
+      // Mobile WeatherSection.tsx:170-186: the pushed row replaces the shown weather. One weather row serves the whole
+      // platform and goes to every connected socket (api/weather/services/weather.js:297), so the row is forwarded as is;
+      // it is not an appointment change and schedules no refresh.
+      client.on('weather:updated', (payload: unknown) => {
+        if (current()) window.dispatchEvent(new CustomEvent(weatherUpdated, { detail: payload }))
+      })
       // A read-state update is not a booking change. Ignore the socket payload
       // and refresh from the authenticated inbox after any burst of updates.
       client.on('notificationUpdated', () => {

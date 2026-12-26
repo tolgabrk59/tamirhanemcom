@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'rea
 import { ArrowRight, Clock, Gift, Info, List, Medal, Pause, Play, Store, Tag, X, Zap } from 'lucide-react'
 import { useHomePanel } from '@/components/layout/useHomePanel'
 import { api, token } from '@/lib/mobil'
+import { useCampaignGate } from '@/lib/useCampaignGate'
 import { campaignContext, campaignEligibility, displayRounds, discountText, formatMoney, happyWindow, serviceNames, type CampaignContext } from '@/lib/homeRules'
 import { HOLD_MS, STORY_MS, storyAge, storyBooking, storyGesture, storyText, type Story } from '@/lib/campaignStories'
 import { pendingSummary } from '@/lib/wash'
@@ -150,7 +151,11 @@ function Viewer({stories,ctx,close}:ViewerProps) {
   const gesture=useRef<{pointer:number;start:number;x:number;y:number;timer:number}|null>(null)
   const story=stories[index]
   const text=storyText(story)
-  const stopped=paused || held || hidden || listing || leaving || drag>0
+  const gate=useCampaignGate()
+  // The server's refusal of this story's campaign (src/lib/useCampaignGate.ts); another story has its own answer.
+  const refusal=gate.refusal?.id===story.id ? gate.refusal.reason : null
+  // The story waits while the server is asked, so the answer is shown on the story that was clicked.
+  const stopped=paused || held || hidden || listing || leaving || drag>0 || gate.busy!=null
   const booking=storyBooking(story,now)
   const first=stories[0].campaignType==='first_wash'
   const personal=!!session && (first || story.campaignType==='loyalty')
@@ -188,12 +193,16 @@ function Viewer({stories,ctx,close}:ViewerProps) {
   const reason=booking.reason || right
 
   function book(){
-    if (clicked.current || leaving || reason || token()!==session) return
+    if (clicked.current || leaving || reason || refusal || gate.busy!=null || token()!==session) return
     const {url}=storyBooking(story)
     if (!url) return
-    clicked.current=true
-    void api('/api/home?kind=click&id='+story.id,'POST',{},session).catch(()=>{})
-    dismiss(url)
+    const go=()=>{
+      clicked.current=true
+      void api('/api/home?kind=click&id='+story.id,'POST',{},session).catch(()=>{})
+      dismiss(url)
+    }
+    // The server's decision for a signed-in customer, asked once per click (src/lib/useCampaignGate.ts); a guest goes on as before.
+    void gate.ask(story.id,session,go)
   }
   function clearGesture(){
     clearTimeout(gesture.current?.timer)
@@ -274,10 +283,12 @@ function Viewer({stories,ctx,close}:ViewerProps) {
         </button>)}
       </div>}
       {!listing && <footer>
-        {reason && <p role="status">{reason}</p>}
+        {refusal ? <p role="alert">{refusal}</p> : reason ? <p role="status">{reason}</p> : null}
         {personal && checks===null && !booking.reason
           ? <button type="button" onClick={()=>refresh(v=>v+1)}>Tekrar dene</button>
-          : <button type="button" disabled={!!reason} onClick={book}>Randevu Al <ArrowRight size={20}/></button>}
+          : gate.busy!=null
+            ? <button type="button" disabled aria-busy>Kontrol ediliyor…</button>
+            : <button type="button" disabled={!!reason || !!refusal} onClick={book}>Randevu Al <ArrowRight size={20}/></button>}
       </footer>}
     </div>
   </dialog>

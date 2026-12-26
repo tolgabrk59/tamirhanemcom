@@ -96,12 +96,13 @@ function CampaignView({id}:{id:string}) {
     router.push(serviceBookingLink({serviceId:service.id,categoryIds:service.categories ?? []}))
   }
 
-  // Below lg the button is fixed above the 65px tab bar. The box reaches the screen edge behind that bar, so the page does not
-  // show through its notch; the extra 1.5rem clears the raised centre button. From lg it stays in the aside.
-  // While it is fixed the body leaves room for it, so the footer can scroll clear of the bar.
+  // Below lg the button is fixed. The tab bar is drawn on the tab roots only (body:has([data-panel-bar])): there the box reaches
+  // the screen edge behind that bar, so the page does not show through its notch, and the 65px + 1.5rem clear the bar and its
+  // raised centre button. On a sub page no bar is drawn: the box rests on the safe area alone. From lg it stays in the aside.
+  // While it is fixed the body leaves room for it, so the footer can scroll clear of the box.
   const booking = <>
     <style>{'@media (max-width:1023.98px){body{padding-bottom:6rem}}'}</style>
-    <div className="fixed inset-x-0 bottom-0 z-30 border-t border-th-border/30 bg-th-bg px-4 pb-[calc(65px+1.5rem+env(safe-area-inset-bottom))] pt-3 md:px-6 lg:static lg:border-0 lg:bg-transparent lg:p-0">
+    <div className="fixed inset-x-0 bottom-0 z-30 border-t border-th-border/30 bg-th-bg px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] max-lg:[body:has([data-panel-bar])_&]:pb-[calc(65px+1.5rem+env(safe-area-inset-bottom))] pt-3 md:px-6 lg:static lg:border-0 lg:bg-transparent lg:p-0">
       <button className={btn + ' w-full'} onClick={book}>
         <CalendarDays size={18} className="mr-2" aria-hidden/>Randevu Al
       </button>

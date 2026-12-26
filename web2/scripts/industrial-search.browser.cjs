@@ -69,6 +69,11 @@
 //      those four and the drop-down offers the shared category next to the exclusive one; choosing the shared
 //      category under a type keeps the type: only that type's shared business, the 'all' business and the
 //      category-typed one are listed, never another type's shared business. Separate fixture.
+//   SHW: the bare wash page (/servis-ara, the mobile "Yakındaki Oto Yıkamalar" list) asks the nearby catalog, which
+//      the route reads from Strapi with filters[categories][id][$eq]=3142, the live main wash category (route.ts:307;
+//      mobile CarWashHome). The mock applies that filter like Strapi does, so before "Filtreler" the page has
+//      received and mounted exactly the fixture's wash businesses carrying 3142 (at least one) and nothing else; the
+//      fixture links the wash business of the exclusive category to that id for it. The names build the drop-downs.
 //   NC: the four live null categories under industrial, isolated: 3126 "Yağ Değişimi", 3135 "Süspansiyon ve
 //      Direksiyon", 3143 "Aksesuar ve Modifikasyon" and 3146 "Turbo ve Performans" carry no category_type and
 //      no keyword of any type, so the page offers them under industrial (its default for a null type); their
@@ -207,10 +212,14 @@ const N_CATEGORIES = [{ ...N_MOTOR, type: null }, { ...N_PERIODIC, type: null },
 const N_FIXTURE = { categories: N_CATEGORIES, services: [...N_MIXED, N_TOW].map(row) }
 const N_INDUSTRIAL_IDS = idsOf(N_MIXED)
 const N_ROADSIDE_IDS = idsOf([...N_MIXED.slice(1), N_TOW])
-// SH: the shared rows. One exclusive category (id 901+) and one exclusive business (80x) per main type, one
-// business of the type carrying only the shared category (81x), the 'all' business (820) and an untyped
-// business typed 'all' through its category (821). Names carry no keyword of any type.
+// SH: the shared rows. One exclusive category (id 901+, the wash one the live main category) and one exclusive
+// business (80x) per main type, one business of the type carrying only the shared category (81x), the 'all'
+// business (820) and an untyped business typed 'all' through its category (821). Names carry no keyword of any type.
 const SH_SHARED = { id: 900, name: 'Ortak Hizmet', type: 'all' }
+// The live main wash category. The nearby wash list is read from Strapi with filters[categories][id][$eq]=3142
+// (api/services/search/route.ts:307, like the mobile CarWashHome list), so the wash business of the exclusive
+// category carries that id and the mock's filter finds it; the drop-downs are built from the names alone.
+const WASH_MAIN_ID = 3142
 const SH_TYPES = [
   { type: 'industrial', exclusive: 'Oto Elektrik', only: 801, shared: 811, names: ['Demir Ustalar', 'Mavi Ustalar'] },
   { type: 'roadside', exclusive: 'Çekici', only: 802, shared: 812, names: ['Kırmızı Destek', 'Beyaz Destek'] },
@@ -218,7 +227,7 @@ const SH_TYPES = [
   { type: 'car_rental', exclusive: 'Araç Kiralama', only: 804, shared: 814, names: ['Sarı Filo', 'Mor Filo'] },
   { type: 'insurance', exclusive: 'Sigorta', only: 805, shared: 815, names: ['Acente Bir', 'Acente İki'] },
 ]
-const SH_CATEGORIES = [...SH_TYPES.map((t, i) => ({ id: 901 + i, name: t.exclusive, type: t.type })), SH_SHARED]
+const SH_CATEGORIES = SH_TYPES.map((t, i) => (t.type === 'car_wash' ? { id: WASH_MAIN_ID, name: t.exclusive, type: t.type } : { id: 901 + i, name: t.exclusive, type: t.type })).concat([SH_SHARED])
 const SH_ALL = { id: 820, name: 'Her İş Merkez', type: 'all', categories: [SH_SHARED] }
 const SH_CATEGORY_TYPED = { id: 821, name: 'Ortak Kategori Ustası', type: null, categories: [{ ...SH_SHARED, category_type: 'all' }] }
 const SH_BUSINESSES = SH_TYPES.flatMap((t, i) => [
@@ -237,6 +246,10 @@ const shRow = business => {
 const SH_FIXTURE = { categories: SH_CATEGORIES, services: SH_BUSINESSES.map(shRow) }
 const shIds = t => [t.only, t.shared, SH_ALL.id, SH_CATEGORY_TYPED.id].sort((a, b) => a - b)
 const shChosenIds = t => [t.shared, SH_ALL.id, SH_CATEGORY_TYPED.id].sort((a, b) => a - b)
+// The wash businesses of the shared catalog: the bare wash page's own nearby list may mount only these.
+const SH_WASH_IDS = idsOf(SH_BUSINESSES.filter(b => b.type === 'car_wash'))
+// ...and exactly those carrying the main wash category are what Strapi answers to its filter, so the landing list.
+const SH_NEARBY_IDS = idsOf(SH_BUSINESSES.filter(b => (b.categories ?? [b.category]).some(c => c.id === WASH_MAIN_ID)))
 // NC: the four live null categories with untyped providers. One provider per category, one carrying two; the
 // tow-only control (3144, roadside on the page and for the API) is never industrial. Names carry no keyword.
 const NC_NULL = [
@@ -1114,18 +1127,43 @@ module.exports = async function runIndustrialSearch(browser, origin, width) {
   // SH: the shared category chosen under a main type and sent with "Ara": the search carries the category with
   // the type and lists only that type's shared business, the 'all' business and the category-typed one; no
   // other type's shared business is ever mounted; the form is submitted exactly once.
-  // The wash type has its drop-down on the bare page only (the filter search with the wash default); that page
-  // searches nothing by itself, so only the chosen businesses are ever mounted there.
+  // The wash type has its drop-down on the bare page only. That page is now the nearby wash list (lib/discovery.listView;
+  // mobile CarWashHome "Yakındaki Oto Yıkamalar" → nearbyservices): it asks for the nearby catalog by itself and
+  // mounts those wash businesses; its filter form opens in the "Filtreler" window and "Ara" there shows the search page.
   const shSelect = async (label, entry, expectedIds, everIds) => {
     const type = entry.type
     const searchStart = searches.length
+    const logStart = searchLog.length
     await page.goto(origin + '/servis-ara' + (type === 'car_wash' ? '' : '?tip=' + type), { waitUntil: 'domcontentloaded' })
+    const landing = type === 'car_wash' ? new Set() : null
+    if (landing) await page.getByRole('button', { name: 'Filtreler', exact: true }).click()
     await filter().waitFor({ timeout: 30000 })
     assert.equal(await filter().inputValue(), type, `${label}: the category filter holds "${type}"`)
     await subFilter().locator('option', { hasText: SH_SHARED.name }).waitFor({ state: 'attached', timeout: 30000 })
     const options = (await subFilter().locator('option').allTextContents()).map(text => text.trim())
     assert.deepEqual(options, ['Alt Kategori', entry.exclusive, SH_SHARED.name], `${label}: the "${type}" drop-down offers the shared category next to the exclusive one ` + JSON.stringify(options))
-    if (type === 'car_wash') assert.deepEqual(searches.slice(searchStart), [], `${label}: the bare page searched nothing by itself`)
+    if (landing) {
+      // The nearby search is issued on mount: wait until it is issued and finished before the mounted cards are read.
+      const nearbyIssued = async () => {
+        const start = Date.now()
+        while (Date.now() - start < 10000) {
+          if (searches.slice(searchStart).some(s => s.catalog === 'nearby' && !s.category)) return true
+          await page.waitForTimeout(50)
+        }
+        return false
+      }
+      assert.ok(await nearbyIssued(), `${label}: the bare page asked the nearby list by itself ` + JSON.stringify(searches.slice(searchStart)))
+      assert.ok(await waitSearchesSettled(searches.length), `${label}: the landing's automatic searches finished ` + JSON.stringify(searches.slice(searchStart)))
+      // The nearby list is what Strapi answers to filters[categories][id][$eq]=3142 (the mock applies it like Strapi):
+      // exactly the fixture's wash businesses of the main category, at least one, as the API's answer and as mounted.
+      assert.ok(SH_NEARBY_IDS.length && SH_NEARBY_IDS.includes(entry.only) && SH_NEARBY_IDS.every(id => SH_WASH_IDS.includes(id)), `${label}: the fixture links wash businesses, the exclusive one included, to the main category ${WASH_MAIN_ID} ` + JSON.stringify(names(SH_NEARBY_IDS)))
+      const nearby = searchLog.slice(logStart).filter(entry => entry.params.catalog === 'nearby')
+      assert.deepEqual(nearby.map(entry => [entry.status, entry.ids]), [[200, SH_NEARBY_IDS]], `${label}: the nearby search answered exactly the wash businesses of the main category ` + JSON.stringify(nearby))
+      for (const id of await ever()) landing.add(id)
+      // The landing set is what the page mounted by itself: exactly those businesses, never one of another type.
+      const mounted = [...landing].sort((a, b) => a - b)
+      assert.deepEqual(mounted, SH_NEARBY_IDS, `${label}: the landing list mounted exactly the wash businesses of the main category, nothing of another type ` + JSON.stringify(names(mounted)))
+    }
     assert.ok(await waitSearchesSettled(searches.length), `${label}: the automatic searches finished ` + JSON.stringify(searches.slice(searchStart)))
     await subFilter().selectOption(SH_SHARED.name)
     assert.equal(await subFilter().inputValue(), SH_SHARED.name, `${label}: the drop-down holds the shared category`)
@@ -1139,9 +1177,12 @@ module.exports = async function runIndustrialSearch(browser, origin, width) {
     const ids = await stableCards()
     assert.deepEqual(ids, expectedIds, `${label}: only the "${type}" businesses carrying the shared category are listed ` + JSON.stringify(names(ids)))
     const everIdsNow = (await ever()).sort((a, b) => a - b)
-    assert.deepEqual(everIdsNow, everIds, `${label}: nothing of another type was ever mounted ` + JSON.stringify(names(everIdsNow)))
+    // On the bare page the landing's own nearby list (wash businesses) was mounted before the search; nothing else may.
+    const everText = `${label}: nothing of another type was ever mounted ` + JSON.stringify(names(everIdsNow))
+    if (landing) assert.deepEqual(everIdsNow.filter(id => !landing.has(id) && !expectedIds.includes(id)), [], everText)
+    else assert.deepEqual(everIdsNow, everIds, everText)
     await page.screenshot({ path: path.join(out, `industrial-search-${width}-${label}.png`) })
-    return { type, request: last, ids, names: names(ids), ever: names(everIdsNow), submits: await submits() }
+    return { type, request: last, ids, names: names(ids), landing: landing ? names([...landing].sort((a, b) => a - b)) : null, ever: names(everIdsNow), submits: await submits() }
   }
   // NC: the four live null categories under industrial with untyped providers. Phase 1 "first": the mount
   // search carries categoryType=industrial alone and lists exactly the untyped providers, the tow-only control
@@ -1352,6 +1393,7 @@ if (require.main === module) {
   ;(async () => {
     const http = require('node:http')
     const { chromium } = require('playwright')
+    const { GUEST } = require('./_guest-session.cjs')
     const listen = server =>
       new Promise((resolve, reject) => {
         server.once('error', reject)
@@ -1366,7 +1408,12 @@ if (require.main === module) {
       }
       // Fixture Strapi: mixed businesses, their categories (fixture.categories), a tiny brand catalog; everything
       // else empty.
-      if (pathname === '/api/services') return reply({ data: fixture.services })
+      // The panel's one guest session on the first click of a guest (lib/mobil.ts ensureGuest); answered like wash-entry.browser.cjs.
+      if (pathname === '/api/guest-auth/login') return reply(GUEST)
+      // A relation filter is applied as Strapi does: filters[categories][id][$eq]=<id> keeps the businesses carrying
+      // that category (the nearby wash list asks for 3142); a request without it still gets every row.
+      const categoryFilter = url.searchParams.get('filters[categories][id][$eq]')
+      if (pathname === '/api/services') return reply({ data: categoryFilter === null ? fixture.services : fixture.services.filter(service => (service.attributes.categories?.data ?? []).some(c => String(c.id) === categoryFilter)) })
       // The backend lists explicit wash businesses only (service.js findCarWashServices, service_type car_wash).
       if (pathname === '/api/services/car-wash') return reply({ data: fixture.services.filter(service => service.attributes.service_type === 'car_wash') })
       if (pathname === '/api/categories') return reply({ data: fixture.categories.map(c => ({ id: c.id, attributes: { name: c.name, category_type: c.type, services: { data: (c.services ?? []).map(id => ({ id })) } } })) })

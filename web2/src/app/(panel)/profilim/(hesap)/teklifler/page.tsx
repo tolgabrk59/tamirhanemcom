@@ -4,7 +4,8 @@ import { Suspense, useState, useEffect, useRef } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { ArrowLeft, Tag, MapPin, Car, Building2, Clock, CheckCircle, XCircle, Eye, X, MessageSquare } from 'lucide-react'
 import { api, token, field } from '@/lib/mobil'
-import { storedUserId, type OfferDetails } from '@/lib/pastOffer'
+import { applyOfferField, completedDateInput, completedDateParts, daysInMonth, OFFER_FIELD_TEXT, OFFER_MONTHS,
+  offerPickerYears, offerUpdateError, paymentAmountInput, saveOfferField, storedUserId, type OfferDetails, type OfferField } from '@/lib/pastOffer'
 import { money } from '@/lib/paymentStatus'
 import OfferDialog from './OfferDialog'
 import { offerDay } from '../../teklifler/OfferInfo'
@@ -91,6 +92,15 @@ function Offers({ jwt, history }: { jwt: string; history: boolean }) {
   const [noteBusy, setNoteBusy] = useState(false)
   const [noteError, setNoteError] = useState('')
   const [notice, setNotice] = useState('')
+  const [dateTarget, setDateTarget] = useState<OfferRow | null>(null)
+  const [picker, setPicker] = useState({ day: 1, month: 0, year: 2000 })
+  const [dateBusy, setDateBusy] = useState(false)
+  const [dateError, setDateError] = useState('')
+  const [amountTarget, setAmountTarget] = useState<OfferRow | null>(null)
+  const [amount, setAmount] = useState('')
+  const [amountBusy, setAmountBusy] = useState(false)
+  const [amountError, setAmountError] = useState('')
+  const [toast, setToast] = useState('')
   const [given, setGiven] = useState<Record<number, number> | null>(null)
   const [ratingsFailed, setRatingsFailed] = useState(false)
   const [ratingsRevision, retryRatings] = useState(0)
@@ -141,6 +151,13 @@ function Offers({ jwt, history }: { jwt: string; history: boolean }) {
     return () => controller.abort()
   }, [jwt, history, revision, ratingsRevision])
 
+  // Mobile PastOffers.tsx 769-771, 867-869: the done text shows for three seconds.
+  useEffect(() => {
+    if (!toast) return
+    const timer = setTimeout(() => setToast(''), 3000)
+    return () => clearTimeout(timer)
+  }, [toast])
+
   async function hide(ids: number[]) {
     if (pending.current || token() !== jwt) return
     const controller = new AbortController()
@@ -181,6 +198,47 @@ function Offers({ jwt, history }: { jwt: string; history: boolean }) {
     } catch (error) { setNoteError(error instanceof Error ? error.message : 'Not kaydedilemedi.') }
     finally { setNoteBusy(false) }
   }
+  // The same path and method as the note; the proxy forwards {data:{field}} to PUT /appointments/:id.
+  function putField(id: number, field: OfferField, value: string | number) {
+    return saveOfferField(id, field, value, (path, method, body) => api(path, method, body, jwt, AbortSignal.timeout(15000)))
+  }
+  function startDateEdit(row: OfferRow) { setPicker(completedDateParts(row.details?.completed)); setDateError(''); setDateTarget(row) }
+  function pickerMonth(month: number) { setPicker(prev => ({ ...prev, month, day: Math.min(prev.day, daysInMonth(prev.year, month)) })) }
+  function pickerYear(year: number) { setPicker(prev => ({ ...prev, year, day: Math.min(prev.day, daysInMonth(year, prev.month)) })) }
+  async function saveDate() {
+    if (!dateTarget || dateBusy || token() !== jwt) return
+    const value = completedDateInput(picker.day, picker.month, picker.year)
+    if (!value) return setDateError('Geçersiz Tarih')
+    setDateBusy(true); setDateError('')
+    const target = dateTarget
+    try {
+      const saved = await putField(target.id, 'CompletedDate', value)
+      if (token() !== jwt) return
+      setTeklifler(rows => applyOfferField(rows, saved.id, saved.field, saved.value))
+      setDateTarget(null)
+      setToast(OFFER_FIELD_TEXT.CompletedDate.done)
+    } catch (error) { setDateError(error instanceof Error && error.message ? error.message : offerUpdateError(null)) }
+    finally { setDateBusy(false) }
+  }
+  function startAmountEdit(row: OfferRow) {
+    // PastOffers.tsx 1503-1504: the input opens on the saved amount, empty when there is none.
+    setAmount(row.details?.payment != null ? String(row.details.payment) : ''); setAmountError(''); setAmountTarget(row)
+  }
+  async function saveAmount() {
+    if (!amountTarget || amountBusy || token() !== jwt) return
+    const value = paymentAmountInput(amount)
+    if (value === null) return setAmountError('Lütfen bir tutar girin.')
+    setAmountBusy(true); setAmountError('')
+    const target = amountTarget
+    try {
+      const saved = await putField(target.id, 'PaymentHistory', value)
+      if (token() !== jwt) return
+      setTeklifler(rows => applyOfferField(rows, saved.id, saved.field, saved.value))
+      setAmountTarget(null); setAmount('')
+      setToast(OFFER_FIELD_TEXT.PaymentHistory.done)
+    } catch (error) { setAmountError(error instanceof Error && error.message ? error.message : offerUpdateError(null)) }
+    finally { setAmountBusy(false) }
+  }
   function rebook(row: OfferRow) {
     if (!row.serviceId || !row.details?.categoryId) return
     router.push('/randevu?serviceId=' + row.serviceId + '&categoryId=' + row.details.categoryId + '&fromPastOffers=true')
@@ -204,7 +262,7 @@ function Offers({ jwt, history }: { jwt: string; history: boolean }) {
           </div>
           <div>
             <h1 className="text-xl font-black text-th-fg">{history ? 'Geçmiş Teklifler' : 'Teklif Taleplerim'}</h1>
-            <p className="text-xs text-th-fg-muted mt-0.5">{history ? 'Aldığınız teklifler' : 'Servislere gönderdiğiniz teklif talepleri'}</p>
+            <p className="text-xs text-th-fg-muted mt-0.5">{history ? 'Aldığınız ve verdiğiniz teklifler' : 'Servislere gönderdiğiniz teklif talepleri'}</p>
           </div>
         </div>
 
@@ -215,7 +273,7 @@ function Offers({ jwt, history }: { jwt: string; history: boolean }) {
           {history && !loading && !error && teklifler.length > 0 && <button className="min-h-11 underline" disabled={busy}
             onClick={() => setDeleteAllOpen(true)}>Tümünü geçmişten kaldır</button>}
         </div>
-        <p role="status">{busy ? 'Güncelleniyor…' : notice}</p>
+        <p role="status">{busy ? 'Güncelleniyor…' : toast || notice}</p>
         {history && ratingsFailed && <p role="alert" className="text-sm text-th-fg-sub">
           Değerlendirme alınamadı. <button type="button" className="min-h-11 underline" onClick={() => retryRatings(n => n + 1)}>Tekrar dene</button>
         </p>}
@@ -242,7 +300,8 @@ function Offers({ jwt, history }: { jwt: string; history: boolean }) {
             {history ? teklifler.map(t => <PastOfferCard key={'appointment-' + t.id} row={t} userId={userId} given={given} busy={busy}
               expanded={expanded === t.id} onToggle={() => setExpanded(expanded === t.id ? null : t.id)}
               onRated={value => { setGiven(prev => ({ ...prev, [t.id]: value })); setSavedRating(value) }}
-              onNote={() => startNote(t)} onRebook={() => setRebookTarget(t)} onDelete={() => setDeleteTarget(t)} />) : teklifler.map(t => {
+              onNote={() => startNote(t)} onRebook={() => setRebookTarget(t)} onDelete={() => setDeleteTarget(t)}
+              onEditDate={() => startDateEdit(t)} onEditPayment={() => startAmountEdit(t)} />) : teklifler.map(t => {
               const sc = STATUS_CONFIG[t.status] || STATUS_CONFIG.bekliyor
               const Icon = sc.icon
               return (
@@ -384,6 +443,29 @@ function Offers({ jwt, history }: { jwt: string; history: boolean }) {
           onChange={e => setNote(e.target.value)} placeholder="Notunuzu buraya yazın..." />
         <small className="block text-right">{note.length}/500</small>
         {noteError && <p role="alert" className="text-sm text-red-600">{noteError}</p>}
+      </OfferDialog>}
+      {dateTarget && <OfferDialog title="Tamamlanma Tarihi" confirmLabel="Kaydet" cancelLabel="İptal"
+        busy={dateBusy} onConfirm={() => void saveDate()} onClose={() => setDateTarget(null)}>
+        <div className="grid grid-cols-3 gap-2 text-sm font-semibold">
+          <label>Gün<select className={field} value={picker.day} disabled={dateBusy}
+            onChange={e => setPicker(prev => ({ ...prev, day: Number(e.target.value) }))}>
+            {Array.from({ length: daysInMonth(picker.year, picker.month) }, (_, i) => i + 1).map(day => <option key={day} value={day}>{day}</option>)}
+          </select></label>
+          <label>Ay<select className={field} value={picker.month} disabled={dateBusy} onChange={e => pickerMonth(Number(e.target.value))}>
+            {OFFER_MONTHS.map((month, index) => <option key={month} value={index}>{month}</option>)}
+          </select></label>
+          <label>Yıl<select className={field} value={picker.year} disabled={dateBusy} onChange={e => pickerYear(Number(e.target.value))}>
+            {offerPickerYears().map(year => <option key={year} value={year}>{year}</option>)}
+          </select></label>
+        </div>
+        <p className="rounded-xl bg-th-overlay/5 p-3 text-center text-sm font-semibold tabular-nums">{picker.day} {OFFER_MONTHS[picker.month]} {picker.year}</p>
+        {dateError && <p role="alert" className="text-sm text-red-600">{dateError}</p>}
+      </OfferDialog>}
+      {amountTarget && <OfferDialog title="Ödenecek Tutar" confirmLabel="Kaydet" cancelLabel="İptal"
+        busy={amountBusy} onConfirm={() => void saveAmount()} onClose={() => setAmountTarget(null)}>
+        <input className={field} aria-label="Ödenecek Tutar" inputMode="decimal" value={amount} disabled={amountBusy}
+          onChange={e => setAmount(e.target.value)} placeholder="0.00" />
+        {amountError && <p role="alert" className="text-sm text-red-600">{amountError}</p>}
       </OfferDialog>}
     </div>
   )

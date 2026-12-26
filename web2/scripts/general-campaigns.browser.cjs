@@ -1,5 +1,6 @@
 // node scripts/inbox.browser.cjs --general-campaigns. Only the local mock receives campaign requests.
 const assert=require('node:assert/strict')
+const {guestLogin}=require('./_guest-session.cjs')
 const fs=require('node:fs')
 const out='output/playwright/general-campaigns'
 const date=n=>new Date(Date.now()+n*86400000).toISOString()
@@ -56,6 +57,7 @@ module.exports=async function campaigns(browser,origin,width,state){
     const json=json=>r.fulfill({json})
     if(u.origin!==origin||(p==='/_next/image'&&!/^\/(?!\/)/.test(u.searchParams.get('url'))))return r.abort()
     if(p==='/api/services/summary')return json({success:true,summary:'Servis özeti'})
+ if(guestLogin(r))return // the panel's one guest session (lib/mobil.ts ensureGuest); every other write is still unexpected
     if(req.method()!=='GET'){writes.push(p);return r.abort()}
     if(!p.startsWith('/api/') || /^\/api\/campaigns(\/\d+)?$/.test(p))return r.continue()
     if(p==='/api/services/9')return json({success:true,data:{id:9,attributes:shop}})
@@ -89,8 +91,9 @@ module.exports=async function campaigns(browser,origin,width,state){
     const look=()=>button.evaluate(el=>{
       const box=node=>{const r=node.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom}}
       const r=el.getBoundingClientRect(),bar=el.parentElement
+      // The campaign page is a sub page: below lg no tab bar is drawn (panelTabs.ts isTabBarPath), so tabs is null there.
       const tabs=[...document.querySelectorAll('nav[aria-label="Uygulama"]')].find(nav=>nav.getClientRects().length)
-      return {button:box(el),bar:box(bar),fixed:getComputedStyle(bar).position,tabs:box(tabs),
+      return {button:box(el),bar:box(bar),fixed:getComputedStyle(bar).position,tabs:tabs?box(tabs):null,
         hit:el.contains(document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2)),
         content:box(document.querySelector('main h2').closest('section')),footer:box([...document.querySelectorAll('footer p')].at(-1))}
     })
@@ -103,8 +106,8 @@ module.exports=async function campaigns(browser,origin,width,state){
       assert.ok(top.button.left>=top.content.right,label+': the button is in the right column '+JSON.stringify(top))
     }else{
       assert.equal(top.fixed,'fixed',label+': the bar is fixed')
-      // The tab bar may cover the empty strip under the button, never the button.
-      assert.ok(top.button.bottom<=top.tabs.top,label+': the button is above the tab bar '+JSON.stringify(top))
+      // The tab bar may cover the empty strip under the button, never the button; without one (a sub page) the button stays inside the screen.
+      assert.ok(top.button.bottom<=(top.tabs?top.tabs.top:await page.evaluate(()=>innerHeight)),label+': the button is above the tab bar or, with none, inside the screen '+JSON.stringify(top))
     }
     await page.evaluate(()=>scrollTo(0,document.documentElement.scrollHeight))
     await page.waitForTimeout(250)
@@ -268,6 +271,9 @@ module.exports=async function campaigns(browser,origin,width,state){
     await change(72)
     // The new session reloads the service dialog's list once; wait for it before counting the owner's reads.
     for(let i=0;i<200&&calls.at(-1)[1]!==72;i++)await page.waitForTimeout(25)
+    // The service page is a sub page: below lg it draws no tab bar (panelTabs.ts isTabBarPath), so the owner's tabs are read
+    // on /profilim, a tab root for every role (the bar below lg, the rail from lg).
+    await page.goto(origin+'/profilim')
     assert.equal(await tabs.getByRole('link',{name:'Kazanç'}).getAttribute('href'),'/isletmem/kazanc')
     assert.equal(await tabs.getByRole('link',{name:'Fırsatlar'}).count(),0)
     // The campaign tab of an owner is Kazanç: no feed is read on the way and Back does not return to /firsatlar.

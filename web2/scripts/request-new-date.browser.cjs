@@ -100,6 +100,24 @@ module.exports = async function runRequestNewDate(browser, origin, width, state)
     return wrap(article)
   }
   const status = text => page.getByRole('status').filter({ hasText: text })
+  // E11: the result is a window (title, message, Tamam); its message is not repeated in a status line,
+  // and Tamam returns the focus to the button that started the action, or to the card when the button is gone.
+  const result = async (id, title) => {
+    const box = page.getByRole('alertdialog')
+    await box.waitFor()
+    assert.equal(await box.getByRole('heading').innerText(), title)
+    const message = await box.locator('#app-alert-message').innerText()
+    assert.equal(await status(SENT).count(), 0, 'the message is not repeated in a status line')
+    assert.deepEqual(await box.getByRole('button').allInnerTexts(), ['Tamam'])
+    await page.waitForFunction(() => !document.body.innerText.includes('Güncelleniyor'))
+    await box.getByRole('button', { name: 'Tamam' }).click()
+    await box.waitFor({ state: 'detached' })
+    const focus = await page.evaluate(card => {
+      const active = document.activeElement, article = document.getElementById('appointment-' + card)
+      return active === article ? 'card' : active && article && article.contains(active) ? 'button:' + active.textContent.trim() : 'elsewhere:' + (active && active.tagName)
+    }, id)
+    return { message, focus }
+  }
   const newDate = id => card(id).getByRole('button', { name: 'Başka Tarih İste (iptal etmeden)' })
   const openReject = async id => {
     const details = card(id).locator('summary').filter({ hasText: 'Reddet' }).locator('xpath=ancestor::details[1]')
@@ -134,17 +152,19 @@ module.exports = async function runRequestNewDate(browser, origin, width, state)
     // Same day with two times: the normal request goes through and reports the remaining quota.
     await openReject(32)
     await newDate(32).click()
-    await status(SENT).waitFor()
+    const sent = await result(32, 'İletildi')
     assert.match(writes.dialogs[0], /Başka Tarih İste/)
     assert.equal(writes.posts.length, 1)
     assert.equal(writes.posts[0].path, 'appointments/32/request-new-date')
     assert.equal(writes.posts[0].method, 'POST')
     assert.equal(writes.posts[0].auth, 'Bearer fixture-a')
-    assert.match(await status(SENT).innerText(), /kalan öneri hakkı: 2/)
+    assert.equal(sent.message, SENT + '. Servisin kalan öneri hakkı: 2.')
+    assert.equal(sent.focus, 'button:Başka Tarih İste (iptal etmeden)')
     // Fallback to the matched proposal: also valid.
     await openReject(33)
     await newDate(33).click()
     await settle(() => writes.posts.length === 2)
+    await result(33, 'İletildi')
     assert.deepEqual(writes.posts.map(p => p.path), ['appointments/32/request-new-date', 'appointments/33/request-new-date'])
     // Accept stays intact on the blocked card.
     await card(31).getByRole('button', { name: 'Onayla' }).click()

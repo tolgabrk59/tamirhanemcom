@@ -246,7 +246,8 @@ export function filterDiscounted(services: DiscountedService[], type: string, ra
   const r = range === 'all' ? undefined : DISCOUNT_RANGES.find((x) => x.id === range)
   if (r) result = result.filter((s) => s.discountPercentage >= r.min && s.discountPercentage <= r.max)
   if (sort === 'discount') result.sort((a, b) => b.discountPercentage - a.discountPercentage)
-  else if (sort === 'rating') result.sort((a, b) => (b.reviewCount > 0 ? b.rawRating : 0) - (a.reviewCount > 0 ? a.rawRating : 0))
+  // Mobile AllDiscounts: a service without a rating takes 4.5 as its sort key. The card still shows its own rating.
+  else if (sort === 'rating') result.sort((a, b) => (b.rawRating || 4.5) - (a.rawRating || 4.5))
   else result.sort((a, b) => (a.distance ?? Infinity) - (b.distance ?? Infinity))
   return result
 }

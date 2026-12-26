@@ -3,6 +3,7 @@
 # Usage: scripts/run-probes.sh <built copy> [<copy built with the Apple env below>]   (Apple sign-in is off for now: leave the second copy out)
 #   NODE_PATH must point at a node_modules folder with playwright. JOBS (default 4) probes run at a time.
 # Logs: <copy>/probe-logs/<name>.log
+# Never build a copy while its probes still run: see scripts/_build-check.cjs (the run stops, or ends as INVALID RUN).
 set -u
 main=${1:?built copy}
 export apple=${2:-}
@@ -15,8 +16,10 @@ list() {
   for width in 390 820 1366; do echo "$main booking-steps booking-steps $width"; done
   for width in 390 820 1366; do echo "$main ratings-questions ratings-questions $width"; done
   for width in 390 820 1366; do echo "$main vehicles-wallet vehicles-wallet $width"; done
+  echo "$main glass-hover glass-hover"
   echo "$main past-appointments past-appointments"
   echo "$main appointments-list appointments-list"
+  echo "$main result-window result-window"
   for name in intro-flags service-entry damage-report hero-flags service-discounts rebook-transfer past-offers booking-category apple-login request-new-date; do
     echo "$main $name $name"
   done
@@ -49,7 +52,13 @@ one() {
 }
 export -f one
 
+# The build must be whole before the first probe ...
+before=$(node "$main/scripts/_build-check.cjs" "$main") || exit 1
+
 list | xargs -P "$JOBS" -L 1 bash -c 'one "$@"' _
 code=$?
+# ... and still the same build, still whole, after the last one.
+after=$(node "$main/scripts/_build-check.cjs" "$main")
+if [ "$after" != "$before" ]; then echo "INVALID RUN: the build changed or broke while the probes ran ($before -> ${after:-not usable})"; code=1; fi
 [ $code -eq 0 ] && echo "ALL PROBES PASSED" || echo "SOME PROBES FAILED"
 exit $code

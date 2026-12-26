@@ -7,8 +7,9 @@ import { Percent, SprayCan, Store } from 'lucide-react'
 import Link from 'next/link'
 import { AlertCircle, Car, Check, ChevronRight, Copy, Gift, Hourglass, RefreshCw, Search, Share2, Umbrella, WifiOff, Wind, Droplets, X } from 'lucide-react'
 import { api, login, token, mobileButton as btn, panel } from '@/lib/mobil'
+import { weatherUpdated } from '@/lib/appointmentEvents'
 import {
-  activeAppointments, bookingKeys, liveCard, weatherCard, searchHome, loyaltyBubble, formatMoney, ERROR_TEXTS,
+  activeAppointments, bookingKeys, liveCard, weatherCard, weatherFromPush, searchHome, loyaltyBubble, formatMoney, ERROR_TEXTS,
   type ActiveAppointment, type Weather, type SearchResults, type HomeCategory, type SearchService, type SearchCampaign, type Loyalty, type ErrorKind, type Campaign,
 } from '@/lib/homeRules'
 
@@ -203,11 +204,18 @@ export function WeatherCard() {
     const onVisible = () => {
       if (document.visibilityState === 'visible') load()
     }
+    // Mobile WeatherSection.tsx:171-180: a weather:updated push replaces the shown weather at once.
+    const onWeather = (event: Event) => {
+      const next = weatherFromPush((event as CustomEvent).detail)
+      if (active && next) setWeather(next)
+    }
     document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener(weatherUpdated, onWeather)
     return () => {
       active = false
       clearInterval(timer)
       document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener(weatherUpdated, onWeather)
     }
   }, [])
   if (!weather) return null
@@ -396,12 +404,45 @@ export function HomeSearch({ query, onChange, signedIn, categories }: {
   )
 }
 
+// Mobile components/home/LoyaltyBubble.tsx: a pill floating at the edge of the screen. Dragged, it follows the
+// finger or the mouse and sticks to the nearest edge when let go (160-178); the place is remembered (139-143,
+// STORAGE_POSITION) and comes back inside the window (81-106). A press under 4 px is a tap (minDistance 4).
+// On the web the drag is mouse, touch (pointer events) or the arrow keys; the pill stays a button for the
+// keyboard and the screen reader. UI-NOTLARI B.19.
+const BUBBLE_EDGE = 12
+const BUBBLE_WIDTH = 168
+const BUBBLE_HEIGHT = 48
+const BUBBLE_TOP = 64
+const ARROW_STEP = 24
+type Side = 'left' | 'right'
+/** x is from the left edge of the window; side is set once the pill sticks to an edge. */
+type BubblePlace = { x: number; y: number; side?: Side }
+type Box = { current: HTMLDivElement | null }
+const bubbleSize = (box: Box) => ({ width: box.current?.offsetWidth || BUBBLE_WIDTH, height: box.current?.offsetHeight || BUBBLE_HEIGHT })
+const clampX = (x: number, width: number) => Math.min(Math.max(BUBBLE_EDGE, x), window.innerWidth - width - BUBBLE_EDGE)
+const clampY = (y: number, height: number) => Math.min(Math.max(BUBBLE_TOP, y), window.innerHeight - height - BUBBLE_EDGE)
+const edgeX = (side: Side, width: number) => (side === 'left' ? BUBBLE_EDGE : window.innerWidth - width - BUBBLE_EDGE)
+const sideOf = (box: Box, x: number) => (x + bubbleSize(box).width / 2 < window.innerWidth / 2 ? 'left' : 'right') as Side
+const bubbleAt = (box: Box, x: number, y: number, side?: Side): BubblePlace => {
+  const { width, height } = bubbleSize(box)
+  return { x: side ? edgeX(side, width) : clampX(x, width), y: clampY(y, height), ...(side ? { side } : {}) }
+}
+const corner = (box: Box) => bubbleAt(box, window.innerWidth - bubbleSize(box).width - BUBBLE_EDGE, window.innerHeight - bubbleSize(box).height - 96)
+const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
+
 /** Floating gift-wash bubble (customers only). Closing it hides it until the numbers change. */
 export function LoyaltyBubble({ loyalty, userId }: { loyalty: Loyalty; userId: number }) {
   const dismissStorage = 'home.loyaltyBubble.dismissedFor.' + userId
+  const placeStorage = 'home.loyaltyBubble.position.' + userId
   const bubble = loyaltyBubble(loyalty)
   const [hidden, setHidden] = useState(true)
   const [open, setOpen] = useState(false)
+  // null: the default corner (right-3 bottom-24); once moved, the pixel place.
+  const [place, setPlace] = useState<BubblePlace | null>(null)
+  const box = useRef<HTMLDivElement>(null)
+  const press = useRef({ id: -1, x: 0, y: 0, from: null as BubblePlace | null, last: null as BubblePlace | null, moved: false })
+  // The click that ends a drag is not a press; the next pointer down or key clears it.
+  const swallowed = useRef(false)
   useEffect(() => {
     try {
       setHidden(localStorage.getItem(dismissStorage) === bubble.dismissKey)
@@ -409,6 +450,28 @@ export function LoyaltyBubble({ loyalty, userId }: { loyalty: Loyalty; userId: n
       setHidden(false)
     }
   }, [bubble.dismissKey, dismissStorage])
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(placeStorage) || 'null') as { side?: string; y?: number } | null
+      if (!saved || (saved.side !== 'left' && saved.side !== 'right')) return
+      setPlace(bubbleAt(box, 0, Number(saved.y) || 0, saved.side))
+    } catch {
+      // Unreadable storage: the default corner.
+    }
+  }, [placeStorage])
+  // A turned or resized window keeps the side and pulls the height back inside.
+  const placed = place !== null
+  useEffect(() => {
+    if (!placed) return
+    const fit = () => setPlace(now => (now ? bubbleAt(box, now.x, now.y, now.side) : now))
+    window.addEventListener('resize', fit)
+    return () => window.removeEventListener('resize', fit)
+  }, [placed, box])
+  const keep = (next: BubblePlace) => {
+    try {
+      localStorage.setItem(placeStorage, JSON.stringify({ side: next.side ?? sideOf(box, next.x), y: Math.round(next.y) }))
+    } catch {}
+  }
   const dismiss = () => {
     try {
       localStorage.setItem(dismissStorage, bubble.dismissKey)
@@ -416,6 +479,49 @@ export function LoyaltyBubble({ loyalty, userId }: { loyalty: Loyalty; userId: n
     setHidden(true)
   }
   const close = useCallback(() => setOpen(false), [])
+  const onPointerDown = (event: React.PointerEvent<HTMLButtonElement>) => {
+    if (event.button !== 0) return
+    swallowed.current = false
+    const from = place ?? corner(box)
+    press.current = { id: event.pointerId, x: event.clientX, y: event.clientY, from, last: from, moved: false }
+    try {
+      event.currentTarget.setPointerCapture?.(event.pointerId)
+    } catch {}
+  }
+  const onPointerMove = (event: React.PointerEvent<HTMLButtonElement>) => {
+    const p = press.current
+    if (p.id !== event.pointerId || !p.from) return
+    const dx = event.clientX - p.x, dy = event.clientY - p.y
+    if (!p.moved) {
+      if (Math.hypot(dx, dy) < 4) return
+      p.moved = true
+    }
+    p.last = bubbleAt(box, p.from.x + dx, p.from.y + dy)
+    setPlace(p.last)
+  }
+  const onPointerEnd = (event: React.PointerEvent<HTMLButtonElement>) => {
+    const p = press.current
+    if (p.id !== event.pointerId) return
+    press.current.id = -1
+    if (!p.moved || !p.last) return
+    // It sticks to the nearest edge (mobile 171-178); the place is remembered like STORAGE_POSITION.
+    const next = bubbleAt(box, p.last.x, p.last.y, sideOf(box, p.last.x))
+    setPlace(next)
+    keep(next)
+    swallowed.current = true
+  }
+  const onKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+    swallowed.current = false
+    const arrow = ARROWS[event.key]
+    if (!arrow) return
+    event.preventDefault()
+    const from = place ?? corner(box)
+    const [dx, dy] = arrow
+    const side = dx ? ((dx < 0 ? 'left' : 'right') as Side) : from.side
+    const next = bubbleAt(box, side ? edgeX(side, bubbleSize(box).width) : from.x, from.y + dy * ARROW_STEP, side)
+    setPlace(next)
+    keep(next)
+  }
   const steps = [
     <>Her {loyalty.targetWashes} yıkamada <strong>1 ücretsiz yıkama</strong> kazan</>,
     <>Dış yıkama bedeli toplamdan düşülür, dilediğin hizmeti ekleyebilirsin</>,
@@ -424,8 +530,13 @@ export function LoyaltyBubble({ loyalty, userId }: { loyalty: Loyalty; userId: n
   return (
     <>
       {!hidden && (
-        <div data-loyalty-bubble className="fixed right-3 bottom-24 z-40 flex items-center rounded-full border-2 border-[#FFB800] bg-white shadow-lg text-[#5A5A5A]">
-          <button type="button" onClick={() => setOpen(true)} aria-label={`${bubble.title}. ${bubble.subtitle}`} className="flex items-center gap-2 pl-1.5 pr-1 py-1.5 text-left">
+        <div ref={box} data-loyalty-bubble
+          className={'fixed z-40 flex items-center rounded-full border-2 border-[#FFB800] bg-white shadow-lg text-[#5A5A5A]' + (place ? '' : ' right-3 bottom-24')}
+          style={place ? { left: place.x, top: place.y } : undefined}>
+          <button type="button" onClick={() => { if (!swallowed.current) setOpen(true) }} onKeyDown={onKeyDown}
+            onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd}
+            aria-label={`${bubble.title}. ${bubble.subtitle}`}
+            className="flex cursor-grab touch-none select-none items-center gap-2 pl-1.5 pr-1 py-1.5 text-left">
             <span className="w-9 h-9 rounded-full bg-[#FFB800] flex items-center justify-center shrink-0"><Gift className="w-5 h-5 text-white" /></span>
             <span>
               <span className="block text-sm font-bold leading-tight">{bubble.title}</span>

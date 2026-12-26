@@ -17,6 +17,9 @@ const page=fs.readFileSync(appPath('randevu/page.tsx'),'utf8')
 const {classifyCategoryType,categoryMatchesType}=load('src/lib/serviceCategory')
 const {keyOf,SERVICE_LABELS}=load('src/lib/washCatalog')
 const {awaitsFlags,bookableModes,enabledModes:openModes,serviceModes}=load('src/lib/serviceMode')
+// The campaign route of the detail page (P20): the access check and the open type come first and return before
+// anything else; the click and the way to /randevu live in `go`, reached only after the server's decision.
+const CAMPAIGN_GUARD = /if \(!bookingAccess\.allow\(\) \|\| !typeOpen\) \{ setDiscountKey\(undefined\); return \}\s+const go = async \(\) => \{\s+(?:\/\/[^\n]*\n\s+)*setDiscountKey\(undefined\)\s+await api\(`wash-home-campaigns\/[\s\S]*?router\.push\(`\/randevu\?serviceId=/
 
 test('awaitsFlags: only an offered non-wash type without a wash key waits, and only until the flags are in',()=>{
   const multi=['industrial','car_wash']
@@ -495,7 +498,7 @@ test('map keeps the tip; wash choices, prices, campaigns and hizmet stay availab
   assert.match(detail,/const canBook = bookingInfo\.bookable && typeOpen/,'CTA and calendar slots need an open type')
   assert.match(detail,/<ServiceChoices [^>]*bookable=\{canBook && !ornekIsletme\}/,'wash choices only while the provider is bookable (no wash flag)')
   assert.match(detail,/\{rows\.length > 0 \? <div className=\{panel\}>\s*<ServiceChoices/,'wash prices always (no wash flag, no bookable gate)')
-  assert.match(detail,/if \(!bookingAccess\.allow\(\) \|\| !typeOpen\) return\s*await api\(`wash-home-campaigns/,'a wash campaign never reaches /randevu while the provider is closed')
+  assert.match(detail,CAMPAIGN_GUARD,'a wash campaign never reaches /randevu while the provider is closed')
   assert.match(detail,/const clickable = !busy && canBook && !ornekIsletme/,'calendar slots follow canBook')
   assert.match(detail,/const ctaLabel = ornekIsletme \? 'Örnek İşletme' : waiting \? 'Yükleniyor…' : !typeOpen \? 'Şu anda açık değil' : bookingInfo\.shortLabel \|\| 'Uygun değil'/,'the disabled CTA names the closed state; a non-wash visitor sees a neutral label while the flags are pending')
   // Panel: the same type gate; the hizmet key rides along unconditionally.
@@ -656,16 +659,18 @@ test('detail page: the wash campaign rail needs campaigns only — a wash busine
   const shown=(count)=>evalTS('return '+railExpr,['washCampaigns'])({length:count})
   assert.deepEqual([shown(1),shown(0)],[true,false],'campaigns: shown; none: hidden — the flags play no part')
   assert.ok(!/\{washOpen && canBook && washCampaigns/.test(detail),'bookability is not part of the rail gate any more')
-  assert.match(detail,/const ctaEnabled = canBook && !ornekIsletme && eligibility\.eligible/,'the CTA alone follows bookability')
-  const cta=(canBook,ornekIsletme,eligible)=>evalTS('return '+detail.match(/const ctaEnabled = ([^\r\n]+)/)[1],['canBook','ornekIsletme','eligibility'])(canBook,ornekIsletme,{eligible})
+  // P20: also disabled while the server is being asked for this click, and after its refusal of the campaign.
+  assert.match(detail,/const ctaEnabled = canBook && !ornekIsletme && eligibility\.eligible && campaignGate\.busy == null && !refused/,'the CTA alone follows bookability')
+  const cta=(canBook,ornekIsletme,eligible,gate={busy:null},refused=null)=>evalTS('const campaignGate='+JSON.stringify(gate)+'; const refused='+JSON.stringify(refused)+'; return '+detail.match(/const ctaEnabled = ([^\r\n]+)/)[1],['canBook','ornekIsletme','eligibility'])(canBook,ornekIsletme,{eligible})
   assert.deepEqual([cta(false,false,true),cta(true,false,true),cta(true,true,true),cta(true,false,false)],[false,true,false,false],'not bookable now (available false / no hours / closed type) → cards visible, CTA disabled; bookable → enabled')
+  assert.deepEqual([cta(true,false,true,{busy:1}),cta(true,false,true,{busy:null},'Bu serviste ilk yıkama hakkını kullandın'),cta(true,false,true,{busy:null},null)],[false,false,true],'the server being asked, or its refusal, disables the CTA; otherwise the local rule decides')
   // canBook itself: the booking state AND an open type (unresolved flags fail closed for every type but wash).
   const canBook=(bookable,types,flags)=>evalTS('const bookingInfo={bookable}; const serviceTypes=types; const typeOpen='+detail.match(/const typeOpen = ([^\r\n]+)/)[1]+'; return '+detail.match(/const canBook = ([^\r\n]+)/)[1],['enabled','types','bookable','waiting'])(bookableModes(flags),types,bookable,false)
   assert.deepEqual([canBook(false,['car_wash'],['car_wash']),canBook(true,['industrial'],undefined),canBook(true,['industrial'],['car_wash']),canBook(true,['car_wash','industrial'],['car_wash'])],[false,false,false,true],'available false / pending non-wash / closed type → not bookable; open type → bookable')
   assert.deepEqual([canBook(true,['car_wash'],undefined),canBook(true,['car_wash'],['industrial']),canBook(false,['car_wash'],['industrial'])],[true,true,false],'wash: bookable while pending and with its flag off (D1), never past the booking state')
   // The campaign route stays guarded: a closed type never reaches /randevu from a card.
   assert.match(detail,/if \(!params\.id\) \{ setWashCampaigns\(\[\]\); return \}/,'campaigns are fetched for every business')
-  assert.match(detail,/if \(!bookingAccess\.allow\(\) \|\| !typeOpen\) return\s*await api\(`wash-home-campaigns/)
+  assert.match(detail,CAMPAIGN_GUARD)
   // The wash choices (they drive the booking) keep their bookable gate; only the display rail dropped it.
   assert.match(detail,/<ServiceChoices [^>]*bookable=\{canBook && !ornekIsletme\}/,'wash choices only while bookable')
 })

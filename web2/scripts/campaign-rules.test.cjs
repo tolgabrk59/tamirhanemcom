@@ -103,7 +103,11 @@ test('type chips, ranges and sorts', () => {
   ]
   const ids = (...a) => r.filterDiscounted(list, ...a).map((s) => s.id)
   assert.deepEqual(ids('all', 'all', 'discount'), [3, 2, 1])
-  assert.deepEqual(ids('all', 'all', 'rating'), [1, 3, 2])
+  assert.deepEqual(ids('all', 'all', 'rating'), [2, 1, 3])
+  // The 4.5 is a sort key only: the row keeps its own rating.
+  assert.deepEqual(r.filterDiscounted(list, 'all', 'all', 'rating').map((s) => s.rawRating), [0, 4, 3.8])
+  // A rated service without a counted review sorts by its rating, as on mobile.
+  assert.deepEqual(r.filterDiscounted([row({ id: 7, rating: 4.8, ratingCount: 0 }), row({ id: 8, rating: 0 }), row({ id: 9, rating: 4.6 })], 'all', 'all', 'rating').map((s) => s.id), [7, 9, 8])
   assert.deepEqual(ids('all', 'all', 'distance'), [3, 1, 2])
   assert.deepEqual(ids('happy_hours', 'all', 'discount'), [2])
   assert.deepEqual(ids('vip_package', 'all', 'discount'), [])

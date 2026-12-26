@@ -68,7 +68,7 @@ function Campaigns({ promos, failed }: { promos: Promo[] | null; failed: boolean
     <section id="indirimler">
       {/* One link: a FAB under <lg, a plain button from lg. E09-03. */}
       <Link href={DISCOUNTS + '/yeni'} aria-label="İndirim Oluştur"
-        className="fixed right-5 bottom-[calc(65px+env(safe-area-inset-bottom)+24px)] z-30 grid size-14 place-items-center rounded-full bg-gradient-to-br from-[#FFD32E] to-[#FFC507] text-mobile-ink shadow-lg lg:static lg:mb-3 lg:ml-auto lg:h-11 lg:w-fit lg:rounded-xl lg:px-4 lg:shadow-none">
+        className="fixed right-5 bottom-[calc(env(safe-area-inset-bottom)+24px)] max-lg:[body:has([data-panel-bar])_&]:bottom-[calc(65px+env(safe-area-inset-bottom)+24px)] z-30 grid size-14 place-items-center rounded-full bg-gradient-to-br from-[#FFD32E] to-[#FFC507] text-mobile-ink shadow-lg lg:static lg:mb-3 lg:ml-auto lg:h-11 lg:w-fit lg:rounded-xl lg:px-4 lg:shadow-none">
         <Plus aria-hidden className="size-7 lg:hidden" />
         <span className="hidden items-center gap-1.5 text-sm font-bold lg:inline-flex"><Plus aria-hidden className="size-4" /> İndirim Oluştur</span>
       </Link>
