@@ -362,3 +362,29 @@ test('slider returns only display fields, private directory uses a bounded encod
   assert.equal((await get('directory&q='+encodeURIComponent('Kış & Yaz'),true)).status,200)
   assert.equal(calls.at(-1).searchParams.get('filters[name][$containsi]'),'Kış & Yaz')
 })
+test('tips are read without the visitor token; services and favorites still carry it, and favorites stay gated',async()=>{
+  const calls=[]
+  const {GET}=load(appPath('api/home/route'),async(url,init)=>{
+    const u=new URL(url);calls.push({u,init})
+    return Response.json({data:u.pathname==='/api/ipuclari'?[{id:1,attributes:{renk:'#FFB800',metin:'Kopukle'}}]:[]})
+  })
+  const get=(kind,auth=false)=>GET(new NextRequest('https://web.invalid/api/home?kind='+kind,{headers:auth?{authorization:'Bearer fixture-a'}:{}}))
+  // The tips list is the same for everyone and Strapi's authenticated role may not read it: no token, signed in or not.
+  for(const auth of [false,true]){
+    const r=await get('tips',auth)
+    assert.equal(r.status,200)
+    assert.deepEqual((await r.json()).data,[{id:1,color:'#FFB800',tip:'Kopukle'}])
+    assert.equal(calls.at(-1).u.pathname,'/api/ipuclari')
+    assert.ok(!('Authorization' in calls.at(-1).init.headers),JSON.stringify(calls.at(-1).init.headers))
+    assert.equal(calls.at(-1).init.headers['Content-Type'],'application/json')
+  }
+  for(const [kind,pathname] of [['services','/api/services'],['favorites','/api/favorites']]){
+    const r=await get(kind,true)
+    assert.equal(r.status,200)
+    assert.equal(calls.at(-1).u.pathname,pathname)
+    assert.equal(calls.at(-1).init.headers.Authorization,'Bearer fixture-a')
+  }
+  const before=calls.length
+  assert.equal((await get('favorites')).status,401)
+  assert.equal(calls.length,before,'a guest is still refused before Strapi is asked')
+})

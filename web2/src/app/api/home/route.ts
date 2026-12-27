@@ -1,5 +1,6 @@
 // Data for the car-wash home page (/oto-yikama). Each `kind` forwards to the Strapi endpoint the mobile
-// home screen uses, with the visitor's own Authorization header when present, and returns a slim payload.
+// home screen uses, with the visitor's own Authorization header when present (not for the kinds in NO_TOKEN),
+// and returns a slim payload.
 import { NextRequest, NextResponse } from 'next/server'
 import { ACTIVE_STATUSES, normalizeCampaign, reviewName, ROUND_TYPES } from '@/lib/homeRules'
 import { storyBackground, storyColor, storyPrices, type Story } from '@/lib/campaignStories'
@@ -9,6 +10,9 @@ const host = base.replace(/\/api$/, '')
 const CAR_WASH_CATEGORY_ID = 3142
 const CATEGORY_IDS = Array.from({ length: 15 }, (_, i) => 3150 + i)
 const PRIVATE = ['search', 'appointments', 'favorites', 'directory']
+// Read without the visitor's token: the list is the same for everyone, and Strapi's authenticated role may not
+// read it (a signed-in customer got 403 where a guest got 200).
+const NO_TOKEN = ['tips']
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Row = Record<string, any>
@@ -234,7 +238,7 @@ export async function GET(req: NextRequest) {
     const r = await fetch(base + '/' + path, {
       cache: 'no-store',
       redirect: 'error',
-      headers: { 'Content-Type': 'application/json', ...(auth ? { Authorization: auth } : {}) },
+      headers: { 'Content-Type': 'application/json', ...(auth && !NO_TOKEN.includes(kind) ? { Authorization: auth } : {}) },
       signal: AbortSignal.any([req.signal, AbortSignal.timeout(kind === 'weather' ? 10000 : 15000)]),
     })
     const raw = await r.json().catch(() => null)
