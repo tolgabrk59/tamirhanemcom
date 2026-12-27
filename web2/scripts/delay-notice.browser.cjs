@@ -151,7 +151,8 @@ async function phase(page, origin, width, { name, title, time }) {
   await page.goto(origin + '/profilim/randevular', { waitUntil: 'domcontentloaded' })
   await showCard(page, width, 1)
   await card(page, 1).locator('strong.uppercase').waitFor()
-  await card(page, 1).getByText('Gecikmeli', { exact: true }).waitFor()
+  // The badge reads the words of the mobile card (carwashStatus.ts 158-159): "GECİKMELİ".
+  await card(page, 1).getByText('GECİKMELİ', { exact: true }).waitFor()
   // The capitals of the title are Turkish (i -> İ) only under lang="tr".
   const lang = await page.evaluate(() => document.documentElement.lang)
   assert.ok(/^tr/i.test(lang), 'html lang="tr": ' + lang)
@@ -174,7 +175,7 @@ async function businessCard(page, origin, width) {
   await showCard(page, width, 1)
   await card(page, 1).getByText(DELAY + ' dk gecikme bildirildi', { exact: true }).waitFor()
   assert.equal(await boxOf(page, 1), null, 'no box on the business card')
-  assert.equal(await card(page, 1).getByText('Gecikmeli', { exact: true }).count(), 0, 'the business card does not read Gecikmeli')
+  assert.equal(await card(page, 1).getByText('GECİKMELİ', { exact: true }).count(), 0, 'the business card does not read GECİKMELİ')
   await page.screenshot({ path: path.join(out, `${width}-isletme.png`), fullPage: true })
 }
 

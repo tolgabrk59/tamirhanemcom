@@ -434,7 +434,7 @@ module.exports=async function runSelection(browser,origin,width,state){
         visitFlags={...lateCancel,free_rebook_used:used}
         await page.goto(origin+'/profilim/randevular?appointmentId=1')
         const detail=visitDetail()
-        await detail.getByText('İptal',{exact:true}).waitFor()
+        await detail.getByText('İPTAL EDİLDİ',{exact:true}).waitFor() // the badge reads the mobile word (carwashStatus.ts 93-95)
         const link=detail.getByRole('link',{name:'Ücretsiz Yeniden Randevu Al'})
         if(used)assert.equal(await link.count(),0)
         else {
@@ -942,7 +942,7 @@ module.exports=async function runSelection(browser,origin,width,state){
       await shot('receipt-options')
       assert.equal(writes.length,3)
       await tap('Daha Sonra Karar Vereceğim',detail)
-      await detail.getByText('Tamamlama Bekleniyor',{exact:true}).waitFor()
+      await detail.getByText('TAMAMLAMA BEKLENİYOR',{exact:true}).waitFor()
       assert.deepEqual(writes[3],['vehicle-received',71,'POST',{}])
       await open(false,'Araç Hazır')
       await receipt.click()
@@ -974,8 +974,10 @@ module.exports=async function runSelection(browser,origin,width,state){
       await detail.waitFor({state:'hidden'})
       assert.equal(status,'Tamamlandı')
       assert.deepEqual(writes.slice(9),[['vehicle-received',71,'POST',{}],['confirm-completion',71,'POST',{}]])
+      // Mobile CarWashMyAppointments 4301, 4338-4348: "Tamamla" stays while an issue is open; only "Sorun Bildir" hides.
       await open(false,'Tamamlama Bekleniyor',{issueReportedAt:'2026-01-01T10:00:00Z'})
-      assert.equal(await btn('Tamamla',detail).count(),0)
+      assert.equal(await btn('Tamamla',detail).count(),1)
+      assert.equal(await detail.getByText('Sorun Bildir',{exact:true}).count(),0)
       assert.deepEqual(delayReports,[[72,{data:{appointmentId:1}}]])
       await open(false,'Tamamlama Bekleniyor',{vehicleReceivedAt:new Date().toISOString()})
       await detail.getByText('Sorun Bildir',{exact:true}).click()
@@ -990,7 +992,7 @@ module.exports=async function runSelection(browser,origin,width,state){
       await tap('Gönder',detail)
       await description.waitFor({state:'hidden'})
       assert.deepEqual(writes.slice(11),[['report-issue',71,'POST',{description:report,disputeType:'off_platform_payment',offPlatformPaymentSuggested:true}]])
-      assert.equal(await btn('Tamamla',detail).count(),0)
+      assert.equal(await btn('Tamamla',detail).count(),1) // the issue is open: "Tamamla" stays, as on the mobile card (4338-4348)
       const end=Date.now()+60000
       await open(true,'İşlem Başladı',{serviceStartedAt:new Date(end-30*60000).toISOString(),estimatedDuration:30,estimatedCompletionTime:new Date(end).toISOString()})
       await detail.getByText('Süre uzat',{exact:true}).click()

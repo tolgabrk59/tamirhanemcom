@@ -905,8 +905,18 @@ test('/asistan: the phone centre item is the "Hazır Mesajlar" button; elsewhere
 test('the owner visit card: a status that can be read in both themes, Detay on the row, a 44 px personnel summary', () => {
   const source = read(path.join(APP, '(panel)', 'profilim', 'randevular', 'AppointmentList.tsx'))
   // A delivery sentence is a title of the mobile card and reads in capitals (buyukHarf, CarWashMyAppointments 4687); the pair is the same.
-  assert.match(source, /<b className=\{'shrink-0 text-brand-900 dark:text-brand-400' \+ \(delivery\.status \? ' uppercase' : ''\)}>\{delivery\.status \|\| displayStatus\}<\/b>/, 'the status colour is an existing pair')
+  // The words come from the mobile table (durumEtiketi, carwashStatus.ts 60-174; CarWashMyAppointments 3003, 3531, 5144); the pair stays.
+  assert.match(source, /<b className=\{'shrink-0 text-brand-900 dark:text-brand-400' \+ \(delivery\.status \? ' uppercase' : ''\)}>\{delivery\.status \|\| durumEtiketi\(displayStatus, !!owner\)\}<\/b>/, 'the status colour is an existing pair')
   assert.match(source, /<div className="flex flex-wrap items-center gap-x-2 gap-y-1">\s*<strong className="min-w-0 flex-1 break-words">/, 'the name yields, the row is aligned')
   assert.ok(source.includes('className="shrink-0 self-center underline min-h-11 min-w-11" onClick={() => setDetailId(a.id)}>Detay</button>'), 'Detay keeps its place with a long name')
   assert.match(source, /<summary className="-my-2.5 flex min-h-11 w-full cursor-pointer items-center font-semibold">Personel · /, 'the personnel summary is a 44 px target without extra card space')
+})
+test('the customer date lines of the appointment card: a filled star opens the first date, an "Alternatif" chip without a number each next one (CarWashMyAppointments 4167-4174, 7455-7462)', () => {
+  const source = read(path.join(APP, '(panel)', 'profilim', 'randevular', 'AppointmentList.tsx'))
+  const helper = source.slice(source.indexOf('const choiceLine ='), source.indexOf('const actions ='))
+  assert.match(helper, /\{several && i === 0 && <Star aria-hidden="true" className="size-3\.5 shrink-0 fill-current text-brand-500"\/>}/, 'the first date carries a filled star (fill-current) before its word, silent for a reader')
+  assert.match(helper, /\{several && i > 0 && <span className="rounded bg-th-overlay\/10 px-1\.5 text-xs font-bold text-th-fg-sub">Alternatif<\/span>}/, 'each next date an "Alternatif" chip without a number')
+  assert.match(helper, /\{i === 0 && \(several \? <span className="sr-only">Tercihiniz · <\/span> : 'Tercihiniz · '\)\}\{slotLabel\(slot\)\}/, 'the first word stays for a reader; with one date it stays visible')
+  assert.equal(helper.split('<Star').length - 1, 1, 'one star in the helper, on the first date only')
+  assert.match(source, /import \{[^}]*\bStar\b[^}]*\} from 'lucide-react'/, 'Star comes from lucide')
 })

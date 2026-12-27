@@ -32,7 +32,7 @@ import { AppAlert } from '@/components/shared/AppAlert'
 import { actionError, actionResult, cancelRefundNote, type ActionResult } from '@/lib/appointmentResult'
 import GecmisOzet from './GecmisOzet'
 import FisKarti, { FisAyirici, FisFiyat } from './FisKarti'
-import { odemeEtiketleri } from '@/lib/fisKarti'
+import { durumEtiketi, odemeEtiketleri } from '@/lib/fisKarti'
 import { PaymentRow, PaymentStrip, primePayments } from './PaymentStatus'
 import { autoReadyAt, extensionPlan, delayReportAt, primeIds, ownerCardPrice, money, type OwnerPriceFields } from '@/lib/paymentStatus'
 export type Appointment = OwnerPriceFields & {
@@ -1274,6 +1274,14 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
             </button>
           )
         }
+        // Mobile list card (CarWashMyAppointments.tsx 4142, 4165-4177; 7443-7465): with several dates the first carries a star and every
+        // next one an "Alternatif" chip without a number. One date of the proposal box keeps its word; the date window (DateChoices) is apart.
+        const choices = a.slots || [], several = choices.length > 1
+        const choiceLine = (slot: ProposalSlot, i: number) => <p key={i} className="flex items-center gap-1.5">
+          {several && i === 0 && <Star aria-hidden="true" className="size-3.5 shrink-0 fill-current text-brand-500"/>}
+          {several && i > 0 && <span className="rounded bg-th-overlay/10 px-1.5 text-xs font-bold text-th-fg-sub">Alternatif</span>}
+          {i === 0 && (several ? <span className="sr-only">Tercihiniz · </span> : 'Tercihiniz · ')}{slotLabel(slot)}
+        </p>
         const actions = (<>
               {owner && s === 'Beklemede' && (
                 a.primary ? button('matchDate','Onayla',datePayload(a.primary,false),a.primary) : button('accept','Onayla')
@@ -1282,11 +1290,11 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
               {s === 'Tarih Belirlendi' && <div className="w-full rounded-xl border border-th-border/20 p-3">
                 <strong>{owner ? 'Öneriniz' : 'Servisin önerisi'} · {slotLabel({date:a.appointmentDate,timeSlot:a.timeSlot})}</strong>
                 {owner ? <p>Müşterinin onayı bekleniyor. Öneri hakkı: {a.proposals || 0}/{MAX_DATE_PROPOSALS}.</p>
-                  : (a.slots || []).map((slot,i) => <p key={i}>{i ? 'Alternatif ' + i : 'Tercihiniz'} · {slotLabel(slot)}</p>)}
+                  : choices.map(choiceLine)}
               </div>}
               {/* Mobile list card: the customer's own choices stay visible while the request is pending. */}
               {!owner && s === 'Beklemede' && (a.slots || []).length > 1 && <div className="w-full rounded-xl border border-th-border/20 p-3">
-                {(a.slots || []).map((slot,i) => <p key={i}>{i ? 'Alternatif ' + i : 'Tercihiniz'} · {slotLabel(slot)}</p>)}
+                {choices.map(choiceLine)}
               </div>}
               {!owner && s === 'Tarih Belirlendi' && <>
                 {button('accept','Onayla')}
@@ -1456,7 +1464,9 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
                 ['Araç Hazır', 'Tamamlama Bekleniyor'].includes(s) &&
                 button('send-reminder', 'Hatırlat')}
               {owner && s==='Araç Hazır' && !a.completedByService && button('confirm-completion','Teslim ettim')}
-              {!owner && !receiveFirst && !hasIssue && !a.completedByUser &&
+              {/* Mobile CarWashMyAppointments.tsx 4301, 4338-4347: the "Tamamla" of a "Tamamlama Bekleniyor" card stays while an issue is
+                  open (only "Sorun Bildir" hides, 4348) and sends confirm-completion; the web asks its usual question first (2163-2203). */}
+              {!owner && !receiveFirst && !a.completedByUser &&
                 ['Araç Hazır','Tamamlama Bekleniyor'].includes(s) && button('confirm-completion','Tamamla')}
               {delivery.showIssue && !receiveFirst &&
                 [
@@ -1664,8 +1674,9 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
               {embedded && detailId !== a.id && (
                 <button type="button" className="shrink-0 self-center underline min-h-11 min-w-11" onClick={() => setDetailId(a.id)}>Detay</button>
               )}
-              {/* A delivery sentence is a title of the mobile card, read in capitals there (buyukHarf); a status keeps its word. */}
-              <b className={'shrink-0 text-brand-900 dark:text-brand-400' + (delivery.status ? ' uppercase' : '')}>{delivery.status || displayStatus}</b>
+              {/* A delivery sentence is a title of the mobile card, read in capitals there (buyukHarf); a status reads the words of the mobile
+                  card badge (CarWashMyAppointments.tsx 3003, 3531, 5144; the table of constants/carwashStatus.ts 60-174): durumEtiketi. */}
+              <b className={'shrink-0 text-brand-900 dark:text-brand-400' + (delivery.status ? ' uppercase' : '')}>{delivery.status || durumEtiketi(displayStatus, !!owner)}</b>
             </div>
             )}
 {owner && profiles[a.mine] && <CustomerTrust key={owner.id+"-"+a.mine} service={owner.id} profile={profiles[a.mine]} />}
@@ -1901,7 +1912,7 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
             className={panel + ' w-full text-left aria-[current=true]:border-[#FFC507] aria-[current=true]:bg-[#FFC507]/15 dark:aria-[current=true]:bg-[#FFC507]/10 aria-[current=true]:ring-2 aria-[current=true]:ring-[#FFC507] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-th-bg'}>
             <span className="flex items-center justify-between gap-2">
               <strong className="min-w-0 break-words">{owner ? a.customerName || 'Müşteri #' + a.id : a.serviceName || 'Oto Yıkama Servisi'}</strong>
-              <b className="shrink-0 text-brand-500">{shownStatus(a, !!owner, now)}</b>
+              <b className="shrink-0 text-brand-500">{durumEtiketi(shownStatus(a, !!owner, now), !!owner)}</b>
             </span>
             <span className="block text-sm">
               {a.appointmentDate?.slice(0, 10).split('-').reverse().join('.')} · {a.timeSlot} · {a.vehicleBrand} {a.vehicleModel}
@@ -2000,8 +2011,8 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
 // note of 3146-3150, 4263-4269, 4317-4332): the title in capitals, the countdown of the card and a one-line note. The
 // countdown is the compact one (AppointmentCountdowns.tsx 73-77) in the minute steps of the list clock; the thresholds
 // are those of the list itself (visitTiming: "Yaklaşıyor" within two hours, 2943-2947). A record transferred to a new
-// visit (4407-4456) shows its box and the button that brings the new visit into view. "Sorun çözüldüyse hizmeti
-// tamamlayabilirsiniz" (4320) is left out: the web keeps "Tamamla" hidden while an issue is open (a user decision).
+// visit (4407-4456) shows its box and the button that brings the new visit into view. While an issue is open the note
+// ends "Sorun çözüldüyse hizmeti tamamlayabilirsiniz" (4320): the mobile card keeps its "Tamamla" there too (4338-4347).
 function CustomerStatusBox({ a, status, hasIssue, now, reveal }: {
   a: Appointment; status: string; hasIssue: boolean; now: number; reveal: (id: number) => void
 }) {
@@ -2043,7 +2054,7 @@ function CustomerStatusBox({ a, status, hasIssue, now, reveal }: {
   if (a.completedByUser) return null
   if (a.status === 'Araç Hazır') return box('ARACINIZ HAZIR, TESLİM ALMANIZ BEKLENİYOR', 'Otomatik tamamlanma süresi dolmadan durumunuzu bildiriniz.', remainingLabel(completionDeadlineMs(a) - now))
   if (a.status === 'Tamamlama Bekleniyor') return hasIssue
-    ? box('SORUN İNCELENİYOR', 'Bildirdiğiniz sorun inceleniyor; otomatik tamamlanma durduruldu.')
+    ? box('SORUN İNCELENİYOR', 'Bildirdiğiniz sorun inceleniyor; otomatik tamamlama durduruldu. Sorun çözüldüyse hizmeti tamamlayabilirsiniz.')
     : box('KARARINIZ BEKLENİYOR', 'Hizmeti onaylayabilir veya sorun bildirimi açabilirsiniz. Süre dolarsa sistem otomatik tamamlar.', remainingLabel(completionDeadlineMs({ ...a, completedByService: true }) - now))
   return null
 }

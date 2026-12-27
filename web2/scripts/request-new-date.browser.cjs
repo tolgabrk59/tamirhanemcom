@@ -147,8 +147,13 @@ module.exports = async function runRequestNewDate(browser, origin, width, state)
     assert.equal(writes.dialogs.length, 0)
     assert.equal(writes.posts.length, 0)
     assert.ok((await status(BLOCK).innerText()).includes('Randevunuz ve mevcut öneri değişmedi'))
+    // Mobile list card (CarWashMyAppointments.tsx 4165-4174): the first date carries a star (its word stays for a screen reader), each next
+    // one an "Alternatif" chip without a number.
     assert.equal(await card(31).getByText('Tercihiniz · 18.12.2026 · 10:00-11:00').count(), 1)
-    assert.equal(await card(31).getByText('Alternatif 1 · 19.12.2026 · 12:00-13:00').count(), 1)
+    assert.equal(await card(31).locator('svg.lucide-star').count(), 1)
+    assert.equal(await card(31).getByText('Alternatif', { exact: true }).count(), 1)
+    assert.equal(await card(31).getByText('19.12.2026 · 12:00-13:00').count(), 1)
+    assert.doesNotMatch(await card(31).innerText(), /Alternatif \d/)
     // Same day with two times: the normal request goes through and reports the remaining quota.
     await openReject(32)
     await newDate(32).click()

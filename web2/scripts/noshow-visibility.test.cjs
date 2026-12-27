@@ -108,10 +108,12 @@ function card(visit,{owner=false,ms=31*60000,embedded=false,accept=true,respond,
     '@/components/account/AccountPage':{default:accountPage},'next/link':{default:'a'},
     // Shared service flags for the list: wash open (every mode enabled), so "Yeniden Al" renders as before.
     '@/components/ServiceMode':{useServiceMode:()=>({enabled:['car_wash','industrial','roadside','car_rental','insurance','all']})},
-    'lucide-react':{RefreshCw:blank},'./CustomerTrust':{default:blank},
-    './PaymentStatus':{PaymentRow:blank,PaymentStrip:blank},
+    // The star of the first date (choiceLine) leaves a trace in the markup, as the svg of lucide does.
+    'lucide-react':{RefreshCw:blank,Star:props=>jsx.jsx('svg',{'data-icon':'star',...props})},'./CustomerTrust':{default:blank},
+    './PaymentStatus':{PaymentRow:blank,PaymentStrip:blank,primePayments:async()=>{}},
+    './RatingDialog':{default:blank},'./DamageReport':{default:blank},
     '@/components/shared/AppAlert':{AppAlert:blank},'@/lib/appointmentResult':load(lib('appointmentResult')),
-    '@/lib/pastOffer':load(lib('pastOffer')),'@/lib/fisKarti':{odemeEtiketleri:()=>[]},
+    '@/lib/pastOffer':load(lib('pastOffer')),'@/lib/fisKarti':{...load(lib('fisKarti')),odemeEtiketleri:()=>[]},'@/lib/damageReport':load(lib('damageReport')),
     './GecmisOzet':{default:blank},'./FisKarti':{default:blank,FisAyirici:blank,FisFiyat:blank},
   }
   imports['../teklifler/useOfferHistory']=load(appPath('profilim/teklifler/useOfferHistory.ts',root),imports)
@@ -145,7 +147,7 @@ test('service progress actions respect status and existing service confirmation'
   assert.equal(view('Araç Hazır').buttons.has('Teslim ettim'),true)
   assert.equal(view('Tamamlama Bekleniyor').buttons.has('Teslim ettim'),false)
 })
-test('customer completion follows receipt and is unavailable during a dispute',()=>{
+test('customer completion follows receipt, stays while an issue is open and is unavailable during a dispute',async()=>{
   const ready=card({...row,status:'Araç Hazır'})
   assert.match(ready.html,/Daha Sonra Karar Vereceğim/)
   assert.match(ready.html,/24 saat/)
@@ -165,7 +167,23 @@ test('customer completion follows receipt and is unavailable during a dispute',(
   assert.equal(ready.buttons.has('Tamamla'),false)
   const waiting={...row,status:'Tamamlama Bekleniyor',received:'2026-12-21T07:00:00Z'}
   assert.equal(card(waiting).buttons.has('Tamamla'),true)
-  assert.equal(card({...waiting,issue:'under_review'}).buttons.has('Tamamla'),false)
+  // Mobile CarWashMyAppointments 4301, 4338-4348: "Tamamla" stays while an issue is open; only "Sorun Bildir" hides (4348). The click is
+  // the one of a card without an issue: the question of the web list, then confirm-completion alone (2163-2203); nothing else is asked.
+  const open=card({...waiting,issue:'under_review'},{accept:false})
+  assert.equal(open.buttons.has('Tamamla'),true)
+  assert.match(open.html,/>Tamamla<\/button>/)
+  assert.doesNotMatch(open.html,/Sorun Bildir/)
+  await open.buttons.get('Tamamla').onClick()
+  assert.deepEqual(open.prompts,['Tamamla • Randevu #71\nİşlemi onaylıyor musunuz?'])
+  assert.deepEqual(open.calls,[])
+  // Once agreed: one write, the mobile result window (🎁 Tebrikler!, 2190-2196), then the refresh of the list.
+  const sent=card({...waiting,issue:'under_review'},{respond:(_,n)=>n===1
+    ?{appointment:{id:71,status:'Tamamlandı',userCompletionConfirmed:true},bonusAdded:true,bonusAmount:10,message:'Onayınız kaydedildi!'}
+    :{data:[]}})
+  await sent.buttons.get('Tamamla').onClick()
+  assert.deepEqual(sent.calls[0],['appointments/71/confirm-completion','POST',{}])
+  assert.equal(sent.calls.filter(c=>c[1]==='POST').length,1)
+  assert.ok(sent.messages.includes('🎁 Tebrikler!: Randevunuz tamamlandı! 10,00 ₺ bonus cüzdanınıza eklendi. Teşekkür ederiz!'))
   assert.equal(card({...row,completedByService:true}).buttons.has('Tamamla'),false)
 })
 test('wrong progress response cannot be acknowledged as success',async()=>{
@@ -343,9 +361,11 @@ test('the customer card carries the mobile status boxes (CarWashMyAppointments 4
   assert.match(decision,/Hizmeti onaylayabilir veya sorun bildirimi açabilirsiniz\. Süre dolarsa sistem otomatik tamamlar\./)
   const issue=card({...row,status:'Tamamlama Bekleniyor',completedByService:true,readyAt,issue:'under_review'}).html
   assert.match(issue,/SORUN İNCELENİYOR/)
-  assert.match(issue,/Bildirdiğiniz sorun inceleniyor; otomatik tamamlanma durduruldu\./)
-  // 4320 goes on "Sorun çözüldüyse hizmeti tamamlayabilirsiniz"; the web keeps "Tamamla" hidden during an issue (user decision).
-  assert.doesNotMatch(issue,/Sorun çözüldüyse|>Tamamla</)
+  // 4317-4320: the note ends "Sorun çözüldüyse hizmeti tamamlayabilirsiniz" and reads "tamamlama", as the mobile card; the card keeps
+  // its "Tamamla" (4338-4348) and hides only "Sorun Bildir" (4348).
+  assert.match(issue,/Bildirdiğiniz sorun inceleniyor; otomatik tamamlama durduruldu\. Sorun çözüldüyse hizmeti tamamlayabilirsiniz\./)
+  assert.match(issue,/>Tamamla<\/button>/)
+  assert.doesNotMatch(issue,/Sorun Bildir/)
   // A record transferred to a new visit: its box and the button that brings the new visit into view; "Yeniden Al" stays.
   // (the usual record: a no-show whose free rebook right was used for a new visit, isNoShowRebookActive)
   const transferred=card({...row,status:'Kullanıcı Gelmedi',replacedByAppointment:99})
@@ -355,6 +375,58 @@ test('the customer card carries the mobile status boxes (CarWashMyAppointments 4
   assert.match(transferred.html,/>Yeniden Al<\/a>/)
   // The business card has none of them.
   assert.doesNotMatch(card(row,{owner:true}).html,/KALAN SÜRE|YAKLAŞIYOR|İNCELENİYOR|BEKLENİYOR|randevuya aktarıldı/)
+})
+test('the card badge and the list row read the words of the mobile status badge, not the raw status (CarWashMyAppointments 3003, 3531, 5144; carwashStatus.ts 60-174)',()=>{
+  const badge='shrink-0 text-brand-900 dark:text-brand-400">'
+  const words={Beklemede:'TALEP ALINDI','Tarih Belirlendi':'SERVİS TARİH ÖNERDİ',Onaylandı:'ONAYLANDI',Tamamlandı:'TAMAMLANDI',İptal:'İPTAL EDİLDİ',
+    Reddedildi:'REDDEDİLDİ','İşlem Başladı':'İŞLEM BAŞLADI','Araç Hazır':'ARAÇ HAZIR','Tamamlama Bekleniyor':'TAMAMLAMA BEKLENİYOR',
+    'Kullanıcı Gelmedi':'KATILIM SAĞLANAMADI','Ödeme Bekliyor':'TELAFİ BEKLİYOR','İşlem Bekliyor':'İŞLEM BEKLİYOR'}
+  // Five hours ahead of the start, so that a plain "Onaylandı" card is not read by its live timing (shownStatus).
+  for(const [status,label] of Object.entries(words)){
+    const html=card({...row,status},{ms:-5*60000*60}).html
+    assert.ok(html.includes(badge+label+'</b>'),status)
+    assert.ok(!html.includes(badge+status+'</b>'),status+' raw')
+  }
+  // The live words of an approved visit (shownStatus) and the business words of the same visits (serviceLabel).
+  assert.ok(card(row,{ms:-31*60000}).html.includes(badge+'YAKLAŞIYOR</b>'))
+  assert.ok(card(row,{ms:31*60000}).html.includes(badge+'İŞLEM BEKLİYOR</b>'))
+  assert.ok(card({...row,status:'Tamamlama Bekleniyor'},{owner:true}).html.includes(badge+'MÜŞTERİ ONAYI BEKLENİYOR</b>'))
+  assert.ok(card({...row,status:'Reddedildi'},{owner:true}).html.includes(badge+'REDDETTİNİZ</b>'))
+  assert.ok(card({...row,status:'Beklemede'},{owner:true}).html.includes(badge+'YENİ TALEP</b>'))
+  // A delivery sentence keeps its place and its capitals (deliveryView, noShowVisibility.ts 27-31).
+  assert.ok(card(disputed,{owner:true}).html.includes('class="shrink-0 text-brand-900 dark:text-brand-400 uppercase">Platform onayı bekleniyor</b>'))
+  // The list asks the table itself (the wide list reads the same words).
+  const source=read(list)
+  assert.ok(source.includes("{delivery.status || durumEtiketi(displayStatus, !!owner)}</b>"),'the card badge')
+  assert.ok(source.includes("{durumEtiketi(shownStatus(a, !!owner, now), !!owner)}</b>"),'the list row badge')
+})
+test('the customer card with several dates: a filled star opens the first date and each next one gets an "Alternatif" chip without a number (CarWashMyAppointments 4167-4174, 7443, 7455-7462)',()=>{
+  const icon='<svg data-icon="star" aria-hidden="true" class="size-3.5 shrink-0 fill-current text-brand-500"></svg>'
+  const chip='<span class="rounded bg-th-overlay/10 px-1.5 text-xs font-bold text-th-fg-sub">Alternatif</span>'
+  const line='<p class="flex items-center gap-1.5">'
+  const first='21.12.2026 · 10:00-11:00', second='22.12.2026 · 14:00-15:00'
+  const slots=[pending.primary,{date:'2026-12-22',timeSlot:'14:00-15:00'}]
+  const box='<div class="w-full rounded-xl border border-th-border/20 p-3">'
+  const lines=line+icon+'<span class="sr-only">Tercihiniz · </span>'+first+'</p>'+line+chip+second+'</p>'
+  // Beklemede (7443): the choices stay on the card while the request waits; the star comes before the first word, the chip before the second.
+  const waiting=card({...pending,slots}).html
+  assert.ok(waiting.includes(box+lines+'</div>'),'Beklemede: the star on the first date, the chip on the second')
+  // Tarih Belirlendi: the same lines follow the sentence of the proposal (1291-1293).
+  const proposed=card({...pending,status:'Tarih Belirlendi',slots}).html
+  assert.ok(proposed.includes('<strong>Servisin önerisi · '+first+'</strong>'+lines+'</div>'),'Tarih Belirlendi: the same lines')
+  for(const html of [waiting,proposed]){
+    assert.equal(html.split('data-icon="star"').length-1,1,'one star in the card')
+    assert.doesNotMatch(html,/Alternatif \d/,'the chip has no number')
+  }
+  // One date: no star and no chip, and the first word stays visible for everyone (i === 0 without several).
+  const single=card({...pending,status:'Tarih Belirlendi',slots:[pending.primary]}).html
+  assert.ok(single.includes(box+'<strong>Servisin önerisi · '+first+'</strong>'+line+'Tercihiniz · '+first+'</p></div>'),'the single date')
+  assert.equal(single.includes('data-icon="star"'),false,'no star for one date')
+  assert.equal(single.includes(chip),false,'no chip for one date')
+  // The business card of the same request has neither: the star marks the choice of the customer (its date window keeps "Tercih" / "Alternatif N").
+  const owner=card({...pending,slots},{owner:true}).html
+  assert.equal(owner.includes('data-icon="star"'),false,'no star on the business card')
+  assert.equal(owner.includes(chip),false,'no chip on the business card')
 })
 test('the customer card carries the mobile delay box in its three phases (CarWashMyAppointments 4675-4708); the business card and the history page have none',()=>{
   const delayed={...row,delay:30,delayReportedAt:new Date(start+10*60000).toISOString()}
