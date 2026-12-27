@@ -465,24 +465,18 @@ test('E39-17 celebration: the whole screen, confetti that stops for reduced moti
 })
 
 // ---- E23: earnings ----
+// Mobile app/(user)/OdemeTakibi.tsx (published 2026-12-16). User decision of 2026-12-27, "Hakediş/kazanç hesabı ve süzgeci
+// mobildeki gibi olsun": the amounts are the sums over the rows of randevu-hesaplasmalari (:449-460) and the history lists
+// every row without a filter (:704-739). The screen never reads randevu-hesaplasmalari/ozet (business-earnings): the panel
+// home does (PanelHome.tsx). The web's own, kept: ten cards at a time, the error box with Tekrar dene, a reread on focus.
 const ROWS = [
   { id: 1, attributes: { senaryo: 'tamamlandi', durum: 'hesaplandi', servis_payi: 270, platform_komisyonu: 30, odenen_tutar: 300, createdAt: '2026-12-20T09:00:00.000Z', visit: { id: 40, customerName: 'Ayşe', vehicleBrand: 'Fiat', vehicleModel: 'Egea Cross Plus', vehiclePlate: '34 xy 1', serviceItems: [{ name: 'İç yıkama', price: 300 }] } } },
   { id: 3, attributes: { senaryo: 'gelmedi', durum: 'hesaplandi', servis_payi: 325, platform_komisyonu: 85, odenen_tutar: 650, kullanici_iade: 240, sgate_released_at: new Date(2026, 11, 18, 12).toISOString(), visit: { id: 41 } } },
   { id: 5, attributes: { senaryo: 'free_rebook_credit', durum: 'hesaplandi', servis_payi: 0, platform_komisyonu: 0 } },
 ]
-// The server's result for ROWS: appointment 40 waits for its transfer, 41 was transferred.
-const PAID = summaryOf({
-  kazanilan: { bugun: 0, hafta: 595, ay: 595, yil: 595, toplam: 595, adet: 2 },
-  bekleyen: { toplam: 270, adet: 1, nomupay: 270, iban: 0, incelemede: 0 }, odenen: { toplam: 325, adet: 1 },
-  kalemler: [
-    { randevuId: 40, sinif: 'bekleyen', tutar: 270, kanal: 'nomupay', asama: 'aktarim_bekliyor', tarih: '2026-12-20T09:00:00.000Z', odemeTarihi: null },
-    { randevuId: 41, sinif: 'odendi', tutar: 325, kanal: 'nomupay', asama: 'aktarildi', tarih: '2026-12-17T09:00:00.000Z', odemeTarihi: new Date(2026, 11, 18, 12).toISOString() },
-  ],
-})
-/** summary: the data of business-earnings/12, or a function that replies or throws. */
-async function earnings(t, { mode = 'enabled', pending = [], settlements = ROWS, summary = settlements === ROWS ? PAID : summaryOf(), post, services } = {}) {
+async function earnings(t, { mode = 'enabled', pending = [], settlements = ROWS, post, services } = {}) {
   clockAt(t)
-  const state = { mode, pending, settlements, summary, fail: null }
+  const state = { mode, pending, settlements, fail: null }
   const w = await open('/isletmem/kazanc', {
     services,
     stubs: { '../BusinessRecords': null, '../EarningsPending': null, '../profilim/randevular/PaymentStatus': { PaymentDialog: box('payment') } },
@@ -492,7 +486,6 @@ async function earnings(t, { mode = 'enabled', pending = [], settlements = ROWS,
       if (method === 'POST') return post(target)
       if (target.startsWith('/api/user/appointments')) return { data: target.includes('history') ? [] : state.pending }
       if (target.startsWith('business-settlements')) return { data: state.settlements }
-      if (target.startsWith('business-earnings')) return typeof state.summary === 'function' ? state.summary() : { data: state.summary }
     },
   })
   const tools = screenTools(w)
@@ -505,7 +498,7 @@ async function earnings(t, { mode = 'enabled', pending = [], settlements = ROWS,
 }
 const started = near(-30, { id: 7, status: 'İşlem Başladı', commissionRate: 10 })
 
-test('E23-01/04 tabs: counts, one read, arrow keys and the shortcut', async t => {
+test('E23-01/04 tabs: counts, one read, arrow keys and the shortcut; the server summary is never read', async t => {
   const w = await earnings(t, { pending: [near(35), started] })
   assert.deepEqual(w.by('role', 'tab').map(node => [w.r.text(node), node.props['aria-selected']]), [['Özet', true], ['Bekleyen 2', false], ['Geçmiş 2', false]])
   assert.deepEqual(['ozet', 'bekleyen', 'gecmis'].map(key => w.panel(key).props.hidden), [false, true, true])
@@ -518,18 +511,20 @@ test('E23-01/04 tabs: counts, one read, arrow keys and the shortcut', async t =>
   await w.press(shortcut)
   assert.equal(w.tab('Bekleyen').props['aria-selected'], true)
   assert.equal(w.calls.length, calls, 'changing the tab asks for nothing')
+  assert.equal(w.reads('business-earnings'), 0, 'OdemeTakibi.tsx:308, 370 reads appointments and randevu-hesaplasmalari only')
+  assert.equal(w.reads('business-settlements'), 1)
   t.mock.timers.reset()
   assert.ok(!(await earnings(t)).has('Bekleyen Randevu'))
 })
 
-test('E23-02/03/16 summary: hero, share, four boxes, the sign after the amount', async t => {
+test('E23-02/03/16 summary: hero, share, four boxes, the sign after the amount; no channel rows', async t => {
   const w = await earnings(t, { pending: [near(35, { commissionRate: 25 }), started] })
   const text = w.r.text(w.panel('ozet'))
   assert.match(text, /Beklenen kazanç495,00 ₺2 onaylı randevudanİptalde en az495,00 ₺Aktarılan 325,00 ₺Bekleyen 270,00 ₺/)
   assert.match(text, /Kazanç ÖzetiToplam Hakediş595,00 ₺Aktarım Bekleyen270,00 ₺Aktarılan325,00 ₺Platform Payı115,00 ₺/)
   assert.equal(w.label('Aktarılan hakediş')[0].props['aria-valuenow'], 55)
   assert.doesNotMatch(w.r.text(), /₺\d+[.,]|Toplam tahsilat|brüt|NaN/)
-  assert.doesNotMatch(text, /İade/)
+  assert.doesNotMatch(text, /İade|NomuPay hesabınıza|Platformdan IBAN/, 'the app has no channel rows (renderOzetTab, 597-661)')
   t.mock.timers.reset()
   const none = await earnings(t, { settlements: [] })
   assert.ok(none.has('Onaylı randevu yok'))
@@ -616,319 +611,162 @@ test('E23-11 past card: strip, identity, breakdown, details; a record without a 
   const [open, paid] = w.by('data-settlement')
   assert.match(w.r.text(open), /AKTARIM SIRADATamamlandıAyşe#40Fiat Egea CrossİÇ YIKAMATR34 XY 1Müşterinin ödediği300,00 ₺Platform payı− 30,00 ₺Net hakediş270,00 ₺NomuPay hesabınıza aktarılacak.*20 Ara 2026$/)
   assert.match(w.r.text(paid), /AKTARILDIMüşteri GelmediMüşteri.*Müşteriye iade− 240,00 ₺.*Hesabınıza geçen325,00 ₺NomuPay hesabınıza 18 Ara 12:00 aktarıldı; bankanıza NomuPay ödeme takvimiyle geçer/)
-  assert.match(w.r.text(paid), /#41.*Ödeme /)
+  assert.match(w.r.text(paid), /#41.*Ödeme 18 Ara 12:00$/)
   await w.press(w.r.find((node, parents) => node.type === 'button' && w.r.text(node) === 'Detayları gör' && parents.some(p => p.props['data-settlement'] === 1))[0])
   assert.match(w.r.text(w.by('data-settlement', 1)[0]), /Detayları gizle.*İç yıkama300,00 ₺AraçFiat Egea CrossPlaka34 XY 1/)
   t.mock.timers.reset()
   assert.ok((await earnings(t, { settlements: [{ id: 6, attributes: { senaryo: 'reddedildi', servis_payi: 0 } }] })).has('Bu kayıttan ödemeYok'))
 })
 
-test('earnings summary: the documented 408 TL with its two channel rows; no rows when nothing waits', async t => {
-  const w = await earnings(t, { settlements: [], summary: DOC })
-  const text = w.r.text(w.panel('ozet'))
-  assert.match(text, /Aktarılan 0,00 ₺Bekleyen 408,00 ₺/)
-  assert.match(text, /Kazanç ÖzetiToplam Hakediş408,00 ₺Aktarım Bekleyen408,00 ₺Aktarılan0,00 ₺Platform Payı0,00 ₺NomuPay hesabınıza aktarılacak192,00 ₺Platformdan IBAN'ınıza ödenecek216,00 ₺$/)
-  assert.equal(w.label('Aktarım bekleyen tutarın dağılımı').length, 1)
-  assert.equal(w.reads('business-earnings/12'), 1)
+// OdemeTakibi.tsx:449-460: gecerli, gecmisKazanc, bekleyenOdeme, odenenToplam, toplamKomisyon over the rows of the list.
+test('E23-07/08 the four boxes are the sums over the rows (OdemeTakibi.tsx:449-460); no server summary, no channel rows', async t => {
+  const row = (id, patch) => ({ id, attributes: { senaryo: 'tamamlandi', durum: 'hesaplandi', odenen_tutar: 0, platform_komisyonu: 0, servis_payi: 0, createdAt: '2026-12-20T09:00:00.000Z', ...patch } })
+  const settlements = [
+    row(1, { servis_payi: 270, platform_komisyonu: 30, odenen_tutar: 300 }),
+    row(2, { durum: 'servise_odendi', servis_payi: 100, platform_komisyonu: 10, odeme_tarihi: new Date(2026, 11, 18, 12).toISOString() }),
+    row(3, { senaryo: 'gelmedi', servis_payi: 225, platform_komisyonu: 75, sgate_released_at: new Date(2026, 11, 18, 12).toISOString() }),
+    // Cancelled: in no sum, whatever it holds.
+    row(4, { durum: 'iptal', senaryo: 'iptal_24plus', servis_payi: 50, platform_komisyonu: 5 }),
+    // No share but a fee: in "Platform Payı" only (:458-460).
+    row(5, { senaryo: 'iptal_telafi_suresi_doldu', platform_komisyonu: 12 }),
+    // Audit row: hidden by the app (:413), in no sum.
+    { id: 6, attributes: { senaryo: 'free_rebook_esit', durum: 'hesaplandi', servis_payi: 500, platform_komisyonu: 50 } },
+  ]
+  const w = await earnings(t, { settlements })
+  // 270 + 100 + 225 = 595; waiting 270; paid 100 + 225 = 325; fees 30 + 10 + 75 + 12 = 127.
+  assert.match(w.r.text(w.panel('ozet')), /Kazanç ÖzetiToplam Hakediş595,00 ₺Aktarım Bekleyen270,00 ₺Aktarılan325,00 ₺Platform Payı127,00 ₺/)
+  assert.match(w.r.text(w.panel('ozet')), /Aktarılan 325,00 ₺Bekleyen 270,00 ₺/)
+  assert.equal(w.label('Aktarılan hakediş')[0].props['aria-valuenow'], 55)
+  assert.doesNotMatch(w.r.text(w.panel('ozet')), /NomuPay hesabınıza|Platformdan IBAN|1\.045|50,00/)
+  assert.equal(w.r.text(w.tab('Geçmiş')), 'Geçmiş 5')
+  assert.deepEqual([w.reads('business-earnings'), w.reads('business-settlements'), w.reads('/api/user/appointments')], [0, 1, 2])
   t.mock.timers.reset()
   const none = await earnings(t, { settlements: [] })
-  assert.doesNotMatch(none.r.text(), /NomuPay hesabınıza aktarılacak|Platformdan IBAN/)
+  assert.match(none.r.text(none.panel('ozet')), /Kazanç ÖzetiToplam Hakediş0,00 ₺Aktarım Bekleyen0,00 ₺Aktarılan0,00 ₺Platform Payı0,00 ₺$/)
   assert.equal(none.label('Aktarım bekleyen tutarın dağılımı').length, 0)
-  t.mock.timers.reset()
-  // Only the IBAN part waits: both rows are still shown, as on mobile.
-  const iban = await earnings(t, { settlements: [], summary: summaryOf({ bekleyen: { toplam: 216, adet: 1, nomupay: 0, iban: 216, incelemede: 0 } }) })
-  assert.match(iban.r.text(iban.panel('ozet')), /NomuPay hesabınıza aktarılacak0,00 ₺Platformdan IBAN'ınıza ödenecek216,00 ₺$/)
 })
 
-test('a cancelled or refunded row with servis_payi is in no total and its card shows nothing; a row without a visit too', async t => {
+// GecmisKart (OdemeTakibiKartlari.tsx:334) shows the share that was written; kayitDurumu (:465) calls the row "İptal".
+test('a cancelled row keeps the share that was written on its card, under "İptal", and is in no sum; a row without a visit works', async t => {
   const row = (id, patch) => ({ id, attributes: { senaryo: 'tamamlandi', durum: 'hesaplandi', servis_payi: 999, platform_komisyonu: 111, odenen_tutar: 1110, createdAt: '2026-12-20T09:00:00.000Z', ...patch } })
+  const at = new Date(2026, 11, 18, 12).toISOString()
   const settlements = [
     row(1, { durum: 'iptal', senaryo: 'iptal_24plus', visit: { id: 60, customerName: 'Can' } }),
-    row(2, { durum: 'servise_odendi', sgate_released_at: new Date(2026, 11, 18, 12).toISOString(), odeme_tarihi: new Date(2026, 11, 18, 12).toISOString(), visit: { id: 61, customerName: 'Ece' } }),
-    row(3, { visit: null }),
+    row(2, { durum: 'servise_odendi', sgate_released_at: at, odeme_tarihi: at, visit: { id: 61, customerName: 'Ece' } }),
+    row(3, { visit: null, servis_payi: 0, platform_komisyonu: 0, odenen_tutar: 0 }),
     row(4, { servis_payi: 192, platform_komisyonu: 21, odenen_tutar: 213, visit: { id: 588, customerName: 'Ali' } }),
   ]
-  const w = await earnings(t, { settlements, summary: DOC })
-  assert.match(w.r.text(w.panel('ozet')), /Toplam Hakediş408,00 ₺Aktarım Bekleyen408,00 ₺Aktarılan0,00 ₺Platform Payı21,00 ₺/)
-  assert.doesNotMatch(w.r.text(), /999|111|1\.110/, 'the amounts of the rows that earned nothing appear nowhere')
-  for (const id of [1, 2, 3]) {
-    const card = w.by('data-settlement', id)[0]
-    assert.match(w.r.text(card), /^ÖDEME YOK.*Bu kayıttan ödemeYokRandevu iptal ya da iade edildi; bu randevudan hakediş doğmadı.*20 Ara 2026$/, 'row ' + id)
-    assert.equal(card.children[0].children[0].props['data-tone'], 'gray')
-    assert.doesNotMatch(w.r.text(card), /₺|Ödeme \d|AKTARILDI|İPTAL$/)
-  }
+  const w = await earnings(t, { settlements })
+  assert.match(w.r.text(w.panel('ozet')), /Toplam Hakediş1\.191,00 ₺Aktarım Bekleyen192,00 ₺Aktarılan999,00 ₺Platform Payı132,00 ₺/)
+  const card = id => w.r.text(w.by('data-settlement', id)[0])
+  assert.match(card(1), /^İPTALİptal \(24\+ saat\)Can#60Müşterinin ödediği1\.110,00 ₺Platform payı− 111,00 ₺Net hakediş999,00 ₺.*20 Ara 2026$/)
+  assert.equal(w.by('data-settlement', 1)[0].children[0].children[0].props['data-tone'], 'gray')
+  assert.match(card(2), /^IBAN'A ÖDENDİTamamlandıEce#61.*Hesabınıza geçen999,00 ₺Platform 18 Ara 12:00 tarihinde IBAN'ınıza gönderdi.*Ödeme 18 Ara 12:00$/)
+  assert.match(card(3), /^ÖDEME YOKTamamlandıMüşteri.*Bu kayıttan ödemeYok.*20 Ara 2026$/)
   assert.deepEqual(w.r.find((node, parents) => node.type === 'button' && node.props.disabled && parents.some(p => p.props['data-settlement'] === 3)).map(node => w.r.text(node)), ['Ödeme durumu', 'Randevuyu aç'])
-  assert.match(w.r.text(w.by('data-settlement', 4)[0]), /^İTİRAZ SÜRESİTamamlandıAli#588.*Platform payı− 21,00 ₺Net hakediş192,00 ₺Aktarım 24 Ara 19:09 sonrası/)
+  assert.match(card(4), /^AKTARIM SIRADATamamlandıAli#588.*Platform payı− 21,00 ₺Net hakediş192,00 ₺NomuPay hesabınıza aktarılacak/)
 })
 
-test('history badges follow the item of the same appointment, whatever the row says', async t => {
+test('history badges come from the row\'s own marks, in the order of the app (kayitDurumu, OdemeTakibi.tsx:463-487)', async t => {
+  const at = new Date(2026, 11, 22, 12).toISOString()
+  // The clock is 24 Ara 12:00: a finished appointment completed now waits for objections until 25 Ara 12:00.
+  const done = new Date(2026, 11, 24, 12).toISOString()
   const kinds = [
-    ['RANDEVU SÜRÜYOR', 'İş tamamlanınca hakedişinize eklenir', { sinif: 'beklenen', kanal: null, asama: 'is_suruyor' }],
-    ['TELAFİ HAKKI AÇIK', 'Müşterinin telafi hakkı sürüyor; sonuca göre belli olacak', { sinif: 'askida', kanal: null, asama: 'telafi_bekliyor' }],
-    ['İTİRAZ SÜRESİ', 'Aktarım 21 Ara 12:00 sonrası', { asama: 'itiraz_suresi' }],
-    ['AKTARIM SIRADA', 'NomuPay hesabınıza aktarılacak', { asama: 'durduruldu' }],
-    ['ÖDEME BEKLİYOR', "Platform tarafından IBAN'ınıza ödenecek", { kanal: 'platform_iban', asama: 'odeme_bekliyor' }],
-    ['ÖDEME BEKLİYOR', "Kredi ödemesi: platforma 270,00 ₺ (KDV dahil) ayrı fatura kesin; ödeme IBAN'ınıza yapılır", { kanal: 'platform_iban', asama: 'fatura_bekliyor' }],
-    ['AKTARILDI', 'NomuPay hesabınıza 22 Ara 12:00 aktarıldı; bankanıza NomuPay ödeme takvimiyle geçer', { sinif: 'odendi', asama: 'aktarildi', odemeTarihi: new Date(2026, 11, 22, 12).toISOString() }],
-    ["IBAN'A ÖDENDİ", "Platform 22 Ara 12:00 tarihinde IBAN'ınıza gönderdi", { sinif: 'odendi', kanal: 'platform_iban', asama: 'odendi', odemeTarihi: new Date(2026, 11, 22, 12).toISOString() }],
+    ['AKTARIM SIRADA', 'NomuPay hesabınıza aktarılacak', {}],
+    ['AKTARIM SIRADA', 'NomuPay hesabınıza aktarılacak', { senaryo: 'gelmedi', tamamlandi_at: done }],
+    ['İTİRAZ SÜRESİ', 'Aktarım 25 Ara 12:00 sonrası', { tamamlandi_at: done }],
+    ['ÖDEME BEKLİYOR', "Platform tarafından IBAN'ınıza ödenecek", { odeme_kanali: 'platform_iban' }],
+    ['ÖDEME BEKLİYOR', "Kredi ödemesi: platforma 270,00 ₺ (KDV dahil) ayrı fatura kesin; ödeme IBAN'ınıza yapılır", { odeme_kanali: 'platform_iban', platform_kredi_faturasi: true }],
+    ['AKTARILDI', 'NomuPay hesabınıza 22 Ara 12:00 aktarıldı; bankanıza NomuPay ödeme takvimiyle geçer', { sgate_released_at: at }],
+    ["IBAN'A ÖDENDİ", "Platform 22 Ara 12:00 tarihinde IBAN'ınıza gönderdi", { durum: 'servise_odendi', odeme_tarihi: at }],
+    ["IBAN'A ÖDENDİ", "IBAN'ınıza gönderildi", { durum: 'servise_odendi' }],
+    ['İPTAL', null, { durum: 'iptal', senaryo: 'iptal_24plus' }],
+    ['ÖDEME YOK', null, { servis_payi: 0, platform_komisyonu: 0, odenen_tutar: 0 }],
   ]
-  // Marks of the row that do not decide the badge. (durum 'iptal' does: that row carries no item, see the A1 test.)
-  const marks = [{ durum: 'hesaplandi' }, { durum: 'servise_odendi' }, { durum: 'hesaplandi', sgate_released_at: new Date(2026, 11, 18, 12).toISOString() }, { durum: 'odeme_bekliyor', odeme_kanali: 'platform_iban' }]
-  const settlements = kinds.map((_, i) => ({ id: i + 1, attributes: { senaryo: 'tamamlandi', ...marks[i % marks.length], servis_payi: 270, platform_komisyonu: 30, odenen_tutar: 300, visit: { id: 70 + i } } }))
-  const kalemler = kinds.map(([, , patch], i) => ({ randevuId: 70 + i, sinif: 'bekleyen', tutar: 270, kanal: 'nomupay', asama: null, tarih: new Date(2026, 11, 20, 12).toISOString(), odemeTarihi: null, ...patch }))
-  const w = await earnings(t, { settlements, summary: summaryOf({ kalemler }) })
+  const settlements = kinds.map(([, , patch], i) => ({ id: i + 1, attributes: { senaryo: 'tamamlandi', durum: 'hesaplandi', servis_payi: 270, platform_komisyonu: 30, odenen_tutar: 300, visit: { id: 70 + i, customerName: 'M' + i }, ...patch } }))
+  const w = await earnings(t, { settlements })
+  const tones = []
   for (const [i, [label, meta]] of kinds.entries()) {
     const text = w.r.text(w.by('data-settlement', i + 1)[0])
-    assert.ok(text.startsWith(label + 'Tamamlandı'), text)
-    assert.ok(text.includes(meta), label + ': ' + text)
+    assert.ok(text.startsWith(label), text)
+    if (meta) assert.ok(text.includes(meta), label + ': ' + text)
+    else assert.doesNotMatch(text, /NomuPay|IBAN|₺.*₺.*₺.*₺/, label)
+    tones.push(w.by('data-settlement', i + 1)[0].children[0].children[0].props['data-tone'])
   }
-  assert.deepEqual(w.by('data-settlement').map(card => card.children[0].children[0].props['data-tone']), ['sky', 'gray', 'sky', 'amber', 'amber', 'amber', 'green', 'green'])
-  // "Platform Payı": the six rows that earned (waiting or paid), not the running and the suspended one.
-  assert.match(w.r.text(w.panel('ozet')), /Platform Payı180,00 ₺/)
+  assert.deepEqual(tones, ['amber', 'amber', 'sky', 'amber', 'amber', 'green', 'green', 'green', 'gray', 'gray'])
+  // "Platform Payı": every row that is not cancelled and has a fee: 30 × 8; the cancelled one is out, the last one has no fee.
+  assert.match(w.r.text(w.panel('ozet')), /Toplam Hakediş2\.160,00 ₺Aktarım Bekleyen1\.350,00 ₺Aktarılan810,00 ₺Platform Payı240,00 ₺/)
 })
 
-test('A1 a cancelled row beside the valid row of the same appointment: "Ödeme yok" and no commission; of two valid rows one carries the item', async t => {
-  const row = (id, visit, patch) => ({ id, attributes: { senaryo: 'tamamlandi', durum: 'hesaplandi', servis_payi: 192, platform_komisyonu: 21, odenen_tutar: 213, createdAt: '2026-12-20T09:00:00.000Z', visit: { id: visit, customerName: 'Ali' }, ...patch } })
-  const settlements = [
-    row(1, 588, { durum: 'iptal', senaryo: 'iptal_24plus' }),
-    row(2, 588),
-    // Appointment 566 (216 TL to the IBAN): the row whose share is 216 carries it, the other one does not count again.
-    row(3, 566, { servis_payi: 100, platform_komisyonu: 11, odenen_tutar: 111 }),
-    row(4, 566, { servis_payi: 216, platform_komisyonu: 24, odenen_tutar: 240 }),
-  ]
-  const w = await earnings(t, { settlements, summary: DOC })
-  const card = id => w.r.text(w.by('data-settlement', id)[0])
-  assert.match(card(1), /^ÖDEME YOK.*Bu kayıttan ödemeYokRandevu iptal ya da iade edildi; bu randevudan hakediş doğmadı/)
-  assert.doesNotMatch(card(1), /₺|İTİRAZ/)
-  assert.match(card(2), /^İTİRAZ SÜRESİTamamlandıAli#588.*Platform payı− 21,00 ₺Net hakediş192,00 ₺/)
-  assert.match(card(3), /^ÖDEME YOK.*Bu kayıttan ödemeYokBu randevunun hakedişi aynı randevunun diğer kaydında gösteriliyor/)
-  assert.doesNotMatch(card(3), /₺|ÖDEME BEKLİYOR/)
-  assert.match(card(4), /^ÖDEME BEKLİYORTamamlandıAli#566.*Platform payı− 24,00 ₺Net hakediş216,00 ₺/)
-  assert.match(w.r.text(w.panel('ozet')), /Platform Payı45,00 ₺/, '21 + 24: neither the cancelled 21 nor the second 11')
-})
-
-test('A3 the amount of a card and the amount in its note are the item\'s, also when the row holds another share', async t => {
-  const settlements = [{ id: 1, attributes: { senaryo: 'tamamlandi', durum: 'hesaplandi', platform_kredi_faturasi: true, servis_payi: 250, platform_komisyonu: 24, odenen_tutar: 240, visit: { id: 566, customerName: 'Ece' } } },
-    { id: 2, attributes: { senaryo: 'tamamlandi', durum: 'hesaplandi', servis_payi: 200, platform_komisyonu: 21, odenen_tutar: 213, visit: { id: 588, customerName: 'Ali' } } }]
-  const w = await earnings(t, { settlements, summary: DOC })
-  const credit = w.r.text(w.by('data-settlement', 1)[0])
-  assert.match(credit, /Kredi farkı− 24,00 ₺Fatura tutarınız \(KDV dahil\)216,00 ₺Kredi ödemesi: platforma 216,00 ₺ \(KDV dahil\) ayrı fatura kesin; ödeme IBAN'ınıza yapılır/)
-  assert.doesNotMatch(credit, /250/)
-  const plain = w.r.text(w.by('data-settlement', 2)[0])
-  assert.match(plain, /Net hakediş192,00 ₺/)
-  assert.doesNotMatch(plain, /200,00/)
-})
-
-test('A2 the summary could not be read again but the rows were: a row the old summary has no item for is not judged', async t => {
-  const row = (id, visit, patch) => ({ id, attributes: { senaryo: 'tamamlandi', durum: 'hesaplandi', servis_payi: 192, platform_komisyonu: 21, odenen_tutar: 213, createdAt: '2026-12-20T09:00:00.000Z', visit: visit && { id: visit, customerName: 'Ali' }, ...patch } })
-  const old = [row(1, 588), row(2, 700, { servis_payi: 500 })]
-  let reply = () => ({ data: DOC })
-  const w = await earnings(t, { settlements: old, summary: () => reply() })
-  const card = id => w.r.text(w.by('data-settlement', id)[0])
-  assert.match(card(2), /^ÖDEME YOK.*Bu kayıttan ödemeYokRandevu iptal ya da iade edildi; bu randevudan hakediş doğmadı/, 'fresh summary: the verdict stands')
-  // The next round: the summary fails, the rows come fresh with a new one.
-  reply = () => { throw Error('Sunucu hatası') }
-  w.state.settlements = [...old, row(3, 701, { servis_payi: 350 }), row(4, 702, { durum: 'iptal', senaryo: 'iptal_24plus' }), row(5, null)]
-  await w.press(w.label('Kazançları yenile')[0])
-  assert.equal(w.r.text(w.by('role', 'alert')[0]), 'Hakediş özeti yenilenemedi; son okunan tutarlar gösteriliyor.Tekrar dene', 'one box, under the title')
-  assert.match(card(1), /^İTİRAZ SÜRESİ.*Net hakediş192,00 ₺/, 'a row the old summary knows keeps its item')
-  for (const id of [2, 3]) {
-    assert.match(card(id), /^DURUM GÜNCELLENEMEDİTamamlandı.*Bu kayıttan ödeme–Hakediş özeti yenilenemedi; bu kaydın ödeme durumu şu an bilinmiyor/, 'row ' + id)
-    assert.doesNotMatch(card(id), /₺|doğmadı|ÖDEME YOK|350|500/, 'row ' + id)
-    assert.equal(w.by('data-settlement', id)[0].children[0].children[0].props['data-tone'], 'gray')
-  }
-  assert.match(card(4), /^ÖDEME YOK.*Bu kayıttan ödemeYok/, 'a cancelled row is decided by itself')
-  assert.match(card(5), /^ÖDEME YOK.*Bu kayıttan ödemeYok/, 'a row without an appointment never has an item')
-  // Both read again: the verdicts are back.
-  reply = () => ({ data: DOC })
-  await w.press(w.label('Kazançları yenile')[0])
-  assert.doesNotMatch(w.r.text(), /yenilenemedi|GÜNCELLENEMEDİ/)
-  assert.match(card(3), /^ÖDEME YOK.*hakediş doğmadı/)
-})
-
-test('a failed, refused or malformed summary: the old sums over the rows and the old badges, no notice, as on mobile; a summary read before stays', async t => {
-  const cases = [
-    () => { throw Error('Sunucu hatası') }, () => { throw refused() }, () => ({ data: [] }), () => ({ data: { ...PAID, servisId: 13 } }),
-    () => ({ data: { ...PAID, odenen: { toplam: '325 TL' } } }), () => ({ data: { ...PAID, kalemler: [{ ...PAID.kalemler[0], sinif: 'iptal' }] } }), () => ({}),
-  ]
-  for (const summary of cases) {
-    const w = await earnings(t, { pending: [started], summary })
-    // OdemeTakibi.tsx:423-432 with sunercuOzet null: 481-489 sums over the rows, 492-520 badges, no notice, no channel rows.
-    assert.deepEqual(w.by('role', 'alert'), [])
-    assert.match(w.r.text(w.panel('ozet')), /Kazanç ÖzetiToplam Hakediş595,00 ₺Aktarım Bekleyen270,00 ₺Aktarılan325,00 ₺Platform Payı115,00 ₺/)
-    assert.doesNotMatch(w.r.text(w.panel('ozet')), /NomuPay hesabınıza aktarılacak|Platformdan IBAN|NaN|Tekrar dene/)
-    assert.equal(w.by('data-settlement').length, 2, 'the cards show the old view of their rows')
-    assert.match(w.r.text(w.by('data-settlement', 1)[0]), /^AKTARIM SIRADATamamlandı.*Net hakediş270,00 ₺NomuPay hesabınıza aktarılacak/)
-    assert.match(w.r.text(w.by('data-settlement', 3)[0]), /^AKTARILDIMüşteri Gelmedi.*Hesabınıza geçen325,00 ₺/)
-    assert.equal(w.reads('business-settlements'), 1)
-    t.mock.timers.reset()
-  }
-  let reply = () => { throw Error('Sunucu hatası') }
-  const w = await earnings(t, { summary: () => reply() })
-  reply = () => ({ data: PAID })
-  await w.press(w.label('Kazançları yenile')[0])
-  assert.match(w.r.text(w.panel('ozet')), /Toplam Hakediş595,00 ₺Aktarım Bekleyen270,00 ₺Aktarılan325,00 ₺Platform Payı115,00 ₺NomuPay hesabınıza aktarılacak270,00 ₺/, 'the server\'s summary is back with its channel rows')
-  assert.equal(w.by('data-settlement').length, 2)
-  reply = () => ({ data: { ...PAID, bekleyen: null } })
-  await w.press(w.label('Kazançları yenile')[0])
-  const STALE = 'Hakediş özeti yenilenemedi; son okunan tutarlar gösteriliyor.Tekrar dene'
-  assert.equal(w.r.text(w.by('role', 'alert')[0]), STALE, 'one box under the title')
-  assert.match(w.r.text(w.panel('ozet')), /Toplam Hakediş595,00 ₺Aktarım Bekleyen270,00 ₺Aktarılan325,00 ₺/, 'the summary read before stays')
-  assert.equal(w.by('data-settlement').length, 2)
-  reply = () => ({ data: PAID })
-  await w.press(w.label('Kazançları yenile')[0])
-  assert.doesNotMatch(w.r.text(), /yenilenemedi/)
-})
-
-// Live 2026-12-24: 38 cards were 14.836 px at 588 px; "iade_kart" and "iptal_free_rebooking" stood on the strips; six cards had no note.
-test('history: filters counted from the cards, ten cards at a time, both kept over a reread; every row decides the carrier; no raw code, a note on every card', async t => {
+// Live 2026-12-24: 38 cards were 14.836 px at 588 px; "iade_kart" and "iptal_free_rebooking" stood on the strips.
+// The app lists every row (:704-739) and has no filter: the web's chips went by the user's decision of 2026-12-27.
+test('history: every row in the order of the server, ten cards at a time and both kept over a reread; no filter; no raw code on a strip', async t => {
   const row = (id, visit, patch) => ({ id, attributes: { senaryo: 'tamamlandi', durum: 'hesaplandi', servis_payi: 100, platform_komisyonu: 10, odenen_tutar: 110, createdAt: '2026-12-20T09:00:00.000Z', visit: { id: visit, customerName: 'M' + id }, ...patch } })
   const none = { servis_payi: 0, platform_komisyonu: 0, odenen_tutar: 0 }
   const settlements = [
-    // Appointment 101 has two rows: row 14 holds the item's amount and carries it, row 1 does not, wherever the two stand.
+    // Appointment 101 has two rows: the app shows each as it is (:717-735), so does the web.
     row(1, 101, { servis_payi: 50 }),
     ...Array.from({ length: 11 }, (_, i) => row(i + 2, 102 + i)),
     row(13, 113), row(14, 101), ...[15, 16, 17, 18].map(id => row(id, 100 + id)),
     row(19, 119, { ...none, senaryo: 'iade_kart' }), row(20, 120, { ...none, senaryo: 'iptal_free_rebooking' }), row(21, 121, none),
-    row(22, 122, { ...none, senaryo: 'yeni_senaryo' }), row(23, 123, { ...none, senaryo: 'iptal_24plus', durum: 'iptal' }),
+    row(22, 122, { ...none, senaryo: 'yeni_senaryo' }),
+    row(23, 123, { ...none, senaryo: 'iptal_24plus', durum: 'iptal' }),
     row(24, 124, { ...none, senaryo: 'gelmedi' }), row(25, 125, { ...none, senaryo: 'reddedildi' }),
   ]
-  const item = (randevuId, patch) => ({ randevuId, sinif: 'bekleyen', tutar: 100, kanal: 'nomupay', asama: 'aktarim_bekliyor', tarih: '2026-12-20T09:00:00.000Z', odemeTarihi: null, ...patch })
-  const paidAt = new Date(2026, 11, 22, 12).toISOString()
-  const summary = summaryOf({
-    kazanilan: { bugun: 0, hafta: 1700, ay: 1700, yil: 1700, toplam: 1700, adet: 17 }, bekleyen: { toplam: 1200, adet: 12, nomupay: 1200, iban: 0, incelemede: 0 }, odenen: { toplam: 500, adet: 5 },
-    kalemler: [...Array.from({ length: 12 }, (_, i) => item(101 + i)), ...[113, 115, 116, 117, 118].map(id => item(id, { sinif: 'odendi', asama: 'aktarildi', odemeTarihi: paidAt }))],
-  })
-  const w = await earnings(t, { settlements, summary })
+  const w = await earnings(t, { settlements })
   const inHistory = parents => parents.some(p => p.props.id === 'kazanc-gecmis')
-  const chips = () => w.r.find((node, parents) => node.type === 'button' && 'aria-pressed' in node.props && inHistory(parents))
-  const state = () => chips().map(node => [w.r.text(node), node.props['aria-pressed']])
   const ids = () => w.by('data-settlement').map(node => node.props['data-settlement'])
   const more = () => w.r.find((node, parents) => node.type === 'button' && /^Daha fazla göster/.test(w.r.text(node)) && inHistory(parents))
-  const pick = name => w.press(chips().find(node => w.r.text(node).startsWith(name + ' (')))
   const card = id => w.r.text(w.by('data-settlement', id)[0])
   const reread = () => w.press(w.label('Kazançları yenile')[0])
   const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i)
-  const ALL = [['Tümü (25)', true], ['Bekleyen (12)', false], ['Ödenen (5)', false], ['Ödeme yok (8)', false]]
+  // Eighteen rows with a share that is not cancelled: 17 × 100 + 50; none paid; a fee of 10 on each of the eighteen.
   const totals = w.r.text(w.panel('ozet'))
-  assert.match(totals, /Toplam Hakediş1\.700,00 ₺Aktarım Bekleyen1\.200,00 ₺Aktarılan500,00 ₺Platform Payı170,00 ₺/)
-
-  assert.deepEqual(state(), ALL)
-  const group = chips()[0].parents.at(-1)
-  assert.deepEqual([group.props.role, group.props['aria-label']], ['group', 'Geçmiş süzgeci'])
-  for (const chip of chips()) {
-    assert.equal(chip.props.type, 'button')
-    assert.match(chip.props.className, /(^| )min-h-11( |$)/, 'at least 44 px')
-    assert.match(chip.props.className, /rounded-full border/, 'the chip of the other lists')
-  }
-  assert.match(group.props.className, /flex-wrap/, 'the chips wrap on a phone')
-  // The first ten of 25; the button says how many are left.
+  assert.match(totals, /Toplam Hakediş1\.750,00 ₺Aktarım Bekleyen1\.750,00 ₺Aktarılan0,00 ₺Platform Payı180,00 ₺/)
+  // No filter, as in the app.
+  assert.equal(w.r.text(w.tab('Geçmiş')), 'Geçmiş 25')
+  assert.equal(w.r.find((node, parents) => 'aria-pressed' in node.props && inHistory(parents)).length, 0)
+  assert.equal(w.label('Geçmiş süzgeci').length, 0)
+  assert.doesNotMatch(w.r.text(w.panel('gecmis')), /Tümü \(|Bekleyen \(|Ödenen \(|Ödeme yok \(/)
+  // The first ten of 25, in the server's order; the button says how many are left.
   assert.deepEqual(ids(), range(1, 10))
-  assert.deepEqual(more().map(node => [w.r.text(node), node.props.type]), [['Daha fazla göster (15)', 'button']])
+  assert.deepEqual(more().map(node => [w.r.text(node), node.props.type, node.props['data-more']]), [['Daha fazla göster (15)', 'button', true]])
   assert.match(more()[0].props.className, /(^| )min-h-11( |$)/)
-  // Row 14 is not on the screen yet and still carries the item of appointment 101: row 1 is judged over all the rows.
-  assert.match(card(1), /^ÖDEME YOKTamamlandıM1#101.*Bu kayıttan ödemeYokBu randevunun hakedişi aynı randevunun diğer kaydında gösteriliyor/)
-  assert.doesNotMatch(card(1), /₺|AKTARIM/)
+  assert.match(card(1), /^AKTARIM SIRADATamamlandıM1#101Müşterinin ödediği110,00 ₺Platform payı− 10,00 ₺Net hakediş50,00 ₺NomuPay hesabınıza aktarılacak/, 'the row as it is')
   await w.press(more()[0])
   assert.deepEqual(ids(), range(1, 20))
   assert.equal(w.r.text(more()[0]), 'Daha fazla göster (5)')
-  assert.match(card(14), /^AKTARIM SIRADATamamlandıM14#101.*Platform payı− 10,00 ₺Net hakediş100,00 ₺NomuPay hesabınıza aktarılacak/)
   await w.press(more()[0])
   assert.deepEqual(ids(), range(1, 25))
   assert.deepEqual(more(), [], 'nothing left to show')
-  // An opened detail survives the cards that are added after it.
+  // An opened detail survives the cards that are added after it and a reread in the background.
   await w.press(w.r.find((node, parents) => node.type === 'button' && w.r.text(node) === 'Detayları gör' && parents.some(p => p.props['data-settlement'] === 2))[0])
   assert.match(card(2), /Detayları gizle/)
-  // A reread in the background keeps the filter and the number of opened cards.
   const reads = w.reads('business-settlements')
   await reread()
   assert.equal(w.reads('business-settlements'), reads + 1)
   assert.deepEqual(ids(), range(1, 25))
-  assert.deepEqual(state(), ALL)
   assert.match(card(2), /Detayları gizle/)
-
-  await pick('Ödeme yok')
-  assert.deepEqual(state(), [['Tümü (25)', false], ['Bekleyen (12)', false], ['Ödenen (5)', false], ['Ödeme yok (8)', true]])
-  assert.deepEqual(ids(), [1, ...range(19, 25)])
-  assert.deepEqual(more(), [])
-  // Every strip is a label; a code that has none is "Diğer işlem".
-  const VOID = 'Bu kayıttan ödemeYokRandevu iptal ya da iade edildi; bu randevudan hakediş doğmadı', PLAIN = 'Bu kayıttan ödemeYokBu randevudan hakediş doğmadı'
-  for (const [id, strip, note] of [[19, 'Karta iade', VOID], [20, 'İptal (ücretsiz telafi)', VOID], [21, 'Tamamlandı', PLAIN], [22, 'Diğer işlem', PLAIN], [23, 'İptal (24+ saat)', VOID], [24, 'Müşteri Gelmedi', PLAIN], [25, 'Reddedildi', VOID]]) {
-    assert.ok(card(id).startsWith('ÖDEME YOK' + strip + 'M' + id + '#' + (100 + id)), id + ': ' + card(id))
-    assert.ok(card(id).includes(note), id + ': ' + card(id))
+  assert.equal(w.r.text(w.panel('ozet')), totals, 'the page touched no amount')
+  // Every strip is a label; a code that has none is "Diğer işlem". A row without a share shows "Yok", a cancelled one "İptal".
+  for (const [id, strip] of [[19, 'Karta iade'], [20, 'İptal (ücretsiz telafi)'], [21, 'Tamamlandı'], [22, 'Diğer işlem'], [23, 'İptal (24+ saat)'], [24, 'Müşteri Gelmedi'], [25, 'Reddedildi']]) {
+    assert.ok(card(id).startsWith((id === 23 ? 'İPTAL' : 'ÖDEME YOK') + strip + 'M' + id + '#' + (100 + id)), id + ': ' + card(id))
+    assert.match(card(id), /Bu kayıttan ödemeYok/, id)
     assert.doesNotMatch(card(id), /₺/, 'row ' + id)
   }
-  for (const id of [21, 22, 24]) assert.doesNotMatch(card(id), /iptal ya da iade/, 'row ' + id + ' was not cancelled')
   assert.doesNotMatch(w.r.text(w.panel('gecmis')), /iade_kart|iptal_free_rebooking|yeni_senaryo|iptal_24plus|gelmedi|reddedildi|tamamlandi/, 'no raw code')
-  await reread()
-  assert.deepEqual(ids(), [1, ...range(19, 25)], 'the filter survives the reread')
-  assert.equal(chips()[3].props['aria-pressed'], true)
-
-  // Another filter starts at ten again.
-  await pick('Bekleyen')
-  assert.deepEqual(ids(), range(2, 11))
-  assert.equal(w.r.text(more()[0]), 'Daha fazla göster (2)')
-  await w.press(more()[0])
-  assert.deepEqual(ids(), [...range(2, 12), 14])
-  assert.deepEqual(more(), [])
-  for (const id of ids()) assert.match(card(id), /^AKTARIM SIRADA.*Net hakediş100,00 ₺/, 'row ' + id)
-  await pick('Ödenen')
-  assert.deepEqual(ids(), [13, 15, 16, 17, 18])
-  assert.deepEqual(more(), [])
-  // Five of 25 cards are on the screen: the summary is still the sum over every row.
-  assert.equal(w.r.text(w.panel('ozet')), totals)
-  for (const id of ids()) assert.match(card(id), /^AKTARILDI.*Hesabınıza geçen100,00 ₺/, 'row ' + id)
-  await pick('Bekleyen')
-  assert.deepEqual(ids(), range(2, 11), 'ten again after a change of filter')
-  await pick('Tümü')
-  assert.deepEqual(state(), ALL)
-  assert.deepEqual(ids(), range(1, 10))
-  assert.equal(w.r.text(more()[0]), 'Daha fazla göster (15)')
-  // The same filter again changes nothing.
-  await w.press(more()[0])
-  await pick('Tümü')
-  assert.deepEqual(ids(), range(1, 20))
-  // No filter and no page ever touched the amounts of the summary.
-  assert.equal(w.r.text(w.panel('ozet')), totals)
-  assert.equal(w.reads('business-earnings/12'), 3, 'a filter or a page reads nothing')
-
-  // An empty filter says so; a row that is not judged is under "Tümü" only.
-  t.mock.timers.reset()
-  let reply = () => ({ data: summaryOf({ odenen: { toplam: 200, adet: 2 }, kalemler: [201, 202].map(id => item(id, { sinif: 'odendi', asama: 'aktarildi', odemeTarihi: paidAt })) }) })
-  const few = await earnings(t, { settlements: [row(1, 201), row(2, 202)], summary: () => reply() })
-  const fewChips = () => few.r.find((node, parents) => node.type === 'button' && 'aria-pressed' in node.props && inHistory(parents))
-  const fewState = () => fewChips().map(node => [few.r.text(node), node.props['aria-pressed']])
-  assert.deepEqual(fewState(), [['Tümü (2)', true], ['Bekleyen (0)', false], ['Ödenen (2)', false], ['Ödeme yok (0)', false]])
-  assert.equal(few.r.find(node => node.type === 'button' && /^Daha fazla/.test(few.r.text(node))).length, 0, 'ten or fewer cards need no button')
-  await few.press(fewChips()[3])
-  assert.equal(few.by('data-settlement').length, 0)
-  const empty = few.r.find((node, parents) => node.props.role === 'status' && inHistory(parents))
-  assert.deepEqual(empty.map(node => few.r.text(node)), ['Bu süzgeçte kayıt yok.'])
-  assert.doesNotMatch(few.r.text(few.panel('gecmis')), /Henüz hesaplaşma kaydı yok/, 'not the text of an empty history')
-  // The summary cannot be read again and a new row comes: it is not judged, so it is in no filter but "Tümü".
-  reply = () => { throw Error('Sunucu hatası') }
-  few.state.settlements = [row(1, 201), row(2, 202), row(3, 999, { servis_payi: 350 })]
-  await few.press(few.label('Kazançları yenile')[0])
-  assert.deepEqual(fewState(), [['Tümü (3)', false], ['Bekleyen (0)', false], ['Ödenen (2)', false], ['Ödeme yok (0)', true]])
-  assert.equal(few.by('data-settlement').length, 0)
-  await few.press(fewChips()[0])
-  assert.deepEqual(few.by('data-settlement').map(node => node.props['data-settlement']), [1, 2, 3])
-  assert.match(few.r.text(few.by('data-settlement', 3)[0]), /^DURUM GÜNCELLENEMEDİTamamlandı.*Bu kayıttan ödeme–/)
+  assert.equal(w.reads('business-earnings'), 0)
 })
 
-// The window rereads on every focus: what the reader chose in the history must outlive the round, whatever the order of its answers.
+// The window rereads on every focus: what the reader chose in the history must outlive the round.
 const historyRow = (id, patch) => ({ id, attributes: { senaryo: 'tamamlandi', durum: 'hesaplandi', servis_payi: 100, platform_komisyonu: 10, odenen_tutar: 110, createdAt: '2026-12-20T09:00:00.000Z', visit: { id: 400 + id, customerName: 'M' + id }, ...patch } })
-const historyItem = (id, patch) => ({ randevuId: 400 + id, sinif: 'bekleyen', tutar: 100, kanal: 'nomupay', asama: 'aktarim_bekliyor', tarih: '2026-12-20T09:00:00.000Z', odemeTarihi: null, ...patch })
 const span = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i)
 function historyTools(w) {
   const inHistory = parents => parents.some(p => p.props.id === 'kazanc-gecmis')
-  const chips = () => w.r.find((node, parents) => node.type === 'button' && 'aria-pressed' in node.props && inHistory(parents))
   const more = () => w.r.find((node, parents) => node.type === 'button' && /^Daha fazla göster/.test(w.r.text(node)) && inHistory(parents))
   return {
-    chips: () => chips().map(node => w.r.text(node) + (node.props['aria-pressed'] ? '*' : '')).join(' '),
     ids: () => w.by('data-settlement').map(node => node.props['data-settlement']),
     card: id => w.r.text(w.by('data-settlement', id)[0]),
-    pick: name => w.press(chips().find(node => w.r.text(node).startsWith(name + ' ('))),
     more: () => w.press(more()[0]),
     detail: id => w.press(w.r.find((node, parents) => node.type === 'button' && w.r.text(node) === 'Detayları gör' && parents.some(p => p.props['data-settlement'] === id))[0]),
     reread: () => w.press(w.label('Kazançları yenile')[0]),
@@ -936,132 +774,61 @@ function historyTools(w) {
   }
 }
 
-test('history without a summary: a reread keeps the old view, its filter, pages and open detail until the summary answers; another business starts by waiting', async t => {
+test('history reread: a round on its way or failed takes nothing down; the cards, the opened pages and an open detail stay; another business starts by waiting', async t => {
   const paid = { sgate_released_at: new Date(2026, 11, 18, 12).toISOString() }
   const settlements = [...span(1, 12).map(id => historyRow(id)), historyRow(13, paid), historyRow(14, paid)]
-  let reply = () => { throw Error('Sunucu hatası') }
-  const w = await earnings(t, { settlements, summary: () => reply() })
+  const w = await earnings(t, { settlements })
   const h = historyTools(w)
-  const OLD = 'Tümü (14) Bekleyen (12)* Ödenen (2) Ödeme yok (0)'
-  await h.pick('Bekleyen')
   await h.more()
   await h.detail(2)
-  const seen = () => [h.chips(), h.ids(), /Detayları gizle/.test(h.card(2)), h.waits(), w.r.text(w.tab('Geçmiş'))]
-  const KEPT = [OLD, span(1, 12), true, [], 'Geçmiş 14']
+  const seen = () => [h.ids(), /Detayları gizle/.test(h.card(2)), h.waits(), w.r.text(w.tab('Geçmiş'))]
+  const KEPT = [span(1, 14), true, [], 'Geçmiş 14']
+  const sums = () => /Toplam Hakediş(.*?) ₺Aktarım Bekleyen(.*?) ₺Aktarılan(.*?) ₺Platform Payı(.*?) ₺/.exec(w.r.text(w.panel('ozet'))).slice(1)
   assert.deepEqual(seen(), KEPT)
-  const totals = w.r.text(w.panel('ozet'))
-  assert.match(totals, /Toplam Hakediş1\.400,00 ₺Aktarım Bekleyen1\.200,00 ₺Aktarılan200,00 ₺/)
-
-  // Failed, then failed again: nothing moves while the round is on its way, and nothing after it.
-  let free = w.hold(/business-earnings/)
+  assert.deepEqual(sums(), ['1.400,00', '1.200,00', '200,00', '140,00'], 'the sums of the rows on the screen')
+  // The rows are on their way: nothing moves.
+  let free = w.hold(/business-settlements/)
   await h.reread()
-  assert.deepEqual(seen(), KEPT, 'the summary is on its way')
-  assert.equal(w.r.text(w.panel('ozet')), totals)
-  assert.match(h.card(1), /^AKTARIM SIRADA.*Net hakediş100,00 ₺/)
+  assert.deepEqual(seen(), KEPT, 'the rows are on their way')
+  assert.deepEqual(sums(), ['1.400,00', '1.200,00', '200,00', '140,00'])
   await free()
-  assert.deepEqual(seen(), KEPT, 'the summary failed again')
-  assert.deepEqual(w.by('role', 'alert'), [], 'no notice, as on mobile')
-
-  // Failed, then read: the old view until the answer, then the server's, in the same list.
-  reply = () => ({ data: summaryOf({
-    kazanilan: { bugun: 0, hafta: 1400, ay: 1400, yil: 1400, toplam: 1400, adet: 14 }, bekleyen: { toplam: 1200, adet: 12, nomupay: 1200, iban: 0, incelemede: 0 }, odenen: { toplam: 200, adet: 2 },
-    kalemler: [...span(1, 12).map(id => historyItem(id)), ...[13, 14].map(id => historyItem(id, { sinif: 'odendi', asama: 'aktarildi', odemeTarihi: paid.sgate_released_at }))],
-  }) })
-  free = w.hold(/business-earnings/)
+  assert.deepEqual(seen(), KEPT, 'the same rows again')
+  // The round fails: the rows read before stay under the error box; the summary hides, as before a first answer.
+  w.state.fail = /business-settlements/
   await h.reread()
+  assert.deepEqual(seen(), KEPT, 'the rows read before stay')
+  assert.equal(w.r.text(w.by('role', 'alert')[0]), 'Sunucu hatasıTekrar dene', 'one box, under the title')
+  assert.equal(w.r.text(w.panel('ozet')), '', 'no sum is shown that may be out of date')
+  // Read again: the same rows, the error gone.
+  w.state.fail = null
+  await h.reread()
+  assert.deepEqual(w.by('role', 'alert'), [])
   assert.deepEqual(seen(), KEPT)
-  assert.equal(w.r.text(w.panel('ozet')), totals)
-  await free()
-  assert.deepEqual(seen(), KEPT, 'the list was not taken down for the summary')
-  assert.match(w.r.text(w.panel('ozet')), /Aktarım Bekleyen1\.200,00 ₺.*NomuPay hesabınıza aktarılacak1\.200,00 ₺/, 'the server\'s summary with its channel rows')
-
-  // Another business: nothing of the first one's fallback; it waits for its own first answers.
-  // BusinessProvider keys the page by the business, so this is a new page: the check guards that, not the id checks inside useList.
+  assert.deepEqual(sums(), ['1.400,00', '1.200,00', '200,00', '140,00'])
+  // New rows come first: the cards on the screen stay, all of them, and the sums follow the rows.
+  w.state.settlements = [historyRow(99), ...settlements]
+  await h.reread()
+  assert.deepEqual([h.ids(), /Detayları gizle/.test(h.card(2)), w.r.text(w.tab('Geçmiş'))], [[99, ...span(1, 14)], true, 'Geçmiş 15'], 'the fourteen that were on the screen, with the new one')
+  assert.deepEqual(sums(), ['1.500,00', '1.300,00', '200,00', '150,00'])
+  // Another business: nothing of the first one's; it waits for its own first answers.
   t.mock.timers.reset()
-  reply = () => { throw Error('Sunucu hatası') }
-  const two = await earnings(t, { services: [12, 13], settlements, summary: () => reply() })
+  const two = await earnings(t, { services: [12, 13], settlements })
   const other = historyTools(two)
   assert.equal(other.ids().length, 10)
-  free = two.hold(/business-earnings\/13/)
+  free = two.hold(/business-settlements\/13/)
   two.session.setSelected(13)
   await two.r.settle()
-  assert.deepEqual(other.ids(), [], 'no card of business 12 and none before the summary of 13 answered')
+  assert.deepEqual(other.ids(), [], 'no card of business 12 before the rows of 13 answered')
   assert.doesNotMatch(two.r.text(), /Toplam Hakediş/)
   await free()
-  assert.equal(other.ids().length, 10, 'its own fallback')
-  assert.equal(two.reads('business-earnings/13'), 1)
-})
-
-test('history reread, rows before the summary: the cards keep their verdicts until the round\'s summary answers; "Durum güncellenemedi" only when it failed', async t => {
-  // Rows 1-3 earned; 4-16 did not. Thirteen cards under "Ödeme yok".
-  const old = span(1, 16).map(id => historyRow(id))
-  const summary = ids => ({ data: summaryOf({ bekleyen: { toplam: ids.length * 100, adet: ids.length, nomupay: ids.length * 100, iban: 0, incelemede: 0 }, kalemler: ids.map(id => historyItem(id)) }) })
-  let reply = () => summary([1, 2, 3])
-  const w = await earnings(t, { settlements: old, summary: () => reply() })
-  const h = historyTools(w)
-  await h.pick('Ödeme yok')
-  await h.more()
-  await h.detail(5)
-  const seen = () => [h.chips(), h.ids(), /Detayları gizle/.test(h.card(5)), h.waits(), w.r.text(w.tab('Geçmiş'))]
-  const KEPT = ['Tümü (16) Bekleyen (3) Ödenen (0) Ödeme yok (13)*', span(4, 16), true, [], 'Geçmiş 16']
-  assert.deepEqual(seen(), KEPT)
-  const calm = () => assert.doesNotMatch(w.r.text(), /GÜNCELLENEMEDİ|yenilenemedi/)
-
-  // Round 2: a new row 17 that the new summary has an item for. The rows answer first.
-  w.state.settlements = [...old, historyRow(17)]
-  reply = () => summary([1, 2, 3, 17])
-  let free = w.hold(/business-earnings/)
-  await h.reread()
-  assert.equal(w.reads('business-settlements'), 2, 'the rows were read')
-  assert.deepEqual(seen(), KEPT, 'the round\'s summary is on its way: the rows of the last round stay')
-  calm()
-  await free()
-  assert.deepEqual(seen(), ['Tümü (17) Bekleyen (4) Ödenen (0) Ödeme yok (13)*', span(4, 16), true, [], 'Geçmiş 17'], 'row 17 was never called a row without earnings')
-  calm()
-
-  // Round 3: the summary answers first with a new item for row 4, the rows later. The rows on the screen are judged by the new summary at once.
-  reply = () => summary([1, 2, 3, 4, 17])
-  free = w.hold(/business-settlements/)
-  await h.reread()
-  const NEXT = ['Tümü (17) Bekleyen (5) Ödenen (0) Ödeme yok (12)*', span(5, 16), true, [], 'Geçmiş 17']
-  assert.deepEqual(seen(), NEXT, 'row 4 earned: it left the filter, the others stayed')
-  calm()
-  await free()
-  assert.deepEqual(seen(), NEXT, 'the late rows changed nothing')
-  calm()
-
-  // Round 4: a new row 18, the rows first, and this time the summary fails.
-  w.state.settlements = [...old, historyRow(17), historyRow(18, { servis_payi: 350 })]
-  reply = () => { throw Error('Sunucu hatası') }
-  free = w.hold(/business-earnings/)
-  await h.reread()
-  assert.deepEqual(seen(), NEXT, 'not judged before the summary answered')
-  calm()
-  await free()
-  assert.equal(w.r.text(w.by('role', 'alert')[0]), 'Hakediş özeti yenilenemedi; son okunan tutarlar gösteriliyor.Tekrar dene')
-  assert.equal(h.chips(), 'Tümü (18) Bekleyen (5) Ödenen (0) Ödeme yok (0)*', 'a row the old summary has no item for is under "Tümü" only')
-  assert.deepEqual(h.waits(), ['Bu süzgeçte kayıt yok.'])
-  await h.pick('Tümü')
-  await h.more()
-  assert.deepEqual(h.ids(), span(1, 18))
-  assert.match(h.card(17), /^AKTARIM SIRADA.*Net hakediş100,00 ₺/, 'the item read before stays')
-  for (const id of [5, 18]) {
-    assert.match(h.card(id), /^DURUM GÜNCELLENEMEDİTamamlandı.*Bu kayıttan ödeme–/, 'row ' + id)
-    assert.doesNotMatch(h.card(id), /doğmadı|₺/, 'row ' + id)
-  }
-  // Read again: the verdicts are back.
-  reply = () => summary([1, 2, 3, 4, 17, 18])
-  await h.reread()
-  calm()
-  assert.equal(h.chips(), 'Tümü (18)* Bekleyen (6) Ödenen (0) Ödeme yok (12)')
+  assert.equal(other.ids().length, 10, 'its own rows')
+  assert.equal(two.reads('business-settlements/13'), 1)
 })
 
 // An independent review, 2026-12-24: a reread that moved a card out of the visible list closed its window and its detail.
-test('history: the payment window and the open details belong to the list, by row: a reread that moves or hides the card closes neither', async t => {
-  const all = ids => ({ data: summaryOf({ kalemler: ids.map(id => historyItem(id)) }) })
+test('history: the payment window and the open details belong to the list, by row: a reread that moves the card closes neither; a row that is gone closes the window for good', async t => {
   const old = span(1, 12).map(id => historyRow(id))
-  let reply = () => all(span(1, 12))
-  const w = await earnings(t, { settlements: old, summary: () => reply() })
+  const w = await earnings(t, { settlements: old })
   const h = historyTools(w)
   const windows = () => w.r.find(node => node.type === 'x-payment')
   const pay = id => w.press(w.r.find((node, parents) => node.type === 'button' && w.r.text(node) === 'Ödeme durumu' && parents.some(p => p.props['data-settlement'] === id))[0])
@@ -1076,48 +843,33 @@ test('history: the payment window and the open details belong to the list, by ro
   assert.deepEqual(windows().map(node => [node.props.a.id, node.props.role]), [[410, 'servis']], 'the window stayed open')
   assert.ok(!windows()[0].parents.some(p => 'data-settlement' in p.props), 'one window for the list, outside the cards')
   assert.ok(open(10), 'the detail stayed open')
-  assert.equal(h.chips(), 'Tümü (13)* Bekleyen (12) Ödenen (0) Ödeme yok (1)')
   assert.equal(w.r.text(w.r.find(node => node.type === 'button' && /^Daha fazla göster/.test(w.r.text(node)))[0]), 'Daha fazla göster (2)')
-  // Another filter starts at ten again; the window is not the filter's.
-  await h.pick('Bekleyen')
-  assert.deepEqual(h.ids(), span(1, 10))
-  assert.equal(windows().length, 1)
   windows()[0].props.onClose()
   await w.r.settle()
   assert.equal(windows().length, 0)
   assert.ok(open(10))
-
-  // B: under "Ödeme yok" a card with its window open is not judged after a failed summary, so it leaves the filter. The window stays.
+  // B: the row of the open window is gone from the list: the window closes for good; its detail stays for when it returns.
   t.mock.timers.reset()
   const rows = span(1, 4).map(id => historyRow(id))
-  reply = () => all([1])
-  const b = await earnings(t, { settlements: rows, summary: () => reply() })
+  const b = await earnings(t, { settlements: rows })
   const g = historyTools(b)
   const bWindows = () => b.r.find(node => node.type === 'x-payment').map(node => node.props.a.id)
-  await g.pick('Ödeme yok')
   await g.detail(3)
   await b.press(b.r.find((node, parents) => node.type === 'button' && b.r.text(node) === 'Ödeme durumu' && parents.some(p => p.props['data-settlement'] === 3))[0])
-  assert.deepEqual([g.ids(), bWindows()], [[2, 3, 4], [403]])
-  reply = () => { throw Error('Sunucu hatası') }
-  await g.reread()
-  assert.deepEqual([g.chips(), g.ids(), bWindows()], ['Tümü (4) Bekleyen (1) Ödenen (0) Ödeme yok (0)*', [], [403]], 'the card left the filter, its window did not close')
-  reply = () => all([1])
-  await g.reread()
-  assert.deepEqual([g.ids(), bWindows(), /Detayları gizle/.test(g.card(3))], [[2, 3, 4], [403], true], 'the card is back with its detail open')
-  // The row itself is gone from the list: nothing is left to show a window for.
+  assert.deepEqual([g.ids(), bWindows()], [[1, 2, 3, 4], [403]])
   b.state.settlements = rows.filter(row => row.id !== 3)
   await g.reread()
-  assert.deepEqual([g.ids(), bWindows()], [[2, 4], []])
+  assert.deepEqual([g.ids(), bWindows()], [[1, 2, 4], []])
   b.state.settlements = rows
   await g.reread()
-  assert.deepEqual([g.ids(), bWindows()], [[2, 3, 4], []], 'it does not open by itself when the row returns')
+  assert.deepEqual([g.ids(), bWindows(), /Detayları gizle/.test(g.card(3))], [[1, 2, 3, 4], [], true], 'it does not open by itself when the row returns')
 })
 
 // The second review, 2026-12-24.
 test('history: every card on the screen is kept by row; "Daha fazla göster" adds ten to what is shown; two open details; a row that lost its appointment', async t => {
   const old = span(1, 25).map(id => historyRow(id))
   const fresh = [91, 92, 93].map(id => historyRow(id))
-  const w = await earnings(t, { settlements: old, summary: summaryOf({ kalemler: span(1, 25).map(id => historyItem(id)) }) })
+  const w = await earnings(t, { settlements: old })
   const h = historyTools(w)
   const open = id => /Detayları gizle/.test(h.card(id))
   const windows = () => w.r.find(node => node.type === 'x-payment').map(node => node.props.a.id)
@@ -1135,8 +887,6 @@ test('history: every card on the screen is kept by row; "Daha fazla göster" add
   // Ten more than what is on the screen, not ten more than the count that was asked for before the list grew.
   await h.more()
   assert.deepEqual(h.ids(), [91, 92, 93, ...span(1, 9), ...span(11, 20)])
-  await h.pick('Bekleyen')
-  assert.deepEqual(h.ids(), [...span(1, 9), 11], 'another filter starts at ten')
   // The row of the open window stays in the list but loses its appointment: the window closes for good.
   await w.press(w.r.find((node, parents) => node.type === 'button' && w.r.text(node) === 'Ödeme durumu' && parents.some(p => p.props['data-settlement'] === 3))[0])
   assert.deepEqual(windows(), [403])
@@ -1148,59 +898,15 @@ test('history: every card on the screen is kept by row; "Daha fazla göster" add
   assert.deepEqual(windows(), [], 'it does not open by itself when the appointment is back')
 })
 
-test('history: the summary read has a time limit; a summary that never answers ends its round as failed and lets the rows through', async t => {
-  const old = [historyRow(1), historyRow(2)]
-  const w = await earnings(t, { settlements: old, summary: summaryOf({ kalemler: [historyItem(1)] }) })
-  const h = historyTools(w)
-  assert.ok(w.signal('business-earnings/12') instanceof AbortSignal, 'the read is sent with a signal')
-  assert.equal(w.signal('business-settlements'), undefined)
-  w.state.settlements = [...old, historyRow(3)]
-  w.hold(/business-earnings/)
-  await h.reread()
-  assert.equal(w.reads('business-settlements'), 2)
-  assert.deepEqual([h.ids(), w.r.text(w.tab('Geçmiş'))], [[1, 2], 'Geçmiş 2'], 'the rows wait for the summary of their round')
-  t.mock.timers.tick(19_000)
-  await w.r.settle()
-  assert.deepEqual(h.ids(), [1, 2], 'still inside the limit')
-  assert.deepEqual(w.by('role', 'alert'), [])
-  t.mock.timers.tick(1_000)
-  await w.r.settle()
-  assert.equal(w.r.text(w.by('role', 'alert')[0]), 'Hakediş özeti yenilenemedi; son okunan tutarlar gösteriliyor.Tekrar dene', 'the round ended as failed')
-  assert.deepEqual([h.ids(), w.r.text(w.tab('Geçmiş'))], [[1, 2, 3], 'Geçmiş 3'], 'the rows are through')
-  assert.match(h.card(3), /^DURUM GÜNCELLENEMEDİ/, 'and the new one is not judged by the old summary')
-})
-
-test('summary without a server summary: while a reread waits for its summary the four sums are those of the rows on the screen', async t => {
-  const old = [historyRow(1), historyRow(2)]
-  let reply = () => { throw Error('Sunucu hatası') }
-  const w = await earnings(t, { settlements: old, summary: () => reply() })
-  const h = historyTools(w)
-  const sums = () => /Toplam Hakediş(.*?) ₺Aktarım Bekleyen(.*?) ₺Aktarılan(.*?) ₺Platform Payı(.*?) ₺/.exec(w.r.text(w.panel('ozet'))).slice(1)
-  assert.deepEqual(sums(), ['200,00', '200,00', '0,00', '20,00'])
-  w.state.settlements = [...old, historyRow(3, { servis_payi: 400, platform_komisyonu: 40 })]
-  const free = w.hold(/business-earnings/)
-  await h.reread()
-  assert.equal(w.reads('business-settlements'), 2, 'the new rows answered')
-  assert.deepEqual([sums(), h.ids(), w.r.text(w.tab('Geçmiş'))], [['200,00', '200,00', '0,00', '20,00'], [1, 2], 'Geçmiş 2'], 'the sums, the cards and the count are of the same rows')
-  await free()
-  assert.deepEqual([sums(), h.ids(), w.r.text(w.tab('Geçmiş'))], [['600,00', '600,00', '0,00', '60,00'], [1, 2, 3], 'Geçmiş 3'])
-})
-
-test('history, the first rows of a business answer before their round\'s summary: they wait for it, no card is "Durum güncellenemedi" meanwhile', async t => {
-  // Round 1: the summary is read, the rows are not (another shape). Round 2: the rows answer first.
-  const w = await earnings(t, { settlements: 'bozuk', summary: summaryOf({ kalemler: [historyItem(1)] }) })
+test('history: a reply in another shape is an error with Tekrar dene and no card; the next good read shows the rows', async t => {
+  const w = await earnings(t, { settlements: 'bozuk' })
   const h = historyTools(w)
   assert.deepEqual(h.ids(), [])
+  assert.equal(w.r.text(w.by('role', 'alert')[0]), 'Geçersiz kayıt yanıtı.Tekrar dene')
   w.state.settlements = [historyRow(1), historyRow(2)]
-  const free = w.hold(/business-earnings/)
   await h.reread()
-  assert.equal(w.reads('business-settlements'), 2, 'the rows answered')
-  assert.deepEqual(h.ids(), [], 'they wait for their summary')
-  assert.doesNotMatch(w.r.text(), /GÜNCELLENEMEDİ/)
-  await free()
   assert.deepEqual(h.ids(), [1, 2])
-  assert.match(h.card(2), /^ÖDEME YOK.*hakediş doğmadı/)
-  assert.doesNotMatch(w.r.text(), /GÜNCELLENEMEDİ/)
+  assert.deepEqual(w.by('role', 'alert'), [])
 })
 
 test('E23-06/15 lead_gen shows only the closed screen; an unknown mode a retry', async t => {
@@ -1216,7 +922,6 @@ test('E23-06/15 lead_gen shows only the closed screen; an unknown mode a retry',
   await w.do(() => w.r.press('Tekrar dene'))
   assert.equal(w.by('role', 'tab').length, 3)
 })
-
 // ---- E37: reviews ----
 async function reviewPage(t, { reviews = [], service = {}, fail } = {}) {
   const state = { fail }

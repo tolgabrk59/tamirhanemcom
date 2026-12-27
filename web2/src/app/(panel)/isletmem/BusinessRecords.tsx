@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Info, Landmark, MessagesSquare, ReceiptText, Star, TriangleAlert } from 'lucide-react'
 import ReportReview from '@/components/ReportReview'
 import { mediaUrl, upperTr } from '@/lib/businessRules'
-import { rowEarnings, scenarioLabel, settlementGroup, settlementView, type EarningItem, type RowEarning, type Settlement as SettlementFields, type SettlementGroup } from '@/lib/earningsRules'
+import { scenarioLabel, settlementView, type Settlement as SettlementFields } from '@/lib/earningsRules'
 import { api, mobileButton as btn, panel } from '@/lib/mobil'
 import { money, stepTime } from '@/lib/paymentStatus'
 import { formatAverage, ratingStats } from '@/lib/ratingRules'
@@ -27,7 +27,7 @@ type Review = { id: number; value?: number; comment?: string | null; createdAt?:
 
 type Props =
   | { kind: 'reviews'; id: number; accountId?: number; card?: ReactNode }
-  | { kind: 'settlements'; rows: Settlement[]; visits: Map<number, Visit>; items: Map<number, EarningItem> | null; stale?: boolean }
+  | { kind: 'settlements'; rows: Settlement[]; visits: Map<number, Visit> }
 export default function BusinessRecords(props: Props) {
   return props.kind === 'reviews' ? <Reviews {...props} /> : <Settlements {...props} />
 }
@@ -172,22 +172,20 @@ function ReviewCard({ row, children }: { row: Review; children: ReactNode }) {
 
 /** Cards shown at first and added by each "Daha fazla göster". */
 const PAGE = 10
-type Filter = 'tumu' | SettlementGroup
-const FILTERS: [Filter, string][] = [['tumu', 'Tümü'], ['bekleyen', 'Bekleyen'], ['odenen', 'Ödenen'], ['yok', 'Ödeme yok']]
 const ring = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500'
 
 /** The first control of a card that is on the screen. */
 const control = (root: HTMLElement | null, id: number) => root?.querySelector<HTMLElement>('[data-settlement="' + id + '"] :is(button:not(:disabled), a[href])')
 
 /**
- * visits: the full appointment records, which carry more than the settlement's own copy. items: the server's result per appointment.
- * items null: the summary could not be read; every card then shows the old view of its own row, as on mobile.
- * stale: the items are from a summary read before these rows; a row without an item is then not judged.
+ * The history as the app lists it (OdemeTakibi.tsx:704-739): every row the server sent, in its order. There is no filter,
+ * by the user's decision of 2026-12-27 ("süzgeç mobildeki gibi"): the app has none on this screen.
+ * visits: the full appointment records, which carry more than the settlement's own copy.
+ * The web's own, kept: ten cards at a time ("Daha fazla göster"), and a reread that takes nothing down that was opened.
  */
-function Settlements({ rows, visits, items, stale = false }: { rows: Settlement[]; visits: Map<number, Visit>; items: Map<number, EarningItem> | null; stale?: boolean }) {
+function Settlements({ rows, visits }: { rows: Settlement[]; visits: Map<number, Visit> }) {
   // All of it lives here, above the cards and by row: a reread in the background gives new rows, and a card that moves or
-  // leaves the list for a while keeps its open detail and its payment window.
-  const [filter, setFilter] = useState<Filter>('tumu')
+  // goes keeps its open detail and its payment window.
   const [shown, setShown] = useState(PAGE)
   const [expanded, setExpanded] = useState<ReadonlySet<number>>(new Set())
   const [paying, setPaying] = useState<number | null>(null)
@@ -207,42 +205,27 @@ function Settlements({ rows, visits, items, stale = false }: { rows: Settlement[
     const id = closed.current
     closed.current = paying
     if (paying !== null || id === null) return
-    // After the window's own cleanup. The button of the card if it is on the screen again, else the filter in use: never the body.
+    // After the window's own cleanup. The button of the first card on the screen, else the list's own button: never the body.
     const timer = setTimeout(() => {
       if (document.activeElement && document.activeElement !== document.body) return
-      (control(root.current, id) ?? root.current?.querySelector<HTMLElement>('button[aria-pressed="true"]'))?.focus()
+      const place = control(root.current, rows[0]?.id ?? -1) ?? root.current?.querySelector<HTMLElement>('[data-more]')
+      place?.focus()
     }, 0)
     return () => clearTimeout(timer)
-  }, [paying])
+  }, [paying, rows])
   const paid = paying === null ? undefined : rows.find(row => row.id === paying)
   const paidVisit = paid?.visit ? visits.get(paid.visit.id) ?? paid.visit : null
   const gone = paying !== null && !paidVisit
   // The row of the open window is no longer in the list, or has no appointment any more: there is nothing to show a window for.
   useEffect(() => { if (gone) setPaying(null) }, [gone])
   if (!rows.length) return <Empty Icon={ReceiptText} title="Henüz hesaplaşma kaydı yok" text="Tamamlanan randevularınız burada görünecek" />
-  // Over every row, never over the filtered or cut list: the carrier of an appointment is chosen among all its rows.
-  const earnings = items && rowEarnings(rows, items, stale)
-  const cards = rows.map(row => {
-    const earning = earnings ? earnings.get(row.id) ?? {} : null
-    const view = settlementView(row, earning)
-    return { row, earning, view, group: settlementGroup(row, view, earning) }
-  })
-  const matching = filter === 'tumu' ? cards : cards.filter(card => card.group === filter)
   // As many as were asked for, and never fewer than reach the lowest card that was on the screen and is still in the list.
-  const count = Math.max(shown, matching.reduce((at, card, i) => seen.current.has(card.row.id) ? i + 1 : at, 0))
-  const visible = matching.slice(0, count)
-  // A card that is only out of this filter for a while (not judged after a failed summary) is still remembered.
-  const listed = new Set(matching.map(card => card.row.id))
-  seen.current = new Set([...visible.map(card => card.row.id), ...rows.filter(row => seen.current.has(row.id) && !listed.has(row.id)).map(row => row.id)])
-  const rest = matching.length - visible.length
-  function pick(next: Filter) {
-    if (next === filter) return
-    seen.current = new Set()
-    setFilter(next)
-    setShown(PAGE)
-  }
+  const count = Math.max(shown, rows.reduce((at, row, i) => seen.current.has(row.id) ? i + 1 : at, 0))
+  const visible = rows.slice(0, count)
+  seen.current = new Set(visible.map(row => row.id))
+  const rest = rows.length - visible.length
   function more() {
-    added.current = matching[count]?.row.id ?? null
+    added.current = rows[count]?.id ?? null
     setShown(count + PAGE)
   }
   const toggle = (id: number) => setExpanded(old => { const next = new Set(old); if (!next.delete(id)) next.add(id); return next })
@@ -251,53 +234,41 @@ function Settlements({ rows, visits, items, stale = false }: { rows: Settlement[
     // Its own box around the spaced one: the spacing of a list would move the window from its place (bottom sheet, centred from sm).
     <div ref={root}>
      <div className="space-y-4">
-      <div role="group" aria-label="Geçmiş süzgeci" className="flex flex-wrap gap-2">
-        {FILTERS.map(([key, label]) => (
-          <button key={key} type="button" aria-pressed={filter === key} onClick={() => pick(key)}
-            className={cn(ring, 'min-h-11 rounded-full border px-4 text-sm font-semibold', filter === key ? 'border-[#FFC507] bg-[#FFC507] text-slate-900' : 'border-th-border/20 bg-th-bg text-th-fg-sub')}>
-            {label} ({key === 'tumu' ? cards.length : cards.filter(card => card.group === key).length})
-          </button>
+      <div className="grid gap-4 md:grid-cols-2 md:items-start">
+        {visible.map(row => (
+          <SettlementCard key={row.id} row={row} view={settlementView(row)} visit={row.visit ? visits.get(row.visit.id) ?? row.visit : null}
+            expanded={expanded.has(row.id)} onToggle={() => toggle(row.id)} onPayment={() => setPaying(row.id)} />
         ))}
       </div>
-      {visible.length ? (
-        <div className="grid gap-4 md:grid-cols-2 md:items-start">
-          {visible.map(({ row, earning, view }) => (
-            <SettlementCard key={row.id} row={row} earning={earning} view={view} visit={row.visit ? visits.get(row.visit.id) ?? row.visit : null}
-              expanded={expanded.has(row.id)} onToggle={() => toggle(row.id)} onPayment={() => setPaying(row.id)} />
-          ))}
-        </div>
-      ) : <p role="status" className={cn(panel, 'text-center text-sm text-th-fg-sub')}>Bu süzgeçte kayıt yok.</p>}
       {rest > 0 && (
-        <button type="button" onClick={more} className={cn(ring, 'inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-th-border/25 px-3 text-sm font-semibold hover:border-brand-500')}>
+        <button type="button" data-more onClick={more} className={cn(ring, 'inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-th-border/25 px-3 text-sm font-semibold hover:border-brand-500')}>
           Daha fazla göster ({rest})
         </button>
       )}
      </div>
-      {/* One window for the list, keyed by its row: it does not close when its card moves or leaves the filter. */}
+      {/* One window for the list, keyed by its row: it does not close when its card moves or goes. */}
       {paid && paidVisit && <PaymentDialog key={paid.id} a={paidVisit} role="servis" onClose={() => setPaying(null)} />}
     </div>
   )
 }
 
 /**
- * earning.item: none when this row earned nothing; its share and commission are then shown as nothing, whatever the row holds.
- * earning null: no summary. The card is the row as it is (OdemeTakibi.tsx:768 with kalemSinifi null, badge of 492-520).
- * view: the badge and the amount, read once in the list so that its filters and the card cannot disagree.
+ * The card is the row as it is (GecmisKart, OdemeTakibiKartlari.tsx:325-390): the badge from the row's own marks
+ * (kayitDurumu, OdemeTakibi.tsx:463-487) and the row's own share (:334). view: that badge and that share.
  * expanded, onToggle, onPayment: the open detail and the payment window are the list's, so they outlive the card.
  */
-function SettlementCard({ row, earning, view, visit, expanded, onToggle, onPayment }: {
-  row: Settlement; earning: RowEarning | null; view: ReturnType<typeof settlementView>; visit: Visit | null; expanded: boolean; onToggle: () => void; onPayment: () => void
+function SettlementCard({ row, view, visit, expanded, onToggle, onPayment }: {
+  row: Settlement; view: ReturnType<typeof settlementView>; visit: Visit | null; expanded: boolean; onToggle: () => void; onPayment: () => void
 }) {
-  const { item, why } = earning ?? {}
-  // The amount of the card and the amount in its note are one number: the item's. Without a summary it is the row's own share.
   const { status, share } = view
   const credit = row.platform_kredi_faturasi
   const rate = Number(row.komisyon_orani)
   const tone = status.tone
   const slot = slotText(visit && { date: visit.appointmentDate, timeSlot: visit.timeSlot })
-  const paidAt = status.paid ? stepTime(earning ? item?.odemeTarihi : row.odeme_tarihi || row.sgate_released_at) : ''
+  // OdemeTakibiKartlari.tsx:337, 384: the time of the payment when the row has one, else the day of the record.
+  const paidAt = stepTime(row.odeme_tarihi || row.sgate_released_at)
   const created = new Date(row.createdAt || '')
-  const lines: [string, string][] = share <= 0 ? [['Bu kayıttan ödeme', why === 'unknown' ? '–' : 'Yok']] : [
+  const lines: [string, string][] = share <= 0 ? [['Bu kayıttan ödeme', 'Yok']] : [
     ['Müşterinin ödediği', money(row.odenen_tutar)],
     ...(Number(row.kullanici_iade) > 0 ? [['Müşteriye iade', '− ' + money(row.kullanici_iade)] as [string, string]] : []),
     [credit ? 'Kredi farkı' : 'Platform payı' + (rate > 0 ? ' (%' + rate.toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ')' : ''), '− ' + money(row.platform_komisyonu)],

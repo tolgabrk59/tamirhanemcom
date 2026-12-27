@@ -19,13 +19,11 @@ module.exports=async function runSelection(browser,origin,width,state){
   const cancellations=process.argv.includes('--cancellations')
   const earnings=process.argv.includes('--earnings')
   let paymentMode='error',settlements=0,releaseConfig
-  // HAKEDIS.md §2: the earnings summary of the fixture business. summaryFault: a status code, or 'shape' for a reply in another shape.
+  // HAKEDIS.md §2: the earnings summary of the fixture business, read by the panel home only (the Kazanç screen sums its own rows).
+  // summaryFault: a status code, or 'shape' for a reply in another shape.
   let summaryFault=0
-  // The summary answers when the scenario says so: the rows of a round can then be on the screen's side before it.
-  let summaryGate=null
-  const holdSummary=()=>{let free;summaryGate=new Promise(resolve=>{free=resolve});return()=>{summaryGate=null;free()}}
   const isRead=name=>res=>(new URL(res.url()).searchParams.get('path')||'').startsWith(name+'/')
-  // A long history (17 cards) for the filters and "Daha fazla göster": 6 more waiting, 3 more paid, 4 more that earned nothing.
+  // A long history (17 cards) for "Daha fazla göster": 13 more rows of business 11, 9 with a share of 30 that waits, 4 that earned nothing.
   let manyRows=false
   // A settlement that was written since the last read: it comes first in the list.
   let newRow=false
@@ -78,7 +76,6 @@ module.exports=async function runSelection(browser,origin,width,state){
       if(path==='/api/users/me')return reply({id,services:[shop]})
       if(path==='/api/randevu-hesaplasmalari/ozet'){
         summaryReads.push([id,q.get('servisId'),q.get('kalemler')])
-        if(summaryGate)await summaryGate
         if(typeof summaryFault==='number'&&summaryFault)return reply({error:{message:'Deneme hatası'}},summaryFault)
         return reply({data:{servisId:11,hesaplandi:new Date().toISOString(),
           kazanilan:{bugun:0,hafta:300,ay:300,yil:300,toplam:300,adet:2},
@@ -470,90 +467,48 @@ module.exports=async function runSelection(browser,origin,width,state){
       assert.equal(settlements,0)
       assert.deepEqual(summaryReads,[])
 
-      // The summary does not answer: as on mobile (OdemeTakibi.tsx:481-520) the old sums over the rows and the old badges, no notice.
-      summaryFault=503
+      // The screen sums the rows of randevu-hesaplasmalari as the app does (OdemeTakibi.tsx:449-460) and never asks for the summary
+      // (randevu-hesaplasmalari/ozet): no channel row, no fallback from a summary to the rows, no stale box.
       paymentMode='enabled'
       await refresh.click()
       await pending.waitFor()
       const summary=page.locator('#kazanc-ozet')
       const history=page.locator('#kazanc-gecmis')
       await summary.getByText('Toplam Hakediş').waitFor()
-      assert.equal(await page.getByRole('alert').filter({hasText:/Hakediş|Tutarlar|yenilenemedi/}).count(),0,'no notice, as on mobile')
+      assert.equal(await page.getByRole('alert').filter({hasText:/Hakediş|Tutarlar|yenilenemedi/}).count(),0,'no notice')
       assert.doesNotMatch(await summary.innerText(),/NomuPay hesabınıza aktarılacak|Platformdan IBAN|NaN|Tutarlar gösterilemiyor/)
+      // OdemeTakibi.tsx:454-460: the rows with a share that are not cancelled are 100 (255, servise_odendi: paid) and 103 (45, bekliyor:
+      // waiting); their fees are 45 + 15. 101 is another business (the proxy's service filter), 102 a free_rebook_* audit row, 104 and 105 cancelled.
       assert.match(await summary.innerText(),/Toplam Hakediş\s+300,00/)
       assert.match(await summary.innerText(),/Aktarım Bekleyen\s+45,00/)
       assert.match(await summary.innerText(),/Aktarılan\s+255,00/)
       assert.match(await summary.innerText(),/Platform Payı\s+60,00/)
       await openTab(/^Geçmiş/)
-      assert.equal(await page.locator('[data-settlement]').count(),4,'the cards show the old view of their rows')
+      assert.equal(await page.locator('[data-settlement]').count(),4,'the rows of business 11 as they are')
       assert.match(await page.locator('[data-settlement="100"]').innerText(),/^IBAN'A ÖDENDİ[\s\S]*Hesabınıza geçen\s+255,00/)
       assert.match(await page.locator('[data-settlement="103"]').innerText(),/^AKTARIM SIRADA[\s\S]*Net hakediş\s+45,00/)
       assert.match(await page.locator('[data-settlement="105"]').innerText(),/^İPTAL/)
-      // The window rereads on every focus. Without a summary the old view stays while it is asked again and after it failed again:
-      // the filter, the open detail and the cards are not taken down for the wait.
+      // The window rereads on every focus and on the refresh button: the cards and an open detail stay over a reread.
       const oldCard=page.locator('[data-settlement="100"]')
-      const paidChip=history.getByRole('button',{name:/^Ödenen \(/})
-      await paidChip.click()
       await tap('Detayları gör',oldCard)
       await btn('Detayları gizle',oldCard).waitFor()
-      const keptOld=async label=>{
-        assert.equal(await paidChip.count(),1,label+': the list is on the screen')
-        assert.equal(await paidChip.getAttribute('aria-pressed'),'true',label)
-        assert.equal(await btn('Detayları gizle',oldCard).count(),1,label)
-        assert.doesNotMatch(await history.innerText(),/Kazançlar yükleniyor/,label)
-      }
-      let freeSummary=holdSummary()
-      let rowsRead=page.waitForResponse(isRead('business-settlements')),summaryRead=page.waitForResponse(isRead('business-earnings'))
+      let rowsRead=page.waitForResponse(isRead('business-settlements'))
       await refresh.click()
       await rowsRead
       await pause(300)
-      await keptOld('fallback: the summary is on its way')
-      freeSummary()
-      assert.equal((await summaryRead).status(),503)
-      await pause(300)
-      await keptOld('fallback: the summary failed again')
-      // Failed, then read: the same list goes over to the server's view; the fallback summary stays on the screen until that answer.
-      summaryFault=0
-      freeSummary=holdSummary()
-      rowsRead=page.waitForResponse(isRead('business-settlements'));summaryRead=page.waitForResponse(isRead('business-earnings'))
-      await refresh.click()
-      await rowsRead
-      await pause(300)
-      await keptOld('fallback: the summary that will be read is on its way')
-      assert.equal(await summary.getByText('NomuPay hesabınıza aktarılacak').count(),0,'still the sums over the rows')
-      freeSummary()
-      assert.equal((await summaryRead).status(),200)
-      await summary.getByText('NomuPay hesabınıza aktarılacak').waitFor({state:'attached'})
-      await keptOld('the summary was read: the list was not taken down')
+      assert.equal(await page.locator('[data-settlement]').count(),4,'the cards stay over a reread')
+      assert.equal(await btn('Detayları gizle',oldCard).count(),1,'the open detail stays over a reread')
+      assert.doesNotMatch(await history.innerText(),/Kazançlar yükleniyor/,'the list is not taken down for the wait')
       await tap('Detayları gizle',oldCard)
-      await history.getByRole('button',{name:/^Tümü \(/}).click()
       await openTab(/^Özet/)
-      await summary.getByText('NomuPay hesabınıza aktarılacak').waitFor()
       assert.match(await summary.innerText(),/Toplam Hakediş\s+300,00/)
       assert.match(await summary.innerText(),/Aktarım Bekleyen\s+45,00/)
       assert.match(await summary.innerText(),/Aktarılan\s+255,00/)
       assert.match(await summary.innerText(),/Platform Payı\s+60,00/)
-      assert.match(await summary.innerText(),/NomuPay hesabınıza aktarılacak\s+45,00/)
-      assert.match(await summary.innerText(),/Platformdan IBAN'ınıza ödenecek\s+0,00/)
-      // A reply in another shape and a refusal after a good read: the amounts that were read stay, with a notice.
-      for(const fault of ['shape',403]){
-        summaryFault=fault
-        await refresh.click()
-        const notice=page.getByRole('alert').filter({hasText:/Hakediş özeti yenilenemedi; son okunan tutarlar gösteriliyor\./})
-        await notice.waitFor()
-        assert.equal(await notice.count(),1,'one box for every tab')
-        assert.equal(await notice.evaluate(el=>{const tabs=document.querySelector('[role=tablist]');return !!(tabs&&(el.compareDocumentPosition(tabs)&Node.DOCUMENT_POSITION_FOLLOWING))}),true,'under the title, above the tabs')
-        assert.match(await summary.innerText(),/Toplam Hakediş\s+300,00/)
-        assert.match(await summary.innerText(),/Aktarım Bekleyen\s+45,00/)
-        summaryFault=0
-        await refresh.click()
-        await page.getByText(/Hakediş özeti yenilenemedi/).waitFor({state:'detached'})
-      }
-      // Another business: refused by the proxy; the upstream summary is asked for business 11 only, with the owner's session.
+      // Nothing on this screen asked for the summary; another business is refused by the proxy, with the owner's session.
+      assert.deepEqual(summaryReads,[],'the Kazanç screen reads no summary')
       assert.equal(await page.evaluate(async()=>(await fetch('/api/mobil?path=business-earnings/33',{headers:{Authorization:'Bearer fixture-b'}})).status),403)
-      assert.ok(summaryReads.length>=6)
-      assert.ok(summaryReads.every(read=>read.join()==='72,11,1'),JSON.stringify(summaryReads))
-      console.log(width,'PASS summary endpoint: 503 falls back to the row sums 300/45/255/60 with old badges and no notice, a reread keeps that list with its filter and open detail, then 300/45/255/60 with channel rows, one stale box under the title on a bad shape and 403, foreign business 403')
+      console.log(width,'PASS earnings: the sums over the rows 300/45/255/60 (OdemeTakibi.tsx:449-460), no summary read, no channel row, no notice; a reread keeps the cards and the open detail; foreign business 403')
       await openTab(/^Bekleyen/)
       const cards=page.locator('#kazanc-bekleyen article')
       await cards.nth(3).waitFor()
@@ -620,27 +575,23 @@ module.exports=async function runSelection(browser,origin,width,state){
       await tap('Vazgeç',page.getByRole('dialog'))
       assert.deepEqual(simulated,Array(2).fill(['appointments/2/confirm-completion',72,{}]))
       console.log(width,'PASS intercepted false and confirmed completion responses, reminder cancelled')
-      // A long history (live: 38 cards were 14.836 px at 588 px): filters counted from the cards, ten cards at a time, both kept over a reread.
+      // A long history (live: 38 cards were 14.836 px at 588 px): ten cards at a time and both kept over a reread; every row in the order
+      // of the server and no filter, as on mobile (OdemeTakibi.tsx:704-739).
       manyRows=true
       await openTab(/^Geçmiş/)
-      const filters=page.getByRole('group',{name:'Geçmiş süzgeci',exact:true})
-      const chip=name=>filters.getByRole('button',{name,exact:true})
       const settled=page.locator('#kazanc-gecmis [data-settlement]')
       const shownIds=()=>settled.evaluateAll(list=>list.map(el=>Number(el.getAttribute('data-settlement'))))
       const moreButton=page.locator('#kazanc-gecmis').getByRole('button',{name:/^Daha fazla göster/})
       const reread=async()=>{
-        const read=page.waitForResponse(res=>/^business-settlements\//.test(new URL(res.url()).searchParams.get('path')||''))
+        const read=page.waitForResponse(isRead('business-settlements'))
         await refresh.click()
         await read
       }
-      const chipState=()=>filters.getByRole('button').evaluateAll(list=>list.map(el=>[el.textContent,el.getAttribute('aria-pressed'),el.getBoundingClientRect().height>=44]))
       const fits=async label=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),label+': no sideways scroll at '+width)
       const extra=Array.from({length:13},(_,i)=>200+i)
       await reread()
-      await chip('Tümü (17)').waitFor()
-      // The rows may be shown before the summary that judges them: only the new summary gives seven waiting cards.
-      await chip('Bekleyen (7)').waitFor()
-      assert.deepEqual(await chipState(),[['Tümü (17)','true',true],['Bekleyen (7)','false',true],['Ödenen (4)','false',true],['Ödeme yok (6)','false',true]])
+      await moreButton.waitFor()
+      assert.equal(await settled.count(),10,'ten cards at a time')
       assert.deepEqual(await shownIds(),[100,103,104,105,...extra.slice(0,6)])
       assert.equal(await moreButton.innerText(),'Daha fazla göster (7)')
       assert.ok(await moreButton.evaluate(el=>el.getBoundingClientRect().height>=44))
@@ -660,10 +611,9 @@ module.exports=async function runSelection(browser,origin,width,state){
       }
       await placed('opened')
       newRow=true
-      rowsRead=page.waitForResponse(isRead('business-settlements'));summaryRead=page.waitForResponse(isRead('business-earnings'))
+      rowsRead=page.waitForResponse(isRead('business-settlements'))
       await page.evaluate(()=>window.dispatchEvent(new Event('focus')))
       await rowsRead
-      await summaryRead
       await cardCount(11)
       assert.deepEqual(await shownIds(),[99,100,103,104,105,...extra.slice(0,6)],'the tenth card is still on the screen')
       assert.ok(await sheet.isVisible(),'the payment window stayed open over the reread')
@@ -678,8 +628,7 @@ module.exports=async function runSelection(browser,origin,width,state){
       assert.equal(await page.evaluate(()=>document.activeElement.textContent),'Ödeme durumu','the focus is back on the button of the card')
       newRow=false
       await reread()
-      await chip('Tümü (17)').waitFor()
-      await chip('Bekleyen (7)').waitFor()
+      await cardCount(10)
       assert.deepEqual(await shownIds(),[100,103,104,105,...extra.slice(0,6)])
       await tap('Detayları gizle',tenth)
       const tall=await page.evaluate(()=>document.documentElement.scrollHeight)
@@ -696,66 +645,41 @@ module.exports=async function runSelection(browser,origin,width,state){
       assert.deepEqual(await shownIds(),[100,103,104,105,...extra])
       assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight)>tall,'the page grows only when asked')
       await fits('all cards')
-      // A reread in the background keeps the opened cards and the filter.
+      // A reread in the background keeps the opened cards.
       await reread()
       await pause(300)
       assert.equal(await settled.count(),17,'the opened cards survive a reread')
-      assert.equal(await chip('Tümü (17)').getAttribute('aria-pressed'),'true')
-      await chip('Ödeme yok (6)').click()
-      assert.deepEqual(await chipState(),[['Tümü (17)','false',true],['Bekleyen (7)','false',true],['Ödenen (4)','false',true],['Ödeme yok (6)','true',true]])
-      assert.deepEqual(await shownIds(),[104,105,209,210,211,212])
-      assert.equal(await moreButton.count(),0)
-      // No raw code on a strip, and a note on every card: only a cancelled, refunded or refused appointment is called one.
-      const VOID='Randevu iptal ya da iade edildi; bu randevudan hakediş doğmadı',PLAIN='Bu randevudan hakediş doğmadı'
-      for(const [id,strip,note] of [[104,'Tamamlandı',VOID],[105,'İptal (24+ saat)',VOID],[209,'Karta iade',VOID],[210,'İptal (ücretsiz telafi)',VOID],[211,'Tamamlandı',PLAIN],[212,'Diğer işlem',PLAIN]]){
+      // No raw code on a strip; the badge comes from the row's own marks (kayitDurumu, OdemeTakibi.tsx:463-487): a cancelled row is "İptal"
+      // and keeps the share that was written on its card (GecmisKart, OdemeTakibiKartlari.tsx:334); a row without a share is "Ödeme yok"
+      // with one line, cancelled or not. No filter chip, no empty-filter text.
+      for(const [id,strip,badge,line] of [[104,'Tamamlandı','ÖDEME YOK','Bu kayıttan ödeme'],[105,'İptal (24+ saat)','İPTAL','Net hakediş'],[209,'Karta iade','ÖDEME YOK','Bu kayıttan ödeme'],
+        [210,'İptal (ücretsiz telafi)','ÖDEME YOK','Bu kayıttan ödeme'],[211,'Tamamlandı','ÖDEME YOK','Bu kayıttan ödeme'],[212,'Diğer işlem','ÖDEME YOK','Bu kayıttan ödeme']]){
         const text=await page.locator('[data-settlement="'+id+'"]').innerText()
         const flat=text.replace(/\s+/g,' ')
-        assert.ok(flat.startsWith('ÖDEME YOK '+strip+' '),id+': '+flat)
-        assert.ok(text.includes(note),id+': '+text)
-        assert.match(text,/Bu kayıttan ödeme\s+Yok/,id+': '+text)
-        if(note===PLAIN)assert.doesNotMatch(text,/iptal ya da iade/,id+' was not cancelled')
+        assert.ok(flat.startsWith(badge+' '+strip+' '),id+': '+flat)
+        assert.ok(text.includes(line),id+': '+text)
       }
-      assert.doesNotMatch(await page.locator('#kazanc-gecmis').innerText(),/iade_kart|iptal_free_rebooking|yeni_senaryo|iptal_24plus|tamamlandi/)
-      // The rows answer before the summary of their round: every card keeps its verdict and its open detail until that summary answers.
+      for(const id of [104,209,210,211,212])assert.match(await page.locator('[data-settlement="'+id+'"]').innerText(),/Bu kayıttan ödeme\s+Yok/,id)
+      assert.match(await page.locator('[data-settlement="105"]').innerText(),/Net hakediş\s+777,00/,'the share that was written, as on mobile')
+      assert.doesNotMatch(await history.innerText(),/iade_kart|iptal_free_rebooking|yeni_senaryo|iptal_24plus|tamamlandi|GÜNCELLENEMEDİ|Bu süzgeçte kayıt yok/)
+      assert.doesNotMatch(await history.innerText(),/Tümü \(|Bekleyen \(|Ödenen \(|Ödeme yok \(/,'no filter chip')
+      // A reread in the background keeps an open detail and the open window of its card; closed, the window gives the focus back to the card.
       const lateCard=page.locator('[data-settlement="211"]')
       await tap('Detayları gör',lateCard)
-      const keptLate=async label=>{
-        assert.equal(await chip('Ödeme yok (6)').count(),1,label+': six cards are still without a payment')
-        assert.equal(await chip('Ödeme yok (6)').getAttribute('aria-pressed'),'true',label)
-        assert.deepEqual(await shownIds(),[104,105,209,210,211,212],label)
-        assert.equal(await btn('Detayları gizle',lateCard).count(),1,label)
-        assert.doesNotMatch(await page.locator('#kazanc-gecmis').innerText(),/GÜNCELLENEMEDİ|Bu süzgeçte kayıt yok/,label)
-      }
-      freeSummary=holdSummary()
-      summaryRead=page.waitForResponse(isRead('business-earnings'))
-      await reread()
-      await pause(300)
-      await keptLate('rows first: the summary is on its way')
-      freeSummary()
-      assert.equal((await summaryRead).status(),200)
-      await pause(300)
-      await keptLate('rows first: the summary answered')
-      // The summary of a reread fails while the window of card 211 is open: the card is not judged, so it leaves the filter.
-      // The window stays; closed, the focus goes to the filter in use and not to the body.
       await tap('Ödeme durumu',lateCard)
       await sheet.waitFor()
-      summaryFault=503
-      summaryRead=page.waitForResponse(isRead('business-earnings'))
-      await page.evaluate(()=>window.dispatchEvent(new Event('focus')))
-      assert.equal((await summaryRead).status(),503)
-      await page.waitForFunction(()=>!document.querySelector('#kazanc-gecmis [data-settlement="211"]'))
-      assert.ok(await sheet.isVisible(),'the window outlives its card')
-      await sheet.getByLabel('Kapat',{exact:true}).click()
-      await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-pressed')==='true')
-      assert.match(await page.evaluate(()=>document.activeElement.textContent),/^Ödeme yok \(/,'the focus is on the filter in use')
-      summaryFault=0
       await reread()
-      await chip('Ödeme yok (6)').waitFor()
-      await btn('Detayları gizle',lateCard).waitFor()
+      await pause(300)
+      assert.equal(await btn('Detayları gizle',lateCard).count(),1,'the open detail stays over a reread')
+      assert.ok(await sheet.isVisible(),'the window stays open over a reread')
+      assert.deepEqual(await shownIds(),[100,103,104,105,...extra],'the seventeen cards stay over a reread')
+      await sheet.getByLabel('Kapat',{exact:true}).click()
+      await page.waitForFunction(()=>document.activeElement?.closest('[data-settlement]')?.getAttribute('data-settlement')==='211')
+      assert.equal(await page.evaluate(()=>document.activeElement.textContent),'Ödeme durumu','the focus is back on the button of the card')
       await tap('Detayları gizle',lateCard)
-      await fits('filtered')
+      await fits('history')
       await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}))
-      await shot('settlement-filter')
+      await shot('settlement-history')
       // "Ödeme durumu" of an appointment that pays nothing (live #587): the title and the note, no amount, channel or DÖKÜM above them.
       await tap('Ödeme durumu',page.locator('[data-settlement="105"]'))
       await sheet.getByText('Bu randevudan ödeme yok',{exact:true}).waitFor()
@@ -767,8 +691,6 @@ module.exports=async function runSelection(browser,origin,width,state){
       await shot('payment-none')
       await sheet.getByLabel('Kapat',{exact:true}).click()
       // A cut share is a payment (live #579): its window keeps the amount, the channel and DÖKÜM.
-      await chip('Bekleyen (7)').click()
-      assert.deepEqual(await shownIds(),[103,...extra.slice(0,6)])
       await tap('Ödeme durumu',page.locator('[data-settlement="200"]'))
       await sheet.getByText('Kesinti payınız 30,00 ₺',{exact:true}).waitFor()
       const cut=await sheet.innerText()
@@ -777,17 +699,11 @@ module.exports=async function runSelection(browser,origin,width,state){
       await shot('payment-cut')
       await sheet.getByLabel('Kapat',{exact:true}).click()
       assert.deepEqual(paymentReads.slice(-2),[8,20].map(n=>[72,'/api/appointments/'+n+'/odeme-durumu','servis']))
-      await chip('Ödenen (4)').click()
-      assert.deepEqual(await shownIds(),[100,...extra.slice(6,9)])
-      // Another filter starts at ten cards again.
-      await chip('Tümü (17)').click()
-      assert.equal(await settled.count(),10)
-      assert.equal(await moreButton.innerText(),'Daha fazla göster (7)')
-      // No filter and no page touched the amounts of the summary.
+      // No page touched the sums over the rows: OdemeTakibi.tsx:454-460 over the seventeen rows, 255 + 45 + 9 × 30, the nine still waiting.
       await openTab(/^Özet/)
-      for(const amount of [/Toplam Hakediş\s+300,00/,/Aktarım Bekleyen\s+45,00/,/Aktarılan\s+255,00/,/Platform Payı\s+60,00/])assert.match(await summary.innerText(),amount)
+      for(const amount of [/Toplam Hakediş\s+570,00/,/Aktarım Bekleyen\s+315,00/,/Aktarılan\s+255,00/,/Platform Payı\s+60,00/])assert.match(await summary.innerText(),amount)
       await fits('summary')
-      console.log(width,'PASS history: 17 rows as Tümü 17 / Bekleyen 7 / Ödenen 4 / Ödeme yok 6 (44 px chips), 10 cards + "Daha fazla göster (7)", Enter moves the focus into card 206, reread keeps filter and cards, rows before their summary keep the verdicts and the open detail, the payment window and the detail outlive a new first row and a card that leaves the filter, focus back to the button or the filter, labels for iade_kart / iptal_free_rebooking / unknown code, a note on every card, "ödeme yok" window without amount, cut share window unchanged, summary 300/45/255/60, no sideways scroll')
+      console.log(width,'PASS history: 17 rows in the order of the server and no filter, 10 cards + "Daha fazla göster (7)", Enter moves the focus into card 206, reread keeps the cards, the open detail and the window over a new first row, focus back to the button, labels for iade_kart / iptal_free_rebooking / unknown code, "İptal" keeps its share, "Ödeme yok" one line, "ödeme yok" window without amount, cut share window unchanged, summary 570/315/255/60, no sideways scroll')
       paymentMode='lead_gen'
       await refresh.click()
       await pending.waitFor({state:'detached'})

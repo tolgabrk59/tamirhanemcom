@@ -4,7 +4,7 @@ import { completionDeadlineMs, datePayload, proposalDays, proposalTimes, remaini
 import {
   SERVICE_CANCEL_REASONS, USER_CANCEL_REASONS, NO_SHOW_REASONS, START_DURATIONS, ISSUE_MIN_LENGTH, MAX_DATE_PROPOSALS,
   cancelPolicy, canCustomerCancel, canServiceCancel, canStart, visitTiming, visitStart, nextVisitChange, refundBand, canStillSubmit, slotRange,
-  delayNotice,
+  delayNotice, delayRemainingLabel, choiceStarTone,
 } from '@/lib/appointmentRules'
 import Link from 'next/link'
 import OfferInfo from '../teklifler/OfferInfo'
@@ -785,7 +785,8 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
   }, [load, scope, panelRows])
   useEffect(() => {
     if (panelRows) return
-    // The card countdowns read this clock in minute steps; a hidden page does not tick (visibilitychange wakes it).
+    // The card countdowns read this clock in minute steps, the delay box in second steps (nextVisitChange, below); a hidden
+    // page does not tick (visibilitychange wakes it).
     const timer = setInterval(() => { if (!document.hidden) refreshClock(value => value + 1) }, 60000)
     return () => clearInterval(timer)
   }, [panelRows])
@@ -796,7 +797,7 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
     function schedule() {
       clearTimeout(timer)
       const current = Date.now()
-      const next = nextVisitChange(rows, current)
+      const next = nextVisitChange(rows, current, !document.hidden)
       if (next !== null) timer = setTimeout(wake, Math.min(next - current, 2147483647))
     }
     function wake() {
@@ -1025,6 +1026,10 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
         const { minutes, approaching, noShow, delayLabel } = timing
         const delivery = deliveryView(a, !!owner, minutes)
         const displayStatus = shownStatus(a, !!owner, now)
+        // Mobile 3560-3562 (showYaklasiyorDelayHeader, drawn after the time of the date line 4178-4188): "+N dk" on the customer
+        // card with a reported delay while it reads "Yaklaşıyor", "Gecikmeli" or "İşlem Bekliyor"; never on the business card or the
+        // history page. The mobile paints it in the status tone and pulses it; the card keeps its own text style.
+        const dateDelayTag = !owner && !pastView && a.delay > 0 && ['Yaklaşıyor', 'Gecikmeli', 'İşlem Bekliyor'].includes(displayStatus) ? `+${a.delay} dk` : ''
         const card = a.paymentMethod === 'card'
         const hasIssue=!!a.issue && a.issue!=='none'
         const receiveFirst=!owner && s==='Araç Hazır' && !a.received
@@ -1275,10 +1280,12 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
           )
         }
         // Mobile list card (CarWashMyAppointments.tsx 4142, 4165-4177; 7443-7465): with several dates the first carries a star and every
-        // next one an "Alternatif" chip without a number. One date of the proposal box keeps its word; the date window (DateChoices) is apart.
+        // next one an "Alternatif" chip without a number. The star takes the tone of the status (4172-4174, getStatusTone 3041-3069:
+        // "Beklemede" #E88D2A, "Tarih Belirlendi" #3B82F6), set inline: the web has neither tone as a class. One date of the proposal
+        // box keeps its word; the date window (DateChoices) is apart.
         const choices = a.slots || [], several = choices.length > 1
         const choiceLine = (slot: ProposalSlot, i: number) => <p key={i} className="flex items-center gap-1.5">
-          {several && i === 0 && <Star aria-hidden="true" className="size-3.5 shrink-0 fill-current text-brand-500"/>}
+          {several && i === 0 && <Star aria-hidden="true" className="size-3.5 shrink-0 fill-current" style={{ color: choiceStarTone(s) }}/>}
           {several && i > 0 && <span className="rounded bg-th-overlay/10 px-1.5 text-xs font-bold text-th-fg-sub">Alternatif</span>}
           {i === 0 && (several ? <span className="sr-only">Tercihiniz · </span> : 'Tercihiniz · ')}{slotLabel(slot)}
         </p>
@@ -1682,7 +1689,7 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
 {owner && profiles[a.mine] && <CustomerTrust key={owner.id+"-"+a.mine} service={owner.id} profile={profiles[a.mine]} />}
             {!pastView && (<>
             <p>
-              {a.appointmentDate?.slice(0, 10).split('-').reverse().join('.')} · {a.timeSlot} ·{' '}
+              {a.appointmentDate?.slice(0, 10).split('-').reverse().join('.')} · {a.timeSlot}{dateDelayTag && <> <strong>{dateDelayTag}</strong></>} ·{' '}
               {a.vehicleBrand} {a.vehicleModel} {a.vehiclePlate}
             </p>
             <p>
@@ -2009,7 +2016,8 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
 
 // The status boxes of the mobile customer card (CarWashMyAppointments.tsx 4505-4508, 4524-4530, 4547-4567 with the
 // note of 3146-3150, 4263-4269, 4317-4332): the title in capitals, the countdown of the card and a one-line note. The
-// countdown is the compact one (AppointmentCountdowns.tsx 73-77) in the minute steps of the list clock; the thresholds
+// countdown is the compact one (AppointmentCountdowns.tsx 73-77) in the minute steps of the list clock and the delay box in
+// seconds (436-460, 555-575); the thresholds
 // are those of the list itself (visitTiming: "Yaklaşıyor" within two hours, 2943-2947). A record transferred to a new
 // visit (4407-4456) shows its box and the button that brings the new visit into view. While an issue is open the note
 // ends "Sorun çözüldüyse hizmeti tamamlayabilirsiniz" (4320): the mobile card keeps its "Tamamla" there too (4338-4347).
@@ -2032,9 +2040,9 @@ function CustomerStatusBox({ a, status, hasIssue, now, reveal }: {
     </div>
   )
   const left = remainingLabel(visitStart(a) - now)
-  // Mobile 3561-3562 (showYaklasiyorDelayHeader): "+N dk" follows the time of a "Yaklaşıyor", "Gecikmeli" or
-  // "İşlem Bekliyor" card with a reported delay, in every phase of the delay; the business card has no such line.
-  const delayTag = a.delay > 0 && ['Yaklaşıyor', 'Gecikmeli', 'İşlem Bekliyor'].includes(status) ? `+${a.delay} dk` : ''
+  // Mobile 4549-4564 (the "Yaklaşıyor" box): the countdown, then "+N dk" when a delay was reported. The "+N dk" of the date
+  // line (3561-3562) is the card's own; the delay box (4675-4709) counts alone.
+  const delayTag = a.delay > 0 ? `+${a.delay} dk` : ''
   const withDelay = (time: string) => [time, delayTag].filter(Boolean).join(' ')
   if (a.status === 'Beklemede') return box('TALEBİNİZ SERVİS TARAFINDAN İNCELENİYOR', 'Servis yanıt verdiğinde anlık olarak bilgilendirileceksiniz.')
   if (a.status === 'Onaylandı' && status === 'Yaklaşıyor') return box('RANDEVUNUZ YAKLAŞIYOR',
@@ -2045,11 +2053,11 @@ function CustomerStatusBox({ a, status, hasIssue, now, reveal }: {
         : 'Servise zamanında ulaşmanız için bu süreyi dikkate alınız.',
     withDelay(left))
   if (a.status === 'Onaylandı' && status === 'Onaylandı') return box('RANDEVUNUZA KALAN SÜRE', 'Servise zamanında ulaşmanız için planınızı buna göre yapabilirsiniz.', left)
-  // Mobile 4675-4708 (the "Gecikmeli" box): the title in capitals, the countdown of the card in the minute steps of
-  // the list clock and the note of each phase; the thresholds and the texts are those of delayNotice (appointmentRules).
+  // Mobile 4675-4708 (the "Gecikmeli" box): the title in capitals, the countdown badge in seconds while a phase has time
+  // left (4693-4701) and the note of each phase; the thresholds and the texts are those of delayNotice (appointmentRules).
   if (a.status === 'Onaylandı' && status === 'Gecikmeli') {
     const delay = delayNotice(a, now)
-    if (delay) return box(delay.title, delay.note, withDelay(remainingLabel(delay.remaining)))
+    if (delay) return box(delay.title, delay.note, delayRemainingLabel(delay.remaining))
   }
   if (a.completedByUser) return null
   if (a.status === 'Araç Hazır') return box('ARACINIZ HAZIR, TESLİM ALMANIZ BEKLENİYOR', 'Otomatik tamamlanma süresi dolmadan durumunuzu bildiriniz.', remainingLabel(completionDeadlineMs(a) - now))

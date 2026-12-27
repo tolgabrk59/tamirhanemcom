@@ -151,6 +151,9 @@ module.exports = async function runRequestNewDate(browser, origin, width, state)
     // one an "Alternatif" chip without a number.
     assert.equal(await card(31).getByText('Tercihiniz · 18.12.2026 · 10:00-11:00').count(), 1)
     assert.equal(await card(31).locator('svg.lucide-star').count(), 1)
+    // 4172-4174 with getStatusTone 3051-3052: the star takes the tone of its status, "Tarih Belirlendi" #3B82F6 (set inline).
+    assert.deepEqual(await card(31).locator('svg.lucide-star').evaluate(el => [getComputedStyle(el).color, getComputedStyle(el).fill]),
+      ['rgb(59, 130, 246)', 'rgb(59, 130, 246)'], 'the star in the tone of its status')
     assert.equal(await card(31).getByText('Alternatif', { exact: true }).count(), 1)
     assert.equal(await card(31).getByText('19.12.2026 · 12:00-13:00').count(), 1)
     assert.doesNotMatch(await card(31).innerText(), /Alternatif \d/)

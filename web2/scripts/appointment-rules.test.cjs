@@ -48,6 +48,24 @@ test('late report extends delay and grace, no second delay notice',()=>{
  assert.equal(r.nextVisitChange([late],start+40*minute),start+55*minute)
  assert.equal(r.visitTiming(late,start+55*minute).delayLabel,'Ek süreniz doldu')
 })
+test('the delay box counts in seconds: while a phase has time left the next wake is the next whole second (AppointmentCountdowns 436-460, 555-575)',()=>{
+  const late={...visit,delay:30,delayReportedAt:new Date(start+10*minute).toISOString()}
+  // Without the flag (a hidden page) the list clock stays in its minute steps.
+  assert.equal(r.nextVisitChange([late],start+31*minute),start+40*minute)
+  // On a whole second the next one, between two seconds the next whole one.
+  assert.equal(r.nextVisitChange([late],start+31*minute,true),start+31*minute+1000)
+  assert.equal(r.nextVisitChange([late],start+31*minute+400,true),start+31*minute+1000)
+  // The grace phase counts too (+40 to +55); its last second ends on the no-show moment.
+  assert.equal(r.nextVisitChange([late],start+40*minute,true),start+40*minute+1000)
+  assert.equal(r.nextVisitChange([late],start+55*minute-1,true),start+55*minute)
+  // Over: nothing is drawn, nothing to wake for.
+  assert.equal(r.nextVisitChange([late],start+55*minute,true),null)
+  // Before the start the card is "Yaklaşıyor": no delay box, the start boundary alone.
+  assert.equal(r.nextVisitChange([late],start-1,true),start)
+  // Once delivered there is no box either; a visit without a delay report never counts.
+  assert.equal(r.nextVisitChange([{...late,delivered:true}],start+31*minute,true),start+40*minute)
+  assert.equal(r.nextVisitChange([visit],start+31*minute,true),null)
+})
 test('the delay notice of the customer card follows the three mobile phases (CarWashMyAppointments 4687-4707)',()=>{
   const late={...visit,delay:30,delayReportedAt:new Date(start+10*minute).toISOString()}
   // Before the start of the visit the card is "Yaklaşıyor": no delay box.
@@ -132,6 +150,21 @@ test('the compact countdown of the card counts minutes (AppointmentCountdowns 73
  assert.equal(r.remainingLabel(5*3600000+5*m),'5s 5dk')
  assert.equal(r.remainingLabel(59*m+59000),'59dk')
  for(const gone of [0,-m,NaN])assert.equal(r.remainingLabel(gone),'')
+})
+test('the badge of the delay box counts seconds as "MM:SS", the minutes never rolled into hours (AppointmentCountdowns 436-460, 555-575)',()=>{
+  const m=60000
+  assert.equal(r.delayRemainingLabel(9*m),'09:00')
+  assert.equal(r.delayRemainingLabel(9*m+30500),'09:30')
+  assert.equal(r.delayRemainingLabel(15*m),'15:00')
+  assert.equal(r.delayRemainingLabel(999),'00:00')
+  assert.equal(r.delayRemainingLabel(75*m),'75:00')
+  for(const gone of [0,-m,NaN])assert.equal(r.delayRemainingLabel(gone),'')
+})
+test('the star of the first date takes the tone of the status (CarWashMyAppointments 4172-4174, getStatusTone 3049-3052)',()=>{
+  assert.equal(r.choiceStarTone('Beklemede'),'#E88D2A')
+  assert.equal(r.choiceStarTone('Tarih Belirlendi'),'#3B82F6')
+  // A status outside the table reads as "Beklemede" (3067-3068).
+  assert.equal(r.choiceStarTone('Bilinmeyen'),'#E88D2A')
 })
 test('the customer cancel list shows the mobile short labels and keeps the long ones for the API (CancelModal 55-62)',()=>{
  assert.deepEqual(r.USER_CANCEL_REASONS.filter(x=>x.short).map(x=>[x.key,x.short,x.label]),[

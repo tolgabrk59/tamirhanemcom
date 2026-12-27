@@ -1,8 +1,9 @@
 // Loopback-only probe for the delay box of the customer appointment card (AppointmentList.tsx CustomerStatusBox with
 // delayNotice of appointmentRules.ts): a confirmed visit whose customer reported a delay reads "Gecikmeli" once its
 // time has come and draws the box of the mobile card in three phases — "Gecikme bildiriminiz aktif" until the delay
-// ends, "Gecikme süreniz doldu" during the 15 minute grace, "Ek süreniz doldu" after it — with the time line
-// "<left> +<delay> dk". The page clock is frozen per browser context (addInitScript), so nothing depends on the real
+// ends, "Gecikme süreniz doldu" during the 15 minute grace, "Ek süreniz doldu" after it — with the badge "MM:SS" at
+// second steps while a phase has time left (AppointmentCountdowns.tsx 436-460, 555-575) and "+<delay> dk" on the date
+// line (3561-3562). The page clock is frozen per browser context (addInitScript), so nothing depends on the real
 // time: the visit is two days ahead and the clock is 31, 45 and 60 minutes past its start. A visit of the same slot
 // without a delay report and the business account (the same row) draw no box. Every API call is answered locally and
 // no request leaves the loopback.
@@ -39,11 +40,11 @@ const rows = [
   visit(1, { delay: DELAY, delayReportedAt: reported }), // "Gecikmeli": the box of this probe
   visit(2), // the same slot without a delay report: started, "İşlem Bekliyor", no box
 ]
-// delayNotice (appointmentRules.ts 148-158) and remainingLabel (178-183) with the numbers above.
+// delayNotice (appointmentRules.ts 148-158) and delayRemainingLabel with the numbers above; the last phase draws no badge.
 const phases = [
-  { name: 'aktif', after: 31, title: 'Gecikme bildiriminiz aktif', time: '9dk +30 dk' },
-  { name: 'sure-doldu', after: 45, title: 'Gecikme süreniz doldu', time: '10dk +30 dk' },
-  { name: 'ek-sure-doldu', after: 60, title: 'Ek süreniz doldu', time: '+30 dk' },
+  { name: 'aktif', after: 31, title: 'Gecikme bildiriminiz aktif', time: '09:00' },
+  { name: 'sure-doldu', after: 45, title: 'Gecikme süreniz doldu', time: '10:00' },
+  { name: 'ek-sure-doldu', after: 60, title: 'Ek süreniz doldu', time: '' },
 ]
 const payment = rol => ({
   rol, odemeAraci: 'kart', kanal: null, asama: 'tamamlandi', baslik: 'Ödendi', aciklama: '',
@@ -73,11 +74,12 @@ async function open(browser, origin, width, state, name, user, list, now, scenar
     localStorage.setItem('tamirhanem-intro-seen', '1')
     localStorage.setItem('tamirhanem-theme', 'light')
     localStorage.setItem('th_user', JSON.stringify(value))
-    // The page clock stops at `fixed`: Date.now() and new Date() always answer it; timers run on.
+    // The page clock stops at `fixed` (plus window.__clockOffset, which a probe may set to let it move): Date.now() and
+    // new Date() always answer it; timers run on.
     const RealDate = Date
     window.Date = class extends RealDate {
-      constructor(...args) { if (args.length === 0) super(fixed); else super(...args) }
-      static now() { return fixed }
+      constructor(...args) { if (args.length === 0) super(fixed + (window.__clockOffset || 0)); else super(...args) }
+      static now() { return fixed + (window.__clockOffset || 0) }
     }
   }, [user, now])
   await page.route('**/*', async route => {
@@ -163,7 +165,15 @@ async function phase(page, origin, width, { name, title, time }) {
   assert.equal(box.time, time, 'time line of the phase')
   assert.doesNotMatch(box.time, /(^|\s)0dk(\s|$)/, 'no 0dk')
   assert.ok(box.note.length >= 20, 'the note of the phase')
+  // (b) Mobile 3561-3562 (4178-4188): "+30 dk" follows the time of the date line of the customer card.
+  assert.equal(await card(page, 1).locator('strong', { hasText: /^\+30 dk$/ }).count(), 1, 'the date line carries "+30 dk"')
   await page.screenshot({ path: path.join(out, `${width}-${name}.png`), fullPage: true })
+  // (c) The badge counts in seconds through the list clock (nextVisitChange wakes it at the next whole second, no timer of
+  // its own): one second later the first phase reads one second less.
+  if (name === 'aktif') {
+    await page.evaluate(() => { window.__clockOffset = 1000 })
+    await card(page, 1).locator('span.tabular-nums', { hasText: /^08:5\d$/ }).waitFor()
+  }
   await showCard(page, width, 2)
   assert.equal(await boxOf(page, 2), null, 'no box on the card without a delay report')
   assert.equal(await card(page, 2).locator('strong.uppercase').count(), 0)

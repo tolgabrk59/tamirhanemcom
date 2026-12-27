@@ -117,6 +117,7 @@ type TimedVisit = {
   delay?: number
   delayReportedAt?: string | null
   telafi?: {deadline: number} | null
+  delivered?: boolean
 }
 
 export function visitStart(row: TimedVisit) {
@@ -144,7 +145,8 @@ type DelayNotice = { title: string; note: string; remaining: number }
  *  "Gecikmeli": approved, its time has come, not delivered): "Gecikme bildiriminiz aktif" until the delay ends,
  *  "Gecikme süreniz doldu" during the 15 minute grace (the time left to the no-show moment) and "Ek süreniz doldu"
  *  after it, the last two titles being those of visitTiming's delayLabel. `remaining` is the time left (0 once the
- *  grace ended); `note` is the sentence under the title of each phase (4702-4707). The list clock draws it in minutes. */
+ *  grace ended); `note` is the sentence under the title of each phase (4702-4707). The card draws `remaining` in seconds while
+ *  a phase has time left (delayRemainingLabel); the list clock wakes every second meanwhile (nextVisitChange). */
 export function delayNotice(row: TimedVisit & { delivered?: boolean }, now: number): DelayNotice | null {
   if (row.status !== 'Onaylandı' || row.delivered || !row.delay) return null
   const { minutes, noShow, delayEnd } = visitTiming(row, now)
@@ -182,8 +184,26 @@ export function remainingLabel(ms: number) {
   return days > 0 ? `${days}g ${hours}s ${minutes}dk` : hours > 0 ? `${hours}s ${minutes}dk` : `${minutes}dk`
 }
 
+/** Mobile AppointmentCountdowns.tsx 436-460 and 555-575 (GecikmeCountdown compact_badge, GecikmeGraceCountdown: the badge of
+ *  the delay box): "MM:SS" at second steps, the minutes never rolled into hours; '' once the moment has passed (no badge). */
+export function delayRemainingLabel(ms: number) {
+  if (!Number.isFinite(ms) || ms <= 0) return ''
+  const total = Math.floor(ms / 1000)
+  const part = (n: number) => String(n).padStart(2, '0')
+  return part(Math.floor(total / 60)) + ':' + part(total % 60)
+}
+
+/** Mobile CarWashMyAppointments.tsx 4172-4174: the star before the first date of a request with several dates (4142: "Beklemede"
+ *  or "Tarih Belirlendi") takes the tone of its status, getStatusTone 3041-3069: "Beklemede" #E88D2A, "Tarih Belirlendi" #3B82F6;
+ *  a status outside the table reads as "Beklemede" (3067-3068). The web has neither tone as a class, so the card sets it inline. */
+export function choiceStarTone(status: string) {
+  return status === 'Tarih Belirlendi' ? '#3B82F6' : '#E88D2A'
+}
+
 // Schedule only the next change. Strict cutoffs move one millisecond past the inclusive boundary.
-export function nextVisitChange(rows: TimedVisit[], now: number) {
+// With `seconds` (a visible page) the delay box of a started, undelivered visit counts in seconds like the mobile badge
+// (AppointmentCountdowns.tsx 436-460, 555-575): until the no-show moment of that visit the next wake is the next whole second.
+export function nextVisitChange(rows: TimedVisit[], now: number, seconds = false) {
   let next = Infinity
   const include = (at: number) => { if (at > now && at < next) next = at }
   for (const row of rows) {
@@ -201,6 +221,7 @@ export function nextVisitChange(rows: TimedVisit[], now: number) {
     const noShow = earliestNoShow(start, Number(row.delay || 0), row.delayReportedAt)
     if (row.delay) include(noShow - 15 * 60000)
     include(noShow)
+    if (seconds && row.delay && !row.delivered && start <= now && now < noShow) include(Math.floor(now / 1000) * 1000 + 1000)
   }
   return Number.isFinite(next) ? next : null
 }

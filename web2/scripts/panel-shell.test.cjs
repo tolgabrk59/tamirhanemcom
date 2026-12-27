@@ -911,10 +911,13 @@ test('the owner visit card: a status that can be read in both themes, Detay on t
   assert.ok(source.includes('className="shrink-0 self-center underline min-h-11 min-w-11" onClick={() => setDetailId(a.id)}>Detay</button>'), 'Detay keeps its place with a long name')
   assert.match(source, /<summary className="-my-2.5 flex min-h-11 w-full cursor-pointer items-center font-semibold">Personel · /, 'the personnel summary is a 44 px target without extra card space')
 })
-test('the customer date lines of the appointment card: a filled star opens the first date, an "Alternatif" chip without a number each next one (CarWashMyAppointments 4167-4174, 7455-7462)', () => {
+test('the customer date lines of the appointment card: a filled star opens the first date in the tone of the status, an "Alternatif" chip without a number each next one (CarWashMyAppointments 4167-4174, 7455-7462)', () => {
   const source = read(path.join(APP, '(panel)', 'profilim', 'randevular', 'AppointmentList.tsx'))
   const helper = source.slice(source.indexOf('const choiceLine ='), source.indexOf('const actions ='))
-  assert.match(helper, /\{several && i === 0 && <Star aria-hidden="true" className="size-3\.5 shrink-0 fill-current text-brand-500"\/>}/, 'the first date carries a filled star (fill-current) before its word, silent for a reader')
+  // 4172-4174 with getStatusTone 3049-3052: the star takes the tone of its status (choiceStarTone: "Beklemede" #E88D2A, "Tarih Belirlendi" #3B82F6), set inline.
+  assert.match(helper, /\{several && i === 0 && <Star aria-hidden="true" className="size-3\.5 shrink-0 fill-current" style=\{\{ color: choiceStarTone\(s\) \}\}\/>/, 'the first date carries a filled star (fill-current) in the tone of its status before its word, silent for a reader')
+  assert.doesNotMatch(helper, /text-brand-500/, 'the brand gold is gone from the star')
+  assert.match(source, /import \{[^}]*\bchoiceStarTone\b[^}]*\} from '@\/lib\/appointmentRules'/, 'the tone comes from appointmentRules')
   assert.match(helper, /\{several && i > 0 && <span className="rounded bg-th-overlay\/10 px-1\.5 text-xs font-bold text-th-fg-sub">Alternatif<\/span>}/, 'each next date an "Alternatif" chip without a number')
   assert.match(helper, /\{i === 0 && \(several \? <span className="sr-only">Tercihiniz · <\/span> : 'Tercihiniz · '\)\}\{slotLabel\(slot\)\}/, 'the first word stays for a reader; with one date it stays visible')
   assert.equal(helper.split('<Star').length - 1, 1, 'one star in the helper, on the first date only')

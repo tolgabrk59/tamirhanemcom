@@ -165,10 +165,14 @@ test('P19-10 /profilim/randevular: the delay box of the mobile customer card (Ca
   // The thresholds are those of the list (carwashStatusHelpers.ts 226-255: the start or the report, + delay, + 15 min grace).
   assert.ok(rules.includes('const { minutes, noShow, delayEnd } = visitTiming(row, now)'), 'delayNotice reads visitTiming')
   assert.ok(rules.includes('return { minutes, noShow, delayEnd, delayLabel, approaching:'), 'visitTiming exposes delayEnd')
-  // The customer card draws it with the box of CustomerStatusBox, the list clock and the minute-step label: no new timer.
+  // The customer card draws it with the box of CustomerStatusBox and the page clock; the badge counts in seconds
+  // (AppointmentCountdowns.tsx 436-460, 555-575) while the list clock wakes every second (nextVisitChange): no new timer.
   assert.ok(list.includes("if (a.status === 'Onaylandı' && status === 'Gecikmeli') {"), 'the box hangs on the "Gecikmeli" status of the card')
   assert.ok(list.includes('const delay = delayNotice(a, now)'), 'the notice comes from appointmentRules with the page clock')
-  assert.ok(list.includes('if (delay) return box(delay.title, delay.note, withDelay(remainingLabel(delay.remaining)))'), 'title, note and countdown in the card box')
+  assert.ok(list.includes('if (delay) return box(delay.title, delay.note, delayRemainingLabel(delay.remaining))'), 'title, note and the seconds badge in the card box')
+  assert.ok(rules.includes('export function delayRemainingLabel(ms: number) {'), 'the "MM:SS" badge of the delay box')
+  assert.ok(rules.includes('if (seconds && row.delay && !row.delivered && start <= now && now < noShow) include(Math.floor(now / 1000) * 1000 + 1000)'), 'nextVisitChange: the next whole second while the box counts')
+  assert.ok(list.includes('const next = nextVisitChange(rows, current, !document.hidden)'), 'the seconds step runs on a visible page only')
   assert.ok(list.includes('<strong className="block font-semibold uppercase">{title}</strong>'), 'the title reads in capitals (buyukHarf, trText.ts 5-6)')
   assert.ok(list.includes('{!owner && !pastView && <CustomerStatusBox a={a} status={String(displayStatus)} hasIssue={hasIssue} now={now} reveal={setRevealId} />}'), 'the box stays out of the business card and the history page')
   assert.equal((list.match(/setInterval\(/g) || []).length, 3, 'no new timer for the box: the setInterval calls of the file stay at three')
@@ -183,13 +187,15 @@ test('P19-11 /servis-ara/[id]: a favorite failure without a message reads "Favor
   assert.ok(!page.includes('Favori işlemi tamamlanamadı.'), 'the old wording is gone from the page')
 })
 
-test('P19-12 /profilim/randevular: the "+N dk" of the mobile customer card (CarWashMyAppointments.tsx 3561-3562) is on the "Gecikmeli" box too, with the mobile condition', () => {
+test('P19-12 /profilim/randevular: the "+N dk" of the mobile customer card (CarWashMyAppointments.tsx 3561-3562) follows the time of the date line (4153-4188) in the three statuses, on the customer card of the live list only; the "Yaklaşıyor" box keeps its own (4551-4564), the delay box has none (4675-4709)', () => {
   const list = read(appPath('profilim/randevular/AppointmentList.tsx'))
-  // 3561: !isServiceOwner (the box is drawn for the customer card only, 1685) && the status is one of the three && a delay was reported.
-  assert.ok(list.includes("const delayTag = a.delay > 0 && ['Yaklaşıyor', 'Gecikmeli', 'İşlem Bekliyor'].includes(status) ? `+${a.delay} dk` : ''"), 'the condition and the "+N dk" text of 3562')
-  assert.ok(list.includes('const withDelay = (time: string) => [time, delayTag].filter(Boolean).join(\' \')'), 'the tag follows the time line of the box')
+  // 3561: !isServiceOwner (the customer card only) && the status is one of the three && a delay was reported; the history page has no such line.
+  assert.ok(list.includes("const dateDelayTag = !owner && !pastView && a.delay > 0 && ['Yaklaşıyor', 'Gecikmeli', 'İşlem Bekliyor'].includes(displayStatus) ? `+${a.delay} dk` : ''"), 'the condition and the "+N dk" text of 3562')
+  assert.ok(list.includes('{a.timeSlot}{dateDelayTag && <> <strong>{dateDelayTag}</strong></>}'), 'the tag follows the time of the date line (4176-4188)')
+  assert.ok(list.includes("const delayTag = a.delay > 0 ? `+${a.delay} dk` : ''"), 'the tag of the "Yaklaşıyor" box needs the report alone (4551)')
+  assert.ok(list.includes('const withDelay = (time: string) => [time, delayTag].filter(Boolean).join(\' \')'), 'the tag follows the countdown of the "Yaklaşıyor" box')
   assert.ok(list.includes('    withDelay(left))'), 'the "Yaklaşıyor" box keeps its line')
-  assert.ok(list.includes('if (delay) return box(delay.title, delay.note, withDelay(remainingLabel(delay.remaining)))'), 'the "Gecikmeli" box has it in every phase')
+  assert.ok(list.includes('if (delay) return box(delay.title, delay.note, delayRemainingLabel(delay.remaining))'), 'the delay box has the tag no longer: its badge alone, as on mobile')
   assert.ok(!list.includes("left + (a.delay > 0 ? ` +${a.delay} dk` : '')"), 'the old "Yaklaşıyor"-only expression is gone')
 })
 

@@ -1,6 +1,9 @@
-// Mobile reference: app/(user)/OdemeTakibi.tsx and components/payment/OdemeTakibiKartlari.tsx.
+// Mobile reference: app/(user)/OdemeTakibi.tsx (published 2026-12-16) and components/payment/OdemeTakibiKartlari.tsx.
 // The server stamps commission_rate and commission_amount on each appointment.
 // Strapi defaults missing or invalid paid commission rates to 10%.
+// User decision of 2026-12-27, "Hakediş/kazanç hesabı ve süzgeci mobildeki gibi olsun": the earnings of the Kazanç screen
+// are the sums over the rows of randevu-hesaplasmalari (settlementTotals), as the published app computes them. The app does
+// not call randevu-hesaplasmalari/ozet; that summary (parseEarningsSummary) is read by the panel home only.
 import { money } from './paymentStatus'
 
 export const DEFAULT_COMMISSION_RATE = 0.1
@@ -37,22 +40,19 @@ export function scenarioLabel(code?: string | null) {
   if (!code) return 'Tamamlandı'
   return Object.prototype.hasOwnProperty.call(SCENARIO_LABELS, code) ? SCENARIO_LABELS[code] : 'Diğer işlem'
 }
-/** The scenarios that end an appointment without the work: cancelled, refunded or refused (senaryo enum of randevu-hesaplasma). */
-const VOIDED = /^(iptal_|iade_)|^reddedildi$/
-
 /**
- * One row of the history list. With the server's summary its amounts describe that row only and are never added up
- * (HAKEDIS.md §4). Only while the summary cannot be read are they the source, as on mobile: see fallbackTotals.
+ * One row of the history list, with the fields the app reads of randevu-hesaplasma (OdemeTakibi.tsx:390-410) and the
+ * proxy passes on (api/mobil/route.ts, business-settlements). The earnings of the Kazanç screen are the sums over these
+ * rows: see settlementTotals.
  */
 export type Settlement = {
   id: number
   senaryo?: string
-  /** With a summary read for one thing only: an 'iptal' row carries no item. */
+  /** beklemede | hesaplandi | servise_odendi | iptal (randevu-hesaplasma schema.json:99-110). */
   durum?: string
   servis_payi?: number
   platform_komisyonu?: number
   platform_kredi_faturasi?: boolean
-  // Read only without a summary (fallbackTotals, fallbackStatus).
   odeme_kanali?: string | null
   sgate_released_at?: string | null
   odeme_tarihi?: string | null
@@ -72,7 +72,8 @@ export function visibleSettlements<T extends Settlement>(rows: T[]): T[] {
   return rows.filter((r) => !String(r.senaryo || '').startsWith('free_rebook_'))
 }
 
-// HAKEDIS.md §2: the server computes the earnings (randevu-hesaplasmalari/ozet). With a summary nothing here sums servis_payi.
+// HAKEDIS.md §2: the server's summary (randevu-hesaplasmalari/ozet). Read by the panel home (PanelHome, PanelDashboard) only:
+// the Kazanç screen sums its rows as the published app does, see settlementTotals.
 const CLASSES = ['odendi', 'bekleyen', 'beklenen', 'askida'] as const
 const CHANNELS = ['nomupay', 'platform_iban'] as const
 export type EarningItem = {
@@ -126,32 +127,37 @@ export function parseEarningsSummary(raw: unknown, serviceId: number): EarningsS
   }
 }
 
-// ── Without the summary ─────────────────────────────────────────────────────────────────────────────────────────────
-// Mobile OdemeTakibi.tsx keeps the screen working when randevu-hesaplasmalari/ozet gives no summary (fetchOzet, 423-432:
-// a reply that is not ok, a thrown request, a body without data.kazanilan): `sunucuOzet` stays null and the screen falls
-// back to its old sums over the rows (481-489) and its old badges (492-520), with no notice. The web does the same.
-// HAKEDIS.md §4 forbids these sums and §3.2 calls them wrong (a refunded or unfinished appointment counts): they are
-// here by the decision of 2026-12-24 ("tutar mobildeki gibi olsun") and are used for nothing but this case.
+// ── The earnings of the Kazanç screen: the sums over the rows, as in the published app ──────────────────────────────
+// User decision of 2026-12-27, "Hakediş/kazanç hesabı ve süzgeci mobildeki gibi olsun". The published app
+// (app/(user)/OdemeTakibi.tsx, 2026-12-16) reads randevu-hesaplasmalari and sums the rows; it does not call
+// randevu-hesaplasmalari/ozet (the unpublished draft of web-hakedis-degisikligi does). So the web sums the rows too.
+// HAKEDIS.md §3 calls these sums wrong (a refunded or unfinished appointment can count); the decision takes the app's side.
 
-/** OdemeTakibi.tsx:395-398: parseFloat(...) || 0. */
+/** OdemeTakibi.tsx:392-397: parseFloat(...) || 0. */
 const rowAmount = (value: unknown) => parseFloat(String(value ?? '')) || 0
-/** OdemeTakibi.tsx:467 aktarildiMi. */
+/** OdemeTakibi.tsx:453 aktarildiMi. */
 export const transferred = (row: Settlement) => !!row.sgate_released_at || row.durum === 'servise_odendi'
 
-/** OdemeTakibi.tsx:481-489 with sunucuOzet null: gecmisKazanc, bekleyenOdeme, odenenToplam, toplamKomisyon. */
-export function fallbackTotals(rows: Settlement[]) {
+/**
+ * OdemeTakibi.tsx:454-460 over the rows the list shows (visibleSettlements; the app's own filter is :413): gecerli,
+ * gecmisKazanc, bekleyenOdeme, odenenToplam, toplamKomisyon. "Platform Payı" is read over every row that is not cancelled
+ * and has a fee (:458-460), the rows without a share among them.
+ */
+export function settlementTotals(rows: Settlement[]) {
   const valid = rows.filter(row => row.durum !== 'iptal' && rowAmount(row.servis_payi) > 0)
   const sum = (list: Settlement[]) => round(list.reduce((total, row) => total + rowAmount(row.servis_payi), 0))
   return {
     total: sum(valid),
     pending: sum(valid.filter(row => !transferred(row))),
     paid: sum(valid.filter(transferred)),
-    commission: round(valid.filter(row => rowAmount(row.platform_komisyonu) > 0).reduce((total, row) => total + rowAmount(row.platform_komisyonu), 0)),
+    commission: round(rows.filter(row => row.durum !== 'iptal' && rowAmount(row.platform_komisyonu) > 0).reduce((total, row) => total + rowAmount(row.platform_komisyonu), 0)),
   }
 }
 
-/** OdemeTakibi.tsx:492-520 kayitDurumu with kalemSinifi null ("özet alınamadı: eski görünüm"). */
-export function fallbackStatus(row: Settlement, now = Date.now()): ReturnType<typeof settlementStatus> {
+export type SettlementStatus = { label: string; meta: string | null; paid: boolean; tone: 'green' | 'amber' | 'sky' | 'gray' }
+
+/** OdemeTakibi.tsx:463-487 kayitDurumu: the badge and the note of a history card, from the row's own marks. */
+export function settlementStatus(row: Settlement, now = Date.now()): SettlementStatus {
   const share = rowAmount(row.servis_payi)
   if (row.durum === 'iptal') return { label: 'İptal', paid: false, tone: 'gray', meta: null }
   if (share <= 0) return { label: 'Ödeme yok', paid: false, tone: 'gray', meta: null }
@@ -172,103 +178,13 @@ export function fallbackStatus(row: Settlement, now = Date.now()): ReturnType<ty
   return { label: 'Aktarım sırada', paid: false, tone: 'amber', meta: 'NomuPay hesabınıza aktarılacak' }
 }
 
-export const earningItems = (summary: EarningsSummary) => new Map(summary.kalemler.map(item => [item.randevuId, item]))
-const earned = (item?: EarningItem) => item?.sinif === 'odendi' || item?.sinif === 'bekleyen'
-
 /**
- * What a history row shows of its appointment's item.
- * item: this row carries it. elsewhere: another row of the same appointment carries it.
- * unknown: the summary is stale and has no item for the appointment, so nothing can be said about the row.
- * Neither: nothing was earned from the row (cancelled, refunded, free or unpaid).
+ * What a history card shows of its row (GecmisKart, OdemeTakibiKartlari.tsx:331-337): the badge and the row's own share,
+ * never below zero.
  */
-export type RowEarning = { item?: EarningItem; why?: 'elsewhere' | 'unknown' }
-/**
- * One item per appointment, so one row carries it (mobile OdemeTakibi.tsx reads durum first: a cancelled row never does).
- * Of several valid rows of one appointment the carrier is the one whose own share equals the item's amount: that is the
- * row the server's amount describes. Without such a row, or with several, it is the newest record (highest id), the one
- * that replaced the others. No amount is added up here; the shares are only compared with the item.
- */
-export function rowEarnings(rows: Settlement[], items: Map<number, EarningItem>, stale = false): Map<number, RowEarning> {
-  const out = new Map<number, RowEarning>()
-  const carriers = new Map<number, Settlement>()
-  const matches = (row: Settlement, item: EarningItem) => round(Number(row.servis_payi) || 0) === round(item.tutar)
-  for (const row of rows) {
-    const item = row.durum === 'iptal' || !row.visit ? undefined : items.get(row.visit.id)
-    if (!item) {
-      out.set(row.id, stale && row.durum !== 'iptal' && row.visit ? { why: 'unknown' } : {})
-      continue
-    }
-    const held = carriers.get(item.randevuId)
-    const better = !held || (matches(row, item) !== matches(held, item) ? matches(row, item) : row.id > held.id)
-    if (better) carriers.set(item.randevuId, row)
-    out.set(row.id, { why: 'elsewhere' })
-  }
-  for (const [visit, row] of carriers) out.set(row.id, { item: items.get(visit) })
-  return out
+export function settlementView(row: Settlement, now = Date.now()) {
+  return { status: settlementStatus(row, now), share: Math.max(0, rowAmount(row.servis_payi)) }
 }
-
-/** "Platform Payı": only the rows that carry an earned item; a cancelled row and a second row of one appointment add nothing. */
-export function earnedCommission(rows: Settlement[], items: Map<number, EarningItem>) {
-  const earnings = rowEarnings(rows, items)
-  return round(rows.reduce((sum, row) => {
-    const fee = Number(row.platform_komisyonu)
-    return earned(earnings.get(row.id)?.item) && fee > 0 ? sum + fee : sum
-  }, 0))
-}
-
-/** Badge and note of a history row, from the item it carries (HAKEDIS.md §3.2). */
-export function settlementStatus(row: Settlement, item?: EarningItem, why?: RowEarning['why']): { label: string; meta: string | null; paid: boolean; tone: 'green' | 'amber' | 'sky' | 'gray' } {
-  if (!item && why === 'unknown')
-    return { label: 'Durum güncellenemedi', paid: false, tone: 'gray', meta: 'Hakediş özeti yenilenemedi; bu kaydın ödeme durumu şu an bilinmiyor' }
-  if (!item && why === 'elsewhere')
-    return { label: 'Ödeme yok', paid: false, tone: 'gray', meta: 'Bu randevunun hakedişi aynı randevunun diğer kaydında gösteriliyor' }
-  if (!item) {
-    // §3.2 gives every row without an item its note. A finished or missed appointment that earned nothing was not cancelled.
-    const voided = Number(row.servis_payi) > 0 || row.durum === 'iptal' || VOIDED.test(row.senaryo || '')
-    return { label: 'Ödeme yok', paid: false, tone: 'gray', meta: voided ? 'Randevu iptal ya da iade edildi; bu randevudan hakediş doğmadı' : 'Bu randevudan hakediş doğmadı' }
-  }
-  if (item.sinif === 'beklenen') return { label: 'Randevu sürüyor', paid: false, tone: 'sky', meta: 'İş tamamlanınca hakedişinize eklenir' }
-  if (item.sinif === 'askida') return { label: 'Telafi hakkı açık', paid: false, tone: 'gray', meta: 'Müşterinin telafi hakkı sürüyor; sonuca göre belli olacak' }
-  const iban = item.kanal === 'platform_iban'
-  if (item.sinif === 'odendi')
-    return iban
-      ? { label: "IBAN'a ödendi", paid: true, tone: 'green', meta: item.odemeTarihi ? `Platform ${when(item.odemeTarihi)} tarihinde IBAN'ınıza gönderdi` : "IBAN'ınıza gönderildi" }
-      : { label: 'Aktarıldı', paid: true, tone: 'green', meta: `NomuPay hesabınıza ${item.odemeTarihi ? when(item.odemeTarihi) + ' ' : ''}aktarıldı; bankanıza NomuPay ödeme takvimiyle geçer` }
-  if (iban)
-    return {
-      label: 'Ödeme bekliyor', paid: false, tone: 'amber',
-      meta: item.asama === 'fatura_bekliyor'
-        ? `Kredi ödemesi: platforma ${money(item.tutar)} (KDV dahil) ayrı fatura kesin; ödeme IBAN'ınıza yapılır`
-        : "Platform tarafından IBAN'ınıza ödenecek",
-    }
-  if (item.asama === 'itiraz_suresi')
-    return { label: 'İtiraz süresi', paid: false, tone: 'sky', meta: item.tarih ? `Aktarım ${when(new Date(Date.parse(item.tarih) + 86400000).toISOString())} sonrası` : 'İtiraz süresi bitince NomuPay hesabınıza aktarılacak' }
-  return { label: 'Aktarım sırada', paid: false, tone: 'amber', meta: 'NomuPay hesabınıza aktarılacak' }
-}
-
-/**
- * What a history card shows of its row: the badge and the one amount. The filters of the list read the same answer.
- * earning null: no summary, so the row as it is (the old view, as on mobile).
- */
-export function settlementView(row: Settlement, earning: RowEarning | null) {
-  const status = earning ? settlementStatus(row, earning.item, earning.why) : fallbackStatus(row)
-  // With a summary the amount is the item's and a row without one shows none, whatever it holds.
-  const share = earning ? earning.item ? earning.item.tutar : 0 : Math.max(0, rowAmount(row.servis_payi))
-  return { status, share }
-}
-export type SettlementGroup = 'bekleyen' | 'odenen' | 'yok'
-/**
- * The filter a card is listed under, from what the card shows. null: the row is not judged ('unknown'), so it is under no filter.
- * An item that is not paid waits, whatever its amount: "Randevu sürüyor" with 0 TL is not a row without a payment.
- * A cancelled row never waits: without a summary its old card still shows the share that was written.
- */
-export function settlementGroup(row: Settlement, view: ReturnType<typeof settlementView>, earning: RowEarning | null): SettlementGroup | null {
-  if (view.status.paid) return 'odenen'
-  if (earning?.why === 'unknown') return null
-  if (earning?.item) return 'bekleyen'
-  return view.share <= 0 || row.durum === 'iptal' ? 'yok' : 'bekleyen'
-}
-
 export type PendingAppointment = {
   status: string
   price: number
