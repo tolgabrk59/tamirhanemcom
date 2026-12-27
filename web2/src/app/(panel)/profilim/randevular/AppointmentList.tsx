@@ -1337,7 +1337,7 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
                 </>
               )}
               {delivery.showProgress && !a.reported &&
-                button('customer-report-progress', 'Aracım işlemde')}
+                button('customer-report-progress', 'İşlem Başladı Bildir')}
               {owner && approved && a.claimed && !a.review && (
                 <div className="w-full space-y-2">
                   <p role="status">Müşteri aracı teslim ettiğini bildirdi. Araç sizdeyse işlemi başlatın.</p>

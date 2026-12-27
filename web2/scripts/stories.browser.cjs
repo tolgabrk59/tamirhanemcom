@@ -258,15 +258,15 @@ module.exports=async function stories(browser,origin,width,state){
     assert.ok(await btn('Randevu Oluştur',page).isDisabled())
     await page.getByRole('checkbox',{name:/Ön bilgilendirmeyi okudum/}).check()
     await btn('Randevu Oluştur',page).click()
-    await page.getByText('Randevu numaranız #9201',{exact:true}).waitFor()
+    await page.getByText(/^Talebiniz başarıyla servise iletildi\s*Randevu numaranız #9201$/).waitFor()
     await page.getByText('50 ₺ tasarruf · '+first.title,{exact:true}).waitFor()
     await pause(380)
-    const result=page.getByRole('heading',{name:'Randevunuz Alındı!'})
+ const result=page.getByRole('heading',{name:'Randevunuz Oluşturuldu'})
     assert.ok(await result.evaluate(el=>document.activeElement===el))
     await page.getByText('Deniz Oto',{exact:true}).first().waitFor()
     const gap=await page.getByText('Hizmet',{exact:true}).evaluate(el=>el.nextElementSibling.getBoundingClientRect().left-el.getBoundingClientRect().right)
     assert.ok(gap>=12,'label gap '+gap)
-    for(const target of [result,page.getByText('Randevu numaranız #9201',{exact:true}),page.getByText('50 ₺ tasarruf · '+first.title,{exact:true})]){
+    for(const target of [result,page.getByText(/^Talebiniz başarıyla servise iletildi\s*Randevu numaranız #9201$/),page.getByText('50 ₺ tasarruf · '+first.title,{exact:true})]){
       const box=await target.boundingBox()
       assert.ok(box.y>=64 && box.y+box.height<page.viewportSize().height-64,JSON.stringify(box))
     }

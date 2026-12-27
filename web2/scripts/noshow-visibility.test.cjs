@@ -223,7 +223,7 @@ test('customer review overrides timer, blocks duplicate actions and keeps contac
   assert.match(html,/Teslim durumu inceleniyor/)
   assert.match(html,/Servisi Ara/)
   assert.match(html,/WhatsApp/)
-  assert.doesNotMatch(html,/Sorun bildir|Aracım işlemde|Aracımı Teslim Ettim|Gecikmeli|İşlem Bekliyor|Kullanıcı gelmedi/)
+  assert.doesNotMatch(html,/Sorun bildir|İşlem Başladı Bildir|Aracımı Teslim Ettim|Gecikmeli|İşlem Bekliyor|Kullanıcı gelmedi/)
 })
 test('no invalid phone links and no duplicate issue after existing report',()=>{
   const {html}=card({...claim,servicePhone:'javascript:123',issue:'under_review'})

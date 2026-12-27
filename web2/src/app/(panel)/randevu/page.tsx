@@ -4,7 +4,7 @@ import { useState, useEffect, useMemo, useRef } from 'react'
 import { getServiceBookingInfo, ornekIsletmeMi, ORNEK_ISLETME_ACIKLAMA } from '@/lib/serviceAvailability'
 import {api, login} from '@/lib/mobil'
 import { bookingSteps, type FlowStep } from '@/lib/bookingSteps'
-import { BookingGate, PriceOptions, RightOption } from './BookingControls'
+import { BookingConfirm, BookingGate, PriceOptions, RightOption } from './BookingControls'
 import { useServiceMode } from '@/components/ServiceMode'
 import {bestWashOffer, listOfferEligible, type ServiceStats, MAX_PENDING_APPOINTMENTS, PENDING_LIMIT_MESSAGE, pendingSummary, eligibleCampaign, type WashStatus, campaignEntry, coversSelection, giftCampaign,discount,grid,isClosureList,type ClosedPeriod,overlapsClosure,happy,happyNotice,type Campaign,type Preference} from '@/lib/wash'
 import {appointmentLabel} from '@/lib/wash'
@@ -44,6 +44,8 @@ import {
   Building2,
   Lock,
   Plus,
+  Trash2,
+  X,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { categoryMatchesType, classifyCategoryType } from '@/lib/serviceCategory'
@@ -372,6 +374,8 @@ export default function RandevuPage() {
 
   // Status
   const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error'>('idle')
+// Mobile CarWashAppointment.tsx:8017-8036: the header's "Seçimleri temizle" and "Randevudan çık" actions open a confirmation first.
+const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
   const [submitMessage, setSubmitMessage] = useState('')
 
   // ─── Computed ──────────────────────────────────────────────
@@ -1456,8 +1460,9 @@ export default function RandevuPage() {
             <div className="w-20 h-20 rounded-full bg-green-500/20 border-2 border-green-500 flex items-center justify-center mx-auto mb-6">
               <Check className="w-10 h-10 text-green-500" />
             </div>
-            <h2 id="booking-result" ref={focusBookingHeading} tabIndex={-1} className="text-2xl font-display font-bold text-th-fg mb-3 outline-none">Randevunuz Alındı!</h2>
-            <p className="text-th-fg-sub mb-6">{submitMessage}</p>
+            {/* Mobile CarWashAppointment.tsx:5946-5947: title and subtitle of the success window. */}
+            <h2 id="booking-result" ref={focusBookingHeading} tabIndex={-1} className="text-2xl font-display font-bold text-th-fg mb-3 outline-none">{wash ? 'Randevunuz Oluşturuldu' : 'Randevunuz Alındı!'}</h2>
+            <p className="text-th-fg-sub mb-6">{wash ? <>Talebiniz başarıyla servise iletildi<br/>{submitMessage}</> : submitMessage}</p>
 
             <div className="p-4 rounded-xl bg-th-overlay/[0.03] border border-th-border/[0.08] text-left space-y-2 text-sm mb-8 [&>div]:gap-4 [&>div>span:last-child]:text-right [&>div>span:last-child]:break-words [&>div>span:last-child]:min-w-0">
               <div className="flex justify-between">
@@ -1557,6 +1562,8 @@ export default function RandevuPage() {
   const pickingServices = currentStep === 'form-services'
   const providerCollapsed = wash && currentStep === 'form-provider' && !!selectedService && !providerListOpen
   const goToStep = (target: number) => {
+  // Mobile handleBack (:3338-3360): before the first step there is nothing to go back to inside the wizard, so the page is left.
+  if (target < 0) { if (window.history.length > 1) router.back(); else router.replace('/'); return }
     const step = visibleSteps[target]
     if (!step || loading || (target > index && !step.reachable)) return
     setDirection(target > index ? 1 : -1)
@@ -1606,6 +1613,15 @@ export default function RandevuPage() {
     // Mobile CarWashAppointment.tsx:8013-8015: GlobalHeader "Oto Yıkama Randevusu" / "Adım N/M". The mobile app has no
     // active appointment screen for the other types (its general screen was retired), so they keep the former title.
     <PanelPage variant="split" aside={priceSummary} className="overflow-x-clip pb-28" title={wash ? 'Oto Yıkama Randevusu' : 'Randevu Al'} subtitle={index < 0 ? '' : `Adım ${index + 1}/${visibleSteps.length}`}>{!rebook&&wash&&!!jwt&&submitStatus!=='success'&&activeRight && <TelafiReminder key={activeRight.id} active={activeRight}/>}
+      {/* Mobile CarWashAppointment.tsx:8017-8036: the header actions; the web title bar is shared, so they sit above the step bar. */}
+      <div className="mb-3 flex justify-end gap-2">
+        <button type="button" aria-label="Seçimleri temizle" title="Seçimleri temizle" onClick={() => askConfirm('clear')} className="grid size-11 place-items-center rounded-xl text-red-500 hover:bg-th-fg/5"><Trash2 className="w-5 h-5" aria-hidden/></button>
+        <button type="button" aria-label="Randevudan çık" title="Randevudan çık" onClick={() => askConfirm('exit')} className="grid size-11 place-items-center rounded-xl text-th-fg hover:bg-th-fg/5"><X className="w-5 h-5" aria-hidden/></button>
+      </div>
+      {confirmAction === 'clear' && <BookingConfirm title="Randevuyu Temizle" text="Tüm seçimleriniz silinecek ve başa döneceksiniz. Bu işlem geri alınamaz." cancelLabel="Vazgeç" confirmLabel="Temizle"
+        onCancel={() => askConfirm(null)} onConfirm={() => window.location.assign('/randevu')}/>}
+      {confirmAction === 'exit' && <BookingConfirm title="Randevudan Çık" text="Randevu oluşturmadan çıkmak istediğinize emin misiniz? Yaptığınız seçimler kaybolacaktır." cancelLabel="Devam Et" confirmLabel="Çık"
+        onCancel={() => askConfirm(null)} onConfirm={() => { if (window.history.length > 1) router.back(); else router.replace('/') }}/>}
       {/* Mobile CarWashAppointment.tsx:8050-8063: a 3 px bar filled up to the current step, the indicators under it. */}
       <nav aria-label="Randevu adımları" className="mb-4">
         <div aria-hidden="true" className="h-[3px] overflow-hidden rounded-full bg-brand-500/15"><div className="h-full rounded-full bg-gradient-to-r from-[#FFF4D1] via-[#FFD968] to-[#FFC507]" style={{ width: `${index < 0 ? 0 : Math.round(((index + 1) / visibleSteps.length) * 100)}%` }} /></div>

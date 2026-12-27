@@ -39,7 +39,7 @@ export default function OfferInfo({ info, name, owner = false, category, note }:
   return <div className="text-th-fg">
     {section('Genel Bilgiler', [
       [owner ? 'Kullanıcı' : 'Servis', name], ['Hizmet Türü', category],
-      ['Araç Sorunu', info.fault], ['Servis Adresi', info.serviceAddress],
+      ['Araç Sorunu', info.fault], ['Servis Adresi', info.serviceAddress || 'Adres bilgisi mevcut değil'],
       ...(info.technician ? [['Teknisyen', info.technician] as Entry] : []),
     ])}
     {car && section('Araç Bilgileri', [

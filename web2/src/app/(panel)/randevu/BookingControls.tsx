@@ -31,6 +31,27 @@ export function BookingGate({ login, cancel, payment }: { login: () => void; can
   </dialog>
 }
 
+/** Mobile CarWashAppointment.tsx:5803-5924: the "Randevuyu Temizle" and "Randevudan Çık" confirmations share one red-confirmed window. */
+export function BookingConfirm({ title, text, cancelLabel, confirmLabel, onCancel, onConfirm }: {
+  title: string; text: string; cancelLabel: string; confirmLabel: string; onCancel: () => void; onConfirm: () => void
+}) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const node = dialog.current
+    if (!node || node.open) return
+    node.showModal()
+  }, [])
+  return <dialog ref={dialog} onCancel={event => { event.preventDefault(); onCancel() }} aria-labelledby="booking-confirm"
+    className="m-auto w-[min(400px,90vw)] rounded-3xl bg-th-bg p-6 text-center text-th-fg shadow-xl backdrop:bg-slate-900/50">
+    <h2 id="booking-confirm" className="text-xl font-bold">{title}</h2>
+    <p className="my-5 text-sm text-th-fg-sub">{text}</p>
+    <div className="flex justify-between">
+      <button className="btn-ghost px-4 py-3" onClick={onCancel}>{cancelLabel}</button>
+      <button className="rounded-xl bg-gradient-to-r from-[#EF4444] to-[#DC2626] px-5 py-3 font-bold text-white" onClick={onConfirm}>{confirmLabel}</button>
+    </div>
+  </dialog>
+}
+
 type Options = {
   offers: Campaign[]
   applicable: Campaign[]

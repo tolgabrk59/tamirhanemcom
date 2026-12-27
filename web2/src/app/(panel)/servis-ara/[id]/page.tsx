@@ -27,7 +27,7 @@ import { offersWashKey } from '@/lib/discovery'
 import Image from 'next/image'
 import {
   ArrowLeft, ArrowRight, Bath, Calendar, CalendarX, Car, CarFront, CheckCircle, ChevronLeft, ChevronRight, Clock, Coffee, CreditCard,
-  Footprints, Heart, Images, Info, KeyRound, MapPin, MessageCircle, Navigation, ParkingCircle, Quote, Send, Share2, Shield, Smartphone,
+  Footprints, Heart, Images, Info, KeyRound, Loader2, MapPin, MessageCircle, Navigation, ParkingCircle, Quote, Send, Share2, Shield, Smartphone,
   Snowflake, Sofa, Star, Truck, Tv, Wifi, type LucideIcon,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -900,16 +900,19 @@ export default function ServiceDetailPage() {
         {questionSent ? (
           <div role="status" className="text-center py-4">
             <CheckCircle className="w-10 h-10 text-emerald-600 mx-auto mb-3" aria-hidden />
-            <p className="text-sm text-th-fg font-semibold">Sorunuz başarıyla gönderildi!</p>
+          <p className="text-sm text-th-fg font-semibold">Sorunuz başarıyla gönderildi! 💬</p>
             <p className="text-xs text-th-fg-sub mt-1">Yanıtı <Link href="/profilim/sorular" className="underline">Soru &amp; Cevaplarım</Link> sayfasından takip edebilirsiniz.</p>
           </div>
         ) : (
           <form onSubmit={handleAskQuestion} className="space-y-3">
-            <textarea autoFocus aria-label="Sorunuz" value={questionText} onChange={e => setQuestionText(e.target.value)} rows={5} placeholder="Sorunuzu yazın..." disabled={questionBusy}
+          {/* mobile service-detail.tsx:2034-2037: a visible "Sorunuz" label above the field */}
+          <label htmlFor="th-soru" className="block text-sm font-medium text-th-fg">Sorunuz</label>
+          <textarea autoFocus id="th-soru" aria-label="Sorunuz" value={questionText} onChange={e => setQuestionText(e.target.value)} rows={6} placeholder="Sorunuzu burada yazın..." disabled={questionBusy}
               className="w-full resize-none rounded-xl border border-th-border/20 bg-th-bg-alt px-4 py-3 text-base text-th-fg placeholder:text-th-fg-muted disabled:opacity-60" />
             {questionError && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{questionError}</p>}
             <button type="submit" disabled={questionBusy || !questionText.trim()} className="w-full btn-gold py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-60">
-              <Send className="w-4 h-4" aria-hidden />{questionBusy ? 'Gönderiliyor...' : 'Gönder'}
+            {/* mobile :2063-2069: a spinner alone while sending, the send icon with "Gönder" otherwise */}
+            {questionBusy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : <><Send className="w-4 h-4" aria-hidden />Gönder</>}
             </button>
           </form>
         )}

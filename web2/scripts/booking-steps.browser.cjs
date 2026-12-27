@@ -183,7 +183,7 @@ async function run(browser, origin, width, {USER, JWT, SHOP, DATE, CATEGORIES}) 
       if(await contract.count())await contract.check()
       const count=posts.length
       await button('Randevu Oluştur').click()
-      await heading('Randevunuz Alındı!').waitFor()
+ await heading(industrial ? 'Randevunuz Alındı!' : 'Randevunuz Oluşturuldu').waitFor()
       assert.equal(posts.length,count+1)
       const body=posts.at(-1)
       assert.equal(body.wash,!industrial)
