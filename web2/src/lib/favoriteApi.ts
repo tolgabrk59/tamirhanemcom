@@ -13,7 +13,8 @@ const amenities = [
 
 export const favoriteReply = (body: object, status = 200) =>
   NextResponse.json(body, {status, headers:{'Cache-Control':'private, no-store'}})
-export const favoriteFailure = (status: number, error = 'Favori işlemi tamamlanamadı.') =>
+// mobile service-detail.tsx:655: the toast of a failed favorite toggle when the error carries no message.
+export const favoriteFailure = (status: number, error = 'Favori işlemi başarısız oldu') =>
   favoriteReply({success:false,error}, status)
 export function positiveId(value: unknown): number | null {
   if (typeof value !== 'number' && typeof value !== 'string') return null

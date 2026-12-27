@@ -734,7 +734,8 @@ test('DamageReport card shows server status over a stale local note and the list
   // Only the local note (report just sent, row not reloaded yet): pending at once.
   assert.match(render({}, stale), /Hasar bildirimi alındı · (<!-- -->)?Servis yanıtı bekleniyor/)
   // A different account has no note for this appointment: the 48h form is back, nothing leaks across accounts.
-  assert.match(render({}, null), /Araçta hasar bildir/)
+  // Mobile AppointmentDetailModals.tsx 4195: "Araçta Hasar Bildir".
+  assert.match(render({}, null), /Araçta Hasar Bildir/)
   assert.doesNotMatch(render({}, null), /Hasar bildirimi alındı/)
   // The list hands the three GET fields to the card.
   const list = fs.readFileSync(appPath('profilim/randevular/AppointmentList.tsx'), 'utf8')
@@ -743,9 +744,9 @@ test('DamageReport card shows server status over a stale local note and the list
     list,
     /damageReportedAt: a\.damageReportedAt, damageReportResponseDeadline: a\.damageReportResponseDeadline, damageReportStatus: a\.damageReportStatus \}\}/,
   )
-  // While unresolved the list swaps Tekrar Al for a functional İnceleme button; resolved gives Tekrar Al back.
+  // While unresolved the list swaps Yeniden Al for a functional İnceleme button; resolved gives Yeniden Al back.
   assert.match(list, /if \(damage && !damage\.isResolved\) return <DamageReview/)
-  assert.match(list, /return <Link[^\n]*href=\{'\/randevu\?serviceId=' \+ a\.serviceId[^\n]*\n[^\n]*\n\s+Tekrar Al/)
+  assert.match(list, /return <Link[^\n]*href=\{'\/randevu\?serviceId=' \+ a\.serviceId[^\n]*\n[^\n]*\n\s+Yeniden Al/)
   const review = list.slice(list.indexOf('function DamageReview('), list.indexOf('const terminal ='))
   assert.match(review, /<button type="button" className=\{btn\} aria-expanded=\{open\} onClick=\{\(\) => setOpen\(value => !value\)\}>/)
   assert.match(review, /Kalan süre: \$\{status\.remainingLabel\}/)

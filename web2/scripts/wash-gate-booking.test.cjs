@@ -5,7 +5,7 @@ const { appPath } = require('./_paths.cjs')
 // defaults car_wash to enabled). The /randevu wash reads (campaigns, pending summary, loyalty, wash
 // counts, reward check, closures, wash status) run on `wash` = the wash type; the `hizmet` / `hediye` /
 // campaign preselection applies once per URL whatever the flags say; a gift link is always a gift
-// booking; a telafi entry never refuses on the flag; the "Tekrar Al" link of a past wash appointment
+// booking; a telafi entry never refuses on the flag; the "Yeniden Al" link of a past wash appointment
 // always carries its wash keys. On /randevu the flags drive only the non-wash types (bookableModes).
 // Run: node --test scripts/wash-gate-booking.test.cjs
 const test = require('node:test')
@@ -538,6 +538,6 @@ test('AppointmentList: no flag read; a past wash appointment always rebooks with
   assert.equal(rebook(washRow, false), null, 'an active appointment has no rebooking')
   assert.equal(rebook(washRow, true, true), null, 'the owner never sees it')
   assert.equal(rebook({ serviceKeys: ['dis_yikama'] }), null, 'no business, no link')
-  assert.match(list, /return <Link[^\n]*href=\{'\/randevu\?serviceId=' \+ a\.serviceId[^\n]*\n[^\n]*\n\s+Tekrar Al/, 'the link shape is unchanged')
+  assert.match(list, /return <Link[^\n]*href=\{'\/randevu\?serviceId=' \+ a\.serviceId[^\n]*\n[^\n]*\n\s+Yeniden Al/, 'the link shape is unchanged')
   assert.ok(block.includes("confirm('Yeniden Randevu\\n' + (a.serviceName || 'Oto Yıkama'))"), 'the confirmation is kept')
 })

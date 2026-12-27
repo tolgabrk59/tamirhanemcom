@@ -176,11 +176,11 @@ module.exports = async function runDamageReport(browser, origin, width, state) {
   const submit = card => card.getByRole('button', { name: 'Hasar Bildirimini Gönder' })
   // The card also hosts the general issue report (textarea[name=description]); scope to the damage details.
   const damageForm = card =>
-    card.locator('summary').filter({ hasText: /^Araçta hasar bildir$/ }).locator('xpath=ancestor::details[1]')
+    card.locator('summary').filter({ hasText: /^Araçta Hasar Bildir$/ }).locator('xpath=ancestor::details[1]')
   const notes = () => page.evaluate(() => JSON.parse(localStorage.getItem('th_damage_reports') || '{}'))
   const label = (card, text) => card.getByRole('status').filter({ hasText: 'Hasar bildirimi alındı · ' + text })
   const inceleme = card => card.getByRole('button', { name: /^İnceleme/ })
-  const rebook = card => card.getByRole('link', { name: 'Tekrar Al' })
+  const rebook = card => card.getByRole('link', { name: 'Yeniden Al' })
   try {
     await page.goto(origin + '/profilim/randevular#gecmis')
     await page.waitForURL(url => url.pathname === '/profilim/randevular/gecmis' && !url.hash) // P08: the old hash address
@@ -191,13 +191,13 @@ module.exports = async function runDamageReport(browser, origin, width, state) {
     for (const [id, text] of [[8, 'Servis yanıtı bekleniyor'], [9, 'Sonuçlandı'], [10, 'İtiraz incelemede'], [11, 'Yanıt süresi doldu']]) {
       const row = page.locator('#appointment-' + id)
       await label(row, text).waitFor()
-      assert.equal(await row.getByText('Araçta hasar bildir', { exact: true }).count(), 0)
+      assert.equal(await row.getByText('Araçta Hasar Bildir', { exact: true }).count(), 0)
       // Scoped to the damage details: the card also hosts the general issue report's textarea[name=description].
       assert.equal(await damageForm(row).locator('textarea[name=description]').count(), 0)
       assert.equal(await row.getByRole('button', { name: 'Hasar Bildirimini Gönder' }).count(), 0)
     }
     assert.match(await page.locator('#appointment-8').innerText(), /\d+ (gün|saat) kaldı/)
-    // Unresolved reports replace Tekrar Al with İnceleme (mobile 5099-5130); resolved restores Tekrar Al.
+    // Unresolved reports replace Yeniden Al with İnceleme (mobile 5099-5130); resolved restores Yeniden Al.
     for (const id of [8, 10, 11]) {
       assert.equal(await inceleme(page.locator('#appointment-' + id)).count(), 1)
       assert.equal(await rebook(page.locator('#appointment-' + id)).count(), 0)
@@ -220,9 +220,9 @@ module.exports = async function runDamageReport(browser, origin, width, state) {
     // No report yet: the rebook action is offered.
     assert.equal(await rebook(card).count(), 1)
     // Expired and transferred appointments never offer the form (app: remainingMs <= 0 / udmIsTransferred → null).
-    assert.equal(await page.locator('#appointment-6').getByText('Araçta hasar bildir', { exact: true }).count(), 0)
-    assert.equal(await page.locator('#appointment-7').getByText('Araçta hasar bildir', { exact: true }).count(), 0)
-    await card.getByText('Araçta hasar bildir', { exact: true }).click()
+    assert.equal(await page.locator('#appointment-6').getByText('Araçta Hasar Bildir', { exact: true }).count(), 0)
+    assert.equal(await page.locator('#appointment-7').getByText('Araçta Hasar Bildir', { exact: true }).count(), 0)
+    await card.getByText('Araçta Hasar Bildir', { exact: true }).click()
     // Client validation mirrors the app's feedback before any request is sent (the form is noValidate).
     await damageDetails.locator('input[type=file][multiple]').setInputFiles([{ name: 'a.png', mimeType: 'image/png', buffer: PNG }])
     await damageDetails.locator('textarea[name=description]').fill('kısa')
@@ -237,7 +237,7 @@ module.exports = async function runDamageReport(browser, origin, width, state) {
     await damageDetails.locator('input[name=requestedAmount]').fill('1500')
     await submit(damageDetails).click()
     await status(card).waitFor()
-    // Pending at once (app markDamageReportSubmitted): İnceleme replaces Tekrar Al without waiting for a reload.
+    // Pending at once (app markDamageReportSubmitted): İnceleme replaces Yeniden Al without waiting for a reload.
     await label(card, 'Servis yanıtı bekleniyor').waitFor()
     await inceleme(card).waitFor()
     assert.equal(await rebook(card).count(), 0)
@@ -269,8 +269,8 @@ module.exports = async function runDamageReport(browser, origin, width, state) {
     await page.reload()
     await status(page.locator('#appointment-5')).waitFor()
     await label(page.locator('#appointment-5'), 'Servis yanıtı bekleniyor').waitFor()
-    assert.equal(await page.locator('#appointment-5').getByText('Araçta hasar bildir', { exact: true }).count(), 0)
-    // Stored note survives the reload: still İnceleme, no Tekrar Al.
+    assert.equal(await page.locator('#appointment-5').getByText('Araçta Hasar Bildir', { exact: true }).count(), 0)
+    // Stored note survives the reload: still İnceleme, no Yeniden Al.
     await inceleme(page.locator('#appointment-5')).waitFor()
     assert.equal(await rebook(page.locator('#appointment-5')).count(), 0)
     // The live status is read from the record with the session token; nothing came from the appointment row.
@@ -279,7 +279,7 @@ module.exports = async function runDamageReport(browser, origin, width, state) {
     const getsAfterLoad = damage.recordGets
     assert.ok(getsAfterLoad >= 1)
     assert.ok(damage.recordAuth.every(auth => auth === 'Bearer fixture-a'))
-    // The shop completes the review: a focus refresh turns the same card resolved and Tekrar Al returns.
+    // The shop completes the review: a focus refresh turns the same card resolved and Yeniden Al returns.
     damage.resolved = true
     await page.evaluate(() => window.dispatchEvent(new Event('focus')))
     await label(page.locator('#appointment-5'), 'Sonuçlandı').waitFor()
@@ -316,10 +316,10 @@ module.exports = async function runDamageReport(browser, origin, width, state) {
     await page.locator('#appointment-5').waitFor()
     await page.waitForTimeout(500)
     assert.equal(damage.recordGets, getsBeforeLegacy)
-    // A note stored under another account never shows on this account's card; Tekrar Al is back.
+    // A note stored under another account never shows on this account's card; Yeniden Al is back.
     await page.evaluate(() => localStorage.setItem('th_damage_reports', JSON.stringify({ 72: { 5: { reportedAt: new Date().toISOString(), responseDeadline: new Date(Date.now() + 864e5).toISOString() } } })))
     await page.reload()
-    await page.locator('#appointment-5').getByText('Araçta hasar bildir', { exact: true }).waitFor()
+    await page.locator('#appointment-5').getByText('Araçta Hasar Bildir', { exact: true }).waitFor()
     assert.equal(await status(page.locator('#appointment-5')).count(), 0)
     assert.equal(await inceleme(page.locator('#appointment-5')).count(), 0)
     assert.equal(await rebook(page.locator('#appointment-5')).count(), 1)
@@ -328,7 +328,7 @@ module.exports = async function runDamageReport(browser, origin, width, state) {
     await page.reload()
     const again = page.locator('#appointment-5')
     const againDamage = damageForm(again)
-    await again.getByText('Araçta hasar bildir', { exact: true }).click()
+    await again.getByText('Araçta Hasar Bildir', { exact: true }).click()
     await againDamage.locator('input[type=file][multiple]').setInputFiles([
       { name: 'c.png', mimeType: 'image/png', buffer: PNG },
       { name: 'd.png', mimeType: 'image/png', buffer: PNG },
@@ -377,17 +377,17 @@ module.exports = async function runDamageReport(browser, origin, width, state) {
       await page.evaluate(() => localStorage.removeItem('th_damage_reports'))
       await page.reload()
       const card = page.locator('#appointment-5')
-      await card.getByText('Araçta hasar bildir', { exact: true }).waitFor()
+      await card.getByText('Araçta Hasar Bildir', { exact: true }).waitFor()
       return card
     }
     // fixture-b active in the probe tab: its own card 75 (no report) is rendered, the old card 5 is gone.
     const bListActive = async () => {
       await page.waitForFunction(() => JSON.parse(localStorage.getItem('th_user') || 'null')?.jwt === 'fixture-b')
-      await bCard().getByText('Araçta hasar bildir', { exact: true }).waitFor()
+      await bCard().getByText('Araçta Hasar Bildir', { exact: true }).waitFor()
       assert.equal(await page.locator('#appointment-5').count(), 0, 'the old account\'s card is not rendered for fixture-b')
     }
     let gCard = await resetToA()
-    await gCard.getByText('Araçta hasar bildir', { exact: true }).click()
+    await gCard.getByText('Araçta Hasar Bildir', { exact: true }).click()
     const g1Details = damageForm(gCard)
     await fillDamageForm(g1Details)
     const postsBeforeG1 = damage.posts.length
@@ -418,7 +418,7 @@ module.exports = async function runDamageReport(browser, origin, width, state) {
       notes: await notes(),
       storedId: (await storedUser())?.id,
       aCards: await page.locator('#appointment-5').count(),
-      bCardVisible: await bCard().getByText('Araçta hasar bildir', { exact: true }).count(),
+      bCardVisible: await bCard().getByText('Araçta Hasar Bildir', { exact: true }).count(),
       bStatus: await status(bCard()).count(),
       bInceleme: await inceleme(bCard()).count(),
       statusAnywhere: await page.locator('[role=status]').filter({ hasText: 'Hasar bildirimi alındı' }).count(),
@@ -459,7 +459,7 @@ module.exports = async function runDamageReport(browser, origin, width, state) {
     const postsBeforeG2 = damage.posts.length
     const uploadsBeforeG2 = damage.uploads
     const logBeforeG2 = await damageLog()
-    await gCard.getByText('Araçta hasar bildir', { exact: true }).click()
+    await gCard.getByText('Araçta Hasar Bildir', { exact: true }).click()
     const g2Details = damageForm(gCard)
     await fillDamageForm(g2Details)
     gate.armed = true
@@ -481,7 +481,7 @@ module.exports = async function runDamageReport(browser, origin, width, state) {
     await bListActive()
     await waitFor(() => damage.listReads.slice(listReadsAtSwitch).includes('Bearer fixture-b'), 'G2: the new account reloaded its own list')
     // Before the release: fixture-b's list is on screen (card 75, no report), the old card is gone, nothing stored.
-    assert.equal(await bCard().getByText('Araçta hasar bildir', { exact: true }).count(), 1, 'G2: B card visible before the release')
+    assert.equal(await bCard().getByText('Araçta Hasar Bildir', { exact: true }).count(), 1, 'G2: B card visible before the release')
     assert.equal(await page.locator('#appointment-5').count(), 0, 'G2: no A card before the release')
     assert.equal(await inceleme(bCard()).count(), 0, 'G2: no İnceleme before the release')
     assert.deepEqual(await notes(), {}, 'G2: nothing stored while the answer is held')
@@ -500,7 +500,7 @@ module.exports = async function runDamageReport(browser, origin, width, state) {
       oldAccountListReads: damage.listReads.slice(listReadsAtSwitch).filter(a => a === 'Bearer fixture-a').length,
       oldAccountRecordGets: damage.recordAuth.slice(recordGetsAtSwitch).filter(a => a === 'Bearer fixture-a').length,
       aCards: await page.locator('#appointment-5').count(),
-      bCardVisible: await bCard().getByText('Araçta hasar bildir', { exact: true }).count(),
+      bCardVisible: await bCard().getByText('Araçta Hasar Bildir', { exact: true }).count(),
       bStatus: await status(bCard()).count(),
       bInceleme: await inceleme(bCard()).count(),
       statusAnywhere: await page.locator('[role=status]').filter({ hasText: 'Hasar bildirimi alındı' }).count(),
@@ -536,7 +536,7 @@ module.exports = async function runDamageReport(browser, origin, width, state) {
       window.__g3Storage = []
       window.addEventListener('storage', event => window.__g3Storage.push(event.key))
     })
-    await gCard.getByText('Araçta hasar bildir', { exact: true }).click()
+    await gCard.getByText('Araçta Hasar Bildir', { exact: true }).click()
     const g3Details = damageForm(gCard)
     await fillDamageForm(g3Details)
     gate.held = null
@@ -584,7 +584,7 @@ module.exports = async function runDamageReport(browser, origin, width, state) {
     assert.equal(g3.statusCard, 1, 'G3: the report completed with its status card ' + JSON.stringify(g3))
     assert.equal(g3.submitButtons, 0, 'G3: no locked form left behind (the status card replaced it)')
     assert.equal(g3.inceleme, 1, 'G3: İnceleme is offered')
-    assert.equal(g3.rebook, 0, 'G3: Tekrar Al is gone while the report is pending')
+    assert.equal(g3.rebook, 0, 'G3: Yeniden Al is gone while the report is pending')
     assert.deepEqual(Object.keys(g3.notes), ['71'], 'G3: mirror written for the same account')
     assert.deepEqual(Object.keys(g3.notes['71']), ['5'])
     assert.equal(g3.notes['71']['5'].recordId, 501, 'G3: reported state not lost')
@@ -598,7 +598,7 @@ module.exports = async function runDamageReport(browser, origin, width, state) {
     await page.reload()
     await label(page.locator('#appointment-5'), 'Servis yanıtı bekleniyor').waitFor()
     assert.equal(await inceleme(page.locator('#appointment-5')).count(), 1, 'G3: still pending after the reload')
-    assert.equal(await page.locator('#appointment-5').getByText('Araçta hasar bildir', { exact: true }).count(), 0, 'G3: no second form after the reload')
+    assert.equal(await page.locator('#appointment-5').getByText('Araçta Hasar Bildir', { exact: true }).count(), 0, 'G3: no second form after the reload')
     await page.evaluate(key => localStorage.removeItem(key), PREF)
     await page.unroute('**/api/user/appointments/damage', gateRoute)
     await other.close()
@@ -616,7 +616,7 @@ module.exports = async function runDamageReport(browser, origin, width, state) {
         2,
       ),
     )
-    console.log(width, 'PASS damage report: validation, upload→create order, payload, local mirror with recordId, pending→resolved via owner-only GET /fault-records/:id (load + focus), pending kept on 503/404, legacy note, alias rows (pending/resolved/dispute/expired), İnceleme replaces Tekrar Al while unresolved, cross-account isolation; races: other tab signs in while geolocation held ⇒ zero POST, held 201 released after the switch ⇒ no stale storage/UI/notice/status GET/list reload, fixture-b card stays, unrelated service-preference storage event during a held 201 ⇒ completes, not locked, reported state kept')
+    console.log(width, 'PASS damage report: validation, upload→create order, payload, local mirror with recordId, pending→resolved via owner-only GET /fault-records/:id (load + focus), pending kept on 503/404, legacy note, alias rows (pending/resolved/dispute/expired), İnceleme replaces Yeniden Al while unresolved, cross-account isolation; races: other tab signs in while geolocation held ⇒ zero POST, held 201 released after the switch ⇒ no stale storage/UI/notice/status GET/list reload, fixture-b card stays, unrelated service-preference storage event during a held 201 ⇒ completes, not locked, reported state kept')
   } catch (error) {
     fs.writeFileSync(
       path.join(out, `damage-report-${width}.png`),

@@ -159,6 +159,25 @@ test('create sends only numeric service and validates new or reused favorite id'
   assert.equal((await f.send('POST','',{serviceId:53})).body.favoriteId,22)
   assert.equal((await f.send('POST','',{serviceId:54})).status,502)
 })
+test('a favorite failure without its own message reads "Favori işlemi başarısız oldu" (mobile service-detail.tsx:655)',async()=>{
+  const {favoriteFailure}=load('src/lib/favoriteApi')
+  assert.deepEqual(await favoriteFailure(502).json(),{success:false,error:'Favori işlemi başarısız oldu'})
+  // deleteFavorite: the upstream DELETE answers 200 with another id, so the default message is used (favoriteApi.ts:100).
+  const f=fixture('user/favorites',sample,{data:{id:12}})
+  const result=await f.send('DELETE','?id=11&serviceId=51')
+  assert.equal(result.status,502)
+  assert.deepEqual(result.body,{success:false,error:'Favori işlemi başarısız oldu'})
+  // The toggle route relies on the same default for a refused upstream (api/favorites/route.ts:26, 29, 32).
+  const refused=fixture('favorites',new Response(null,{status:403}))
+  const toggle=await refused.send('POST','',{serviceId:51})
+  assert.equal(toggle.status,403)
+  assert.equal(toggle.body.error,'Favori işlemi başarısız oldu')
+  const odd=fixture('favorites',{data:{}})
+  const created=await odd.send('POST','',{serviceId:51})
+  assert.equal(created.status,502)
+  assert.equal(created.body.error,'Favori işlemi başarısız oldu')
+  assert.equal(fs.readFileSync(srcFile('src/lib/favoriteApi'),'utf8').includes('Favori işlemi tamamlanamadı.'),false,'the old wording is gone')
+})
 const distance='user/favorites/distance'
 const request={latitude:40.123456,longitude:27.456781,ids:[12,11]}
 test('distance uses the caller’s favorite coordinates in requested order and only returns km',async()=>{

@@ -368,7 +368,7 @@ export default function DamageReport({ appointment, userId, busy, notify, onSubm
       }}
     >
       <summary className="cursor-pointer py-3 font-semibold text-amber-700 dark:text-amber-300">
-        Araçta hasar bildir
+        Araçta Hasar Bildir
       </summary>
       <p className="text-sm">
         Kalan süre: {clock}. Hizmet sırasında aracınıza verilen maddi zararı işletmeye bildirin. İşletme 7 gün

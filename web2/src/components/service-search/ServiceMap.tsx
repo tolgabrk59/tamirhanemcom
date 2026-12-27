@@ -12,6 +12,18 @@ type Place = ServicePoint & { name:string; distance?:number; byRoad?:boolean }
 type Pin = Place & LatLng
 const tiles = process.env.NEXT_PUBLIC_MAP_TILES || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
 
+type Drawn = { setZIndexOffset(offset:number):unknown; getElement():{ classList:{ toggle(name:string,on?:boolean):unknown } } | null | undefined }
+/** Marks the selected pin among the drawn ones and takes the mark off every other pin. Returns the selected marker. */
+export function markSelected<M extends Drawn>(drawn:Map<number,M>, selectedId:number|undefined, mark:string): M | undefined {
+  let found: M | undefined
+  for (const [id,marker] of drawn) {
+    marker.setZIndexOffset(id===selectedId ? 1000 : 0)
+    marker.getElement()?.classList.toggle(mark,id===selectedId)
+    if (id===selectedId) found=marker
+  }
+  return found
+}
+
 function Canvas({ items, origin, interactive, select, selected }: {
   items:Pin[]; origin:LatLng | null; interactive:boolean; select?:(item:Pin)=>void; selected?:Pin
 }) {
@@ -31,12 +43,11 @@ function Canvas({ items, origin, interactive, select, selected }: {
   const handler = useRef(select)
   useEffect(() => { handler.current=select }, [select])
   const selectedId = selected?.id
+  const chosen = useRef(selectedId)
   useEffect(()=>{
-    for(const [id,marker] of markers.current){
-      marker.setZIndexOffset(id===selectedId ? 1000 : 0)
-      marker.getElement()?.classList.toggle(styles.selected,id===selectedId)
-      if(id===selectedId)canvasRef.current?.panTo(marker.getLatLng())
-    }
+    chosen.current=selectedId
+    const marker=markSelected(markers.current,selectedId,styles.selected)
+    if(marker)canvasRef.current?.panTo(marker.getLatLng())
   },[selectedId])
   useEffect(() => {
     if (!visible) return
@@ -80,6 +91,8 @@ function Canvas({ items, origin, interactive, select, selected }: {
           marker.on('click',()=>handler.current?.(item))
         }
       }
+      // A rebuilt map (new road distances, a moved origin) draws new markers: the chosen pin keeps its mark.
+      markSelected(pins,chosen.current,styles.selected)
     }).catch(()=>{ if (live) fail(true) })
     return () => { live=false; observer?.disconnect(); pins.clear(); canvasRef.current=null; map?.remove() }
   // The key contains every field used by the map.

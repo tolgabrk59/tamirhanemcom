@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 
 const base = (process.env.STRAPI_API_URL || 'https://api.tamirhanem.net/api').trim().replace(/\/$/, '')
+// mobile PrivacySettings.tsx:179
+const FAILED = 'Veri indirilemedi. destek@next-ai.com.tr adresinden manuel talep edebilirsiniz.'
 const reply = (data: unknown, status = 200) =>
   NextResponse.json(data, { status, headers: { 'Cache-Control': 'private, no-store' } })
 
@@ -13,7 +15,7 @@ export async function GET(req: NextRequest) {
   try {
     const me = await get('/users/me?populate=*', 10000)
     if (me.status === 401 || me.status === 403) return reply({ message: 'Giriş yapın' }, 401)
-    if (!me.ok) return reply({ message: 'Veri indirilemedi.' }, 502)
+    if (!me.ok) return reply({ message: FAILED }, 502)
     const user = await me.json()
     const id = Number(user?.id)
     if (!Number.isSafeInteger(id) || id <= 0) return reply({ message: 'Giriş yapın' }, 401)
@@ -38,6 +40,6 @@ export async function GET(req: NextRequest) {
       consents: cons.status === 'fulfilled' ? cons.value : null,
     })
   } catch {
-    return reply({ message: 'Veri indirilemedi.' }, 502)
+    return reply({ message: FAILED }, 502)
   }
 }

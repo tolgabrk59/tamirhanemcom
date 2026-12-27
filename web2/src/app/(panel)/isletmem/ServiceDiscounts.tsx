@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { CalendarDays, Check, ChevronRight, Eye, MousePointerClick, Pencil, Plus, Star, Tag, Trash2, X } from 'lucide-react'
+import { CalendarDays, Check, ChevronRight, Eye, Info, MousePointerClick, Pencil, Plus, Star, Tag, Trash2, X } from 'lucide-react'
 import BottomSheet from '@/components/panel/BottomSheet'
 import { api, field } from '@/lib/mobil'
 import { amountInput, amountText, parseAmount } from '@/lib/businessRules'
@@ -344,6 +344,11 @@ function Editor({ row, path, busy, close, save }: EditorProps) {
             </div>
           )}
         </fieldset>
+        {/* Mobile ServiceDiscounts.tsx 1244-1249: the note above the save button. */}
+        <p className="mt-3 flex items-start gap-2 rounded-xl bg-th-overlay/5 p-3 text-sm text-th-fg-sub">
+          <Info aria-hidden className="mt-0.5 size-4 shrink-0" />
+          <span>İndiriminiz onay için gönderilecektir. Onaylandıktan sonra ana sayfada görünecektir.</span>
+        </p>
         </div>
         <div className="space-y-3 border-t border-th-border/10 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
           {error && <div role="alert" className="rounded-xl bg-red-600 p-3 text-sm text-white">{error}</div>}
@@ -354,7 +359,7 @@ function Editor({ row, path, busy, close, save }: EditorProps) {
       </form>
       <PickSheet title="Marka Seç" subtitle="İndirim geçerli olacak markaları seçin" open={brandOpen} onClose={closePicker}
         footer={brands.length + ' marka seçildi'}>
-        <Choices path={path + '&catalog=brands'} label="Marka ara" selected={brands} onChange={changeBrands} />
+        <Choices path={path + '&catalog=brands'} label="Marka ara" placeholder="Marka ara..." selected={brands} onChange={changeBrands} />
       </PickSheet>
       <PickSheet title="Model Ayarla" subtitle="Her marka için model seçin veya tüm modelleri bırakın" open={modelOpen} onClose={closePicker}
         footer={Object.values(models).flat().length ? Object.values(models).flat().length + ' model seçildi' : 'Tüm modeller seçili'}>
@@ -366,9 +371,14 @@ function Editor({ row, path, busy, close, save }: EditorProps) {
                 {brand} · {modelsFor(models, brand).join(', ') || 'Tüm modeller'}
               </button>
               {expanded === brand && <>
-                <button type="button" className={secondary + ' mb-2'} onClick={() => setModels({ ...models, [brand]: [] })}>Tüm Modeller</button>
+                <button type="button" aria-pressed={!modelsFor(models, brand).length} className={secondary + ' mb-2 text-left'} onClick={() => setModels({ ...models, [brand]: [] })}>
+                  <span className="flex items-center gap-2 font-semibold">Tüm Modeller
+                    {!modelsFor(models, brand).length && <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400">Aktif</span>}
+                  </span>
+                  <span className="block text-xs text-th-fg-sub">Bu markanın tüm modelleri için geçerli</span>
+                </button>
                 <p className="text-sm text-th-fg-sub">veya belirli modeller seçin</p>
-                <Choices path={path + '&catalog=models&brand=' + encodeURIComponent(brand)} label={brand + ' model ara'}
+                <Choices path={path + '&catalog=models&brand=' + encodeURIComponent(brand)} label={brand + ' model ara'} placeholder="Model ara..."
                   selected={modelsFor(models, brand)} onChange={values => setModels({ ...models, [brand]: values })} />
               </>}
             </div>

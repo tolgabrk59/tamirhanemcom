@@ -209,6 +209,11 @@ module.exports=async function runDiscounts(browser,origin,width,state){
     assert.ok(width===390?Math.abs(box.y+box.height-910)<2:Math.abs(2*box.y+box.height-910)<2)
     await pause(300)
     await page.screenshot({path:out+'/panel-'+width+'.png'})
+    // Mobile hint (CarWashHome.tsx 4039): a tap on the card itself opens the same terms as its button.
+    await item(loyal.title).getByText('Detaylar için karta dokun',{exact:true}).waitFor()
+    await item(loyal.title).getByText(loyal.title,{exact:true}).click()
+    await dialog.getByText('Otomobil, SUV').waitFor()
+    await page.keyboard.press('Escape')
     await btn('Kullanım Koşulları',item(loyal.title)).click()
     await dialog.getByText('Otomobil, SUV').waitFor()
     assert.match(await dialog.innerText(),/Minimum sepet tutarı 200,00 ₺/)

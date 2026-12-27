@@ -73,7 +73,8 @@ export default function Staff() {
         people={people} counts={counts} busy={busy || failed} serviceId={s.id} wash={wash}
         form={form} onForm={openForm}
         // Hata pencere içinde kalır; AppAlert açık <dialog>'un altında kalır.
-        onSave={(path, method, data) => save(path, method, data, { done: done(method) })}
+        // Silmede açık form yoktur: hata mobildeki gibi "Hata" penceresidir (TechnicianManagement.tsx 394-403).
+        onSave={(path, method, data) => save(path, method, data, { done: done(method), ...(method === 'DELETE' ? { errorTitle: 'Hata' } : {}) })}
       />}
     </BusinessPage>
   )

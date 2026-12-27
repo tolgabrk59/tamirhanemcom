@@ -195,7 +195,7 @@ test('E25: the history tab draws the receipt; the other tabs keep their card and
   has(list, /className=\{panel\+' focus:ring-2 focus:ring-brand-500'\+\(pastView\?' overflow-hidden':''\)\}/, 'the history card clips the perforation notches')
   has(list, /const actions = \(\s*<>\s*\{owner && s === 'Beklemede' && \(/, 'the actions are the same JSX as before, held in one variable')
   // Every action of the history card is still there.
-  for (const text of ['Geçmişten kaldır', 'Tekrar Al', '<RatingDialog', '<PaymentStrip', '>Değerlendirildi<', '>Puanlandı<']) assert.ok(list.includes(text), text)
+  for (const text of ['Geçmişten kaldır', 'Yeniden Al', '<RatingDialog', '<PaymentStrip', '>Değerlendirildi<', '>Puanlandı<']) assert.ok(list.includes(text), text)
 })
 
 test('E25 review: the date block is aria-hidden, so the full date and slot are read beside it, and the services behind "+N" are read after it', async () => {

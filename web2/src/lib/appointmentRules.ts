@@ -1,7 +1,8 @@
 // Mobile reference: constants/carwashStatus.ts, app/(tabs)/CarWashMyAppointments.tsx
 // (calculateCancellationPolicy), components/appointments/AppointmentDetailModals.tsx and
 // Strapi src/utils/noShowZamani.js. Strapi re-validates every action.
-export const SERVICE_CANCEL_REASONS = [
+export type CancelReason = { key: string; label: string; short?: string }
+export const SERVICE_CANCEL_REASONS: CancelReason[] = [
   { key: 'wrong_datetime', label: 'Yanlış tarih/saat seçtim' },
   { key: 'service_closed', label: 'O tarihte servisimiz kapalı' },
   { key: 'staff_unavailable', label: 'Personel yetersizliği' },
@@ -10,11 +11,13 @@ export const SERVICE_CANCEL_REASONS = [
   { key: 'customer_request', label: 'Müşteri talebi üzerine' },
   { key: 'other', label: 'Diğer' },
 ]
-export const USER_CANCEL_REASONS = [
+// `short` is the word the customer sees in the list (CancelModal.tsx 55-62, compactReasonLabels); the API keeps
+// receiving `label`, as the mobile window sends the long text.
+export const USER_CANCEL_REASONS: CancelReason[] = [
   { key: 'plans_changed', label: 'Planlarım değişti' },
-  { key: 'vehicle_issue', label: 'Aracımla ilgili sorun çıktı' },
-  { key: 'wrong_datetime', label: 'Yanlış tarih/saat seçtim' },
-  { key: 'found_alternative', label: 'Alternatif servis buldum' },
+  { key: 'vehicle_issue', label: 'Aracımla ilgili sorun çıktı', short: 'Araç sorunu' },
+  { key: 'wrong_datetime', label: 'Yanlış tarih/saat seçtim', short: 'Yanlış tarih' },
+  { key: 'found_alternative', label: 'Alternatif servis buldum', short: 'Alternatif servis' },
   { key: 'financial', label: 'Maddi sebepler' },
   { key: 'other', label: 'Diğer' },
 ]
@@ -130,9 +133,53 @@ export function visitTiming(row: TimedVisit, now: number) {
   const delayEnd = noShow - 15 * 60000
   const delayLabel = !row.delay || !Number.isFinite(delayEnd) || now < delayEnd ? '' :
     now < noShow ? 'Gecikme süreniz doldu' : 'Ek süreniz doldu'
-  return { minutes, noShow, delayLabel, approaching: minutes > 0 && minutes <= 120,
+  return { minutes, noShow, delayEnd, delayLabel, approaching: minutes > 0 && minutes <= 120,
     canReportDelay: !row.delay && minutes <= 120 && minutes >= -30,
     canDecline: minutes <= 180 && minutes >= -30 }
+}
+
+type DelayNotice = { title: string; note: string; remaining: number }
+
+/** Mobile CarWashMyAppointments.tsx 4675-4708 (the delay box of the customer card, drawn while the card reads
+ *  "Gecikmeli": approved, its time has come, not delivered): "Gecikme bildiriminiz aktif" until the delay ends,
+ *  "Gecikme süreniz doldu" during the 15 minute grace (the time left to the no-show moment) and "Ek süreniz doldu"
+ *  after it, the last two titles being those of visitTiming's delayLabel. `remaining` is the time left (0 once the
+ *  grace ended); `note` is the sentence under the title of each phase (4702-4707). The list clock draws it in minutes. */
+export function delayNotice(row: TimedVisit & { delivered?: boolean }, now: number): DelayNotice | null {
+  if (row.status !== 'Onaylandı' || row.delivered || !row.delay) return null
+  const { minutes, noShow, delayEnd } = visitTiming(row, now)
+  if (!Number.isFinite(delayEnd) || minutes > 0) return null
+  if (now < delayEnd) return { title: 'Gecikme bildiriminiz aktif', remaining: delayEnd - now,
+    note: 'Bildirdiğiniz gecikme süresi başladı. Bu süre dolmadan servise ulaşmanız bekleniyor.' }
+  if (now < noShow) return { title: 'Gecikme süreniz doldu', remaining: noShow - now,
+    note: 'Bildirdiğiniz gecikme süreniz doldu. Platformun size tanıdığı ek 15 dakikalık süre başladı. Bu süre sonunda serviste olmazsanız servisin randevuyu iptal etme yetkisi açılacaktır.' }
+  return { title: 'Ek süreniz doldu', remaining: 0,
+    note: 'Şu an tanınan ek süre içindesiniz. Bu süre içinde servise ulaşmazsanız servis iptal hakkını kullanabilir.' }
+}
+
+/** Mobile carwashStatusHelpers.ts 59-78 (getCompletionDeadlineMs): the moment a visit completes by itself —
+ *  "Araç Hazır" (else its estimate, else the last update) + 48 h; at most delivery + 24 h once the customer received the
+ *  car, or ready + 24 h when only the business confirmed. 0 without a base. */
+export function completionDeadlineMs(row: {
+  readyAt?: string | null; estimatedCompletion?: string | null; updatedAt?: string; received?: string
+  deliveredAt?: string | null; completedByService?: boolean; completedByUser?: boolean
+}) {
+  const readyMs = Date.parse(row.readyAt || row.estimatedCompletion || row.updatedAt || '')
+  if (!Number.isFinite(readyMs)) return 0
+  let deadline = readyMs + 48 * 60 * 60 * 1000
+  const receivedMs = Date.parse(row.received || row.deliveredAt || '')
+  if (Number.isFinite(receivedMs)) deadline = Math.min(deadline, receivedMs + 24 * 60 * 60 * 1000)
+  else if (row.completedByService && !row.completedByUser) deadline = Math.min(deadline, readyMs + 24 * 60 * 60 * 1000)
+  return deadline
+}
+
+/** Mobile AppointmentCountdowns.tsx 73-77 (the compact countdown of the card): "1g 2s 3dk" / "2s 3dk" / "3dk". Minute
+ *  steps only — the list clock ticks once a minute — and '' for a moment that has passed. */
+export function remainingLabel(ms: number) {
+  if (!Number.isFinite(ms) || ms <= 0) return ''
+  const total = Math.floor(ms / 60000)
+  const days = Math.floor(total / 1440), hours = Math.floor((total % 1440) / 60), minutes = total % 60
+  return days > 0 ? `${days}g ${hours}s ${minutes}dk` : hours > 0 ? `${hours}s ${minutes}dk` : `${minutes}dk`
 }
 
 // Schedule only the next change. Strict cutoffs move one millisecond past the inclusive boundary.

@@ -151,6 +151,14 @@ export default function Support() {
     }
   }
 
+  // Mobile Support.tsx:366-375 (pull to refresh): each view reloads its own data.
+  function refresh() {
+    setError(null)
+    if (view === 'categories') void loadStats()
+    else if (view === 'conversations' && category) void loadCategory(category.id)
+    else if (view === 'chat' && conversation) void loadConversation(conversation.id)
+  }
+
   async function remove(id: number) {
     const jwt = token()
     try {
@@ -218,10 +226,15 @@ export default function Support() {
   const subtitle = view === 'chat' ? 'Canlı Destek' : view === 'conversations' ? `${conversations.length} konuşma` : 'Destek Merkezi'
 
   return (
-    <AccountPage title={title} subtitle={subtitle} icon={LifeBuoy} back={view !== 'categories'} onBack={back}
-      actions={view === 'conversations' ? (
-        <button type="button" className={btn} onClick={startNew}>+ Yeni</button>
-      ) : undefined}>
+    <AccountPage title={title} subtitle={subtitle} icon={LifeBuoy} onBack={view !== 'categories' ? back : undefined}
+      actions={
+        <>
+          {(view !== 'chat' || conversation) && (
+            <button type="button" className="min-h-11 px-2 text-sm font-semibold text-th-fg underline decoration-[#FFC507] underline-offset-4" onClick={refresh}>Yenile</button>
+          )}
+          {view === 'conversations' && <button type="button" className={btn} onClick={startNew}>+ Yeni</button>}
+        </>
+      }>
       {error && (
         <p role="alert" className="rounded-xl border border-red-500/40 p-3 text-sm">
           <b>{error.title}</b> — {error.description}

@@ -73,7 +73,7 @@ for(const nested of [false,true]) {
 }
 
 // Seed only the list state. Render the actual appointment cards with local replacements for other widgets.
-function card(visit,{owner=false,ms=31*60000,embedded=false,accept=true,respond}={}) {
+function card(visit,{owner=false,ms=31*60000,embedded=false,accept=true,respond,history=false}={}) {
   const buttons=new Map()
   let jwt='mock'
   const calls=[],prompts=[],changes=[],messages=[],forms=[]
@@ -97,7 +97,8 @@ function card(visit,{owner=false,ms=31*60000,embedded=false,accept=true,respond}
   const imports={
     react,'react/jsx-runtime':{...jsx,jsx:capture,jsxs:capture},
     '@/lib/appointmentRules':rules,'@/lib/noShowVisibility':visibility,
-    '@/lib/panelRules':{ownerFilters:[],customerFilters:[]},
+    // The history page reads the real list rules; the filter lists stay empty as before.
+    '@/lib/panelRules':{...load(lib('panelRules')),ownerFilters:[],customerFilters:[]},
     '@/lib/paymentStatus':{...load(lib('paymentStatus')),ownerCardPrice:()=>null},
     '@/lib/mobil':{token:()=>jwt,api:async(...args)=>{
       calls.push(args)
@@ -105,11 +106,13 @@ function card(visit,{owner=false,ms=31*60000,embedded=false,accept=true,respond}
       return {success:true,pendingPlatformReview:!!visit.claimed}
     }},
     '@/components/account/AccountPage':{default:accountPage},'next/link':{default:'a'},
-    // Shared service flags for the list: wash open (every mode enabled), so "Tekrar Al" renders as before.
+    // Shared service flags for the list: wash open (every mode enabled), so "Yeniden Al" renders as before.
     '@/components/ServiceMode':{useServiceMode:()=>({enabled:['car_wash','industrial','roadside','car_rental','insurance','all']})},
     'lucide-react':{RefreshCw:blank},'./CustomerTrust':{default:blank},
     './PaymentStatus':{PaymentRow:blank,PaymentStrip:blank},
     '@/components/shared/AppAlert':{AppAlert:blank},'@/lib/appointmentResult':load(lib('appointmentResult')),
+    '@/lib/pastOffer':load(lib('pastOffer')),'@/lib/fisKarti':{odemeEtiketleri:()=>[]},
+    './GecmisOzet':{default:blank},'./FisKarti':{default:blank,FisAyirici:blank,FisFiyat:blank},
   }
   imports['../teklifler/useOfferHistory']=load(appPath('profilim/teklifler/useOfferHistory.ts',root),imports)
   const {default:List}=load(list,imports,{
@@ -120,7 +123,7 @@ function card(visit,{owner=false,ms=31*60000,embedded=false,accept=true,respond}
     document:{activeElement:null},HTMLElement:class {},
   })
   const panel=embedded?{rows:[visit],actionIds:[71],refresh:async()=>{}}:undefined
-  const html=renderToStaticMarkup(React.createElement(List,{session,embedded:panel}))
+  const html=renderToStaticMarkup(React.createElement(List,{session,embedded:panel,...(history?{view:'history'}:{})}))
   async function submit(contacted) {
     const form=forms.find(f=>JSON.stringify(f.children).includes('anlaşmazlığını bildir') ||
       JSON.stringify(f.children).includes('Kullanıcı gelmedi'))
@@ -144,8 +147,21 @@ test('service progress actions respect status and existing service confirmation'
 })
 test('customer completion follows receipt and is unavailable during a dispute',()=>{
   const ready=card({...row,status:'Araç Hazır'})
-  assert.match(ready.html,/Daha sonra karar vereceğim/)
+  assert.match(ready.html,/Daha Sonra Karar Vereceğim/)
   assert.match(ready.html,/24 saat/)
+  // The mobile wording: card button (CarWashMyAppointments 4281) and VehicleReceivedPopup (41, 60-113).
+  for(const text of ['Aracımı Teslim Aldım','Aracınızı pırıl pırıl yaptık!','Hizmetten memnun musunuz?',
+    'Tamamla: Hizmetten memnunum, randevuyu tamamla (+10,00 ₺ bonus)','Sorun Bildir: Hizmette sorun var, değerlendirilmesini istiyorum',
+    'Daha Sonra Karar Vereceğim: Aracınızı teslim aldığınız kaydedilecek. 24 saat içinde karar vermezseniz randevu otomatik tamamlanır.'])
+    assert.ok(ready.html.includes(text),text)
+  // The mobile IssueReportModal (74, 95-97, 188); the form is offered once the receipt is recorded.
+  const form=card({...row,status:'Tamamlama Bekleniyor'}).html
+  for(const text of ['>Sorun Bildir<','Yaşadığınız sorunu detaylı olarak açıklayın',
+    'Bildiriminiz risk inceleme ekibine iletilir. Hakediş ve otomatik tamamlama sonuçlanana kadar durdurulur.','>Gönder<'])
+    assert.ok(form.includes(text),text)
+  assert.ok(card({...row,status:'Tamamlama Bekleniyor',leadGen:true}).html
+    .includes('Bildiriminiz risk inceleme ekibine iletilir. Otomatik tamamlama inceleme sonuçlanana kadar durdurulur.'))
+  assert.doesNotMatch(card({...row,status:'Araç Hazır',issue:'under_review'}).html,/Tamamla: |Sorun Bildir: /)
   assert.equal(ready.buttons.has('Tamamla'),false)
   const waiting={...row,status:'Tamamlama Bekleniyor',received:'2026-12-21T07:00:00Z'}
   assert.equal(card(waiting).buttons.has('Tamamla'),true)
@@ -204,17 +220,19 @@ test('service rejection is limited to pending visits and session changes invalid
 test('no delivery means no customer contact or waiting issue even after 30 minutes',()=>{
   for(const review of [false,true]) {
     const {html}=card({...row,review},{ms:65*60000})
-    assert.doesNotMatch(html,/Servisi Ara|WhatsApp|wa\.me|tel:|Sorun bildir/)
+    assert.doesNotMatch(html,/Servisi Ara|WhatsApp|wa\.me|tel:|Sorun Bildir/)
   }
 })
 test('exactly 30 minutes and one millisecond later',()=>{
   for(const visit of [claim,{...row,delivered:true}]){
     const before=card(visit,{ms:1800000}).html
-    assert.doesNotMatch(before,/Sorun bildir|Servisi Ara|WhatsApp/)
+    assert.doesNotMatch(before,/Sorun Bildir|Servisi Ara|WhatsApp/)
     const after=card(visit,{ms:1800001}).html
-    assert.match(after,/Sorun bildir/)
+    assert.match(after,/Sorun Bildir/)
     assert.match(after,/tel:\+902125550000/)
     assert.match(after,/https:\/\/wa.me\/902125550000/)
+    // The ready message of the mobile card (CarWashMyAppointments 4842).
+    assert.ok(after.includes('?text='+encodeURIComponent('Merhaba, randevum için servise geldim ancak işlem henüz başlatılmadı.')))
     assert.match(after,/Servis henüz işlemi başlatmadı/)
   }
 })
@@ -223,24 +241,24 @@ test('customer review overrides timer, blocks duplicate actions and keeps contac
   assert.match(html,/Teslim durumu inceleniyor/)
   assert.match(html,/Servisi Ara/)
   assert.match(html,/WhatsApp/)
-  assert.doesNotMatch(html,/Sorun bildir|İşlem Başladı Bildir|Aracımı Teslim Ettim|Gecikmeli|İşlem Bekliyor|Kullanıcı gelmedi/)
+  assert.doesNotMatch(html,/Sorun Bildir|İşlem Başladı Bildir|Aracımı Teslim Ettim|Gecikmeli|İşlem Bekliyor|Kullanıcı gelmedi/)
 })
 test('no invalid phone links and no duplicate issue after existing report',()=>{
   const {html}=card({...claim,servicePhone:'javascript:123',issue:'under_review'})
-  assert.doesNotMatch(html,/Servisi Ara|WhatsApp|Sorun bildir/)
+  assert.doesNotMatch(html,/Servisi Ara|WhatsApp|Sorun Bildir/)
 })
 test('other issue states remain available',()=>{
   for(const status of ['İşlem Başladı','Araç Hazır','Tamamlama Bekleniyor']){
-    assert.match(card({...row,status}).html,/Sorun bildir/)
+    assert.match(card({...row,status}).html,/Sorun Bildir/)
   }
-  assert.match(card({...row,completedByService:true}).html,/Sorun bildir/)
+  assert.match(card({...row,completedByService:true}).html,/Sorun Bildir/)
 })
 test('review suppresses second no-show in owner list and embedded dashboard',()=>{
   for(const embedded of [true,false]){
     const {html}=card(disputed,{owner:true,embedded})
     assert.match(html,/Platform onayı bekleniyor/)
     assert.match(html,/İşleme başla/)
-    assert.doesNotMatch(html,/Kullanıcı gelmedi|Teslim anlaşmazlığını bildir|Müşteriyi Ara|Sorun bildir/)
+    assert.doesNotMatch(html,/Kullanıcı gelmedi|Teslim anlaşmazlığını bildir|Müşteriyi Ara|Sorun Bildir/)
   }
 })
 test('delay grace remains enforced for delivery disputes',()=>{
@@ -254,7 +272,8 @@ for(const contacted of [false,true])test('claimed delivery confirmation, contact
   await view.submit(contacted)
   assert.equal(view.prompts.length,1)
   assert.match(view.prompts[0],/10:04/)
-  assert.match(view.prompts[0],/platform ekibi/)
+  // ConfirmationModal.tsx 46-53: the review is "platform onayına" in the mobile wording.
+  assert.match(view.prompts[0],/platform onayına/)
   assert.deepEqual(view.calls,[['appointments/71/no-show','POST',{confirmed:true,serviceContactedCustomer:contacted}]])
   assert.ok(view.changes.includes(claim))
   assert.ok(view.messages.includes('Platform Onayı Bekleniyor: Ekibimiz müşteriyle görüşüp teslim durumunu doğrulayacak. Karar size bildirilecek.'))
@@ -269,10 +288,118 @@ test('ordinary no-show excludes contact step, lead gen and online have distinct 
     const view=card({...row,leadGen},{owner:true,embedded:true})
     assert.doesNotMatch(view.html,/Müşteriyle görüştüm|Müşteriyi Ara/)
     await view.submit(true)
-    assert.match(view.prompts[0],leadGen?/Tahsilat servis sahasında/:/Hakediş/)
+    assert.match(view.prompts[0],leadGen?/Telafi hakkı tanımlanır; tahsilat servis sahasında takip edilir\./:/Hakediş süreci sözleşmedeki kurallara göre işlenir\./)
     assert.match(view.prompts[0],/güven puanı/)
     assert.deepEqual(view.calls,[['appointments/71/no-show','POST',{confirmed:true,serviceContactedCustomer:false}]])
   }
+})
+test('the business confirmations carry the mobile window texts (ConfirmationModal 59-64, RejectConfirmModal 59-62, DateActionModal 55 and 77-78)',()=>{
+  // Araç Hazır: a started job reads its minutes so far (ConfirmationModal 63); a cancelled confirmation sends nothing.
+  // The card clock is 31 minutes past the start: a job started 9 minutes before it has run for 40 minutes.
+  const ready=card({...row,status:'İşlem Başladı',estimated:30,started:new Date(start-9*60000).toISOString()},{owner:true,embedded:true,accept:false})
+  ready.buttons.get('Araç hazır').onClick()
+  assert.equal(ready.prompts.length,1)
+  assert.equal(ready.prompts[0],['Araç Hazır mı? • Randevu #71','Müşteriye bildirim gönderilecek','Müşteriye "Aracınız hazır" bildirimi gönderilecek','İşlem süresi: 40 dakika','Müşteri teslim almak için 48 saat içinde gelmeli','Aracın hazır olduğunu onaylıyor musunuz?'].join('\n\n'))
+  assert.deepEqual(ready.calls,[])
+  // Without a start the window says the job is complete.
+  assert.ok(visibility.vehicleReadyConfirmation({status:'İşlem Başladı'},71,start).includes('İşlem tamamlandı'))
+  // A plain rejection: the title, the sentence and the three facts, in the mobile order.
+  const reject=card({...row,status:'Beklemede'},{owner:true,embedded:true,accept:false})
+  reject.buttons.get('Reddet').onClick()
+  assert.equal(reject.prompts[0],['Reddetme Onayı • Randevu #71','Onaylamadan önce sonuçları kontrol edin','Randevu müşteriye reddedildi olarak gösterilir.','Müşteri başka servis veya tarih seçebilir.','İşlem geri alınamaz.','İşlemi onaylıyor musunuz?'].join('\n\n'))
+  assert.deepEqual(reject.calls,[])
+  // The customer's own date is confirmed (DateActionModal 55, 77)...
+  const own=card({...row,status:'Beklemede',primary:{date:'2026-12-22',timeSlot:'10:00-11:00'}},{owner:true,embedded:true,accept:false})
+  own.buttons.get('Onayla').onClick()
+  assert.match(own.prompts[0],/^Randevuyu Onayla · 22\.12\.2026 · 10:00-11:00 • Randevu #71\n\nMüşterinin tercih ettiği tarihi onaylayın\n\nOnayladığınızda müşteriye bildirim gönderilecek ve randevu kesinleşecektir\./)
+  // ...and one of the customer's alternatives is offered back (DateActionModal 55, 78).
+  const alternative=card({...row,status:'Beklemede',slots:[{date:'2026-12-22',timeSlot:'10:00-11:00'}]},{owner:true,embedded:true,accept:false})
+  alternative.buttons.get('2026-12-2210:00-11:00').onClick()
+  assert.match(alternative.prompts[0],/^Tarihi Onayla · 22\.12\.2026 · 10:00-11:00 • Randevu #71\n\nBu tarihi müşteriye önerin\n\nTarih önerildiğinde müşteriye bildirim gönderilecek ve onay bekleniyor durumuna geçecektir\./)
+  assert.deepEqual([own.calls,alternative.calls],[[],[]])
+})
+test('the customer card carries the mobile status boxes (CarWashMyAppointments 4505-4530, 4547-4567, 4263-4269, 4317-4332, 4407-4454)',()=>{
+  const pending=card({...row,status:'Beklemede'}).html
+  assert.match(pending,/TALEBİNİZ SERVİS TARAFINDAN İNCELENİYOR/)
+  assert.match(pending,/Servis yanıt verdiğinde anlık olarak bilgilendirileceksiniz\./)
+  // 31 minutes left (a negative ms is before the start): "Yaklaşıyor" (two hours, 2943-2947), the compact countdown in
+  // minutes, the three notes of 3146-3150.
+  const approaching=card({...row,delay:30},{ms:-31*60000}).html
+  assert.match(approaching,/RANDEVUNUZ YAKLAŞIYOR<\/strong><span class="block tabular-nums">31dk \+30 dk<\/span>/)
+  assert.match(approaching,/Yeni varış planınıza göre servise bu kalan süreden 30 dakika gecikmeli ulaşmanız bekleniyor\./)
+  assert.match(card({...row,attendance:'katilacak'},{ms:-31*60000}).html,/Planlanan saate göre hazırlığınızı tamamlayıp servise doğru yola çıkabilirsiniz\./)
+  assert.match(card(row,{ms:-31*60000}).html,/Servise zamanında ulaşmanız için bu süreyi dikkate alınız\./)
+  const later=card(row,{ms:-5*60000*60}).html
+  assert.match(later,/RANDEVUNUZA KALAN SÜRE<\/strong><span class="block tabular-nums">5s 0dk<\/span>/)
+  assert.match(later,/Servise zamanında ulaşmanız için planınızı buna göre yapabilirsiniz\./)
+  // The completion deadline (carwashStatusHelpers 59-78): ready + 48 h, delivery + 24 h once received, ready + 24 h when only
+  // the business confirmed.
+  const readyAt=new Date(start+60000).toISOString()
+  const ready=card({...row,status:'Araç Hazır',readyAt}).html
+  assert.match(ready,/ARACINIZ HAZIR, TESLİM ALMANIZ BEKLENİYOR<\/strong><span class="block tabular-nums">1g 23s 30dk<\/span>/)
+  assert.match(ready,/Otomatik tamamlanma süresi dolmadan durumunuzu bildiriniz\./)
+  const decision=card({...row,status:'Tamamlama Bekleniyor',completedByService:true,readyAt}).html
+  assert.match(decision,/KARARINIZ BEKLENİYOR<\/strong><span class="block tabular-nums">23s 30dk<\/span>/)
+  assert.match(decision,/Hizmeti onaylayabilir veya sorun bildirimi açabilirsiniz\. Süre dolarsa sistem otomatik tamamlar\./)
+  const issue=card({...row,status:'Tamamlama Bekleniyor',completedByService:true,readyAt,issue:'under_review'}).html
+  assert.match(issue,/SORUN İNCELENİYOR/)
+  assert.match(issue,/Bildirdiğiniz sorun inceleniyor; otomatik tamamlanma durduruldu\./)
+  // 4320 goes on "Sorun çözüldüyse hizmeti tamamlayabilirsiniz"; the web keeps "Tamamla" hidden during an issue (user decision).
+  assert.doesNotMatch(issue,/Sorun çözüldüyse|>Tamamla</)
+  // A record transferred to a new visit: its box and the button that brings the new visit into view; "Yeniden Al" stays.
+  // (the usual record: a no-show whose free rebook right was used for a new visit, isNoShowRebookActive)
+  const transferred=card({...row,status:'Kullanıcı Gelmedi',replacedByAppointment:99})
+  assert.match(transferred.html,/İşlem #99 numaralı randevuya aktarıldı/)
+  assert.match(transferred.html,/Ücretsiz telafi hakkınızla yeni bir randevu oluşturduğunuz için bu kayıt aktarıldı\. Değerlendirme yeni randevu üzerinden yapılabilir\./)
+  assert.match(transferred.html,/>Yeni Randevuyu Görüntüle<\/button>/)
+  assert.match(transferred.html,/>Yeniden Al<\/a>/)
+  // The business card has none of them.
+  assert.doesNotMatch(card(row,{owner:true}).html,/KALAN SÜRE|YAKLAŞIYOR|İNCELENİYOR|BEKLENİYOR|randevuya aktarıldı/)
+})
+test('the customer card carries the mobile delay box in its three phases (CarWashMyAppointments 4675-4708); the business card and the history page have none',()=>{
+  const delayed={...row,delay:30,delayReportedAt:new Date(start+10*60000).toISOString()}
+  const box='<strong class="block font-semibold uppercase">'
+  // 3561-3562 (showYaklasiyorDelayHeader): the card of a "Gecikmeli" visit puts "+30 dk" after the time in every
+  // phase, like the "Yaklaşıyor" card before the start; the line is the box's own time line, no new element.
+  const tag='<span class="block tabular-nums">'
+  // 31 minutes past the start: the delay reported at +10 runs until +40, so 9 minutes are left.
+  const active=card(delayed,{ms:31*60000}).html
+  assert.ok(active.includes(box+'Gecikme bildiriminiz aktif</strong>'+tag+'9dk +30 dk</span><p class="text-th-fg-sub">Bildirdiğiniz gecikme süresi başladı. Bu süre dolmadan servise ulaşmanız bekleniyor.</p>'))
+  // The attendance sentence of the mobile card (4665-4667) stays under the box; the expired title is no longer a line of its own.
+  assert.match(active,/30 dakika gecikeceğinizi belirttiniz\./)
+  assert.doesNotMatch(active,/<span class="uppercase">/)
+  // +45: the delay is over, the 15 minute grace counts to the no-show moment (+55).
+  assert.ok(card(delayed,{ms:45*60000}).html.includes(box+'Gecikme süreniz doldu</strong>'+tag+'10dk +30 dk</span><p class="text-th-fg-sub">Bildirdiğiniz gecikme süreniz doldu. Platformun size tanıdığı ek 15 dakikalık süre başladı. Bu süre sonunda serviste olmazsanız servisin randevuyu iptal etme yetkisi açılacaktır.</p>'))
+  // +60: the grace is over too: the title, the note and the reported delay alone (no countdown, no "0dk").
+  const over=card(delayed,{ms:60*60000}).html
+  assert.ok(over.includes(box+'Ek süreniz doldu</strong>'+tag+'+30 dk</span><p class="text-th-fg-sub">Şu an tanınan ek süre içindesiniz. Bu süre içinde servise ulaşmazsanız servis iptal hakkını kullanabilir.</p>'))
+  assert.doesNotMatch(over,/tabular-nums">0dk|tabular-nums"><\/span>/)
+  // The expired title used to be a line of its own here; now it is the box only, the line is the attendance sentence.
+  assert.doesNotMatch(over,/<span class="uppercase">/)
+  assert.match(over,/30 dakika gecikeceğinizi belirttiniz\./)
+  // Before the start the card is "Yaklaşıyor" with its +30 dk line; once delivered there is no delay box.
+  const before=card(delayed,{ms:-31*60000}).html
+  assert.match(before,/31dk \+30 dk/)
+  assert.doesNotMatch(before,/Gecikme bildiriminiz aktif/)
+  assert.doesNotMatch(card({...delayed,delivered:true},{ms:31*60000}).html,/Gecikme bildiriminiz aktif|Gecikme süreniz doldu/)
+  // "+N dk" needs the mobile's two conditions: a reported delay and one of the three statuses. A plain "Onaylandı"
+  // card five hours ahead keeps "5s 0dk" alone even with a delay, and a card without a delay never gets the tag.
+  assert.match(card({...row,delay:30},{ms:-5*60000*60}).html,/RANDEVUNUZA KALAN SÜRE<\/strong><span class="block tabular-nums">5s 0dk<\/span>/)
+  assert.doesNotMatch(card({...row,delay:30},{ms:-5*60000*60}).html,/\+30 dk/)
+  assert.doesNotMatch(card(row,{ms:-31*60000}).html,/\+\d+ dk/)
+  assert.doesNotMatch(card(row,{ms:31*60000}).html,/\+\d+ dk/)
+  // The condition is the mobile's (3561-3562), read once for both boxes.
+  const source=read(list)
+  assert.ok(source.includes("const delayTag = a.delay > 0 && ['Yaklaşıyor', 'Gecikmeli', 'İşlem Bekliyor'].includes(status) ? `+${a.delay} dk` : ''"), 'the mobile condition of the "+N dk" line')
+  assert.ok(source.includes('if (delay) return box(delay.title, delay.note, withDelay(remainingLabel(delay.remaining)))'), 'the delay box draws it on its time line')
+  assert.ok(source.includes('    withDelay(left))'), 'the "Yaklaşıyor" box draws it on its time line')
+  // The business card has no box in any phase.
+  for(const ms of [31,45,60])
+    assert.doesNotMatch(card(delayed,{owner:true,ms:ms*60000}).html,/font-semibold uppercase">(Gecikme bildiriminiz aktif|Gecikme süreniz doldu|Ek süreniz doldu)/)
+  // The history page has no box either; it keeps the expired title as the line of the list.
+  const past=card({...delayed,panelSlot:{date:'2026-12-21',timeSlot:'10:00-11:00'}},{ms:70*60000,history:true}).html
+  assert.ok(past.includes('<span class="uppercase">Ek süreniz doldu</span>'))
+  assert.doesNotMatch(past,/font-semibold uppercase">(Gecikme bildiriminiz aktif|Gecikme süreniz doldu|Ek süreniz doldu)/)
 })
 test('service phone omitted from waiting GET before delivery, even with stale review flag',async()=>{
   for(const review of [false,true]){

@@ -19,6 +19,7 @@ list() {
   echo "$main glass-hover glass-hover"
   echo "$main past-appointments past-appointments"
   echo "$main appointments-list appointments-list"
+  echo "$main delay-notice delay-notice"
   echo "$main result-window result-window"
   for name in intro-flags service-entry damage-report hero-flags service-discounts rebook-transfer past-offers booking-category apple-login request-new-date; do
     echo "$main $name $name"

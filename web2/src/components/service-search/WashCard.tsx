@@ -129,7 +129,8 @@ function NearCard({ service, bookingTip, washKey, favorite, index, sortBy }: Pro
   const boxes = [
     [distance || '—', 'Mesafe'],
     [service.driveDuration || '—', 'Sürüş'],
-    [rated ? rating : '—', rated ? service.rating_count + ' yorum' : 'Puan'],
+    // Mobile nearbyservices.tsx: an unrated service reads "Yeni" over "Puan".
+    [rating, rated ? service.rating_count + ' yorum' : 'Puan'],
   ]
   return <article className="flex h-full flex-col overflow-hidden rounded-3xl border border-th-border/20 bg-th-bg shadow-sm">
     <div className="relative h-40">

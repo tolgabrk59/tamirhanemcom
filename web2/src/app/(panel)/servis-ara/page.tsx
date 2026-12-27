@@ -457,7 +457,11 @@ function ServisAraContent() {
   const [selectedBrand, setSelectedBrand] = useState('')
   const [showOpenOnly, setShowOpenOnly] = useState(false)
   const [showOfficialOnly, setShowOfficialOnly] = useState(false)
-  const [sortBy, setSortBy] = useState<SortKey>(SORT_PARAMS[searchParams.get('sirala') || ''] || 'rating')
+  // The nearby landing opens on "En yakın" like mobile nearbyservices.tsx (siralama starts as 'yakin'), the bare page too.
+  const filteredStart = !!['q','kategori','konum','tip','hizmet'].some(k => searchParams.get(k))
+  const sortPicked = useRef(filteredStart)
+  const [sortBy, setSortBy] = useState<SortKey>(SORT_PARAMS[searchParams.get('sirala') || ''] || (view === 'near' && !filteredStart ? 'distance' : 'rating'))
+  // A search opened through the landing's filters still starts on "Puan"; a sort the visitor chose there is kept.
   // Mobile CarWashServiceList: list narrowed to one wash service, discount sort and "only discounted".
   const [washKey, setWashKey] = useState(() => { const k = searchParams.get('hizmet') || ''; return SERVICE_LABELS[k] ? k : '' })
   const [onlyDiscount, setOnlyDiscount] = useState(false)
@@ -733,7 +737,10 @@ function ServisAraContent() {
     setFiltersOpen(false)
     // From the nearby landing the filters apply on the search page; the effect above runs that search.
     if (view === 'search') handleSearch()
-    else setFiltered(true)
+    else {
+      if (view === 'near' && !sortPicked.current) setSortBy('rating')
+      setFiltered(true)
+    }
   }
 
   // Filter categories by selected category type
@@ -1017,6 +1024,7 @@ function ServisAraContent() {
       : view === 'near' ? count + ' oto yıkama bulundu' : label ? title + ' hizmeti veren ' + count + ' servis' : 'Toplam ' + count + ' servis bulundu'
     const tipOf = (id: number) => bookingTipFor(services.find(s => s.id === id)?.serviceTypes, enabledModes, selectedCategoryType || null, washKey)
     const pickSort = (key: SortKey) => {
+      sortPicked.current = true
       setSortBy(key)
       if (key === 'distance' && !userLocation && geoState !== 'asking') requestLocation()
     }

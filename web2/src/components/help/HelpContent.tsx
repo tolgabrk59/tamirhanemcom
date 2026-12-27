@@ -180,8 +180,9 @@ function SearchBox({ query, onChange }: { query: string; onChange: (value: strin
 
 /** icons: the coloured category icon of the mobile list; the public page keeps its own look. */
 function Questions({ query, icons = false }: { query: string; icons?: boolean }) {
-  const [openCategory, setOpenCategory] = useState<string | null>(null)
-  const [openQuestion, setOpenQuestion] = useState<string | null>(null)
+  // Mobile HelpCenter.tsx FaqCategoryComponent: every category opens and closes on its own and keeps its own open question.
+  const [openCategories, setOpenCategories] = useState<string[]>([])
+  const [openQuestions, setOpenQuestions] = useState<Record<string, string | null>>({})
   const searching = query.trim().length > 0
   const visible = HELP_FAQ.map((c) => ({
     ...c,
@@ -195,14 +196,14 @@ function Questions({ query, icons = false }: { query: string; icons?: boolean })
   return (
     <div className="space-y-4">
       {visible.map((category) => {
-        const open = searching || openCategory === category.id
+        const open = searching || openCategories.includes(category.id)
         const Icon = CATEGORY_ICONS[category.id]
         return (
           <div key={category.id} className="glass-card p-2">
             <button
               type="button"
               aria-expanded={open}
-              onClick={() => setOpenCategory(open ? null : category.id)}
+              onClick={() => setOpenCategories((ids) => (ids.includes(category.id) ? ids.filter((id) => id !== category.id) : [...ids, category.id]))}
               className="flex w-full items-center gap-3 p-4 text-left"
             >
               {icons && Icon && (
@@ -217,13 +218,13 @@ function Questions({ query, icons = false }: { query: string; icons?: boolean })
             {open && (
               <ul className="px-2 pb-2">
                 {category.items.map((item) => {
-                  const shown = openQuestion === item.q
+                  const shown = openQuestions[category.id] === item.q
                   return (
                     <li key={item.q} className="border-t border-th-border/[0.08]">
                       <button
                         type="button"
                         aria-expanded={shown}
-                        onClick={() => setOpenQuestion(shown ? null : item.q)}
+                        onClick={() => setOpenQuestions((all) => ({ ...all, [category.id]: shown ? null : item.q }))}
                         className="flex w-full items-center justify-between gap-3 p-3 text-left text-sm font-semibold text-th-fg hover:text-brand-500"
                       >
                         {item.q}

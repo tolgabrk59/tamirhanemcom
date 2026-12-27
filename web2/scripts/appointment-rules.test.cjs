@@ -48,6 +48,31 @@ test('late report extends delay and grace, no second delay notice',()=>{
  assert.equal(r.nextVisitChange([late],start+40*minute),start+55*minute)
  assert.equal(r.visitTiming(late,start+55*minute).delayLabel,'Ek süreniz doldu')
 })
+test('the delay notice of the customer card follows the three mobile phases (CarWashMyAppointments 4687-4707)',()=>{
+  const late={...visit,delay:30,delayReportedAt:new Date(start+10*minute).toISOString()}
+  // Before the start of the visit the card is "Yaklaşıyor": no delay box.
+  assert.equal(r.delayNotice(late,start-1),null)
+  // The delay runs from the report (+10) for 30 minutes: at +31 it is active with 9 minutes left.
+  const active=r.delayNotice(late,start+31*minute)
+  assert.deepEqual([active.title,active.remaining,active.note],['Gecikme bildiriminiz aktif',9*minute,
+    'Bildirdiğiniz gecikme süresi başladı. Bu süre dolmadan servise ulaşmanız bekleniyor.'])
+  // +40: the delay is over, the 15 minute grace counts to the no-show moment (+55).
+  const grace=r.delayNotice(late,start+40*minute)
+  assert.deepEqual([grace.title,grace.remaining,grace.note],['Gecikme süreniz doldu',15*minute,
+    'Bildirdiğiniz gecikme süreniz doldu. Platformun size tanıdığı ek 15 dakikalık süre başladı. Bu süre sonunda serviste olmazsanız servisin randevuyu iptal etme yetkisi açılacaktır.'])
+  // +55: the grace is over too, nothing is left to count.
+  const over=r.delayNotice(late,start+55*minute)
+  assert.deepEqual([over.title,over.remaining,over.note],['Ek süreniz doldu',0,
+    'Şu an tanınan ek süre içindesiniz. Bu süre içinde servise ulaşmazsanız servis iptal hakkını kullanabilir.'])
+  // The last two titles are those of the list label; the first fills the gap before it.
+  for(const at of [start+31*minute,start+40*minute,start+55*minute])
+    assert.equal(r.delayNotice(late,at).title,r.visitTiming(late,at).delayLabel||'Gecikme bildiriminiz aktif')
+  // The countdown of the card is the minute-step label of the list clock.
+  assert.deepEqual([active,grace,over].map(n=>r.remainingLabel(n.remaining)),['9dk','15dk',''])
+  // None without a delay, once delivered, for another status or without a readable time.
+  for(const none of [visit,{...late,delivered:true},{...late,status:'İşlem Başladı'},{...late,appointmentDate:''}])
+    assert.equal(r.delayNotice(none,start+31*minute),null)
+})
 test('expired, missing and far-future times do not spin',()=>{
  assert.equal(r.nextVisitChange([visit],start+31*minute),null)
  assert.equal(r.nextVisitChange([{...visit,appointmentDate:''}],start-1),null)
@@ -89,4 +114,27 @@ test('direct approval omits suggestion while selecting or suggesting sends one s
  const matchedDate=[{date:'2026-12-21',timeSlot:slot.timeSlot}]
  assert.deepEqual(r.datePayload(slot,false),{data:{matchedDate}})
  assert.deepEqual(r.datePayload(slot,true),{data:{matchedDate,isSuggestion:true}})
+})
+test('the completion deadline follows the mobile rule (carwashStatusHelpers 59-78)',()=>{
+ const hour=3600000,ready=Date.parse('2026-12-21T10:30:00+03:00'),received=ready+2*hour,at=v=>new Date(v).toISOString()
+ assert.equal(r.completionDeadlineMs({readyAt:at(ready)}),ready+48*hour)
+ assert.equal(r.completionDeadlineMs({estimatedCompletion:at(ready)}),ready+48*hour)
+ assert.equal(r.completionDeadlineMs({updatedAt:at(ready)}),ready+48*hour)
+ assert.equal(r.completionDeadlineMs({readyAt:at(ready),received:at(received)}),received+24*hour)
+ assert.equal(r.completionDeadlineMs({readyAt:at(ready),deliveredAt:at(received)}),received+24*hour)
+ assert.equal(r.completionDeadlineMs({readyAt:at(ready),completedByService:true}),ready+24*hour)
+ assert.equal(r.completionDeadlineMs({readyAt:at(ready),completedByService:true,completedByUser:true}),ready+48*hour)
+ assert.equal(r.completionDeadlineMs({}),0)
+})
+test('the compact countdown of the card counts minutes (AppointmentCountdowns 73-77)',()=>{
+ const m=60000
+ assert.equal(r.remainingLabel(25*3600000),'1g 1s 0dk')
+ assert.equal(r.remainingLabel(5*3600000+5*m),'5s 5dk')
+ assert.equal(r.remainingLabel(59*m+59000),'59dk')
+ for(const gone of [0,-m,NaN])assert.equal(r.remainingLabel(gone),'')
+})
+test('the customer cancel list shows the mobile short labels and keeps the long ones for the API (CancelModal 55-62)',()=>{
+ assert.deepEqual(r.USER_CANCEL_REASONS.filter(x=>x.short).map(x=>[x.key,x.short,x.label]),[
+  ['vehicle_issue','Araç sorunu','Aracımla ilgili sorun çıktı'],['wrong_datetime','Yanlış tarih','Yanlış tarih/saat seçtim'],['found_alternative','Alternatif servis','Alternatif servis buldum']])
+ assert.ok(r.SERVICE_CANCEL_REASONS.every(x=>!x.short))
 })

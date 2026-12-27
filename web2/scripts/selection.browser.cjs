@@ -381,7 +381,7 @@ module.exports=async function runSelection(browser,origin,width,state){
         await page.clock.setFixedTime(at(minutes))
         await page.goto(origin+'/profilim/randevular?appointmentId=1')
         if(minutes<=180){
-          await page.getByText('Katılamayacağım · İptal ve telafi').waitFor()
+          await page.getByText('Katılamayacağım',{exact:true}).waitFor()
           assert.equal(await summary.count(),0)
           return
         }
@@ -841,7 +841,7 @@ module.exports=async function runSelection(browser,origin,width,state){
     if(progress){
       await go()
       const detail=visitDetail()
-      const receipt=detail.getByText('Aracımı teslim aldım',{exact:true})
+      const receipt=detail.getByText('Aracımı Teslim Aldım',{exact:true})
       const open=async(business,next,flags={})=>{
         owner=business
         status=next
@@ -941,12 +941,12 @@ module.exports=async function runSelection(browser,origin,width,state){
       await receipt.click()
       await shot('receipt-options')
       assert.equal(writes.length,3)
-      await tap('Daha sonra karar vereceğim',detail)
+      await tap('Daha Sonra Karar Vereceğim',detail)
       await detail.getByText('Tamamlama Bekleniyor',{exact:true}).waitFor()
       assert.deepEqual(writes[3],['vehicle-received',71,'POST',{}])
       await open(false,'Araç Hazır')
       await receipt.click()
-      await tap('Sorun bildir',detail)
+      await tap('Sorun Bildir',detail)
       await detail.locator('details[open] textarea').first().waitFor()
       assert.deepEqual(writes.slice(4),[['vehicle-received',71,'POST',{}]])
       await open(false,'Araç Hazır')
@@ -978,16 +978,16 @@ module.exports=async function runSelection(browser,origin,width,state){
       assert.equal(await btn('Tamamla',detail).count(),0)
       assert.deepEqual(delayReports,[[72,{data:{appointmentId:1}}]])
       await open(false,'Tamamlama Bekleniyor',{vehicleReceivedAt:new Date().toISOString()})
-      await detail.getByText('Sorun bildir',{exact:true}).click()
+      await detail.getByText('Sorun Bildir',{exact:true}).click()
       const description=detail.locator('textarea[name=description]')
       await description.fill('     kısa açıklama     ')
-      assert.ok(await btn('Bildirimi gönder',detail).isDisabled())
+      assert.ok(await btn('Gönder',detail).isDisabled())
       const report='İşletme farklı bir ödeme yöntemi önerdi.'
       await description.fill('  '+report+'  ')
       await detail.locator('input[name=offPlatform]').check()
       await detail.getByText(/uyum incelemesi/).waitFor()
       await shot('issue-form')
-      await tap('Bildirimi gönder',detail)
+      await tap('Gönder',detail)
       await description.waitFor({state:'hidden'})
       assert.deepEqual(writes.slice(11),[['report-issue',71,'POST',{description:report,disputeType:'off_platform_payment',offPlatformPaymentSuggested:true}]])
       assert.equal(await btn('Tamamla',detail).count(),0)

@@ -390,6 +390,22 @@ test('discount sheet: an open sheet follows the clock and drops the suffix when 
   assert.match(end.r.text(), /Kampanyanın süresi doldu/)
   assert.doesNotMatch(end.r.text(), /Şu an aktif|Yakında/)
 })
+test('discount sheet: the card says how to open its terms, and a tap on the card opens them', async () => {
+  // Mobile: CarWashHome.tsx 3894-3900 (the card is pressable) and 4039 (the hint).
+  const { r } = await sheet({ campaigns: [happy] })
+  const card = () => r.find(n => n.type === 'li')[0]
+  const title = () => r.text(r.find(n => n.type === 'h2')[0])
+  assert.match(r.text(card()), /Detaylar için karta dokun/)
+  assert.equal(r.find(n => n.type === 'button' && r.text(n) === 'Kullanım Koşulları').length, 1, 'the button stays')
+  card().props.onClick({ target: { closest: selector => selector === 'button,a' ? {} : null } })
+  await r.settle()
+  assert.equal(title(), 'Deniz', 'a tap on a button of the card is that button\'s')
+  card().props.onClick({ target: { closest: () => null } })
+  await r.settle()
+  assert.equal(title(), 'Kullanım Koşulları')
+  assert.doesNotMatch(r.text(), /Detaylar için karta dokun/)
+  assert.equal(card().props.onClick, undefined, 'the open terms are not a card to tap')
+})
 test('discount sheet: "used" is said only when the first wash was used; other empties are neutral; the button closes', async () => {
   const used = await sheet({ campaigns: [first], ctx: { firstWashUsed: new Set([4]), washCounts: new Map(), rewards: new Map() } })
   assert.match(used.r.text(), /Kampanyayı daha önce kullandınBu servisin ilk yıkama fırsatı artık geçerli değil\. Yeni bir kampanya yayınlandığında burada görünecek\./)

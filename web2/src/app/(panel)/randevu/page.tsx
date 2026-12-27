@@ -578,7 +578,7 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
       if (incoming && !categoriesLoading) preselectedUrl.current = url
       return
     }
-    // `hizmet` may carry several pricing keys ("Tekrar Al" opens with the past appointment's services, like mobile).
+    // `hizmet` may carry several pricing keys ("Yeniden Al" opens with the past appointment's services, like mobile).
     const wanted=searchParams.get('hediye')==='1'?['dis_yikama']:(searchParams.get('hizmet')||'').split(',').filter(Boolean)
     if (!wanted.length || categoriesLoading) return
     const values = wanted.map(key => categories.find(c => CATEGORY_TYPE_KEY(c) === 'car_wash' && keyOf(c.slug) === key))

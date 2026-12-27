@@ -531,7 +531,8 @@ test('the page back buttons are hidden below lg (the header owns Geri on the pho
   const questions = read(srcPath('src/components/shared/Questions.tsx'))
   assert.doesNotMatch(questions, /onBack=\{\(\) => router\.back\(\)\}/, 'questions: no fake custom behaviour')
   const destek = read(path.join(APP, '(panel)', 'profilim', 'destek', 'page.tsx'))
-  assert.match(destek, /onBack=\{back\}/, 'destek keeps its own sub-view back')
+  // mobile Support.tsx:780-782: the topic list has the back button too (previous page); the sub-views step back inside the page.
+  assert.match(destek, /icon=\{LifeBuoy\} onBack=\{view !== 'categories' \? back : undefined\}/, 'destek keeps its own sub-view back; the root uses the shared one')
   const account = read(srcPath('src/components/account/AccountPage.tsx'))
   assert.match(account, /onBack \? 'flex' : 'hidden lg:flex'/, 'AccountPage rule')
   assert.match(account, /const goBack = useGoBack\(\)/, 'AccountPage uses the shared helper')
@@ -903,7 +904,8 @@ test('/asistan: the phone centre item is the "Hazır Mesajlar" button; elsewhere
 
 test('the owner visit card: a status that can be read in both themes, Detay on the row, a 44 px personnel summary', () => {
   const source = read(path.join(APP, '(panel)', 'profilim', 'randevular', 'AppointmentList.tsx'))
-  assert.match(source, /<b className="shrink-0 text-brand-900 dark:text-brand-400">{delivery.status || displayStatus}<\/b>/, 'the status colour is an existing pair')
+  // A delivery sentence is a title of the mobile card and reads in capitals (buyukHarf, CarWashMyAppointments 4687); the pair is the same.
+  assert.match(source, /<b className=\{'shrink-0 text-brand-900 dark:text-brand-400' \+ \(delivery\.status \? ' uppercase' : ''\)}>\{delivery\.status \|\| displayStatus\}<\/b>/, 'the status colour is an existing pair')
   assert.match(source, /<div className="flex flex-wrap items-center gap-x-2 gap-y-1">\s*<strong className="min-w-0 flex-1 break-words">/, 'the name yields, the row is aligned')
   assert.ok(source.includes('className="shrink-0 self-center underline min-h-11 min-w-11" onClick={() => setDetailId(a.id)}>Detay</button>'), 'Detay keeps its place with a long name')
   assert.match(source, /<summary className="-my-2.5 flex min-h-11 w-full cursor-pointer items-center font-semibold">Personel · /, 'the personnel summary is a 44 px target without extra card space')

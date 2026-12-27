@@ -29,6 +29,10 @@ export default function RatingDialog({owner,id,service,user,name,given,received,
   const [open,setOpen]=useState(false)
   const title=owner?'Müşteriyi Değerlendir':'Servisi Değerlendir'
   const offer=!owner&&plain
+  // Mobile ServiceRatingModal.tsx 47 and RatingModal.tsx 49: the heading of the window and its subtitle. The PastOffers
+  // window (plain) keeps its own pair (PastOffers.tsx 1600-1603, passed as `name`).
+  const heading=plain?title:owner?'Müşteriyi Değerlendirin':'Değerlendirin'
+  const subtitle=plain?name:owner?`${name||'Müşteri'} hakkında değerlendirmenizi yapın`:`${name||'Servis'} hizmetini değerlendirin`
   const labels=owner?['Sorunlu Müşteri','Zor Müşteri','Normal','İyi Müşteri','Mükemmel Müşteri!']:['Çok Kötü','Kötü','Orta','İyi','Mükemmel!']
   if(!given&&!received&&!allowed)return null
   return <div className="w-full space-y-2 text-sm">
@@ -39,7 +43,7 @@ export default function RatingDialog({owner,id,service,user,name,given,received,
       <button type="button" disabled={disabled} aria-haspopup="dialog" className={'flex min-h-11 w-full items-center justify-center gap-2 rounded-xl font-semibold '+(owner?'bg-gradient-to-r from-blue-500 to-blue-600 text-white':'bg-[#FFC507] text-[#353535]')} onClick={()=>{if(plain)flushSync(()=>setOpen(true));dialog.current?.showModal()}}>
         <Star size={16} fill="currentColor"/>{owner?title:'Değerlendir'}
       </button>
-      <dialog ref={dialog} aria-label={title} className="fixed inset-0 m-auto max-h-[90dvh] w-[92vw] max-w-sm rounded-3xl bg-th-bg p-0 text-th-fg backdrop:bg-slate-900/50"
+      <dialog ref={dialog} aria-label={heading} className="fixed inset-0 m-auto max-h-[90dvh] w-[92vw] max-w-sm rounded-3xl bg-th-bg p-0 text-th-fg backdrop:bg-slate-900/50"
         onCancel={e=>{if(busy)e.preventDefault()}} onClick={e=>{if(!busy&&e.target===e.currentTarget)dialog.current?.close()}}
         // The browser fires `close` as a later task: one left over from an Escape can arrive after the window was reopened.
         onClose={()=>{if(dialog.current?.open)return;setOpen(false);rate(0);write('');setTags([]);toggle(false);edit('');fail('')}}>
@@ -54,7 +58,7 @@ export default function RatingDialog({owner,id,service,user,name,given,received,
           }catch(e){fail(e instanceof Error?e.message:'Değerlendirme gönderilemedi.')}
           finally{sending.current=false;setBusy(false)}
         }}>
-          <header className="text-center"><h2 className="text-lg font-bold">{title}</h2><p>{name}</p></header>
+          <header className="text-center"><h2 className="text-lg font-bold">{heading}</h2><p>{subtitle}</p></header>
           <fieldset disabled={busy}>
             <legend className="sr-only">Puan</legend>
             <div className="flex justify-center">{stars.map(n=><button type="button" key={n} aria-label={n+' yıldız'} aria-pressed={n===value}
@@ -69,7 +73,7 @@ export default function RatingDialog({owner,id,service,user,name,given,received,
           {!owner&&!offer&&<div className="space-y-2">
             <label className="flex items-start gap-2"><input type="checkbox" checked={off} disabled={busy} onChange={e=>{toggle(e.target.checked);if(!e.target.checked)edit('')}}/>
               Servis hizmet sırasında uygulama dışı / nakit ödeme önerdi</label>
-            {off&&<><p className="text-xs">Bu bildirim risk inceleme ekibine iletilir.</p>
+            {off&&<><p className="text-xs">Bu bildiriminiz risk inceleme ekibimize iletilir, kimliğiniz gizli tutulur.</p>
               <textarea aria-label="Ödeme bildirimi ayrıntıları" className={field} maxLength={500} disabled={busy} value={note} onChange={e=>edit(e.target.value)} placeholder="Detayları yazabilirsiniz (isteğe bağlı)"/>
               <small className="block text-right">{note.length}/500</small></>}
           </div>}

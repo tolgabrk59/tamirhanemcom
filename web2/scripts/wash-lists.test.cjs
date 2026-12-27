@@ -576,15 +576,18 @@ test('map preview button: label and summary never break inside; the summary move
   assert.match(map, /flex-1 flex-wrap [^"]*">\s*<span className="whitespace-nowrap">Haritada görüntüle<\/span>\s*<span className="whitespace-nowrap [^"]*">\{summary \?\?/)
 })
 
-test('detail heart: the text says the state, the name says the action; an unknown state is only its text', async () => {
+test('detail heart: the text says the state, the name says the action; an unknown state is only its text; a failure without a message reads as on mobile', async () => {
   const box = tag => ({ children, ...props }) => jsx.jsx(tag, { ...props, children })
   const none = () => null
   const calls = []
   let broken = false
+  // A refusal that is not an Error has no message to show: the sentence of service-detail.tsx:655.
+  let refusal = null
   const api = async (path, method = 'GET') => {
     if (!path.startsWith('/api/favorites')) return { data: [] }
     calls.push(method + ' ' + path)
     if (broken) throw new Error('Bağlantı yok.')
+    if (refusal) throw refusal
     return { favoriteId: method === 'POST' ? 91 : null, message: 'Tamam' }
   }
   const service = { id: 5, attributes: { name: 'Parlak Yıkama', serviceTypes: ['car_wash'], available: true, categories: [] } }
@@ -616,18 +619,26 @@ test('detail heart: the text says the state, the name says the action; an unknow
   }
   const state = () => [page.text(heart()), heart().props['aria-label']]
   const click = async () => { heart().props.onClick(); await page.settle() }
+  // Mobile service-detail.tsx:625/650: the notice under the actions names the service.
+  const notice = () => page.find(n => n.type === 'p' && n.props.role === 'status').map(n => page.text(n)).filter(t => /favorileriniz|favorilerden/.test(t))
   assert.deepEqual(state(), ['Favori', 'Favorilere ekle'])
   await click()
   assert.deepEqual(state(), ['Favoride', 'Favorilerden çıkar'])
+  assert.deepEqual(notice(), ['Parlak Yıkama favorilerinize eklendi 🎉'])
   await click()
   assert.deepEqual(state(), ['Favori', 'Favorilere ekle'])
+  assert.deepEqual(notice(), ['Parlak Yıkama favorilerden kaldırıldı'])
   broken = true
   await click()
   assert.deepEqual(state(), ['Favoriyi tekrar kontrol et', undefined])
   broken = false
   await click()
   assert.deepEqual(state(), ['Favori', 'Favorilere ekle'])
-  assert.deepEqual(calls, ['GET /api/favorites?serviceId=5', 'POST /api/favorites', 'DELETE /api/favorites?id=91&serviceId=5', 'POST /api/favorites', 'GET /api/favorites?serviceId=5'])
+  refusal = { status: 503 }
+  await click()
+  assert.deepEqual(state(), ['Favoriyi tekrar kontrol et', undefined])
+  assert.deepEqual(page.find(n => n.type === 'p' && n.props.role === 'status').map(n => page.text(n)).filter(t => /Favori işlemi/.test(t)), ['Favori işlemi başarısız oldu'])
+  assert.deepEqual(calls, ['GET /api/favorites?serviceId=5', 'POST /api/favorites', 'DELETE /api/favorites?id=91&serviceId=5', 'POST /api/favorites', 'GET /api/favorites?serviceId=5', 'POST /api/favorites'])
 })
 
 test('top view: podium 2-1-3, badges, review quote; it survives missing reviews and coordinates', async () => {
@@ -688,4 +699,40 @@ test('search view: the closed wash flag still blocks a wash search; form, paging
   assert.match(detail.props.className, /hidden .*lg:inline-flex/, 'below lg the card links straight to the detail page')
   assert.ok(!view.page.find(n => n.type === 'a').some(n => String(n.props.href).startsWith('tel:')))
   assert.deepEqual(plain(view.page.find(n => /section-container/.test(n.props.className || ''))), [])
+})
+
+// P19, mobile nearbyservices.tsx: siralama starts as 'yakin'; the rating box of an unrated service reads "Yeni" over "Puan".
+test('bare page: starts on "En yakın" like mobile, an unrated card reads "Yeni", and the filtered search keeps its "Puan" start', async () => {
+  const view = await open('')
+  const pressed = () => ['En yakın', 'En yüksek puan', 'En uygun fiyat'].map(label => view.page.button(label).props['aria-pressed'])
+  assert.deepEqual(pressed(), [true, false, false])
+  await view.locate({ latitude: 41.09, longitude: 27.8 })
+  assert.deepEqual(view.names().slice(0, 2), [2, 1], 'nearest first without a press')
+  assert.match(view.page.text(view.card(10)), /Mesafe—Sürüş—PuanYeni/, 'only the rating box changes')
+  assert.match(view.page.text(view.card(2)), /40 yorum4,8/, 'a rated card is unchanged')
+  // A link that names the sort keeps it.
+  assert.equal((await open('tip=car_wash&sirala=yakinlik')).page.button('En yakın').props['aria-pressed'], true)
+  // The filters of the landing lead to the search list, which still starts on its own "Puan" order.
+  const sortSelect = v => v.page.find(n => n.type === 'select' && ['rating', 'distance', 'discount', 'price'].includes(n.props.value))
+  await view.click('Filtreler')
+  await view.page.submit(view.page.find(n => n.type === 'form')[0])
+  await view.page.settle()
+  assert.deepEqual(sortSelect(view).map(n => n.props.value), ['rating'])
+  // A sort the visitor chose on the landing is kept.
+  const chosen = await open('')
+  await chosen.click('En uygun fiyat')
+  await chosen.click('En yakın')
+  await chosen.click('Filtreler')
+  await chosen.page.submit(chosen.page.find(n => n.type === 'form')[0])
+  await chosen.page.settle()
+  assert.deepEqual(sortSelect(chosen).map(n => n.props.value), ['distance'])
+})
+
+// P19, mobile service-detail.tsx:677 (location text), :1317 (name of a service without a label), :2037 (question box).
+test('[id]: the location falls back to "mahalle, ilçe, il"; an unlabelled service key and the question box read like mobile', () => {
+  const page = read(appPath('servis-ara/[id]/page.tsx'))
+  assert.ok(page.includes("const locationText: string = attrs.location || attrs.address || [attrs.neighborhood, attrs.district, attrs.city].filter(Boolean).join(', ')"))
+  assert.ok(page.includes("{SERVICE_LABELS[row.key] || row.key.replace(/_/g, ' ')}"))
+  assert.ok(page.includes('placeholder="Sorunuzu buraya yazın..."'))
+  assert.equal(page.includes('burada yazın'), false)
 })

@@ -97,10 +97,18 @@ export default async function LegalDocument({ slug, icon: Icon, panel = false }:
                 <Icon className="w-8 h-8 text-brand-500" />
               </div>
               <h1 className={panel ? 'text-2xl font-display font-extrabold mb-2' : 'text-3xl md:text-4xl font-display font-extrabold mb-3'}>{doc.title}</h1>
+              {panel ? (
+                // The panel copy reads like mobile LegalModal.tsx: "Sürüm v1.5 • Yürürlük 2026-12-10".
+                <p className="text-th-fg-muted text-sm">
+                  Sürüm {doc.version}
+                  {doc.effectiveDate && <> • Yürürlük {doc.effectiveDate}</>}
+                </p>
+              ) : (
               <p className="text-th-fg-muted text-sm">
                 Sürüm {doc.version.replace(/^v/i, '')}
                 {doc.effectiveDate && <> · Yürürlük: {formatDate(doc.effectiveDate)}</>}
               </p>
+              )}
             </div>
 
             <div className={showToc ? 'lg:grid lg:grid-cols-[250px_minmax(0,1fr)] lg:gap-8 lg:items-start' : panel ? 'mx-auto max-w-4xl' : ''}>

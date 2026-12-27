@@ -542,7 +542,7 @@ if (require.main === module) {
         res.end(JSON.stringify(data))
       }
       // STRAPI_API_URL already ends in /api, so the mock receives /api/<collection> paths as-is.
-      // AppointmentList reads the service flags (useServiceMode) to gate "Tekrar Al": Oto Yıkama is open, as live.
+      // AppointmentList reads the service flags (useServiceMode) to gate "Yeniden Al": Oto Yıkama is open, as live.
       if (pathname === '/api/remote-configs') return reply({ data: [{ id: 1, attributes: { feature_flags: { service_types: { car_wash: { enabled: true } } } } }] })
       if (state.search) return state.search(req, pathname, 71, reply)
       return reply({})

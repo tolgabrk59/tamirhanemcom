@@ -349,6 +349,15 @@ Paralel çalışma: P01 ve P02 birlikte; önce P08 sonra P07 (ortak dosyalar); P
 
 - Yasal sayfalar: `getActiveLegalDocument` (`src/lib/legal.ts`) çalışma anında Strapi hatasında istisna atar, böylece ISR son iyi sayfayı korur. OpenNext yapılandırmasında kalıcı önbellek yok (`defineCloudflareConfig()`); bu yüzden Workers'ta koruma ancak R2 incremental cache açılınca çalışır (`NEXT_INC_CACHE_R2_BUCKET` bağlaması + `r2IncrementalCache`). Açılmazsa kesintide uyarı yerine hata ekranı görünür. Bucket oluşturmak kullanıcı onayı ister.
 
+**2026-12-27 eşitleme turu (commit'siz, HEAD `285e95e` üstünde 37 dosya; canlıda DEĞİL):** Tek ajan sırayla kapatıldı, her adımdan sonra komutan diff'i okudu.
+#4b randevu metinleri, tıklanabilir indirim kartı, destek "Yenile"/"Geri", indirme hata metni; #2b servis arama boş sayfa, puansız "Yeni", harita seçim vurgusu, çoklu kategori yardım, yasal sürüm satırı; #3b işletme indirim/personel ekranları; #5b işletme onay metinleri, müşteri durum kutuları, değerlendirme ve hasar bildirimi;
+#6 favori bildirimi (servis adıyla), tarih seçimi "Tercih" etiketi, gecikme cümlesi büyük harf; #7 "Gecikme bildiriminiz aktif" kutusu (üç aşama, `appointmentRules.ts` `delayNotice`), favori hata metni; #8 gecikmeli kartta "+N dk" satırı, favori hata yedeği (`favoriteApi.ts`).
+Bildirim ekranları (tercihler + gelen kutusu) mobil kaynakla karşılaştırıldı: eksik/yanlış metin yok.
+
+**Son doğrulama (20:37, #8 sonrası, temiz kopyada):** birim 1714/1714, tsc 0, lint temiz, derleme başarılı, tarayıcı paketi 82/82. Tarayıcıda görülmedi: yeni kutuların ve "+N dk" satırının görsel hâli.
+
+**Hâlâ açık (karar bekliyor, bkz. bölüm 7):** (1) "Yayınla" onayı; (2) sorun bildirildikten sonra "Tamamla" düğmesi (web gizli, mobil açık); (3) durum rozetleri ("Beklemede" → "Talep Alındı", ~11 test dosyası); (4) müşteri kartı "Tercihiniz"/"Alternatif N" etiketi ve yıldız ikonu; (5) sanayi için "Kampanya Oluştur" ekranı (yeni sayfa + `api/mobil` izni).
+**Küçük, bilerek yapılmadı:** saniyeli geri sayım (web dakika adımı), "İşlem Bekliyor" + gecikme kartında "+N dk" (web'de o kutu yok). **Backend engeli:** `/api/mobil?path=service-flags` 503 — `/remote-configs` canlıda kapalı; web güvenli varsayılanla çalışır.
 ## 10. Bilinen riskler
 
 - Route group taşıması büyük diff üretir; P03'ten önce kullanıcı mevcut değişiklikleri commit etmek isteyebilir (commit kararı kullanıcının).

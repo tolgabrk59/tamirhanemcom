@@ -210,7 +210,8 @@ module.exports=async function testFavorites(browser,origin,width,state){
     await add.waitFor()
     assert.deepEqual([(await add.innerText()).trim(),await add.getAttribute('aria-pressed'),await saved.count()],['Favori',null,0])
     await add.click()
-    await page.getByText('Favorilere eklendi',{exact:true}).waitFor()
+    // Mobile service-detail.tsx:650: the notice names the service ("İzmir Oto" is /api/services/51 above).
+    await page.getByText('İzmir Oto favorilerinize eklendi 🎉',{exact:true}).waitFor()
     assert.deepEqual(writes.at(-1),['add',71,{data:{service:51}}])
     assert.deepEqual([(await saved.innerText()).trim(),await saved.getAttribute('aria-pressed'),await add.count()],['Favoride',null,0])
     holdDelete=new Promise(r=>{release=r})

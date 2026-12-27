@@ -279,6 +279,7 @@ export default function ServiceDetailPage() {
     }
   }, [params.id, retry])
 
+  const favoriteName = String((service?.attributes ?? service)?.name ?? '').trim()
   const writeFavorite = useCallback(async (jwt: string, removeId: number | null) => {
     if (jwt !== token() || writing.current) return
     writing.current = true
@@ -293,12 +294,13 @@ export default function ServiceDetailPage() {
         : await api('/api/favorites','POST',{serviceId:Number(params.id)},jwt)
       if (!current()) return
       setFavoriteId(removeId ? null : data.favoriteId)
-      favoriteNotice(data.message)
+      favoriteNotice(!favoriteName || data.alreadyExists ? data.message
+        : removeId ? favoriteName + ' favorilerden kaldırıldı' : favoriteName + ' favorilerinize eklendi 🎉')
       window.dispatchEvent(new Event('th-favorites'))
     } catch (err) {
       if (current()) {
         setFavoriteUnknown(true)
-        favoriteNotice(err instanceof Error ? err.message : 'Favori işlemi tamamlanamadı.')
+        favoriteNotice(err instanceof Error ? err.message : 'Favori işlemi başarısız oldu')
       }
     } finally {
       if (current()) {
@@ -306,7 +308,7 @@ export default function ServiceDetailPage() {
         setFavoriteLoading(false)
       }
     }
-  }, [params.id])
+  }, [params.id, favoriteName])
 
   useEffect(() => {
     const intent = loginIntent.current
@@ -468,7 +470,8 @@ export default function ServiceDetailPage() {
   const popular = popularServices(rows)
   const amenities = AMENITIES.filter(([key]) => attrs[key] === true)
   const brands: string[] = Array.isArray(attrs.supported_vehicles) ? attrs.supported_vehicles : []
-  const locationText: string = attrs.location || attrs.address || attrs.neighborhood || ''
+  // Mobile service-detail.tsx: location, address, then "mahalle, ilçe, il" from whichever parts exist.
+  const locationText: string = attrs.location || attrs.address || [attrs.neighborhood, attrs.district, attrs.city].filter(Boolean).join(', ')
   const directions = route || (locationText ? 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(`${attrs.name} ${attrs.address || locationText}`) + '&travelmode=driving' : null)
   const reviewCount = Number(attrs.reviewCount) || reviews.length
   const rating = ratingBars(reviews)
@@ -584,7 +587,7 @@ export default function ServiceDetailPage() {
                   {popular.map(row => <li key={row.key}>
                     <button type="button" onClick={() => setActiveTab('services')} className="flex min-h-14 w-full items-center gap-3 py-2 text-left">
                       <span className={tile}><Car size={20} aria-hidden /></span>
-                      <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-th-fg">{SERVICE_LABELS[row.key] || row.key}</span>{row.duration > 0 && <span className="text-xs text-th-fg-sub">≈ {row.duration} dk · Otomobil</span>}</span>
+                      <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-th-fg">{SERVICE_LABELS[row.key] || row.key.replace(/_/g, ' ')}</span>{row.duration > 0 && <span className="text-xs text-th-fg-sub">≈ {row.duration} dk · Otomobil</span>}</span>
                       <strong className="text-sm text-th-fg">{formatMoney(row.price)}</strong>
                     </button>
                   </li>)}
@@ -907,7 +910,7 @@ export default function ServiceDetailPage() {
           <form onSubmit={handleAskQuestion} className="space-y-3">
           {/* mobile service-detail.tsx:2034-2037: a visible "Sorunuz" label above the field */}
           <label htmlFor="th-soru" className="block text-sm font-medium text-th-fg">Sorunuz</label>
-          <textarea autoFocus id="th-soru" aria-label="Sorunuz" value={questionText} onChange={e => setQuestionText(e.target.value)} rows={6} placeholder="Sorunuzu burada yazın..." disabled={questionBusy}
+          <textarea autoFocus id="th-soru" aria-label="Sorunuz" value={questionText} onChange={e => setQuestionText(e.target.value)} rows={6} placeholder="Sorunuzu buraya yazın..." disabled={questionBusy}
               className="w-full resize-none rounded-xl border border-th-border/20 bg-th-bg-alt px-4 py-3 text-base text-th-fg placeholder:text-th-fg-muted disabled:opacity-60" />
             {questionError && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{questionError}</p>}
             <button type="submit" disabled={questionBusy || !questionText.trim()} className="w-full btn-gold py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-60">

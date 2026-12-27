@@ -143,9 +143,9 @@ module.exports = async function run(browser, origin, width) {
       assert.ok(min(pill) >= 4.5 && min(block) >= 4.5, 'E25 light: every text reads 4.5:1 or more')
       await finish(state, 'E25 light')
       console.log(width, 'E25', await shot(page, 'E25-gecmis', width))
-      // ---- E25 forms: "Not Ekle" and "Sorun bildir" of the first card open at this width: each form stays inside its card, nothing scrolls sideways
+      // ---- E25 forms: "Not Ekle" and "Sorun Bildir" of the first card open at this width: each form stays inside its card, nothing scrolls sideways
       await page.locator('#appointment-51 summary').filter({ hasText: 'Not Ekle' }).click()
-      await page.locator('#appointment-51 summary').filter({ hasText: 'Sorun bildir' }).click()
+      await page.locator('#appointment-51 summary').filter({ hasText: 'Sorun Bildir' }).click()
       await page.locator('#appointment-51 textarea').first().waitFor()
       const forms = await page.locator('#appointment-51 form').evaluateAll(nodes => nodes.map(form => {
         const card = form.closest('article').getBoundingClientRect(), box = form.getBoundingClientRect()

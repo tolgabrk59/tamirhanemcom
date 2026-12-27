@@ -215,7 +215,7 @@ async function customerChips(page, width) {
   // The old Geçmiş-tab actions stay on the completed card in any filter.
   await chip(page, 'Geçmiş').click()
   const card = page.locator('#appointment-2')
-  await card.getByText('Tekrar Al', { exact: true }).waitFor()
+  await card.getByText('Yeniden Al', { exact: true }).waitFor()
   for (const text of ['Not Ekle', 'Arşivle']) assert.equal(await card.getByText(text, { exact: true }).count(), 1, text)
   assert.equal(await card.getByText('Geçmişten kaldır', { exact: true }).count(), 0, 'hiding is a history-page action')
   await chip(page, 'Tümü').click()
@@ -535,7 +535,7 @@ module.exports = async function run(browser, origin, width) {
       assert.equal(await page.locator('[id^="appointment-row-"]').count(), 0)
     }
     assert.equal(await page.getByText('Geçmişten kaldır', { exact: true }).count(), 0)
-    assert.equal(await page.getByText('Tekrar Al', { exact: true }).count(), 0, 'rebooking is a customer action')
+    assert.equal(await page.getByText('Yeniden Al', { exact: true }).count(), 0, 'rebooking is a customer action')
     await page.screenshot({ path: path.join(out, `${width}-isletme-son.png`), fullPage: true })
     await page.goto(origin + '/profilim/randevular?appointmentId=14', { waitUntil: 'domcontentloaded' })
     await page.waitForURL(url => url.pathname === '/profilim/randevular/gecmis')

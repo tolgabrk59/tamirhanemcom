@@ -89,7 +89,10 @@ export default function DiscountPanel({id,name,subtitle,sample,campaigns,signedI
       // The server's decision for a signed-in customer, asked once per click (src/lib/useCampaignGate.ts); a guest goes on as before.
       void gate.ask(c.id,session,go).then(went=>{if (!went) action.current=false})
     }
-    return <li key={c.id} className="space-y-3 rounded-2xl border border-th-border/20 p-4">
+    // Mobile (CarWashHome.tsx campaign card, onPress={openInfoFor}): a tap on the card opens its terms. A tap on one of
+    // the card's own buttons stays that button's; the "Kullanım Koşulları" button is the same path for the keyboard.
+    return <li key={c.id} className={'space-y-3 rounded-2xl border border-th-border/20 p-4'+(selected?'':' cursor-pointer')}
+      onClick={selected ? undefined : e=>{if (!(e.target as Element).closest('button,a')) setInfo(c.id)}}>
       <div className="flex items-start gap-3">
         <span className="rounded-xl bg-red-700 px-2 py-2 text-center text-sm font-bold text-white">
           {discountBadge(c.discountType,c.discountValue)}
@@ -110,6 +113,7 @@ export default function DiscountPanel({id,name,subtitle,sample,campaigns,signedI
         {Number(c.maxDiscountAmount)>0 && <p>En fazla {money(Number(c.maxDiscountAmount))} indirim</p>}
       </div>}
       {c.endDate && <p className="text-xs text-th-fg-sub">{selected ? lastValidText(c.endDate) : untilText(c.endDate)}</p>}
+      {!selected && <p className="text-xs text-th-fg-sub">Detaylar için karta dokun</p>}
       {hint && <p className="rounded-xl bg-th-fg/5 p-2 text-sm">{!unknown && <strong className="block">Bu fırsattan yararlanamıyorsun</strong>}{hint}</p>}
       {refused && <p role="alert" className="rounded-xl bg-th-fg/5 p-2 text-sm">{refused}</p>}
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">

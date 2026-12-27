@@ -133,3 +133,73 @@ test('P19-7 PanelPage subtitle reads like the AccountPage one: text-th-fg-sub, 4
   assert.ok(contrast('#94A3B8', '#0A0A12') >= 4.5, 'dark: th-fg-sub on the page background')
   assert.ok(contrast('#9CA3AF', '#FAFBFC') < 3, 'before: th-fg-muted on the panel light page background')
 })
+
+test('P19-8 /servis-ara/[id]: the favorite notice names the service as on mobile (service-detail.tsx:625/650); the API reply stays the fallback', () => {
+  const page = read(appPath('servis-ara/[id]/page.tsx'))
+  assert.ok(page.includes("const favoriteName = String((service?.attributes ?? service)?.name ?? '').trim()"), 'the name comes from the loaded service')
+  assert.ok(page.includes('favoriteNotice(!favoriteName || data.alreadyExists ? data.message'), 'an unknown name or "Zaten favorilerde" keeps the API text')
+  assert.ok(page.includes(": removeId ? favoriteName + ' favorilerden kaldırıldı' : favoriteName + ' favorilerinize eklendi 🎉')"), 'added / removed as on mobile')
+  assert.ok(!page.includes('favoriteNotice(data.message)'), 'no nameless notice while the service is known')
+})
+
+test('P19-9 /profilim/randevular: the first customer date reads "Tercih" as on mobile DateSelectionModal.tsx:160 (the others stay "Alternatif N"); the expired delay sentence is drawn in capitals as buyukHarf (CarWashMyAppointments.tsx:4687)', () => {
+  const list = read(appPath('profilim/randevular/AppointmentList.tsx'))
+  assert.ok(list.includes("{i ? 'Alternatif '+i : 'Tercih'} · {slotLabel(slot)}"), 'DateChoices label')
+  assert.ok(!list.includes("'Müşterinin tercihi'}"), 'the old first label is gone')
+  assert.ok(list.includes('? <span className="uppercase">{delayLabel}</span>'), 'the delay sentence keeps its text and is drawn in capitals')
+  assert.ok(list.includes(": owner ? a.delay + ' dk gecikme bildirildi' : a.delay + ' dakika gecikeceğinizi belirttiniz.'}</p>"), 'the attendance sentence (mobile 4665-4667, no buyukHarf) stays as it was')
+})
+
+test('P19-10 /profilim/randevular: the delay box of the mobile customer card (CarWashMyAppointments.tsx 4675-4708): "Gecikme bildiriminiz aktif" with the countdown while the reported delay runs, then the two titles of the list label, each with its mobile note; the title in capitals', () => {
+  const rules = read(srcFile('src/lib/appointmentRules.ts'))
+  const list = read(appPath('profilim/randevular/AppointmentList.tsx'))
+  // 4687-4691: the three titles; 4703-4707: the note under each.
+  const titles = ['Gecikme bildiriminiz aktif', 'Gecikme süreniz doldu', 'Ek süreniz doldu']
+  const notes = [
+    'Bildirdiğiniz gecikme süresi başladı. Bu süre dolmadan servise ulaşmanız bekleniyor.',
+    'Bildirdiğiniz gecikme süreniz doldu. Platformun size tanıdığı ek 15 dakikalık süre başladı. Bu süre sonunda serviste olmazsanız servisin randevuyu iptal etme yetkisi açılacaktır.',
+    'Şu an tanınan ek süre içindesiniz. Bu süre içinde servise ulaşmazsanız servis iptal hakkını kullanabilir.',
+  ]
+  for (const title of titles) assert.ok(rules.includes("title: '" + title + "'"), 'title from appointmentRules: ' + title)
+  for (const note of notes) assert.ok(rules.includes("note: '" + note + "'"), 'note from appointmentRules: ' + note)
+  // The thresholds are those of the list (carwashStatusHelpers.ts 226-255: the start or the report, + delay, + 15 min grace).
+  assert.ok(rules.includes('const { minutes, noShow, delayEnd } = visitTiming(row, now)'), 'delayNotice reads visitTiming')
+  assert.ok(rules.includes('return { minutes, noShow, delayEnd, delayLabel, approaching:'), 'visitTiming exposes delayEnd')
+  // The customer card draws it with the box of CustomerStatusBox, the list clock and the minute-step label: no new timer.
+  assert.ok(list.includes("if (a.status === 'Onaylandı' && status === 'Gecikmeli') {"), 'the box hangs on the "Gecikmeli" status of the card')
+  assert.ok(list.includes('const delay = delayNotice(a, now)'), 'the notice comes from appointmentRules with the page clock')
+  assert.ok(list.includes('if (delay) return box(delay.title, delay.note, withDelay(remainingLabel(delay.remaining)))'), 'title, note and countdown in the card box')
+  assert.ok(list.includes('<strong className="block font-semibold uppercase">{title}</strong>'), 'the title reads in capitals (buyukHarf, trText.ts 5-6)')
+  assert.ok(list.includes('{!owner && !pastView && <CustomerStatusBox a={a} status={String(displayStatus)} hasIssue={hasIssue} now={now} reveal={setRevealId} />}'), 'the box stays out of the business card and the history page')
+  assert.equal((list.match(/setInterval\(/g) || []).length, 3, 'no new timer for the box: the setInterval calls of the file stay at three')
+  // The live list no longer repeats the expired title as a line under the box; the history page, which has no box, keeps it.
+  assert.ok(list.includes('{!owner && pastView && approved && !a.delivered && delayLabel ? <span className="uppercase">{delayLabel}</span>'), 'the expired title is a line on the history page only')
+  assert.ok(!list.includes('{!owner && approved && !a.delivered && delayLabel ? <span'), 'not twice in the live list')
+})
+
+test('P19-11 /servis-ara/[id]: a favorite failure without a message reads "Favori işlemi başarısız oldu" as on mobile (service-detail.tsx:655)', () => {
+  const page = read(appPath('servis-ara/[id]/page.tsx'))
+  assert.ok(page.includes("favoriteNotice(err instanceof Error ? err.message : 'Favori işlemi başarısız oldu')"), 'the fallback is the mobile sentence')
+  assert.ok(!page.includes('Favori işlemi tamamlanamadı.'), 'the old wording is gone from the page')
+})
+
+test('P19-12 /profilim/randevular: the "+N dk" of the mobile customer card (CarWashMyAppointments.tsx 3561-3562) is on the "Gecikmeli" box too, with the mobile condition', () => {
+  const list = read(appPath('profilim/randevular/AppointmentList.tsx'))
+  // 3561: !isServiceOwner (the box is drawn for the customer card only, 1685) && the status is one of the three && a delay was reported.
+  assert.ok(list.includes("const delayTag = a.delay > 0 && ['Yaklaşıyor', 'Gecikmeli', 'İşlem Bekliyor'].includes(status) ? `+${a.delay} dk` : ''"), 'the condition and the "+N dk" text of 3562')
+  assert.ok(list.includes('const withDelay = (time: string) => [time, delayTag].filter(Boolean).join(\' \')'), 'the tag follows the time line of the box')
+  assert.ok(list.includes('    withDelay(left))'), 'the "Yaklaşıyor" box keeps its line')
+  assert.ok(list.includes('if (delay) return box(delay.title, delay.note, withDelay(remainingLabel(delay.remaining)))'), 'the "Gecikmeli" box has it in every phase')
+  assert.ok(!list.includes("left + (a.delay > 0 ? ` +${a.delay} dk` : '')"), 'the old "Yaklaşıyor"-only expression is gone')
+})
+
+test('P19-13 favoriteApi: the default failure of the favorite routes reads "Favori işlemi başarısız oldu" as on mobile (service-detail.tsx:655)', () => {
+  const api = read(srcFile('src/lib/favoriteApi'))
+  assert.ok(api.includes("export const favoriteFailure = (status: number, error = 'Favori işlemi başarısız oldu') =>"), 'the default is the mobile sentence')
+  assert.ok(!api.includes('Favori işlemi tamamlanamadı.'), 'the old wording is gone from the library')
+  // The callers that rely on the default: the delete (favoriteApi) and the toggle (api/favorites/route.ts 26, 29, 32).
+  const route = read(appPath('api/favorites/route'))
+  for (const call of ['favoriteFailure(response.status)', 'favoriteFailure(502)']) {
+    assert.ok(api.includes(call) && route.includes(call), 'a default call stays: ' + call)
+  }
+})
