@@ -1,6 +1,8 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "main": ".open-next/worker.js",
+  // Our entry (worker.js in the repo root): answers the prerendered pages from .open-next/assets/cdn-cgi/_pages
+  // (scripts/gen-static-pages.cjs) and hands every other request to .open-next/worker.js.
+  "main": "worker.js",
   "name": "tamirhanem-web",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": [

@@ -1,15 +1,6 @@
-import { Metadata } from 'next'
-import { Truck } from 'lucide-react'
-import LegalDocument from '@/components/legal/LegalDocument'
+import { permanentRedirect } from 'next/navigation'
 
-export const revalidate = 300
-
-export const metadata: Metadata = {
-  title: 'Teslimat Koşulları',
-  description: 'Hizmet ve ürün teslimine ilişkin koşullar.',
-  alternates: { canonical: 'https://tamirhanem.com/teslimat-kosullari' },
-}
-
+// Like mobile, the delivery terms are a section of the distance service contract: a permanent (308) redirect to it.
 export default function Page() {
-  return <LegalDocument slug="teslimat-kosullari" icon={Truck} />
+  permanentRedirect('/mesafeli-satis-sozlesmesi')
 }

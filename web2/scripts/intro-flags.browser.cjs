@@ -12,6 +12,7 @@
 // pending (arrow keys, dots, CTA), a saved wash step resumes only once the flags confirm the wash, and with
 // everything closed the start slide never promises an immediate appointment.
 // J: /sifremi-unuttum never opens the intro; a touch swipe on the last slide opens the registration.
+// K: legal pages never open the intro and mark nothing seen; /iletisim does open; leaving a legal page in-app opens it.
 // The journey list has six rows: the five services and "Tüm Hizmetler" (flag `all`); I enables only that one.
 // The footer is the mobile deck's (Onboarding.tsx:4015-4042): "Geç" in the header, the dots, each slide its own button
 // (Keşfet / Devam Et / Anladım / Devam Et, then "Haydi Başlayalım" + arrow, which hands over to registration) and no
@@ -505,6 +506,25 @@ module.exports = async function runIntroFlags(browser, origin, width, state) {
     assert.deepEqual(await activeTabs(page), ['Kayıt Ol'], 'J: the swipe opens the registration tab')
     report.J = { passwordReset: 'no intro', timer: resetTimer, exit: 'touch swipe → registration' }
 
+    // ──── K: legal pages never open the intro; /iletisim does; leaving a legal page by an in-app link opens it ────
+    flags.value = ALL_ON
+    page = await visitor()
+    for (const legal of ['/gizlilik/', '/profilim/yasal/kvkk']) {
+      await page.goto(origin + legal, { waitUntil: 'domcontentloaded' })
+      await staysClosed(page, 'K ' + legal)
+    }
+    assert.equal(await stored(page, SEEN), null, 'K: nothing is marked as seen on a legal page')
+    await page.locator('a[href="/"]:visible').first().click()
+    await page.waitForURL(u => new URL(u).pathname === '/', { timeout: 60000 })
+    await open(page, 'K after leaving the legal page in-app')
+    assert.equal(here(page), '/', 'K: the intro opens on the page the link led to')
+    await page.keyboard.press('Escape')
+    await closed(page, 'K Escape')
+    page = await visitor()
+    await page.goto(origin + '/iletisim', { waitUntil: 'domcontentloaded' })
+    await open(page, 'K /iletisim')
+    report.K = { legal: 'no intro, nothing seen', afterLeavingInApp: 'opens', contact: 'opens' }
+
     // ──── F: first visit, flags held → nothing promised, no wash slide reachable; released with the wash closed ────
     flags.value = SCENARIOS.A.flags
     page = await visitor()
@@ -624,6 +644,8 @@ if (require.main === module) {
         res.writeHead(status, { 'Content-Type': 'application/json' })
         res.end(JSON.stringify(data))
       }
+      // The panel's one guest session on a guest's first click (lib/mobil.ts ensureGuest); scenario K clicks a link on a panel page.
+      if (pathname === '/api/guest-auth/login') return reply(require('./_guest-session.cjs').GUEST)
       if (pathname === '/api/remote-configs') {
         if (state.flags.value === 'fail') return reply({ error: { message: 'down' } }, 500)
         return reply({ data: [{ id: 1, attributes: { feature_flags: state.flags.value || {} } }] })

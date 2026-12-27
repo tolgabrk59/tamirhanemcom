@@ -4,7 +4,13 @@ const { read } = require('./_render.cjs')
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const path = require('node:path')
-const { open, checkFrame, record, campaign, W } = require('./business-routes.test.cjs')
+const { open, checkFrame, record, campaign, W, WEEK } = require('./business-routes.test.cjs')
+
+/** A business open every day. The closed-hours screen picks today first (PanelClosedHours.tsx:67-68), and WEEK closes Sunday,
+ * so the form is there on every day the run falls on. */
+const OPEN_WEEK = Object.fromEntries(Object.keys(WEEK).map(day => [day, WEEK.monday]))
+/** The hours of a business closed every day. */
+const CLOSED_WEEK = Object.fromEntries(Object.keys(WEEK).map(day => [day, WEEK.sunday]))
 
 /** The window the provider opened: [title, message] or undefined. */
 const alert = w => {
@@ -394,9 +400,18 @@ test('A2-3 Escape in the brand window does not reach the form behind it', async 
   assert.equal(dialogs(w).length, 0, 'a later Escape closes the form')
 })
 
+test('closed hours: a business closed today offers no form and says why, on every day of the week', async () => {
+  const w = await open('/isletmem/kapali-saatler', { records: { 12: { working_hours: CLOSED_WEEK } } })
+  assert.equal(countIn(w, 'Gün', node => node.props.role === 'radio'), 30, 'the day chips are still there')
+  assert.equal(w.r.find(node => node.type === 'form').length, 0)
+  assert.equal(w.r.find(node => node.type === 'button' && w.r.text(node) === 'Tüm günü kapat').length, 0)
+  assert.match(w.r.text(), /Bu gün çalışma saatlerinizde kapalı görünüyor; zaten randevu alınamaz\./)
+  assert.equal(w.writes.length, 0)
+})
+
 test('A2-4 closed hours: a failed first read ends the loading and Yenile reads again', async () => {
   for (const fail of [/^GET saat-kapatmalari/, /^GET services/]) {
-    const w = await open('/isletmem/kazanc')
+    const w = await open('/isletmem/kazanc', { records: { 12: { working_hours: OPEN_WEEK } } })
     w.db.fail = fail
     await w.go('/isletmem/kapali-saatler')
     assert.match(w.r.text(), /alınamadı/)
@@ -412,7 +427,7 @@ test('A2-4 closed hours: a failed first read ends the loading and Yenile reads a
 })
 
 test('A2-4 closed hours: nothing can be sent while an old list is read again', async () => {
-  const w = await open('/isletmem/kapali-saatler')
+  const w = await open('/isletmem/kapali-saatler', { records: { 12: { working_hours: OPEN_WEEK } } })
   const free = w.hold(/^GET saat-kapatmalari/)
   await press(w, 'Yenile')
   assert.equal(w.r.button('Tüm günü kapat').props.disabled, true)
@@ -581,7 +596,7 @@ test('A2-14/15/16 the empty text fits its button; room for the round button; 44p
   const list = await open('/isletmem/indirimler', { campaigns: [campaign()] })
   const [article] = list.r.find(node => node.type === 'article')
   assert.match(article.parents.at(-1).props.className, /(^| )pb-24 .*lg:pb-0/)
-  const hours = await open('/isletmem/kapali-saatler')
+  const hours = await open('/isletmem/kapali-saatler', { records: { 12: { working_hours: OPEN_WEEK } } })
   assert.match(hours.r.button('Tüm günü kapat').props.className, /min-h-11/)
   const form = await open('/isletmem/indirimler/5', { campaigns: [campaign()] })
   assert.match(form.r.button('Temizle').props.className, /min-h-11/)

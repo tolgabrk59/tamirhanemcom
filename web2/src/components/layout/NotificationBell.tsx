@@ -27,7 +27,7 @@ export default function NotificationBell({ account, compact }: { account: Accoun
     return <PanelTrigger key={[path, account.id, account.service?.id].join('/')} account={account} className={style}
       label={count ? 'Bildirimler, ' + count + ' okunmamış' : 'Bildirimler'}>{icon}</PanelTrigger>
   }
-  return <Link href="/profilim/bildirimler" aria-label="Bildirimler" className={style}>{icon}</Link>
+  return <Link href="/profilim/bildirimler" prefetch={false} aria-label="Bildirimler" className={style}>{icon}</Link>
 }
 
 function PanelTrigger({ account, className, label, children }: {

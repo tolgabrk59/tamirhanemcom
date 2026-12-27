@@ -1,15 +1,6 @@
-import { Metadata } from 'next'
-import { Cookie } from 'lucide-react'
-import LegalDocument from '@/components/legal/LegalDocument'
+import { permanentRedirect } from 'next/navigation'
 
-export const revalidate = 300
-
-export const metadata: Metadata = {
-  title: 'Çerez Politikası',
-  description: 'TamirHanem çerez (cookie) politikası.',
-  alternates: { canonical: 'https://tamirhanem.com/cerez-politikasi' },
-}
-
+// Like mobile, the cookie policy is a section of the Privacy Policy: the address is a permanent (308) redirect to it.
 export default function Page() {
-  return <LegalDocument slug="cerez-politikasi" icon={Cookie} />
+  permanentRedirect('/gizlilik')
 }

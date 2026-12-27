@@ -43,7 +43,7 @@ function PanelFooter() {
         <ul className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5">
           {LEGAL_LINKS.map(link => (
             <li key={link.href}>
-              <Link href={link.href} className="hover:text-th-fg-sub transition-colors">{link.label}</Link>
+              <Link href={link.href} prefetch={false} className="hover:text-th-fg-sub transition-colors">{link.label}</Link>
             </li>
           ))}
           <PublicSiteLink />
@@ -51,8 +51,8 @@ function PanelFooter() {
       </nav>
       <nav aria-label="Destek" className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5">
         <a href={SUPPORT.whatsapp} target="_blank" rel="noopener noreferrer" className="hover:text-th-fg-sub transition-colors">WhatsApp Destek</a>
-        <Link href={SUPPORT.wrongPark} className="hover:text-th-fg-sub transition-colors">Hatalı Park Bildirimi</Link>
-        <Link href={SUPPORT.report} className="hover:text-th-fg-sub transition-colors">Hata Bildir</Link>
+        <Link href={SUPPORT.wrongPark} prefetch={false} className="hover:text-th-fg-sub transition-colors">Hatalı Park Bildirimi</Link>
+        <Link href={SUPPORT.report} prefetch={false} className="hover:text-th-fg-sub transition-colors">Hata Bildir</Link>
       </nav>
       <p>{COMPANY.name}</p>
       <p className="text-[10px]">{COMPANY.registry}</p>

@@ -87,3 +87,28 @@ test('(f) robots closes /profilim and /isletmem', () => {
   const robots = read(path.join(APP, 'robots.ts'))
   assert.match(robots, /disallow: \['\/api\/', '\/profilim', '\/isletmem'\]/)
 })
+
+// 2026-12-27, like mobile: the cookie policy is a section of the Privacy Policy, the preliminary information form and the
+// delivery terms are sections of the distance service contract (Strapi mesafeli-hizmet v1.4, gizlilik-politikasi v1.2). The
+// three addresses are permanent redirects: permanentRedirect is next/navigation's 308 (redirect would be a 307). The page
+// carries no metadata, revalidate or document, so next build lists nothing of it and the static generator copies nothing.
+const REDIRECTS = { 'cerez-politikasi': '/gizlilik', 'on-bilgilendirme-formu': '/mesafeli-satis-sozlesmesi', 'teslimat-kosullari': '/mesafeli-satis-sozlesmesi' }
+
+test('(g) /cerez-politikasi, /on-bilgilendirme-formu and /teslimat-kosullari are permanent redirects (308) to the documents that hold them, like mobile', () => {
+  const ts = require('typescript')
+  for (const [name, target] of Object.entries(REDIRECTS)) {
+    const src = read(path.join(APP, '(public)', name, 'page.tsx')).replace(/\r\n/g, '\n')
+    assert.match(src, /import \{ permanentRedirect \} from 'next\/navigation'/, name + ': permanentRedirect (308), not redirect (307)')
+    assert.doesNotMatch(src, /metadata|revalidate|LegalDocument|lucide-react|generateMetadata/, name + ': a bare redirect page')
+    assert.ok(src.includes("permanentRedirect('" + target + "')"), name + ' -> ' + target)
+    const code = ts.transpileModule(src, {
+      compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
+    }).outputText
+    const out = {}, calls = []
+    new Function('exports', 'require', code)(out, (mod) => (mod === 'next/navigation' ? { permanentRedirect: (url) => { calls.push(url); throw new Error('permanentRedirect ' + url) } } : require(mod)))
+    assert.throws(() => out.default(), /permanentRedirect/, name + ': the page redirects instead of rendering')
+    assert.deepEqual(calls, [target], name + ' -> ' + target)
+    assert.ok(PUBLIC.includes(name), '(public) still serves /' + name)
+  }
+  for (const name of ['gizlilik', 'mesafeli-satis-sozlesmesi']) assert.ok(PUBLIC.includes(name), '/' + name + ' is served')
+})

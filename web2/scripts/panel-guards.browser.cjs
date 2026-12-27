@@ -1024,7 +1024,8 @@ module.exports = async function run(browser, origin, width, only) {
     const chips = name => area.getByRole('radiogroup', { name, exact: true }).getByRole('radio')
     await open('kapali-saatler', () => chips('Gün').first())
     assert.equal(await chips('Gün').count(), 30)
-    await chips('Gün').nth(1).click()
+    // Tomorrow, but never a Monday: its opening was just moved to 08:30 above, and the hours below are the 09:00 ones.
+    await chips('Gün').nth(new Date().getDay() === 0 ? 2 : 1).click()
     assert.equal(await area.getByRole('radiogroup', { name: 'Bitiş', exact: true }).count(), 0, 'no end before a start')
     assert.equal(await button(area, 'Saat aralığı seçin').isDisabled(), true)
     await chips('Başlangıç').nth(1).click()

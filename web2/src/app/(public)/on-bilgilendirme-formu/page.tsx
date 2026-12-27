@@ -1,15 +1,6 @@
-import { Metadata } from 'next'
-import { FileText } from 'lucide-react'
-import LegalDocument from '@/components/legal/LegalDocument'
+import { permanentRedirect } from 'next/navigation'
 
-export const revalidate = 300
-
-export const metadata: Metadata = {
-  title: 'Ön Bilgilendirme Formu',
-  description: 'Mesafeli hizmet sözleşmesi kapsamında ön bilgilendirme formu.',
-  alternates: { canonical: 'https://tamirhanem.com/on-bilgilendirme-formu' },
-}
-
+// Like mobile, the preliminary information form is a section of the distance service contract: a permanent (308) redirect to it.
 export default function Page() {
-  return <LegalDocument slug="on-bilgilendirme" icon={FileText} />
+  permanentRedirect('/mesafeli-satis-sozlesmesi')
 }

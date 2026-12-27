@@ -58,7 +58,7 @@ function FooterLinkItem({ link }: { link: FooterLink }) {
 
   const props = isExternal
     ? { href: link.href, target: '_blank', rel: 'noopener noreferrer' }
-    : { href: link.href }
+    : { href: link.href, prefetch: false }
 
   return (
     <li>
@@ -104,7 +104,7 @@ export default function Footer({ initialYear }: { initialYear: number }) {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-12 lg:gap-8">
           {/* Brand Column */}
           <div className="sm:col-span-2 lg:col-span-1">
-            <Link href="/" className="inline-block mb-4">
+            <Link href="/" prefetch={false} className="inline-block mb-4">
               <motion.span
                 className="text-gold font-display text-xl font-extrabold tracking-tight"
                 whileHover={{ scale: 1.02 }}
@@ -215,6 +215,7 @@ export default function Footer({ initialYear }: { initialYear: number }) {
                   <li key={link.href}>
                     <Link
                       href={link.href}
+                      prefetch={false}
                       className="text-[11px] text-slate-600 hover:text-th-fg-sub transition-colors duration-300"
                     >
                       {link.label}

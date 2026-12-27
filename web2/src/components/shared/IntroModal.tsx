@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef, type ComponentType } from 'react'
+import { usePathname } from 'next/navigation'
 import { motion, useReducedMotion } from 'framer-motion'
 import { type LucideIcon } from 'lucide-react'
 import {
@@ -32,6 +33,7 @@ import {
 import { api, token } from '@/lib/mobil'
 import { enabledModes, serviceLabels, type ServiceMode } from '@/lib/serviceMode'
 import { cn } from '@/lib/utils'
+import { isLegalPage } from '@/components/layout/legal'
 
 /* ------------------------------------------------------------------ */
 /*  Plan — which services are on, which slides exist (pure, unit tested) */
@@ -362,6 +364,7 @@ export default function IntroModal() {
   const drag=useRef<{x:number;y:number;time:number;pointer:number;touch:boolean}|undefined>(undefined)
   const reduced=useReducedMotion()
   const open=current!==null
+  const pathname=usePathname()
 
   // Flags are read only while the dialog is open; a failed read keeps the wash-only default.
   useEffect(()=>{
@@ -390,6 +393,9 @@ export default function IntroModal() {
 
   useEffect(()=>{
     if (token()) {markSeen();return}
+    // A legal page never shows the intro: nothing is armed there, and a dialog still waiting (the open timer or the
+    // flags read) closes without marking the visit seen. Leaving the page re-runs this effect through `pathname`.
+    if (isLegalPage(pathname)) { setCurrent(null); return }
     function stop(){
       clearTimeout(timer)
       setCurrent(null)
@@ -403,7 +409,7 @@ export default function IntroModal() {
     }
     const timer=setTimeout(()=>{
       try {
-        if (location.pathname==='/sifremi-unuttum') return
+        if (location.pathname==='/sifremi-unuttum' || isLegalPage(location.pathname)) return
         if (token() || localStorage.getItem(seenKey) || document.querySelector('[data-modal-card],dialog[open],[aria-modal="true"]')) return
         const step=Number(localStorage.getItem(stepKey))
         const count=slidesFor(enabledRef.current).length
@@ -419,7 +425,7 @@ export default function IntroModal() {
       window.removeEventListener('th-auth',auth)
       window.removeEventListener('open-login-modal',stop)
     }
-  },[])
+  },[pathname])
 
   useEffect(()=>{
     if(!open || !dialog.current) return

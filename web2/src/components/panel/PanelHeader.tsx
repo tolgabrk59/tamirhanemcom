@@ -38,7 +38,7 @@ export default function PanelHeader() {
           // The role is not known: the same brand without a link.
           <span className={cn(iconButton, 'px-3 w-auto')}>{brand}</span>
         ) : (
-          <Link href={roleHome(role)} className={cn(iconButton, 'px-3 w-auto')} aria-label="TamirHanem ana sayfa">{brand}</Link>
+          <Link href={roleHome(role)} prefetch={false} className={cn(iconButton, 'px-3 w-auto')} aria-label="TamirHanem ana sayfa">{brand}</Link>
         )}
         <div className="flex items-center gap-1.5">
   {account && !titleBell && <span data-tour="notification" className="inline-flex"><NotificationBell account={account} compact /></span>}

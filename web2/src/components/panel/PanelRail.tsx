@@ -45,7 +45,7 @@ function Rail() {
         // The role is not known: the same logo without a link.
         <span className="flex items-center justify-center w-16 h-12 mb-3">{brand}</span>
       ) : (
-        <Link href={roleHome(role)} className="flex items-center justify-center w-16 h-12 mb-3" aria-label="TamirHanem ana sayfa">{brand}</Link>
+        <Link href={roleHome(role)} prefetch={false} className="flex items-center justify-center w-16 h-12 mb-3" aria-label="TamirHanem ana sayfa">{brand}</Link>
       )}
       <ul className="flex flex-col items-center gap-1">
         {tabs.map((tab: PanelTab, i) => {
@@ -60,6 +60,7 @@ function Rail() {
               ) : (
                 <Link
                   href={tab.url}
+                  prefetch={false}
                   data-tour={owner ? undefined : tab.tour}
                   aria-current={selected ? 'page' : undefined}
                   aria-label={tabLabel(tab.title, i === 1 ? count : 0)}
@@ -84,7 +85,7 @@ function Rail() {
           {theme === 'dark' ? <Sun size={18} color={ACTIVE_ICON} /> : <Moon size={18} color={ACTIVE_ICON} />}
         </button>
         {account ? (
-          <Link href="/profilim" className={cn(button, 'h-11 hover:bg-white/20')} aria-label="Hesabım">
+          <Link href="/profilim" prefetch={false} className={cn(button, 'h-11 hover:bg-white/20')} aria-label="Hesabım">
             <User size={18} color={ACTIVE_ICON} />
           </Link>
         ) : !checking || error ? (

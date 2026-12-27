@@ -12,6 +12,8 @@ const { srcPath } = require('./_paths.cjs')
 const { createRenderer } = require('./_render.cjs')
 
 const INFO = '/isletmem/servis-bilgileri', PRICES = '/isletmem/fiyatlar', PERKS = '/isletmem/imkanlar', HOURS = '/isletmem/calisma-saatleri'
+/** A business open every day: the closed-hours screen picks today first and WEEK closes Sunday, so the day of the run must not matter. */
+const OPEN_WEEK = Object.fromEntries(Object.keys(WEEK).map(day => [day, WEEK.monday]))
 
 /** The tab with the words of these tests: named buttons, the result window and the open sheet. The map is a stand-in. */
 async function open(url, options = {}) {
@@ -629,7 +631,7 @@ test('gallery: over 30 is refused before any upload and says how many more fit',
 })
 
 test('radio groups: one tab stop, the arrows, Home and End choose, disabled ones are skipped, the chosen one scrolls into view', async () => {
-  const w0 = await open(PERKS)
+  const w0 = await open(PERKS, { records: { 12: { working_hours: OPEN_WEEK } } })
   const { radioGroupProps } = w0.r.load(path.join(W, 'PanelClosedHours.tsx'))
   const checked = [true, false, false, true, false]
   const made = checked.map((_, at) => ({

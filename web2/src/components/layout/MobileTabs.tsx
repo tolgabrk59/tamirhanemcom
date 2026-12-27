@@ -133,6 +133,7 @@ function TabBar({ tone, sharedBadge }: { tone: 'site' | 'panel'; sharedBadge?: n
               key={title}
               data-tour={owner ? undefined : tab.tour}
               href={url}
+              prefetch={false}
               aria-current={selected ? 'page' : undefined}
               className="relative flex flex-col items-center justify-center h-16 gap-1 text-[11px] font-semibold"
             >
@@ -191,6 +192,7 @@ function PanelItem({ tab, selected, center, owner, count, quick }: { tab: PanelT
     <Link
       data-tour={owner ? undefined : tab.tour}
       href={tab.url}
+      prefetch={false}
       aria-current={selected ? 'page' : undefined}
       aria-label={tabLabel(tab.title, count)}
       className={cn(ITEM, quick && 'max-md:hidden')}

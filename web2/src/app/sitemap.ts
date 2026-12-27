@@ -53,12 +53,9 @@ const PAGES: Array<[string, Freq, number]> = [
   ['/gizlilik', 'yearly', 0.2],
   ['/kvkk', 'yearly', 0.2],
   ['/acik-riza', 'yearly', 0.2],
-  ['/cerez-politikasi', 'yearly', 0.2],
   ['/kullanim-sartlari', 'yearly', 0.2],
   ['/mesafeli-satis-sozlesmesi', 'yearly', 0.2],
-  ['/on-bilgilendirme-formu', 'yearly', 0.2],
   ['/iptal-iade', 'yearly', 0.2],
-  ['/teslimat-kosullari', 'yearly', 0.2],
   ['/etk', 'yearly', 0.2],
   ['/hesap-silme', 'yearly', 0.1],
 ]

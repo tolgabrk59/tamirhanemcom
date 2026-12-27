@@ -13,6 +13,18 @@ export const LEGAL_LINKS: FooterLink[] = [
   { label: 'İletişim', href: '/iletisim' },
 ]
 
+/** Pages that carry a legal text; the first-visit intro (IntroModal) never opens on them. /iletisim is not one. */
+const LEGAL_PAGES = [
+  '/mesafeli-satis-sozlesmesi', '/on-bilgilendirme-formu', '/iptal-iade', '/teslimat-kosullari', '/gizlilik', '/kvkk',
+  '/cerez-politikasi', '/kullanim-sartlari', '/acik-riza', '/etk', '/hesap-silme', '/profilim/yasal',
+]
+
+/** A legal page itself, anything under it (/profilim/yasal/kvkk), with or without a trailing slash. */
+export function isLegalPage(pathname: string) {
+  const path = ('/' + String(pathname).replace(/\/+$/, '')).replace(/\/+/g, '/')
+  return LEGAL_PAGES.some(page => path === page || path.startsWith(page + '/'))
+}
+
 /** Support and report ways the public Sidebar offers; the panel footer keeps them reachable. */
 export const SUPPORT = {
   whatsapp: 'https://wa.me/905446207275',

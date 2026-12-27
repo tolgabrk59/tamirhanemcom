@@ -80,7 +80,7 @@ export function PublicSiteLink() {
   if (account || error || checking) return null
   return (
     <li>
-      <Link href="/" className="font-semibold hover:text-th-fg-sub transition-colors">Normal Site</Link>
+      <Link href="/" className="font-semibold hover:text-th-fg-sub transition-colors" prefetch={false}>Normal Site</Link>
     </li>
   )
 }

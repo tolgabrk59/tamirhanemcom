@@ -201,7 +201,7 @@ test('P10-E session: the seen key is written with a token, also on th-auth; /sif
   assert.match(src, /function auth\(\)\{\s+if \(token\(\)\) markSeen\(\)\s+stop\(\)\s+\}/)
   assert.match(src, /window\.addEventListener\('th-auth',auth\)/)
   assert.match(src, /window\.removeEventListener\('th-auth',auth\)/)
-  assert.match(src, /if \(location\.pathname==='\/sifremi-unuttum'\) return\s+if \(token\(\) \|\| localStorage\.getItem\(seenKey\)/, 'excluded before the first-visit guard, which is kept')
+  assert.match(src, /if \(location\.pathname==='\/sifremi-unuttum' \|\| isLegalPage\(location\.pathname\)\) return\s+if \(token\(\) \|\| localStorage\.getItem\(seenKey\)/, 'excluded before the first-visit guard, which is kept')
 })
 
 test('P10-E swipe: a left touch swipe over 50px on the last slide opens sign-up; mouse and pending do not', () => {
@@ -227,4 +227,179 @@ test('slide 1, its badges, the highlight box and the closing roadmap read exactl
   for (const label of ['Aktif', 'Yakında']) assert.ok(src.includes("'" + label + "'"), label)
   assert.deepEqual([...src.matchAll(/\{ icon: \w+, label: '([^']+)' \}/g)].map(m => m[1]), ['Hızlı Kayıt', 'Araç Ekle', 'Hazır Başla!'])
   assert.equal(src.includes('Hazırsın'), false, 'SCREEN-STATUS 425 named "Hazırsın!"; the code no longer has it')
+})
+
+// ---- Legal pages: the intro never opens there. The open/close effect runs for real with hook cells (no DOM, as
+// p19-auth-parity does for LoginModal): the page, storage, clock, the flags read and the child components are stand-ins;
+// go(path) is an in-app navigation, as Next's usePathname reports it. Run: node --test scripts/intro-flags.test.cjs
+// /on-bilgilendirme-formu, /teslimat-kosullari and /cerez-politikasi are 308 redirects since 2026-12-27 (their sections live in
+// the distance contract and the privacy policy, as on mobile); the shared legal list keeps them, so isLegalPage still names them.
+const LEGAL = ['/mesafeli-satis-sozlesmesi', '/on-bilgilendirme-formu', '/iptal-iade', '/teslimat-kosullari', '/gizlilik', '/kvkk',
+  '/cerez-politikasi', '/kullanim-sartlari', '/acik-riza', '/etk', '/hesap-silme', '/profilim/yasal']
+const SEEN = 'tamirhanem-intro-seen'
+
+/** The same transpile, with page globals (window, document, …) and stand-in modules handed to the module as the browser would. */
+function loadIn(file, map, names, values) {
+  const code = ts.transpileModule(fs.readFileSync(srcFile(file), 'utf8'), {
+    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
+  }).outputText
+  const out = {}
+  new Function('exports', 'require', ...names, code)(out, name => (name in map ? map[name] : require(name)), ...values)
+  return out
+}
+
+function mountIntro({ path = '/', stored = {} } = {}) {
+  const cells = [], store = new Map(Object.entries(stored)), listeners = {}, timers = new Set(), written = [], reads = []
+  let i = 0, dirty = false, queue = [], now = 0, tree = null, answer
+  const same = (a, b) => a && b && a.length === b.length && a.every((v, n) => Object.is(v, b[n]))
+  const React = require('react')
+  const react = {
+    ...React,
+    useState: init => { const n = i++; if (!(n in cells)) cells[n] = typeof init === 'function' ? init() : init; return [cells[n], v => { const next = typeof v === 'function' ? v(cells[n]) : v; if (!Object.is(next, cells[n])) { cells[n] = next; dirty = true } }] },
+    useRef: init => { const n = i++; return cells[n] ??= { current: init } },
+    useEffect: (fn, deps) => { const n = i++; if (!cells[n] || !same(cells[n].deps, deps)) { const old = cells[n]; cells[n] = { deps }; queue.push(() => { old?.stop?.(); cells[n].stop = fn() }) } },
+  }
+  const window = {
+    addEventListener: (type, fn) => { (listeners[type] ??= new Set()).add(fn) },
+    removeEventListener: (type, fn) => listeners[type]?.delete(fn),
+  }
+  const localStorage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => { written.push(k); store.set(k, v) }, removeItem: k => store.delete(k) }
+  const location = { pathname: path }
+  const document = { documentElement: { style: {} }, querySelector: () => null }
+  // The page clock: a timer fires only when tick() moves past it.
+  const setTimeout = (fn, ms) => { const timer = { fn, at: now + ms }; timers.add(timer); return timer }
+  const clearTimeout = timer => timers.delete(timer)
+  const mod = loadIn('src/components/shared/IntroModal.tsx', {
+    react,
+    'react/jsx-runtime': require('react/jsx-runtime'),
+    'next/navigation': { usePathname: () => location.pathname },
+    'framer-motion': { motion: { div: 'div' }, useReducedMotion: () => false },
+    'lucide-react': new Proxy({}, { get: (_, name) => 'svg-' + String(name) }),
+    '@/lib/utils': { cn: (...parts) => parts.filter(Boolean).join(' ') },
+    '@/lib/mobil': { api: () => { reads.push(1); return new Promise(resolve => { answer = resolve }) }, token: () => JSON.parse(store.get('th_user') || '{}').jwt || '' },
+    '@/lib/serviceMode': load('src/lib/serviceMode'),
+    '@/components/layout/legal': load('src/components/layout/legal'),
+  }, ['window', 'document', 'localStorage', 'location', 'setTimeout', 'clearTimeout'], [window, document, localStorage, location, setTimeout, clearTimeout])
+  // Renders, then runs the effects whose dependencies changed, until the state settles; returns the tree (null = closed).
+  const flush = () => {
+    for (let n = 0; n < 20; n++) {
+      i = 0; dirty = false
+      tree = mod.default()
+      const effects = queue; queue = []
+      for (const run of effects) run()
+      if (!dirty && !queue.length) return tree
+    }
+    throw new Error('the intro did not settle')
+  }
+  flush()
+  return {
+    go: to => { location.pathname = to; flush() },
+    tick: ms => { now += ms; for (const timer of [...timers]) if (timer.at <= now) { timers.delete(timer); timer.fn() } return flush() },
+    open: () => tree !== null,
+    seen: () => store.get(SEEN) ?? null,
+    seenWrites: () => written.filter(k => k === SEEN).length,
+    flagReads: () => reads.length,
+    // The service-flags answer arrives (every mode on), as it would after the dialog is open.
+    answerFlags: async () => { answer({ disabled: [] }); for (let n = 0; n < 10; n++) await new Promise(setImmediate); return flush() },
+  }
+}
+
+test('legal pages: isLegalPage names every legal page, its sub-paths and a trailing slash; /iletisim and look-alikes stay out', () => {
+  const { isLegalPage } = load('src/components/layout/legal')
+  for (const p of LEGAL) {
+    assert.equal(isLegalPage(p), true, p)
+    assert.equal(isLegalPage(p + '/'), true, p + '/ (trailing slash)')
+    assert.equal(isLegalPage(p + '//'), true, p + '//')
+    assert.equal(isLegalPage(p + '/kvkk'), true, p + '/… (sub-path)')
+  }
+  assert.equal(isLegalPage('/profilim/yasal/acik-riza'), true, 'a panel document')
+  for (const p of ['/', '/iletisim', '/iletisim/', '/iletisim/istanbul', '/hizmet-sec', '/sifremi-unuttum', '/profilim', '/profilim/yasalik', '/kvkk-metni', '/gizlilikler', '/etkx', ''])
+    assert.equal(isLegalPage(p), false, JSON.stringify(p) + ' is not a legal page')
+})
+
+test('legal pages: the effect re-evaluates on every path change and closes a waiting dialog without marking it seen', () => {
+  const src = modalSrc()
+  assert.match(src, /import \{ usePathname \} from 'next\/navigation'/, 'the path comes from the router')
+  assert.match(src, /import \{ isLegalPage \} from '@\/components\/layout\/legal'/, 'the page list is the shared legal one')
+  assert.match(src, /const pathname=usePathname\(\)/, 'read on every render, so a navigation re-runs the effect')
+  assert.match(src, /if \(token\(\)\) \{markSeen\(\);return\}\s+(?:\/\/[^\n]*\n\s*)*if \(isLegalPage\(pathname\)\) \{ setCurrent\(null\); return \}/, 'a legal page arms nothing and closes a waiting dialog, after the session rule, before any seen key is written')
+  assert.match(src, /\},\[pathname\]\)/, 'the open effect depends on the path')
+  assert.match(src, /if \(location\.pathname==='\/sifremi-unuttum' \|\| isLegalPage\(location\.pathname\)\) return/, 'the timer re-reads the live path when it fires')
+})
+
+test('legal pages: a first visit there never opens the intro and is not marked seen (every page, trailing slash, sub-path)', () => {
+  for (const p of [...LEGAL, ...LEGAL.map(p => p + '/'), '/profilim/yasal/kvkk', '/gizlilik//']) {
+    const m = mountIntro({ path: p })
+    m.tick(5000)
+    assert.equal(m.open(), false, p + ': no intro')
+    assert.equal(m.seen(), null, p + ': nothing marked seen')
+    assert.equal(m.seenWrites(), 0, p + ': the seen key is never written')
+    assert.equal(m.flagReads(), 0, p + ': no flags read without a dialog')
+  }
+})
+
+test('legal pages: /iletisim is not one — the intro opens there as on the landing', () => {
+  for (const p of ['/iletisim', '/iletisim/']) {
+    const m = mountIntro({ path: p })
+    m.tick(799)
+    assert.equal(m.open(), false, p + ': the timer still waits')
+    m.tick(1)
+    assert.equal(m.open(), true, p + ': opens 800 ms after mount, as on the landing')
+    assert.equal(m.seen(), null, 'opening alone marks nothing')
+  }
+  const landing = mountIntro({ path: '/' })
+  landing.tick(800)
+  assert.equal(landing.open(), true, 'the landing still opens')
+})
+
+test('legal pages: leaving by in-app navigation arms the timer again and the intro opens; the legal page did not count as seen', () => {
+  const m = mountIntro({ path: '/gizlilik' })
+  m.tick(5000)
+  assert.equal(m.open(), false, 'no intro on /gizlilik')
+  m.go('/hizmet-sec')
+  m.tick(799)
+  assert.equal(m.open(), false, 'the timer is armed again for the new page')
+  m.tick(1)
+  assert.equal(m.open(), true, 'the intro opens once the visitor has left the legal page')
+  assert.equal(m.seen(), null, 'the legal page did not count as seen')
+  assert.equal(m.flagReads(), 1, 'the flags are read once the dialog is open')
+})
+
+test('legal pages: moving onto one while the open timer waits cancels it; a later move off opens the intro', () => {
+  const m = mountIntro({ path: '/' })
+  m.tick(500)
+  m.go('/kvkk')
+  m.tick(5000)
+  assert.equal(m.open(), false, 'no intro on /kvkk')
+  assert.equal(m.seen(), null, 'nothing marked seen')
+  m.go('/')
+  m.tick(800)
+  assert.equal(m.open(), true, 'back on the landing the intro opens')
+})
+
+test('legal pages: moving onto one while the flags read is pending closes the dialog, marks nothing, and the late answer does not reopen it', async () => {
+  const m = mountIntro({ path: '/' })
+  m.tick(800)
+  assert.equal(m.open(), true, 'opened on the landing, flags pending')
+  assert.equal(m.flagReads(), 1)
+  m.go('/profilim/yasal/etk')
+  assert.equal(m.open(), false, 'closed on the legal page')
+  assert.equal(m.seen(), null, 'not marked seen')
+  await m.answerFlags()
+  assert.equal(m.open(), false, 'the late flags answer does not reopen it')
+  assert.equal(m.seen(), null)
+  m.go('/iletisim')
+  m.tick(800)
+  assert.equal(m.open(), true, 'opens again off the legal page')
+  assert.equal(m.flagReads(), 2, 'the flags are read again for the reopened dialog')
+})
+
+test('legal pages: the other rules stay — a stored session or a seen key keeps the intro closed after leaving a legal page', () => {
+  for (const stored of [{ [SEEN]: '1' }, { th_user: JSON.stringify({ jwt: 'a.b.c' }) }]) {
+    const m = mountIntro({ path: '/kvkk', stored })
+    m.tick(5000)
+    m.go('/')
+    m.tick(5000)
+    assert.equal(m.open(), false, JSON.stringify(Object.keys(stored)) + ': stays closed')
+  }
 })

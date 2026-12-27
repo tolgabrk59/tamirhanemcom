@@ -174,7 +174,7 @@ export default function Sidebar() {
          ═══════════════════════════════════════════ */}
       <div className="lg:hidden fixed top-0 left-0 right-0 z-50 bg-brand-500 shadow-lg">
         <div className="flex items-center justify-between h-14 px-4">
-          <Link href={home} onClick={(e) => handleNavClick(e, home)} className="flex items-center">
+          <Link href={home} prefetch={false} onClick={(e) => handleNavClick(e, home)} className="flex items-center">
             <Image src="/brand-logo.png" alt="TamirHanem" width={40} height={40} className="h-10 w-10 object-contain" priority />
             <span className="text-2xl font-extrabold tracking-tight font-display text-brand-950">tamirhanem</span>
           </Link>
@@ -235,6 +235,7 @@ export default function Sidebar() {
                 <Link
                   key={href + label}
                   href={href}
+                  prefetch={false}
                   onClick={() => setIsMobileOpen(false)}
                   className="flex items-center gap-3 px-2 py-2 rounded-xl text-sm font-semibold text-brand-50 hover:bg-brand-600/50 transition-colors"
                 >
@@ -251,6 +252,7 @@ export default function Sidebar() {
                 <Link
                   key={link.href}
                   href={link.href}
+                  prefetch={false}
                   onClick={(e) => { handleNavClick(e, link.href); setIsMobileOpen(false) }}
                   className={cn(
                     'flex items-center gap-3 px-3 py-3 rounded-xl transition-all duration-200',
@@ -306,6 +308,7 @@ export default function Sidebar() {
                                 <Link
                                   key={item.href}
                                   href={item.href}
+                                  prefetch={false}
                                   onClick={() => { setIsMobileOpen(false); setOpenMobileSubmenu(null) }}
                                   className={cn(
                                     'block px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200',
@@ -338,6 +341,7 @@ export default function Sidebar() {
                 <Link
                   key={link.href}
                   href={link.href}
+                  prefetch={false}
                   onClick={() => setIsMobileOpen(false)}
                   className={cn(
                     'flex items-center gap-3 px-3 py-3 rounded-xl transition-all duration-200',
@@ -357,6 +361,7 @@ export default function Sidebar() {
             {businessAccount ? (
               <Link
                 href="/profilim"
+                prefetch={false}
                 onClick={() => setIsMobileOpen(false)}
                 className="flex items-center justify-center gap-2 w-full bg-brand-950 text-brand-500 px-4 py-2.5 rounded-xl font-semibold text-sm hover:bg-brand-900 transition-colors font-display"
               >
@@ -393,7 +398,7 @@ export default function Sidebar() {
         <div className="flex flex-col items-center gap-2" />
 
         <div className="flex flex-col items-center justify-center mb-[min(8rem,9vh)] gap-[min(4rem,6vh)]">
-          <Link href={home} className="flex flex-col items-center ml-2">
+          <Link href={home} prefetch={false} className="flex flex-col items-center ml-2">
             <span
               className="text-[#454545] text-[min(1.875rem,3.5vh)] leading-none whitespace-nowrap text-center font-accent"
               style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
@@ -401,7 +406,7 @@ export default function Sidebar() {
               &ldquo;her araç kıymetlidir&rdquo;
             </span>
           </Link>
-          <Link href={home} className="flex flex-col items-center">
+          <Link href={home} prefetch={false} className="flex flex-col items-center">
             <span
               className="font-extrabold text-[min(3.75rem,6.8vh)] leading-none whitespace-nowrap tracking-tight text-[#454545] text-center"
               style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
@@ -424,6 +429,7 @@ export default function Sidebar() {
               <Link
                 key={link.href}
                 href={link.href}
+                prefetch={false}
                 onClick={(e) => handleNavClick(e, link.href)}
                 title={link.label}
                 className={cn(
@@ -500,6 +506,7 @@ export default function Sidebar() {
                                   <Link
                                     key={item.href}
                                     href={item.href}
+                                    prefetch={false}
                                     className={cn(
                                       'block px-3 py-2 rounded-lg text-sm transition-colors',
                                       isActive(item.href)
@@ -541,6 +548,7 @@ export default function Sidebar() {
           {/* Hatalı Park Bildirimi */}
           <Link
             href={SUPPORT.wrongPark}
+            prefetch={false}
             className="flex items-center justify-center gap-1.5 px-2 py-2 bg-transparent border-2 border-brand-950/60 hover:border-brand-950 hover:bg-brand-950/10 rounded-lg transition-all text-brand-950 font-semibold text-xs font-display shrink-0 whitespace-nowrap"
             title="Hatalı Park Bildirimi"
           >
@@ -551,6 +559,7 @@ export default function Sidebar() {
           {/* Hata Bildir */}
           <Link
             href={SUPPORT.report}
+            prefetch={false}
             className="flex items-center justify-center gap-1.5 px-2 py-2 bg-transparent border-2 border-brand-950/60 hover:border-brand-950 hover:bg-brand-950/10 rounded-lg transition-all text-brand-950 font-semibold text-xs font-display shrink-0 whitespace-nowrap"
             title="Hata Bildir"
           >
@@ -565,6 +574,7 @@ export default function Sidebar() {
         <div className="absolute right-4 -top-8 group">
           <Link
             href="/ai/sohbet"
+            prefetch={false}
             title="AI Soru Sor"
             aria-label="AI Soru Sor"
             className="flex items-center justify-center w-12 h-12 rounded-full bg-gradient-to-br from-brand-950 to-brand-900 text-brand-500 ring-4 ring-brand-500 shadow-lg hover:scale-105 transition-transform"

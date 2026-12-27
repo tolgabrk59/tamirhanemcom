@@ -256,6 +256,7 @@ export default function Header() {
             {/* Logo */}
             <Link
               href={home}
+              prefetch={false}
               onClick={(e) => handleNavClick(e, home)}
               className="relative z-10 flex items-center gap-2 group"
             >
@@ -277,6 +278,7 @@ export default function Header() {
                 return (
                   <Link
                     href={SIMPLE_LINKS[0].href}
+                    prefetch={false}
                     className={cn(
                       'relative flex items-center gap-1.5 px-3 py-2 text-sm font-medium transition-colors duration-300 rounded-lg',
                       isActiveLink(SIMPLE_LINKS[0].href) ? 'text-brand-500' : 'text-th-fg-sub hover:text-th-fg'
@@ -350,6 +352,7 @@ export default function Header() {
                                       <Link
                                         key={item.href}
                                         href={item.href}
+                                        prefetch={false}
                                         onClick={() => setActiveMenu(null)}
                                         className="flex flex-col px-3 py-2 rounded-lg hover:bg-brand-500/10 transition-colors group"
                                       >
@@ -380,6 +383,7 @@ export default function Header() {
                   <Link
                     key={link.href}
                     href={link.href}
+                    prefetch={false}
                     className={cn(
                       'relative flex items-center gap-1.5 px-3 py-2 text-sm font-medium transition-colors duration-300 rounded-lg',
                       isActiveLink(link.href) ? 'text-brand-500' : 'text-th-fg-sub hover:text-th-fg'
@@ -459,6 +463,7 @@ export default function Header() {
                                 <Link
                                   key={href + label}
                                   href={href}
+                                  prefetch={false}
                                   role="menuitem"
                                   onClick={() => setBizOpen(false)}
                                   className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-th-fg-sub hover:text-th-fg hover:bg-th-overlay/5 transition-colors"
@@ -478,6 +483,7 @@ export default function Header() {
                   {walletBalance !== null && (
                     <Link
                       href="/profilim/cuzdanim"
+                      prefetch={false}
                       className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-th-border/10 hover:border-brand-500/30 bg-th-overlay/[0.04] hover:bg-th-overlay/[0.08] transition-all duration-300 group"
                       title="Cüzdanım"
                     >
@@ -527,6 +533,7 @@ export default function Header() {
                           <div className="bg-th-bg/95 backdrop-blur-xl rounded-xl border border-th-border/[0.08] shadow-2xl shadow-black/20 overflow-hidden py-1">
                             <Link
                               href="/profilim"
+                              prefetch={false}
                               onClick={() => setProfileOpen(false)}
                               className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-th-fg-sub hover:text-th-fg hover:bg-th-overlay/5 transition-colors"
                             >
@@ -535,6 +542,7 @@ export default function Header() {
                             </Link>
                             <Link
                               href="/profilim/favoriler"
+                              prefetch={false}
                               onClick={() => setProfileOpen(false)}
                               className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-th-fg-sub hover:text-th-fg hover:bg-th-overlay/5 transition-colors"
                             >
@@ -543,6 +551,7 @@ export default function Header() {
                             </Link>
                             <Link
                               href="/profilim/teklifler"
+                              prefetch={false}
                               onClick={() => setProfileOpen(false)}
                               className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-th-fg-sub hover:text-th-fg hover:bg-th-overlay/5 transition-colors"
                             >
