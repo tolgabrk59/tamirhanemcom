@@ -170,18 +170,23 @@ function WashHome({ account, signedIn }: {
   }, [feed, location, ctx, roads])
 
   return (
-    <PanelPage variant="grid">
+    <PanelPage variant="grid" className="relative pt-0 lg:pt-6">
+      {/* Phone (CarWashHome search bar): the yellow bar goes on under the header and the search field lies over its lower edge. */}
+      <div aria-hidden className="lg:hidden absolute inset-x-0 top-0 h-[26px] bg-[#FFC507]" />
       <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
 
       <h1 className="sr-only">Profesyonel Oto Yıkama</h1>
-      <section className="section-container mb-6 relative z-20">
-        <div className="flex flex-wrap items-center gap-2">
-          {/* The basis lets the buttons wrap under the field on a phone instead of squeezing it. */}
-          <div className="flex-1 min-w-0 basis-60">
+      <section className="section-container mb-6 relative z-20 pt-[2px] -mx-4 lg:mx-0">
+        <div className="flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center">
+          {/* Phone: the field takes the whole row; from lg the basis lets the buttons wrap under it instead of squeezing it. */}
+          <div className="w-full min-w-0 lg:flex-1 lg:basis-60">
             <HomeSearch query={query} onChange={setQuery} signedIn={signedIn === true} categories={view?.categories}/>
           </div>
-          {account && <FavoritesTrigger userId={account.id}/>}
-          <Link className="inline-flex min-h-11 items-center rounded-xl border border-th-border/25 px-4 font-semibold" href="/hizmet-sec">Hizmet seç</Link>
+          <div className="flex items-center justify-end gap-1 lg:contents">
+            {account && <FavoritesTrigger userId={account.id}/>}
+            {/* The app has no such button; below lg it is a small link, the only way from this page to /hizmet-sec. */}
+          <Link className="inline-flex min-h-11 items-center rounded-xl px-4 text-[13px] font-medium text-th-fg-muted hover:text-th-fg lg:border lg:border-th-border/25 lg:text-sm lg:font-semibold lg:text-th-fg" href="/hizmet-sec">Hizmet seç</Link>
+          </div>
         </div>
       </section>
 

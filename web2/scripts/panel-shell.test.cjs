@@ -13,7 +13,7 @@ const lib = name => {
   const out = {}
   new Function('exports', 'require', ts.transpileModule(read(srcPath('src/lib/' + name)), {
     compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
-  }).outputText)(out, name => name === '@/components/icons' ? new Proxy({}, { get: (_, key) => ({ name: String(key) }) }) : require(name))
+  }).outputText)(out, name => name === '@/components/icons' || name === '@/components/panel/TabIcons' ? new Proxy({}, { get: (_, key) => ({ name: String(key) }) }) : require(name))
   return out
 }
 const { panelTabs, isTabSelected, currentTabTitle, homeTarget, roleHome, isTabRoot, parentPath, isTabBarPath } = lib('panelTabs.ts')
@@ -202,7 +202,30 @@ test('PanelHeader: no h1, no repeated brand in the middle, a back button on sub 
   assert.match(header, /\{!tabRoot \? \(\n\s*<button type="button" className=\{iconButton\} aria-label="Geri" onClick=\{goBack\}>/, 'sub pages get a back button')
   assert.match(header, /const goBack = useGoBack\(\)/, 'the header uses the shared back helper')
   assert.doesNotMatch(header, /router\.back/, 'no bare router.back in the header')
-  assert.match(header, /lg:hidden fixed top-0 inset-x-0 z-40 h-14/, 'phone only')
+  // The bar is three fixed layers under one lg:hidden header (the titled row of a page paints over the ground, the
+  // buttons stay above it): the ground, the left side (brand or Geri), the right side (bell, theme, login).
+  assert.match(header, /<header data-panel-header className="lg:hidden">/, 'phone only')
+  assert.match(header, /<div aria-hidden className=\{cn\('fixed top-0 inset-x-0 z-40 h-14 bg-gradient-to-b from-\[#FFD32E\] to-\[#FFC507\]', shadow, TITLED_BAR\)\} \/>/, 'the ground: 56px, 80px under a titled row')
+  // Each class is written out in full: Tailwind only makes the classes it can read in the source, never a joined one.
+  for (const [name, end] of [['TITLED_BAR', ':h-20'], ['TITLED_HIDDEN', ':hidden']])
+    assert.match(header, new RegExp("const " + name + " = 'max-lg:\\[body:has\\(\\[data-panel-title\\]\\)_&\\]" + end + "'"), name + ': the titled-row rule, below lg only')
+  assert.doesNotMatch(header, /TITLED\w* \+ '/, 'no joined class')
+  assert.match(header, /const LAYER = 'fixed top-0 z-\[45\] flex items-center pointer-events-none \[&>\*\]:pointer-events-auto'/, 'the button layers stand above the row; only their children take a touch')
+  assert.match(header, /cn\(LAYER, 'left-0 h-14 pl-3', TITLED_HIDDEN\)/, 'the brand / the header Geri step back under a titled row: the row draws Geri')
+  assert.match(header, /cn\(LAYER, 'right-0 h-14 gap-1.5 pr-3', TITLED_BAR, TITLED_NARROW\)/, 'bell, theme and login stay, centred in the first 80px of the row')
+  assert.match(header, /<button type="button" className=\{cn\(iconButton, TITLED_HIDDEN\)\} onClick=\{toggleTheme\}/, 'under a titled row the theme button steps back (the app has none there)')
+  assert.doesNotMatch(header, /TITLED_SLOT|aria-hidden className=\{cn\(slot/, 'no empty slot under a titled row: one button, so the row stays symmetric')
+  assert.match(header, /data-tour="login" className=\{cn\(iconButton, TITLED_SMALL\)\}/, 'the login of a guest: the one button of a titled row, a 32px circle')
+  assert.match(header, /const slot = 'flex w-10 h-10 shrink-0 items-center justify-center'/, "the bell slot is 36px high (w-10: the bell's own width)")
+  // 52px = 8 + 44: the one slot phoneBar.ts leaves at the right of its title column (the grid is symmetric: 44 / title / 44).
+  assert.match(header, /const TITLED_NARROW = 'max-lg:\[body:has\(\[data-panel-title\]\)_&\]:w-\[52px\] max-lg:\[body:has\(\[data-panel-title\]\)_&\]:gap-0 max-lg:\[body:has\(\[data-panel-title\]\)_&\]:pr-2'/, 'the one slot: 52px, 8px to the edge')
+  assert.match(header, /const TITLED_SMALL = 'max-lg:\[body:has\(\[data-panel-title\]\)_&\]:w-8 max-lg:\[body:has\(\[data-panel-title\]\)_&\]:h-8'/, 'the login: a 32px circle under a titled row')
+  assert.match(header, /const TOUCH_44 = 'relative before:absolute before:-inset-1\.5 before:content-\[""\]'/, 'their touch area stays 44px (32 + 6 + 6)')
+  const phoneBar = read(srcPath('src/components/panel/phoneBar.ts'))
+  assert.ok(phoneBar.includes('max-lg:grid-cols-[44px_minmax(0,1fr)_44px]'), 'the row is symmetric, 44 / title / 44 (+ gaps of 8): the title is centred on the screen, 240px wide at 360')
+  assert.match(phoneBar, /const PHONE_ACTIONS = 'max-lg:col-start-1 max-lg:col-span-3 max-lg:row-start-2 max-lg:mt-2 max-lg:ml-0 max-lg:flex-wrap max-lg:justify-center'/, 'the actions of the page: a second row over the whole width, centred')
+  const grid = phoneBar.match(/max-lg:grid-cols-\[(\d+)px_minmax\(0,1fr\)_(\d+)px\]/)
+  assert.equal(grid[1], grid[2], 'the two side columns are the same: the title column is centred on the screen')
 })
 
 test('bottom space: 65px bar + safe area only under a drawn bar (below lg), 2rem elsewhere; the bar button overflow is not added', () => {
@@ -480,9 +503,9 @@ test('PanelPage: page classes reach the children (no inner wrapper without aside
   assert.match(source, /LEFT\[width\], padding, width, direct && rest\)/, 'the non-padding classes go on the children direct parent (the outer box when direct)')
   assert.match(source, /\{direct \? children : aside \? \(/, 'children are rendered directly when direct (no wrapper at all)')
   assert.match(source, /<div className=\{cn\('min-w-0', COLUMNS\[columns\], rest, rest\.some\(token => token\.startsWith\('space-y-'\)\) && 'md:space-y-0'\)\}>\{children\}<\/div>/, 'with a grid: classes on the inner box, space-y yields to the gap from md')
-  assert.match(source, /<div className=\{cn\('flex items-center gap-3', !spaced && 'mb-4'\)\}>/, 'the header margin yields to space-y')
+  assert.match(source, /<div data-panel-title=\{titled \? '' : undefined\} className=\{cn\('flex items-center gap-3', phoneBar, !spaced && 'mb-4', titled && tokens\.includes\(FLUSH\) && 'max-lg:mb-0'\)\}>/, 'the header margin yields to space-y; a titled row takes the phone bar; bar-flush closes the gap below lg only')
   assert.match(source, /const isPad = \(token: string\) => \/\^\(md:\)\?\(p\|px\|py\|pt\|pb\)-\/\.test\(token\)/, 'padding tokens are told apart')
-  assert.match(source, /'w-11 h-11 items-center justify-center text-th-fg', onBack \? 'flex' : 'hidden lg:flex'/, 'the page back button: desktop only unless the page owns the behaviour')
+  assert.match(source, /'w-11 h-11 shrink-0 items-center justify-center text-th-fg', !titled && onBack \? 'flex' : 'hidden lg:flex'/, 'the page back button: desktop only unless the page owns the behaviour and draws no bar')
   for (const rel of ['firsatlar/page.tsx', 'firsatlar/kampanya/[id]/page.tsx', 'profilim/cuzdanim/WalletView.tsx', 'hizmet-sec/page.tsx', 'profilim/page.tsx']) {
     const text = read(srcPath('src/app/' + rel))
     assert.match(text, /<PanelPage variant="(list|grid)"[^>]*className="space-y-\d/, rel + ' passes space-y to PanelPage')
@@ -579,7 +602,8 @@ test('the page back buttons are hidden below lg (the header owns Geri on the pho
   // mobile Support.tsx:780-782: the topic list has the back button too (previous page); the sub-views step back inside the page.
   assert.match(destek, /icon=\{LifeBuoy\} onBack=\{view !== 'categories' \? back : undefined\}/, 'destek keeps its own sub-view back; the root uses the shared one')
   const account = read(srcPath('src/components/account/AccountPage.tsx'))
-  assert.match(account, /\{back && <PanelBack onClick=\{go\} phone=\{!!onBack\} \/>\}/, 'AccountPage rule: on the phone only a sub-view draws its own')
+  assert.match(account, /\{back && <PanelBack onClick=\{go\} \/>/, 'AccountPage rule: the page arrow from lg only')
+  assert.match(account, /<button type="button" onClick=\{go\} aria-label="Geri" className=\{PHONE_BACK\}>/, 'on the phone the bar Geri (the same go: onBack, the fixed href, the shared helper)')
   assert.match(read(srcPath('src/components/panel/PanelBack.tsx')), /phone \? 'flex gap-2 [^']*' : 'hidden lg:flex'/, 'PanelBack rule')
   assert.match(account, /const goBack = useGoBack\(\)/, 'AccountPage uses the shared helper')
   assert.match(read(path.join(APP, '(panel)', 'profilim', 'randevular', 'AppointmentList.tsx')), /icon=\{CalendarDays\} back=\{false\}/, 'randevular is a tab root: no desktop back link')
@@ -606,29 +630,40 @@ test('gorsel 4: from lg every sub page has the PanelPage title row (44px arrow, 
   const legal = read(srcPath('src/components/legal/LegalDocument.tsx'))
   assert.match(legal, /panel \? 'text-center mt-4 mb-6 lg:mt-0 lg:flex lg:items-center lg:gap-3 lg:text-left' : 'text-center mb-10'/, 'legal text: one row from lg, the public page unchanged')
   assert.ok(legal.includes("panel ? 'mx-auto max-w-4xl lg:mx-0' : ''"), 'legal text without contents: from lg the card starts under the left title, below lg centred')
-  // The shared shell, drawn: one arrow, one row, the icon and the text link below lg only.
+  // The shared shell, drawn: the bar Geri on the phone (round, 44px), the page arrow from lg, one row, one h1; no icon
+  // and no phone text link any more (the app's GlobalHeader has neither: m-randevular-1, m-01-ilk).
   const { createRenderer } = require('./_render.cjs')
   const classes = node => node.props.className.split(' ')
   return (async () => {
-    for (const [props, arrows, phone] of [[{}, 1, false], [{ onBack() {} }, 1, true], [{ back: false }, 0, false]]) {
+    for (const [props, buttons, arrow] of [[{}, 2, true], [{ onBack() {} }, 2, true], [{ back: false }, 1, false]]) {
       const r = createRenderer({ stubs: {
         'next/navigation': { useRouter: () => ({}) }, '@/lib/mobil': { api: async () => ({}) },
         '@/components/icons': new Proxy({}, { get: (_, name) => 'svg-' + String(name) }),
-        '@/components/panel/PanelPage': { default: ({ children }) => children }, '@/components/panel/useGoBack': { useGoBack: () => () => {} },
+        '@/components/panel/PanelPage': { default: ({ children }) => children },
+        '@/components/panel/useGoBack': { useGoBack: () => () => {} },
       } })
       r.set(r.react.createElement(r.load(srcPath('src/components/account/AccountPage.tsx')).default, { title: 'T', subtitle: 'S', icon: 'i', children: null, ...props }))
       await r.settle()
       const back = r.find(node => node.type === 'button')
-      assert.equal(back.length, arrows)
+      assert.equal(back.length, buttons)
+      const [bar, page] = back
       const h1 = r.find(node => node.type === 'h1')[0]
       assert.ok(classes(h1).includes('text-2xl') && classes(h1).includes('lg:text-3xl'))
-      assert.ok(classes(r.find(node => node.type === 'i')[0].parents.at(-1)).includes('lg:hidden'))
-      if (!arrows) continue
-      assert.equal(r.text(back[0]), 'Geri')
-      for (const name of ['lg:size-11', phone ? 'flex' : 'hidden']) assert.ok(classes(back[0]).includes(name), name)
-      assert.equal(r.find(node => node.type === 'svg-ArrowLeft').length, phone ? 1 : 0, 'the text link of the phone')
-      const row = back[0].parents.at(-1)
-      assert.ok(h1.parents.includes(row) && ['space-y-5', 'lg:flex', 'lg:space-y-0'].every(name => classes(row).includes(name)), 'arrow and title in one row')
+      assert.equal(r.find(node => node.type === 'i').length, 0, 'no icon beside the title')
+      assert.equal(bar.props['aria-label'], 'Geri')
+      for (const name of ['lg:hidden', 'max-lg:flex', 'w-11', 'h-11', 'rounded-full', 'bg-white/25', 'max-lg:col-start-1']) assert.ok(classes(bar).includes(name), name)
+      assert.equal(r.find(node => node.type === 'svg-ArrowLeft').length, 1, 'the one arrow icon is the bar Geri: no phone text link')
+      const row = bar.parents.at(-1)
+      assert.equal(row.props['data-panel-title'], '')
+      assert.ok(['flex', 'items-center', 'gap-3', 'max-lg:sticky', 'max-lg:top-0', 'max-lg:grid', 'max-lg:-mt-4', 'md:max-lg:-mt-6', 'max-lg:-mx-4'].every(name => classes(row).includes(name)), 'the titled row is the phone bar: sticky at the top, the box padding undone below lg only (from lg the row keeps it), bled to the edges')
+      assert.ok(!classes(row).some(name => /^-mt-|^md:-mt-/.test(name)), 'no bare negative margin: it would lift the desktop title row')
+      assert.ok(h1.parents.includes(row), 'the h1 is in the row')
+      // 18px bold #4A4A4A on the phone, two lines at most (no dotted cut); `truncate` is the desktop's only (lg:truncate).
+      for (const name of ['max-lg:text-lg', 'max-lg:font-bold', 'max-lg:line-clamp-2', 'max-lg:text-[#4A4A4A]']) assert.ok(classes(h1).includes(name), name)
+      assert.equal(classes(h1).includes('truncate'), false, 'no single-line cut on the phone')
+      if (!arrow) continue
+      for (const name of ['lg:size-11', 'hidden']) assert.ok(classes(page).includes(name), name)
+      assert.ok(page.parents.includes(row), 'arrow and title in one row from lg')
     }
   })()
 })
@@ -662,7 +697,7 @@ test('parentPath: no history → the section root, otherwise the role home', () 
   assert.equal(parentPath('/oto-yikama', true), '/isletmem')
   assert.equal(parentPath('/', true), '/isletmem')
   const hook = read(srcPath('src/components/panel/useGoBack.ts'))
-  assert.match(hook, /if \(history\.length > 1\) router\.back\(\)\n\s*else router\.replace\(parentPath\(path, role === 'owner'\)\)/)
+  assert.match(hook, /if \(history\.length > 1\) router\.back\(\)\n\s*else router\.replace\(isTabRoot\(path\) \? roleHome\(role\) : parentPath\(path, role === 'owner'\)\)/, 'no history: a tab root has no section root but itself, so the role home')
 })
 
 // ---- P17: the real components, run by scripts/_render.cjs ----
@@ -718,7 +753,7 @@ test('one bell on /isletmem: the header and the rail bells step back while the t
   await w.draw('/isletmem', BUSINESS)
   const bells = () => w.r.find(node => node.props['data-tour'] === 'notification')
   assert.equal(bells().length, 2, 'header and rail: without a title bell (loading, setup, error) both stay')
-  assert.ok(bells().every(node => node.props.className === 'inline-flex'), 'their wrapper, the tour target, is untouched')
+  assert.ok(bells().every(node => String(node.props.className).startsWith('flex w-10 h-10 shrink-0 items-center justify-center') || node.props.className === 'inline-flex'), 'their wrapper, the tour target: the 36px slot in the header, untouched in the rail')
   const { titleBellDrawn } = w.r.load(srcPath('src/app/isletmem/titleBell.ts'))
   titleBellDrawn(true)
   await w.r.settle()
@@ -727,7 +762,7 @@ test('one bell on /isletmem: the header and the rail bells step back while the t
   await w.r.settle()
   assert.equal(bells().length, 2, 'the title bell left with its hero: both are back')
   for (const [file, text] of [['PanelHeader.tsx', read(srcPath('src/components/panel/PanelHeader.tsx'))], ['PanelRail.tsx', read(srcPath('src/components/panel/PanelRail.tsx'))]]) {
-    assert.match(text, /account && !titleBell && <span data-tour="notification"/, file + ': the bell waits for the title bell to be absent')
+    assert.match(text, /account && !titleBell && <span data-tour="notification" className=(\{cn\(slot, TITLED_BELL\)\}|"inline-flex")/, file + ': the bell waits for the title bell to be absent')
     assert.match(text, /import \{ useTitleBell \} from '\.\.\/\.\.\/app\/\(panel\)\/isletmem\/titleBell'/, file + ' reads the one store')
   }
 })
@@ -736,8 +771,10 @@ test('no panel link leads a signed-in user to "/"; "Normal Site" is for guests; 
   // The phone header: only on the phone, fixed on top under nothing, the mobile height and the mobile yellow.
   const phone = panel(['header'])
   await phone.draw('/profilim', MEMBER)
-  const classes = phone.r.find(node => node.type === 'header')[0].props.className.split(' ')
-  for (const token of ['lg:hidden', 'fixed', 'top-0', 'inset-x-0', 'z-40', 'h-14', 'bg-gradient-to-b', 'from-[#FFD32E]', 'to-[#FFC507]'])
+  const header = phone.r.find(node => node.type === 'header')[0]
+  assert.deepEqual(header.props.className.split(' '), ['lg:hidden'], 'the header itself only hides from lg')
+  const classes = phone.r.find(node => node.type === 'div' && /inset-x-0/.test(node.props.className || ''))[0].props.className.split(' ')
+  for (const token of ['fixed', 'top-0', 'inset-x-0', 'z-40', 'h-14', 'bg-gradient-to-b', 'from-[#FFD32E]', 'to-[#FFC507]'])
     assert.ok(classes.includes(token), 'phone header: ' + token)
   for (const [session, home] of [[MEMBER, '/hizmet-sec'], [BUSINESS, '/isletmem'], [GUEST, '/']]) {
     const w = panel(['header', 'rail', 'bar', 'site'])
@@ -1023,4 +1060,21 @@ test('the customer date lines of the appointment card: a filled star opens the f
   assert.match(helper, /\{i === 0 && \(several \? <span className="sr-only">Tercihiniz · <\/span> : 'Tercihiniz · '\)\}\{slotLabel\(slot\)\}/, 'the first word stays for a reader; with one date it stays visible')
   assert.equal(helper.split('<Star').length - 1, 1, 'one star in the helper, on the first date only')
   assert.match(source, /import \{[^}]*\bStar\b[^}]*\} from '@\/components\/icons'/, 'Star comes from lucide')
+})
+
+test('tab icons on the yellow ground (phone bar, desktop rail): one solid dark piece, the inner detail a hole that shows the ground', () => {
+  const tabs = read(srcPath('src/lib/panelTabs.ts'))
+  const tabIcons = read(srcPath('src/components/panel/TabIcons.tsx'))
+  assert.doesNotMatch(read(srcPath('src/app/globals.css')), /icon-solid-yellow/, 'no recolouring of the two-tone icons: their big shape is the pale accent layer, which came out white on yellow')
+  assert.match(tabs, /import \{ Home, LayoutGrid, CalendarDays, Tag, User, Wallet, Store \} from '@\/components\/panel\/TabIcons'/, 'the tab icons come from the solid set')
+  for (const name of ['Home', 'CalendarDays', 'Tag', 'User', 'LayoutGrid', 'Wallet', 'Store'])
+    assert.ok(tabIcons.includes("export const " + name + " = solid("), name + ' is a solid icon')
+  assert.doesNotMatch(tabIcons, /icon-accent|opacity|fillOpacity/, 'one colour, no second tone')
+  assert.match(tabIcons, /export const Home = solid\('Home', \[\[\n  '[^']*', 1,\n\]\]\)/, 'home: the door a hole (even-odd)')
+  assert.match(tabIcons, /export const CalendarDays = solid\('CalendarDays', \[\[\n  '[^']*', 1,\n\]\]\)/, 'calendar: the six dots holes (even-odd)')
+  assert.match(tabIcons, /export const Tag = solid\('Tag', \[\[\n  '[^']*', 1,\n\]\]\)/, 'tag: the hole and the lines holes (even-odd)')
+  assert.match(tabIcons, /export const Store = solid\('Store', \[\n[^]*?\['[^']*', 1\],\n\]\)/, 'store: the doorway a hole (even-odd)')
+  assert.match(read(srcPath('src/components/layout/MobileTabs.tsx')), /<Icon size=\{26\} color="#5A5A5A" \/>/, 'the phone bar icons: one dark colour')
+  assert.match(read(srcPath('src/components/panel/PanelRail.tsx')), /const ACTIVE_ICON = '#5A5A5A'\nconst INACTIVE_ICON = '#5A5A5A'/, 'the rail: both dark, selected or not')
+  assert.match(read(srcPath('src/components/panel/PanelRail.tsx')), /<tab\.Icon size=\{20\} color=\{selected \? ACTIVE_ICON : INACTIVE_ICON\} \/>/, 'the rail takes the same icons')
 })

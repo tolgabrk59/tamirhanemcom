@@ -11,6 +11,24 @@ import { cn } from '@/lib/utils'
 import { usePanelNav } from './PanelNav'
 import { useGoBack } from './useGoBack'
 
+// Where a page draws a titled row (PanelPage / AccountPage, [data-panel-title]) that row is the bar on the phone: it
+// sticks in the flow at the top of the page and paints its own ground (PanelPage PHONE_BAR). The bar keeps its
+// bell, theme and login in a fixed layer above it (z 45); its own ground stays under the row as the fallback. The row
+// leaves the right 44px to ONE button, as the app's header: the bell of a signed-in user (36px, its own size; none
+// where the page carries its own), the login of a guest (a 32px circle like the app's; the touch area stays 44px
+// through a transparent ::before). The theme button is hidden under a titled row (it stays on the tab roots, which
+// have no titled row) and no empty slot is kept, so the row's grid stays symmetric and its title centred on the screen.
+// Written out in full: Tailwind only makes the classes it can read in the source.
+const TITLED_BAR = 'max-lg:[body:has([data-panel-title])_&]:h-20'
+const TITLED_HIDDEN = 'max-lg:[body:has([data-panel-title])_&]:hidden'
+// 52px: 8 + 44 (the room PanelPage leaves at the right of its title column).
+const TITLED_NARROW = 'max-lg:[body:has([data-panel-title])_&]:w-[52px] max-lg:[body:has([data-panel-title])_&]:gap-0 max-lg:[body:has([data-panel-title])_&]:pr-2'
+const TITLED_SMALL = 'max-lg:[body:has([data-panel-title])_&]:w-8 max-lg:[body:has([data-panel-title])_&]:h-8'
+const TITLED_BELL = 'max-lg:[body:has([data-panel-title])_&]:h-9'
+// 32 + 6 each side: the 44px touch area of the small circles.
+const TOUCH_44 = 'relative before:absolute before:-inset-1.5 before:content-[""]'
+const LAYER = 'fixed top-0 z-[45] flex items-center pointer-events-none [&>*]:pointer-events-auto'
+
 // Phone header of the panel (mobile ProfileTab header): yellow gradient bar, round icon buttons on
 // rgba(255,255,255,.25). The title is not a heading: the page keeps its own h1. Hidden from lg (the rail).
 export default function PanelHeader() {
@@ -24,12 +42,16 @@ export default function PanelHeader() {
   // role, so the SSR and the session check show the same control.
   const tabRoot = isTabRoot(path)
   const brand = <span className="font-display font-extrabold text-[#5A5A5A] text-sm">TamirHanem</span>
-  const iconButton = 'flex items-center justify-center w-10 h-10 rounded-full bg-white/25 text-[#5A5A5A] hover:bg-white/40 transition-colors'
+  const iconButton = cn('flex items-center justify-center w-10 h-10 rounded-full bg-white/25 text-[#5A5A5A] hover:bg-white/40 transition-colors', TOUCH_44)
+  const slot = 'flex w-10 h-10 shrink-0 items-center justify-center'
   // /profilim continues the bar with its own yellow header: a shadow would draw a line between the two.
   const shadow = path !== '/profilim' && 'shadow-lg'
   return (
-    <header className={cn('lg:hidden fixed top-0 inset-x-0 z-40 h-14 bg-gradient-to-b from-[#FFD32E] to-[#FFC507]', shadow)}>
-      <div className="h-full flex items-center justify-between gap-2 px-3">
+    <header data-panel-header className="lg:hidden">
+      {/* The ground: 56px, 80px under a titled row. The strip under a fixed box of a page (z-30) stays below it. */}
+      <div aria-hidden className={cn('fixed top-0 inset-x-0 z-40 h-14 bg-gradient-to-b from-[#FFD32E] to-[#FFC507]', shadow, TITLED_BAR)} />
+      {/* Left: the brand, or Geri on a sub page. Under a titled row the row draws Geri itself. */}
+      <div className={cn(LAYER, 'left-0 h-14 pl-3', TITLED_HIDDEN)}>
         {!tabRoot ? (
           <button type="button" className={iconButton} aria-label="Geri" onClick={goBack}>
             <ArrowLeft size={20} />
@@ -40,20 +62,21 @@ export default function PanelHeader() {
         ) : (
           <Link href={roleHome(role)} prefetch={false} className={cn(iconButton, 'px-3 w-auto')} aria-label="TamirHanem ana sayfa">{brand}</Link>
         )}
-        <div className="flex items-center gap-1.5">
-  {account && !titleBell && <span data-tour="notification" className="inline-flex"><NotificationBell account={account} compact /></span>}
-          <button type="button" className={iconButton} onClick={toggleTheme} aria-label={theme === 'dark' ? 'Aydınlık mod' : 'Karanlık mod'}>
+      </div>
+      {/* Right: bell, theme, login. One button under a titled row (the row's 44px); otherwise only what is drawn. */}
+      <div className={cn(LAYER, 'right-0 h-14 gap-1.5 pr-3', TITLED_BAR, TITLED_NARROW)}>
+          {account && !titleBell && <span data-tour="notification" className={cn(slot, TITLED_BELL)}><NotificationBell account={account} compact /></span>}
+          <button type="button" className={cn(iconButton, TITLED_HIDDEN)} onClick={toggleTheme} aria-label={theme === 'dark' ? 'Aydınlık mod' : 'Karanlık mod'}>
             {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
           </button>
           {!account && (checking && !error ? (
             // Session still being checked: keep the slot so the bar does not jump.
             <span aria-hidden className={iconButton} />
           ) : (
-            <button type="button" data-tour="login" className={iconButton} aria-label="Giriş Yap" onClick={login}>
+              <button type="button" data-tour="login" className={cn(iconButton, TITLED_SMALL)} aria-label="Giriş Yap" onClick={login}>
               <LogIn size={18} />
             </button>
           ))}
-        </div>
       </div>
     </header>
   )

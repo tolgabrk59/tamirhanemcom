@@ -52,7 +52,14 @@ test('B20/B21 home rows: the phone scroller shows no scrollbar; from sm the serv
   assert.match(feed, /const row = 'flex gap-3 overflow-x-auto snap-x pb-3 -mx-4 px-4 sm:mx-0 sm:px-0 \[scrollbar-width:none\] \[&::-webkit-scrollbar\]:hidden'/)
   assert.match(feed, /const tiles = ' sm:grid sm:grid-cols-5 sm:snap-none sm:overflow-visible sm:pb-0'/)
   assert.match(feed, /const spread = ' sm:grid sm:grid-cols-\[repeat\(auto-fit,minmax\(11rem,1fr\)\)\] sm:snap-none sm:overflow-visible sm:pb-0'/)
-  assert.match(feed, /shrink-0 snap-start w-28 sm:w-auto text-center group/, 'a service tile gives up its phone width')
+  // Madde 4: on the phone the tile is a pill sized by its content (name and icon), no fixed width; from sm the grid cell.
+  assert.match(feed, /shrink-0 snap-start sm:w-auto text-center group/, 'a service tile gives up its phone width')
+  assert.match(feed, /mx-auto flex items-center rounded-full border border-mobile-line bg-th-bg py-2 pl-2 pr-3[^"]*sm:block/, 'phone: the round-edged pill')
+  assert.match(feed, /grid size-8 shrink-0 place-items-center rounded-full border border-mobile-brand bg-mobile-brand\/10/, 'phone: the outlined round icon (32px)')
+  assert.match(feed, /ml-2 block max-w-\[90px\] text-left text-xs font-semibold[^"']*text-th-fg truncate/, 'phone: the name beside the icon')
+  assert.match(feed, /mt-1 block text-\[9px\] leading-tight text-th-fg-muted[^"']*sm:text-th-fg-sub/, 'phone: the price in a line under the pill')
+  assert.match(feed, /title="Hizmetler" badge=\{categories\.length\} solidBadge/, 'the count of Hizmetler is the filled badge')
+  assert.match(feed, /bg-mobile-brand py-1 text-white sm:bg-brand-500\/15 sm:py-0\.5 sm:text-brand-500/, 'phone: filled yellow badge with white number; from sm the pale pill')
   assert.match(feed, /const card = 'shrink-0 snap-start sm:w-auto rounded-2xl/, 'a card gives up its phone width')
   assert.equal((feed.match(/className=\{row \+ tiles\}/g) || []).length, 1, 'Hizmetler')
   assert.equal((feed.match(/className=\{row \+ spread\}/g) || []).length, 5, 'İndirimli, En Beğenilenler, En Yakın, Favoriler, Son Yorumlar, Hızlı İpuçları')
@@ -68,12 +75,42 @@ test('B20/B21 home rows: the phone scroller shows no scrollbar; from sm the serv
   assert.equal(tilesBox.length, 1)
   assert.ok(tilesBox[0].props.className.includes('[scrollbar-width:none]') && tilesBox[0].props.className.includes('[&::-webkit-scrollbar]:hidden'))
   assert.equal(view.find(n => n.type === 'a' && String(n.props.className).includes('sm:w-auto')).length, 15)
+  assert.equal(view.find(n => n.type === 'a' && String(n.props.className).includes('w-28')).length, 0, 'no fixed 7rem tile on the phone')
+  const badge = view.find(n => n.type === 'span' && String(n.props.className).includes('bg-mobile-brand py-1'))
+  assert.deepEqual(badge.map(n => n.props.children), [15], 'the filled badge holds the count')
   view.set(h(view.load(appPath('oto-yikama/HomeFeed.tsx')).ServiceRow, { title: 'En Yakın', icon: null, href: '/servis-ara', services: [
     { id: 1, name: 'A', district: 'Çorlu', rating: 4, reviewCount: 2, image: null }, { id: 2, name: 'B', district: 'Çorlu', rating: 4, reviewCount: 2, image: null },
   ], nearby: true }))
   await view.settle()
   const two = view.find(n => n.type === 'div' && String(n.props.className).includes('repeat(auto-fit,minmax(11rem,1fr))'))
   assert.equal(two.length, 1, 'two cards share the row on the tablet and the desktop')
+  // Madde 5 (phone ServiceCardCompact / DiscountedCardItem of mobile): the rating on the left and the distance on the right,
+  // the amenity seats under a hairline only when the business told its amenities.
+  assert.match(feed, /className=\{card \+ ' w-\[170px\] sm:w-44 block hover:border-brand-500\/40'\}/, 'the phone card is 170px wide')
+  assert.match(feed, /<Rating service=\{service\} count=\{nearby\} className=\{instead \? 'sm:hidden' : undefined\} \/>/, 'the rating is always drawn on the phone; from sm the nearest list drops it for the distance')
+  assert.match(feed, /hidden font-normal text-th-fg-muted sm:inline">\(\{service\.reviewCount\}\)/, 'the count in brackets waits for sm')
+  assert.match(feed, /\(known \? 'flex' : 'hidden sm:flex'\) \+ ' items-center justify-center border-t border-th-border\/30 pt-2/, 'the amenity row')
+  for (const colour of ['#4CAF50', '#2196F3', '#795548', '#FF9800']) assert.ok(feed.includes("'text-[" + colour + "]']"), 'amenity colour ' + colour)
+  assert.match(feed, /min-h-11 rounded-xl bg-\[#FFC107\] py-1\.5 text-xs font-extrabold text-\[#5A5A5A\][^"]*">Detaylar<\/button>/, 'the filled yellow "Detaylar" on the phone')
+  assert.match(feed, /text-\[12\.5px\] font-extrabold text-\[#D93A3A\]/, 'the discounted price is red and extra bold')
+  const links = view.find(n => n.type === 'a' && String(n.props.className).includes('w-[170px]'))
+  assert.equal(links.length, 2)
+  const link = links[0]
+  const meta = link.props.children[1].props.children.find(node => node && node.type === 'span' && String(node.props.className).includes('justify-between'))
+  assert.deepEqual(meta.props.children.map(node => node.type === 'span' && node.props.children?.length === 0 ? 'distance' : 'rating'), ['rating', 'rating'], 'no place: the rating on the left and nothing on the right')
+  const amenityRow = link => link.props.children[1].props.children.at(-1)
+  assert.deepEqual(links.map(card => String(amenityRow(card).props.className).split(' ').slice(0, 2)), [['hidden', 'sm:flex'], ['hidden', 'sm:flex']], 'no amenity data: the row waits for sm')
+  view.set(h(view.load(appPath('oto-yikama/HomeFeed.tsx')).ServiceRow, { title: 'En Yakın', icon: null, href: '/servis-ara', services: [
+    { id: 1, name: 'A', district: 'Çorlu', rating: 4.5, reviewCount: 12, image: null, distance: 3.5, has_wifi: true },
+    { id: 2, name: 'B', district: 'Çorlu', rating: 4.5, reviewCount: 12, image: null, distance: 3.5, has_parking: false },
+  ], nearby: true }))
+  await view.settle()
+  const far = view.find(n => n.type === 'a' && String(n.props.className).includes('w-[170px]'))[0]
+  const row = far.props.children[1].props.children.find(node => node && node.type === 'span' && String(node.props.className).includes('justify-between'))
+  assert.deepEqual(row.props.children.map(node => node.type === 'span' && String(node.props.className).includes('text-[10px]') ? String(node.props.children) : 'rating'), ['rating', '≈ 3,5 km'], 'a known distance stands on the right, the rating stays on the left')
+  assert.ok(String(amenityRow(far).props.className).startsWith('flex items-center justify-center border-t'), 'amenity data: the row is drawn')
+  assert.deepEqual(amenityRow(far).props.children.map(seat => seat.props.children.at(-1).props.children.props['aria-hidden']), [true, false, true, true], 'only the known amenity is named; the unknown ones stay decorative')
+  assert.ok(String(amenityRow(view.find(n => n.type === 'a' && String(n.props.className).includes('w-[170px]'))[1]).props.className).startsWith('flex items-center justify-center border-t'), 'a "no" answer is still data: the row is drawn')
   assert.equal(view.find(n => n.type === 'a' && String(n.props.className).includes('sm:w-auto')).length, 2)
 })
 

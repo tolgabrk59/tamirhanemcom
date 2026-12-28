@@ -68,8 +68,17 @@ test('wash page: no flag gate; the home mounts after the account check, business
   assert.ok(page.includes("if(business) router.replace('/isletmem')"), 'business redirect kept')
   assert.ok(page.includes('if (error) return <div className="section-container py-12" role="alert">'), 'account error branch kept')
   assert.ok(page.includes('role="status"'), 'the loading state is announced')
-  assert.ok(page.includes('<Link className="inline-flex min-h-11 items-center rounded-xl border border-th-border/25 px-4 font-semibold" href="/hizmet-sec">Hizmet seç</Link>'),
+  assert.ok(page.includes('<Link className="inline-flex min-h-11 items-center rounded-xl px-4 text-[13px] font-medium text-th-fg-muted hover:text-th-fg lg:border lg:border-th-border/25 lg:text-sm lg:font-semibold lg:text-th-fg" href="/hizmet-sec">Hizmet seç</Link>'),
     'the wash home links to /hizmet-sec as the one gated entry, without redirecting there')
+  const linkAt = page.indexOf('href="/hizmet-sec">Hizmet seç')
+  assert.ok(!page.slice(page.lastIndexOf('<Link ', linkAt), linkAt).includes('underline'), 'phone: the small link is plain, no underline')
+  // Madde 3: below lg the field is the whole row under the header and the link is small (the app has no "Hizmet seç" button).
+  assert.ok(page.includes('<div className="w-full min-w-0 lg:flex-1 lg:basis-60">') && page.includes('<div className="flex items-center justify-end gap-1 lg:contents">'),
+    'phone: the search alone in its row; from lg the buttons sit beside it as before')
+  // Q1: the page box and the section each add 16px; the section and the band take the section padding back, so the field is 16px from the screen edge.
+  assert.ok(page.includes('<PanelPage variant="grid" className="relative pt-0 lg:pt-6">') && page.includes('lg:hidden absolute inset-x-0 top-0 h-[26px] bg-[#FFC507]'),
+    'phone: the yellow band continues under the header; from lg the page keeps its 24px top padding and no band')
+  assert.ok(page.includes('<section className="section-container mb-6 relative z-20 pt-[2px] -mx-4 lg:mx-0">'), 'the field starts 16px from the screen edge; from lg no negative margin')
   const gate = page.match(/function OtoYikamaPage\(\) \{[\s\S]*?\n\}\n/)[0]
   assert.ok(!/api\(/.test(gate), 'the mount check fetches nothing')
 })

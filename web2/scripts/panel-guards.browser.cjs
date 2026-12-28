@@ -402,7 +402,9 @@ module.exports = async function run(browser, origin, width, only) {
     // The bar is drawn on the tab roots only (panelTabs.ts TAB_BAR_PATHS): below lg a root has the header and the bar, a sub page
     // (/profilim/araclar, /profilim/duzenle) the header alone — no bar, no strip; from lg the rail alone.
     const onRoot = () => BAR_ROOTS.includes(new URL(state.page.url()).pathname)
-    // The fixed bars of the panel, each sampled at its centre and near its corners; with a window open (box) the point must belong to it.
+    // The bars that cover the top of the window when it opens, each sampled at its centre and near its corners; with a window open
+    // (box) the point must belong to it: the header ground and the bottom bar (fixed), and below lg the titled row of a page
+    // ([data-panel-title]: sticky, in the flow, PHONE_BAR) — all of them full width and on the top edge, or the bottom bar.
     const covers = async name => {
       const dialog = state.page.getByRole('dialog', { name, exact: true })
       await dialog.waitFor()
@@ -411,18 +413,22 @@ module.exports = async function run(browser, origin, width, only) {
       return dialog
     }
     const barsOf = box => state.page.evaluate(box => {
-      const bars = [...document.querySelectorAll('header, nav')].flatMap(bar => {
+      const bars = [...document.querySelectorAll('header > div, nav, [data-panel-title]')].flatMap(bar => {
         const r = bar.getBoundingClientRect()
-        if (getComputedStyle(bar).position !== 'fixed' || !r.width || !r.height || (box && box.contains(bar))) return []
+        const full = r.width >= window.innerWidth - 1
+        if (!['fixed', 'sticky'].includes(getComputedStyle(bar).position) || !r.width || !r.height || (box && box.contains(bar))) return []
+        // The rail (nav from lg) is narrow by design: it is counted whatever its width, as before.
+        if (bar.tagName !== 'NAV' && (!full || Math.abs(r.top) > 1)) return []
         const points = [[r.left + r.width / 2, r.top + r.height / 2], [r.left + 24, r.top + 24], [r.right - 24, r.top + 24], [r.left + 24, r.bottom - 12], [r.right - 24, r.bottom - 12]]
         return [{ bar: bar.tagName + ' ' + [r.left, r.top, r.width, r.height].map(Math.round).join(','), covered: points.map(([x, y]) => !box || box.contains(document.elementFromPoint(x, y))) }]
       })
       const drawn = [...document.querySelectorAll('nav[aria-label="Uygulama"], [data-panel-bar]')].filter(node => node.getClientRects().length).length
-      return { bars, drawn }
+      return { bars, drawn, titled: document.querySelector('[data-panel-title]') !== null }
     }, box)
-    const expectBars = (name, { bars, drawn }) => {
+    const expectBars = (name, { bars, drawn, titled }) => {
       const root = onRoot()
-      assert.equal(bars.length, width < 1024 && root ? 2 : 1, name + ': the bars of this width ' + JSON.stringify(bars))
+      // Below lg: a tab root has the header and the bottom bar; a page with a titled row has that sticky row too.
+      assert.equal(bars.length, width < 1024 && (root || titled) ? 2 : 1, name + ': the bars of this width ' + JSON.stringify(bars))
       assert.equal(drawn, width < 1024 && !root ? 0 : 1, name + ': the bar on a tab root only, the rail from lg ' + JSON.stringify(bars))
       assert.ok(bars.every(item => item.covered.every(Boolean)), name + ' covers the bars ' + JSON.stringify(bars))
     }
@@ -1267,6 +1273,25 @@ module.exports = async function run(browser, origin, width, only) {
     const field = target => ({ waitFor: () => target.page.waitForFunction(() => { const all = document.querySelectorAll('#home-service-search'); return all.length === 1 && all[0].getClientRects().length > 0 }) })
     const hub = target => main(target).getByRole('heading', { level: 1, name: 'Hangi hizmeti arıyorsunuz?', exact: true })
     const brand = target => target.page.getByRole('link', { name: 'TamirHanem ana sayfa', exact: true })
+    // Below lg a page with a titled bar (PanelPage PHONE_BAR) carries no brand: Geri and the bottom menu lead the user to the start
+    // page of their role, like the app's. From lg the rail keeps the brand link.
+    const toStart = async (target, user, wanted, name) => {
+      const page = target.page
+      if (width >= 1024 || await page.locator('[data-panel-title]').locator('visible=true').count() === 0) {
+        await brand(target).waitFor()
+        assert.equal(await brand(target).getAttribute('href'), wanted, name + ': the brand leads to the start page of the role')
+        return 'brand'
+      }
+      assert.equal(await brand(target).count(), 0, name + ': no brand under a titled bar')
+      const back = page.locator('[data-panel-title] button[aria-label="Geri"]').locator('visible=true').first()
+      await back.waitFor()
+      const box = await back.boundingBox()
+      assert.ok(box && box.width >= 44 && box.height >= 44, name + ': Geri is a 44px target')
+      const menu = page.locator('nav[aria-label="Uygulama"] a').locator('visible=true')
+      if (user === 'isletme') assert.ok(await page.locator('nav[aria-label="Uygulama"] a[href="' + wanted + '"]').locator('visible=true').count() > 0, name + ': the bottom menu has the start page of the owner')
+      else assert.ok(await menu.filter({ hasText: 'Ana Sayfa' }).count() > 0, name + ': the bottom menu has the home tab of the customer')
+      return 'Geri and the bottom menu'
+    }
     const publicSite = target => target.page.getByRole('link', { name: 'Normal Site', exact: true })
     // The landing is server-rendered: its field is visible before anything listens. Wait until the header buttons are live,
     // the first moment a visitor could press 'Giriş', then send the event once.
@@ -1322,12 +1347,11 @@ module.exports = async function run(browser, origin, width, only) {
         await main(state).waitFor()
         await state.page.goto(origin + url, { waitUntil: 'commit' }).catch(error => { if (!/interrupted|ERR_ABORTED/.test(error.message)) throw error })
         await atPath(state, wanted)
-        await brand(state).waitFor()
         await pause(500)
         assert.equal(address(state), wanted)
         assert.ok(await count(state, 'landing-documents') > 0, 'the landing document was really opened')
         assert.equal(await count(state), 0, 'no landing frame before the redirect')
-        assert.equal(await brand(state).getAttribute('href'), wanted, 'the brand leads to the start page of the role')
+        console.log(current + ': to the start page through', await toStart(state, user, wanted, current))
         assert.equal(await publicSite(state).count(), 0, 'no way out to the public site')
         if (user === 'isletme') assert.equal(await seen(state, 'Hizmetlerimiz'), false, 'an owner never sees the service cards')
         if (url === '/') {

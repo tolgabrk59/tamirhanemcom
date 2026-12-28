@@ -111,3 +111,21 @@ test('Fırsatlar surfaces carry no wash gate and no needsWashOpen',()=>{
   assert.ok(!/washOpen|flagsKnown/.test(comp),'no flag prop is left in the service dialog')
   assert.ok(!comp.includes('needsWashOpen'),'the service dialog filters nothing by wash')
 })
+
+test('madde 7: below lg the Fırsatlar chips take the sizes of the app and keep a 44px touch; the empty state is the centred one of the app',()=>{
+  const list=readFileSync(appPath('firsatlar/CampaignList.tsx'),'utf8')
+  // Campaigns.tsx filter chip: minHeight 38, radius 10, paddingHorizontal 12, icon 14, text 12.
+  assert.match(list,/const chipBase = 'relative inline-flex shrink-0 items-center gap-\[5px\] lg:gap-1\.5 min-h-\[38px\] lg:min-h-12 px-3 rounded-\[10px\] lg:rounded-xl border-\[1\.5px\] text-xs lg:text-sm whitespace-nowrap before:absolute before:inset-x-0 before:-top-\[3px\] before:-bottom-\[3px\] before:content-\[""\] '/)
+  const chip=Number(list.match(/min-h-\[(\d+)px\]/)[1]),pad=Number(list.match(/before:-top-\[(\d+)px\]/)[1])+Number(list.match(/before:-bottom-\[(\d+)px\]/)[1])
+  assert.ok(chip+pad>=44,'the touch of a chip is at least 44px: '+(chip+pad))
+  assert.match(list,/<Icon size=\{14\} aria-hidden className="lg:w-4 lg:h-4"\/>\{c\.label\}/,'icon 14 on the phone, 16 from lg')
+  // EmptyState: circle 72 (#FFF8E1), title 17/700, subtitle 13 with 19 line height, no box.
+  assert.match(list,/min-h-\[calc\(100dvh-19rem\)\] flex-col items-center justify-center px-10 py-8 text-center lg:min-h-0 lg:block lg:p-5 /,'centred in the tab, no box')
+  assert.match(list,/size-\[72px\] place-items-center rounded-full bg-\[#FFF8E1\][^"]*lg:hidden/,'the pale yellow circle')
+  assert.match(list,/<Tag size=\{32\}\/><span className="absolute left-1\/2 top-1\/2 h-\[2px\] w-\[42px\][^"]*-rotate-45 rounded-full bg-current"\/>/,'the tag with a slash over it')
+  assert.match(list,/<strong className="block text-\[17px\] font-bold lg:text-base">\{empty\.title\}<\/strong>/,'the title')
+  assert.match(list,/<p className="mt-1\.5 text-\[13px\] leading-\[19px\] text-th-fg-sub lg:mt-3 lg:text-base lg:leading-normal">\{empty\.subtitle\}<\/p>/,'the subtitle')
+  assert.doesNotMatch(list.slice(list.indexOf(') : empty ? ('),list.indexOf(') : (\n        <div className="grid gap-3')),/panel \+/,'the empty state draws no panel box')
+  // From lg the box is the old panel: radius, line, white, 20px padding.
+  assert.match(list,/lg:rounded-2xl lg:border lg:border-mobile-line lg:bg-white lg:shadow-\[0_8px_24px_rgba\(90,90,90,0\.06\)\] dark:lg:border-th-border\/30 dark:lg:bg-th-bg'/)
+})

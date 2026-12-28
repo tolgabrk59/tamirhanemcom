@@ -1,18 +1,20 @@
 'use client'
 import { useCallback, useEffect, useState, type ComponentType, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
-import { type LucideIcon } from '@/components/icons'
+import { ArrowLeft, type LucideIcon } from '@/components/icons'
 import { api } from '@/lib/mobil'
 import { cn } from '@/lib/utils'
 import PanelBack from '@/components/panel/PanelBack'
 import PanelPage from '@/components/panel/PanelPage'
+import { PHONE_ACTIONS, PHONE_BACK, PHONE_BAR, PHONE_BLEED, PHONE_H1, PHONE_SUB, PHONE_TITLE, PHONE_TITLE_BLOCK, phonePullTop } from '@/components/panel/phoneBar'
 import { useGoBack } from '@/components/panel/useGoBack'
 
 type Props = {
   title: string
-  /** Mobile header look: 20px title that may take a second line, and no gap for the back link hidden below lg. */
+  /** Kept for its callers; the title is the app's 20px bar title on every phone page now, so it no longer changes anything. */
   mobileTitle?: boolean
   subtitle?: string
+  /** Kept for its callers; not drawn: the app's header carries no icon beside the title. */
   icon?: LucideIcon
   // true: history.back (profilim when there is no history); string: fixed href; false: no back link
   back?: boolean | string
@@ -22,9 +24,10 @@ type Props = {
   children: ReactNode
 }
 
-// Shared shell for the mobile-mirrored account pages (back link, icon title, body). From lg the header is one row like
-// PanelPage's: arrow, title, actions, without the icon box.
-export default function AccountPage({ title, mobileTitle, subtitle, icon: Icon, back = true, onBack, actions, className, children }: Props) {
+// Shared shell for the mobile-mirrored account pages (back, title, body). The title row is the app's header on the phone
+// (PHONE_BAR: centred title on the yellow bar, a round Geri at its left) and from lg one row like PanelPage's: arrow,
+// title, actions. The icon is no longer drawn: the app's header has none either.
+export default function AccountPage({ title, subtitle, back = true, onBack, actions, className, children }: Props) {
   const router = useRouter()
   const goBack = useGoBack()
   const go = () => {
@@ -35,20 +38,17 @@ export default function AccountPage({ title, mobileTitle, subtitle, icon: Icon, 
   return (
     <section data-account-panel className="bg-th-bg">
       <PanelPage variant="list" className={cn('space-y-5', className)}>
-        <div className="space-y-5 lg:flex lg:items-center lg:gap-3 lg:space-y-0">
-          {back && <PanelBack onClick={go} phone={!!onBack} />}
-          <div className={cn('flex flex-wrap items-center gap-3 lg:min-w-0 lg:flex-1', mobileTitle && !onBack && '!mt-0')}>
-            {Icon && (
-              <div className="w-9 h-9 flex items-center justify-center lg:hidden">
-                <Icon className="size-[26px] text-th-fg icon-accent" />
-              </div>
-            )}
-            <div className="min-w-0 flex-1">
-              <h1 className={mobileTitle ? 'text-xl font-black text-th-fg lg:font-display lg:text-3xl lg:font-extrabold lg:tracking-tight' : 'font-display text-2xl lg:text-3xl font-extrabold tracking-tight text-th-fg truncate'}>{title}</h1>
-              {subtitle && <p className="text-sm lg:text-base text-th-fg-sub">{subtitle}</p>}
-            </div>
-            {actions}
+        <div data-panel-title="" className={cn('flex items-center gap-3', PHONE_BAR, PHONE_BLEED, phonePullTop((className ?? '').split(/\s+/)))}>
+          {/* The app's round Geri on the phone (the same go: onBack, the fixed href, or the shared helper); from lg the arrow. */}
+          <button type="button" onClick={go} aria-label="Geri" className={PHONE_BACK}>
+            <ArrowLeft size={20} />
+          </button>
+          {back && <PanelBack onClick={go} />}
+          <div className={cn('min-w-0 flex-1', PHONE_TITLE_BLOCK)}>
+            <h1 className={cn('font-display text-2xl lg:text-3xl font-extrabold tracking-tight text-th-fg lg:truncate', PHONE_H1, 'max-lg:text-[#4A4A4A]')}>{title}</h1>
+            {subtitle && <p className={cn('text-sm lg:text-base text-th-fg-sub', PHONE_SUB, 'max-lg:text-[#4A4A4A]')}>{subtitle}</p>}
           </div>
+          {actions && <div data-panel-actions="" className={cn('flex items-center gap-2 ml-auto', PHONE_ACTIONS)}>{actions}</div>}
         </div>
         {children}
       </PanelPage>

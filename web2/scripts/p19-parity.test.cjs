@@ -99,8 +99,11 @@ test('P19-3 /profilim/randevular: customer "Randevularım" / "Oto Yıkama" as on
 
 test('P19-4 /servis-ara/[id]: panel header "Servis Detayı" / "Hizmet bilgileri ve randevu"; the business name stays visible as an h2, one h1', () => {
   const page = read(appPath('servis-ara/[id]/page.tsx'))
-  assert.ok(page.includes('<PanelPage variant="split" title="Servis Detayı" subtitle="Hizmet bilgileri ve randevu">'), 'panel header')
-  assert.ok(page.includes('<h2 className="font-display text-2xl font-extrabold break-words md:text-3xl">{attrs.name}</h2>'), 'the business name is an h2')
+  // 2026-12-28 phone view (mobile service-detail.tsx): the cover starts under the header on the phone (pt-0, the md/lg
+  // padding as before; bar-flush: below lg the cover meets the bar with no gap) and the name is one line of 26px there;
+  // the panel header and the h2 keep their places.
+  assert.ok(page.includes('<PanelPage variant="split" title="Servis Detayı" subtitle="Hizmet bilgileri ve randevu" className="pt-0 md:pt-6 bar-flush">'), 'panel header')
+  assert.ok(page.includes('<h2 className="font-display text-2xl font-extrabold break-words md:text-3xl max-lg:truncate max-lg:text-[26px] max-lg:tracking-tight">{attrs.name}</h2>'), 'the business name is an h2')
   assert.equal((page.match(/<h1/g) || []).length, 1, 'only the error state draws its own h1')
 })
 
@@ -124,9 +127,17 @@ test('P19-7 PanelPage subtitle reads like the AccountPage one: text-th-fg-sub, 4
   // Measured on /randevu "Adım 1/5" (p19-contrast, panel light): text-th-fg-muted = 156,163,175 on 250,251,252 → 2.45:1.
   const panel = read(srcFile('src/components/panel/PanelPage.tsx'))
   const account = read(srcFile('src/components/account/AccountPage.tsx'))
-  const subtitle = '{subtitle && <p className="text-sm lg:text-base text-th-fg-sub">{subtitle}</p>}'
-  assert.ok(account.includes(subtitle), 'AccountPage is the reference')
-  assert.ok(panel.includes(subtitle), 'the PanelPage subtitle takes th-fg-sub; lg:text-base is the desktop step')
+  const subtitle = 'text-sm lg:text-base text-th-fg-sub'
+  // Below lg the subtitle stands on the yellow bar in #4A4A4A (the app's GlobalHeader); 5.59:1 on #FFC507. #5A5A5A,
+  // the tab icons' colour, is 4.35:1 there: too little for 14px text.
+  assert.match(account, /\{subtitle && <p className=\{cn\('text-sm lg:text-base text-th-fg-sub', PHONE_SUB, 'max-lg:text-\[#4A4A4A\]'\)\}>\{subtitle\}<\/p>\}/, 'AccountPage is the reference')
+  assert.match(panel, /\{subtitle && <p className=\{cn\('text-sm lg:text-base text-th-fg-sub', titled && cn\(PHONE_SUB, PHONE_TITLE\)\)\}>\{subtitle\}<\/p>\}/, 'the PanelPage subtitle takes th-fg-sub; lg:text-base is the desktop step')
+  const bar = read(srcFile('src/components/panel/phoneBar.ts'))
+  assert.match(bar, /export const PHONE_TITLE = 'max-lg:text-\[#4A4A4A\]'/, 'the phone bar colour')
+  assert.match(bar, /export const PHONE_SUB = 'max-lg:line-clamp-2 max-lg:leading-5'/, 'on the bar the subtitle takes two lines: it is not cut with dots')
+  assert.ok(panel.includes(subtitle), 'the class run starts the same in both')
+  assert.ok(account.includes("cn('" + subtitle + "', PHONE_SUB"), 'AccountPage: the run starts the p, the phone colour follows')
+  assert.ok(contrast('#4A4A4A', '#FFC507') >= 4.5, 'phone bar: #4A4A4A on the darkest end of the yellow')
   assert.ok(!panel.includes('text-th-fg-muted'), 'no muted subtitle left in PanelPage')
   // globals.css: panel light --th-fg-sub 107 114 128 on --th-bg 250 251 252; dark --th-fg-sub 148 163 184 on --th-bg 10 10 18.
   assert.ok(contrast('#6B7280', '#FAFBFC') >= 4.5, 'panel light: th-fg-sub on the page background')

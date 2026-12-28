@@ -539,7 +539,10 @@ test('near view: location banner, order, rank badge, map summary, shops without 
   const view = await open('tip=car_wash&sirala=yakinlik')
   assert.ok(view.requests.some(url => url.includes('catalog=nearby')))
   assert.equal(view.title(), 'Yakındaki Oto Yıkamalar')
-  assert.doesNotMatch(view.page.find(n => n.type === 'h1')[0].props.className, /\btruncate\b/, 'the title wraps beside the map button on a phone')
+  // wrapTitle still lets it take a second line from lg; below lg it is the app's bar title, which is cut (PanelPage PHONE_BAR).
+  const nearTitle = view.page.find(n => n.type === 'h1')[0].props.className.split(' ')
+  assert.equal(nearTitle.includes('truncate'), false, 'from lg the title wraps beside the map button')
+  assert.ok(nearTitle.includes('max-lg:line-clamp-2') && nearTitle.includes('max-lg:text-lg'), 'on the phone bar it is the 18px title on two lines at most, not cut with dots')
   assert.match(view.text(), /13 oto yıkama bulundu/)
   assert.match(view.text(), /Konumunuz bulunuyor…Size en yakın yıkamacıları sıralayalım/)
   const map = () => view.page.find(n => n.type === 'map-stub')[0].props

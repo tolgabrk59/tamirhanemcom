@@ -21,9 +21,13 @@ import {
 
 // Label and icon pairs of mobile Campaigns.tsx:364-369.
 const CHIP_ICONS: Record<CampaignChip, LucideIcon> = { all: LayoutGrid, ending_soon: Flame, highest_discount: Tag, newest: Clock }
-const chipBase = 'inline-flex shrink-0 items-center gap-1.5 min-h-11 lg:min-h-12 px-3 rounded-xl border-[1.5px] text-sm lg:text-base whitespace-nowrap '
+// Phone Campaigns.tsx filter chip: 38 high, 10 radius, 12 type, 14 icon; the ::before adds 3px above and below, so the touch stays 44.
+const chipBase = 'relative inline-flex shrink-0 items-center gap-[5px] lg:gap-1.5 min-h-[38px] lg:min-h-12 px-3 rounded-[10px] lg:rounded-xl border-[1.5px] text-xs lg:text-sm whitespace-nowrap before:absolute before:inset-x-0 before:-top-[3px] before:-bottom-[3px] before:content-[""] '
 const chipOn = chipBase + 'bg-mobile-brand/20 border-mobile-brand font-semibold text-amber-900 dark:text-amber-200'
 const chipOff = chipBase + 'border-th-border/40 font-medium text-th-fg-sub'
+// Phone EmptyState of Campaigns.tsx: no box, centred in the tab. From lg the panel box of the web as before.
+const emptyBox = 'flex min-h-[calc(100dvh-19rem)] flex-col items-center justify-center px-10 py-8 text-center lg:min-h-0 lg:block lg:p-5 '
+  + 'lg:rounded-2xl lg:border lg:border-mobile-line lg:bg-white lg:shadow-[0_8px_24px_rgba(90,90,90,0.06)] dark:lg:border-th-border/30 dark:lg:bg-th-bg'
 
 /** Mobile Fırsatlar tab (Campaigns.tsx). */
 // `type` is the stored business type (useStoredServiceType); no feed is requested until it is read.
@@ -46,7 +50,7 @@ function CampaignFeed({type}:{type:ServiceMode}) {
             const Icon = CHIP_ICONS[c.id]
             return (
               <button type="button" className={chip === c.id ? chipOn : chipOff} key={c.id} aria-pressed={chip === c.id} onClick={() => setChip(c.id)}>
-                <Icon size={16} aria-hidden/>{c.label}
+                <Icon size={14} aria-hidden className="lg:w-4 lg:h-4"/>{c.label}
               </button>
             )
           })}
@@ -65,9 +69,13 @@ function CampaignFeed({type}:{type:ServiceMode}) {
           <button type="button" className={btn} onClick={refresh}>Tekrar dene</button>
         </div>
       ) : empty ? (
-        <div className={panel + ' text-center lg:p-5'}>
-          <strong className="block">{empty.title}</strong>
-          <p className="text-sm lg:text-base text-th-fg-sub">{empty.subtitle}</p>
+        <div className={emptyBox}>
+          {/* A struck tag (the app's tag-offoutline): the Solar tag with a slash over it. */}
+          <span aria-hidden className="mb-4 grid size-[72px] place-items-center rounded-full bg-[#FFF8E1] text-amber-900 dark:bg-amber-400/15 dark:text-amber-200 lg:hidden">
+            <span className="relative block"><Tag size={32}/><span className="absolute left-1/2 top-1/2 h-[2px] w-[42px] -translate-x-1/2 -translate-y-1/2 -rotate-45 rounded-full bg-current"/></span>
+          </span>
+          <strong className="block text-[17px] font-bold lg:text-base">{empty.title}</strong>
+          <p className="mt-1.5 text-[13px] leading-[19px] text-th-fg-sub lg:mt-3 lg:text-base lg:leading-normal">{empty.subtitle}</p>
         </div>
       ) : (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">

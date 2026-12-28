@@ -58,6 +58,74 @@ test('removed parts stay out of the page', () => {
   assert.equal(page.split('aria-label="Paylaş"').length, 2, 'one share button')
 })
 
+// ---- phone view (2026-12-28, mobile app 2.3.0 app/(screens)/service-detail.tsx) ----
+// The test renderer has no CSS, so the phone's rules are read from the source as whole class strings: a later edit
+// cannot drop one part of a rule unnoticed. Every phone rule is a max-lg: class (or a base with its lg: counterpart),
+// so from lg the page is as it was.
+test('phone view: the cover is full-bleed with white badges, the sheet and the action card (hero, glassBadge, contentSheet, quickActionsContainer)', () => {
+  const page = read(PAGE)
+  const cover = page.match(/<div className=\{cn\(panel, '([^']*)'\)}>\s*(?:\{\/\*[^*]*\*\/\s*)?<div className="(relative flex[^"]*)">/)
+  assert.ok(cover, 'the cover card')
+  for (const token of ['-mx-4', 'md:-mx-6', 'lg:mx-0', 'max-lg:rounded-none', 'max-lg:border-0', 'max-lg:bg-transparent', 'max-lg:shadow-none']) assert.ok(cover[1].split(' ').includes(token), 'edge to edge below lg, the card again from lg: ' + token)
+  assert.ok(cover[2].split(' ').includes('h-[242px]') && cover[2].includes('md:h-auto md:min-h-64 md:min-h-80') && !/\blg:/.test(cover[2]), '242px on the phone; from md the old minimum (256, then 320 from md) with no lg: rule')
+  const glass = page.match(/const glassBadge = '([^']*)'/)
+  for (const token of ['h-8', 'bg-white/95', 'text-[#5A5A5A]']) assert.ok(glass && glass[1].split(' ').includes(token), 'white badge: ' + token)
+  const badges = page.match(/<div className="absolute right-3 top-3 flex gap-1.5 lg:hidden">\s*<span className=\{glassBadge\}>([^\n]*)\n\s*<span className=\{glassBadge\}>([^\n]*)\n/)
+  assert.ok(badges, 'the score and "Onaylı" at the top right, below lg only')
+  assert.ok(badges[1].includes("average.toFixed(1).replace('.', ',')") && badges[2].includes('Onaylı'), 'the score alone, then Onaylı')
+  const share = page.match(/<button type="button" aria-label="Paylaş"[\s\S]*?className="([^"]*)"/)
+  assert.ok(share[1].includes('left-3 top-3') && share[1].includes('lg:left-auto lg:right-3') && share[1].includes('size-11'), 'the share button stays: top left on the phone, 44px, its old place from lg')
+  assert.match(page, /absolute left-3 top-3 flex max-w-\[70%\] flex-wrap gap-2[^"]*max-lg:top-\[68px\]/, 'the other cover badges sit under the share button on the phone')
+  assert.match(page, /max-lg:px-\[18px\] max-lg:pt-12 max-lg:pb-8/, 'the cover text keeps 32px below it: the sheet takes 18px, 14px stay')
+  assert.match(page, /relative !-mt-\[18px\] rounded-t-\[28px\] bg-th-bg px-4 pt-4 md:px-6 lg:contents/, 'the content sheet: 28px corners, 18px over the cover (important: the card\'s space-y-3 would otherwise win), 16px padding; from lg no box, so the actions sit on the white card as before')
+  assert.match(page, /grid grid-cols-3 divide-x divide-th-border\/20 !mt-0 px-2 py-3 max-lg:mb-4 max-lg:rounded-\[20px\] max-lg:border max-lg:border-\[#EFEFF2\] max-lg:bg-white max-lg:px-0 max-lg:py-3/, 'the three actions in their own white card, radius 20')
+  assert.match(page, /isFavorited \? 'border border-th-border\/20 bg-th-bg text-red-600 max-lg:border-0 max-lg:bg-gradient-to-b max-lg:from-\[#FF8A8A\] max-lg:to-\[#EF4444\] max-lg:text-white' : quickGold/, 'a saved business: a filled red circle with a white heart')
+  assert.match(page, /rounded-2xl border border-mobile-line bg-white p-1 dark:border-th-border\/30 dark:bg-th-bg max-lg:rounded-xl max-lg:border-0 max-lg:bg-\[#F1F1F4\]/, 'the tab tray: grey, radius 12')
+  assert.match(page, /min-h-11 lg:min-h-12 rounded-xl px-0\.25 text-\[13px\] font-semibold lg:text-base lg:font-bold max-lg:rounded-\[10px\] max-lg:whitespace-nowrap max-lg:tracking-tight min-\[380px\]:max-lg:tracking-normal/, 'the tabs: 13px, radius 10, 44px high, one line (tighter letters only under 380px)')
+  // A md: rule wins over a max-lg: one (Tailwind order): where a phone rule sets a property, no md: rule may set it.
+  for (const [, classes] of page.matchAll(/className="([^"]*)"/g)) {
+    const tokens = classes.split(/\s+/)
+    const phone = tokens.filter(token => /^(dark:)?max-lg:/.test(token)).map(token => token.slice(token.indexOf(':', 5) + 1))
+    for (const tablet of tokens.filter(token => token.startsWith('md:')).map(token => token.slice(3))) assert.ok(!phone.includes(tablet), 'md: and max-lg: on one property: ' + classes)
+  }
+})
+
+test('phone view: score box, status pill on one line, a grey box with an icon per figure, and the bottom bar (ozetKart, durumHap, metrikKutu, fabContainer)', () => {
+  const page = read(PAGE)
+  assert.match(page, /shrink-0 rounded-2xl bg-mobile-icon px-4 py-3 text-center dark:bg-brand-500\/15 max-lg:w-24 max-lg:rounded-\[18px\] max-lg:border max-lg:border-\[#F5B300\]\/25 max-lg:bg-\[#FFFBEF\]/, 'the score box: 96px, radius 18')
+  assert.match(page, /max-lg:text-\[32px\] max-lg:font-black max-lg:leading-9/, 'the score: 32px')
+  assert.match(page, /inline-flex max-w-full items-center gap-2 rounded-full px-3 py-1\.5 text-xs lg:text-sm font-bold max-lg:gap-1\.5 max-lg:px-2\.5 max-lg:whitespace-nowrap/, 'the status pill never wraps')
+  assert.match(page, /max-lg:bg-\[#ECFDF5\] max-lg:text-\[#047857\]/, 'open: green on pale green, as mobile')
+  assert.match(page, /max-lg:bg-\[#FFF7E6\] max-lg:text-\[#B45309\]/, 'waiting: amber')
+  assert.match(page, /grid grid-cols-3 gap-2 text-center max-lg:gap-1\.5/, 'three figures in a row, 6px apart')
+  assert.match(page, /flex min-w-0 flex-col max-lg:items-center max-lg:gap-px max-lg:rounded-2xl max-lg:bg-\[#F8F8FA\] max-lg:px-0\.5 max-lg:py-2 dark:max-lg:bg-th-bg-alt/, 'each figure in its own grey box, radius 14')
+  assert.match(page, /<Icon size=\{14\} className="hidden text-\[#B78900\] max-lg:block dark:max-lg:text-mobile-brand" aria-hidden \/>/, 'its icon, below lg only')
+  assert.match(page, /max-lg:text-\[9px\] max-lg:font-semibold max-lg:text-\[#8A8A8A\] dark:max-lg:text-th-fg-sub">\{metric\.label\}/, 'the label: 9px, readable in dark mode')
+  assert.match(page, /bg-white px-5 pt-3 pb-\[calc\(1\.5rem\+env\(safe-area-inset-bottom\)\)\]/, 'the bar: 20px side padding')
+  assert.match(page, /: 'grid-cols-\[1fr_1\.6fr\]'\)/, 'the two buttons 1 : 1.6 at every width: two equal columns cut "Randevu Oluştur" in the 320px card')
+  assert.match(page, /min-h-\[52px\] lg:min-h-12 items-center justify-center gap-1\.5 whitespace-nowrap rounded-2xl lg:rounded-xl border-\[1\.5px\] lg:border border-mobile-brand/, 'Soru Sor: 52px, radius 16, 1.5px yellow border')
+  assert.match(page, /min-h-\[52px\] lg:min-h-12 items-center justify-center gap-1\.5 whitespace-nowrap btn-gold px-4 py-3 rounded-2xl lg:rounded-xl text-\[15px\] lg:text-base font-extrabold lg:font-bold/, 'Randevu Oluştur: 52px, radius 16, 15px')
+  assert.deepEqual([...page.matchAll(/(MessageCircle|Calendar|ArrowRight|CalendarX) className="(w-6 h-6 lg:w-4 lg:h-4 lg:shrink-0)"/g)].map(match => [match[1], match[2]]), [['MessageCircle', 'w-6 h-6 lg:w-4 lg:h-4 lg:shrink-0'], ['ArrowRight', 'w-6 h-6 lg:w-4 lg:h-4 lg:shrink-0'], ['Calendar', 'w-6 h-6 lg:w-4 lg:h-4 lg:shrink-0'], ['CalendarX', 'w-6 h-6 lg:w-4 lg:h-4 lg:shrink-0']], 'the four bar icons: 24px on the phone, 16px from lg, never squeezed there')
+  const disabled = page.match(/<button type="button" disabled aria-disabled="true"[^\n]*className="([^"]*)"><CalendarX /)[1].split(' ')
+  assert.ok(disabled.includes('lg:px-2') && !disabled.some(token => token.endsWith('whitespace-nowrap')), 'the closed button: a long reason wraps inside it')
+})
+
+test('the summary: icon, value and label in each figure box, in the mobile order', async () => {
+  const r = open({ answers: { '/api/services/5': shop('A', { success_rate: 44, avg_response_time_minutes: 60, unique_customer_count: 9 }) } })
+  await r.settle()
+  const figures = r.find(node => node.type === 'dl')[0].props.children
+  // Mobile metrikKutu: icon, value, label. From lg the icon is hidden and the value stays over the label.
+  assert.deepEqual(figures.map(box => box.props.children.map(part => part.type === 'dt' || part.type === 'dd' ? part.type : 'icon')), [['icon', 'dd', 'dt'], ['icon', 'dd', 'dt'], ['icon', 'dd', 'dt']])
+  for (const box of figures) {
+    const classes = box.props.className.split(' ')
+    assert.ok(classes.includes('flex-col') && !classes.some(token => /(^|:)(flex-(col|row)-reverse|flex-row|order-)/.test(token)), 'no width turns the value and the label around')
+  }
+  assert.deepEqual(figures.map(box => box.props.children[2].props.children), ['Tamamlanma', 'Yanıt süresi', 'Müşteri'])
+  assert.deepEqual(figures.map(box => box.props.children[1].props.children), ['%44', '1 sa', '9'])
+  assert.ok(figures.every(box => box.props.children[0].props.size === 14 && box.props.children[0].props['aria-hidden'] === true))
+  assert.equal(r.find(node => node.props['aria-label'] === 'Paylaş').length, 1, 'the share button is still drawn')
+})
+
 /** The real page; answers maps a path to { status, body } or a promise of it. */
 function open({ answers, id = '5', query = '', enabled = ['car_wash'], campaigns = [], user = null, allow = () => true }) {
   const nav = { id, query, pushed: [], api: [], enabled, calls: [], events: [] }

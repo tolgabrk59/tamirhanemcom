@@ -14,8 +14,9 @@ import { cn } from '@/lib/utils'
 import { usePanelNav } from './PanelNav'
 
 // Mobile tab bar colours (app/(tabs)/_layout.tsx COLORS).
+// Both dark on the yellow ground, like the app's; the selected tab is told by its highlight and bold label.
 const ACTIVE_ICON = '#5A5A5A'
-const INACTIVE_ICON = '#7A7A7A'
+const INACTIVE_ICON = '#5A5A5A'
 
 // Rail width (icon over its label); PanelShell clears it from lg with lg:pl-20.
 export const RAIL_WIDTH = 'w-20'

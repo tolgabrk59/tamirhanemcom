@@ -54,13 +54,15 @@ async function run(browser,origin,width){
   // Place and size of the header parts; the two pages must agree.
   const header=async()=>{await page.evaluate(()=>document.fonts.ready);return main.evaluate(root=>{
     const h1=root.querySelector('h1'),r=n=>{const b=n.getBoundingClientRect();return [b.left,b.top,b.height].map(Math.round)},s=getComputedStyle(h1),sub=h1.nextElementSibling
-    return {title:r(h1),font:[s.fontFamily,s.fontSize,s.fontWeight,s.letterSpacing],sub:r(sub),subSize:getComputedStyle(sub).fontSize,icon:r(h1.parentElement.previousElementSibling),back:r([...root.querySelectorAll('button')].find(b=>b.textContent.trim()==='Geri')),summary:r(root.querySelector('[aria-label="Profil Özeti"]')).slice(0,2)}
+    // The icon slot only when it is drawn: on a page with the phone bar (PanelPage) the h1's previous sibling is the phone Geri (hidden from lg).
+    const icon=h1.parentElement.previousElementSibling
+    return {title:r(h1),font:[s.fontFamily,s.fontSize,s.fontWeight,s.letterSpacing],sub:r(sub),subSize:getComputedStyle(sub).fontSize,icon:icon&&icon.tagName!=='BUTTON'&&icon.getBoundingClientRect().width>0?r(icon):null,back:r([...root.querySelectorAll('button')].find(b=>b.textContent.trim()==='Geri')),summary:r(root.querySelector('[aria-label="Profil Özeti"]')).slice(0,2)}
   })}
   const uncut=async n=>assert.deepEqual(await main.getByRole('group',{name:'Durum'}).locator('button span').evaluateAll(list=>list.filter(x=>x.scrollWidth>x.clientWidth).map(x=>x.textContent)),[],'filter label cut '+n)
   step('RATINGS')
   await go('/profilim/degerlendirmeler','car_wash'); await region('Değerlendirmeler').waitFor(); await main.getByText('Ayşe Yılmaz').waitFor(); await pause(400)
   assert.ok(asked.includes('/api/user/likescar_wash')); await main.getByText('Oto yıkama değerlendirmeleriniz').waitFor(); await fits('ratings'); await layout(region('Profil Özeti'),region('Değerlendirmeler')); await look(main.getByRole('heading',{name:'Profil Özeti'}),['rgb(245, 158, 11)','14px']); await shot('degerlendirmeler'); const ratingsHeader=await header()
-  if(width>=1024){const {title,back,icon,font}=ratingsHeader;assert.deepEqual([back[2],icon[2],font[1],title[0]-back[0]],[44,0,'30px',56],'desktop title row');assert.ok(back[1]<title[1]+title[2]&&back[1]+back[2]>title[1],'arrow beside the title')}
+  if(width>=1024){const {title,back,icon,font}=ratingsHeader;assert.deepEqual([back[2],icon,font[1],title[0]-back[0]],[44,null,'30px',56],'desktop title row, no icon drawn');assert.ok(back[1]<title[1]+title[2]&&back[1]+back[2]>title[1],'arrow beside the title')}
   else assert.deepEqual([ratingsHeader.back[2],ratingsHeader.icon[2],ratingsHeader.font[1]],[0,36,'20px'],'phone header')
   await main.getByRole('tab',{name:/Beğeni/}).click(); await region('Beğeniler').waitFor(); await pause(400); await shot('begeniler')
   state.failProfile=true; await go('/profilim/degerlendirmeler',''); await region('Değerlendirmeler').waitFor(); await main.getByText('Kullanıcı',{exact:true}).waitFor(); await main.getByText('Tüm değerlendirmeleriniz').waitFor(); assert.ok(asked.includes('/api/user/likes')&&!asked.includes('/api/user/likescar_wash')); assert.equal(await region('Profil Özeti').locator('[data-photo-placeholder]').count(),1); await shot('degerlendirmeler-profil-hatasi'); state.failProfile=false
@@ -70,7 +72,14 @@ async function run(browser,origin,width){
     const h1=main.getByRole('heading',{level:1}); assert.equal(await h1.innerText(),'Soru ve Yanıtlarım'); assert.ok(await h1.evaluate(n=>n.scrollWidth<=n.clientWidth),'h1 cut')
     // The business page has a notice between the header and the summary.
     const own=await header(); if(owner)own.summary=ratingsHeader.summary
-    assert.deepEqual(own,ratingsHeader,'same header as the ratings page'); await uncut('at rest')
+    if(width<1024){
+      // Below lg this page is the app's bar (AccountPage → PanelPage PHONE_BAR): the title and its subtitle inside the
+      // 80px yellow bar, 18px bold (phoneBar.ts PHONE_H1); the ratings page keeps its own header under the bar, so the two
+      // are compared from lg only.
+      assert.ok(own.title[1]>=0&&own.title[1]+own.title[2]<=80&&own.sub[1]+own.sub[2]<=80,'bar header: title '+own.title+', sub '+own.sub)
+      assert.deepEqual([own.font[1],own.font[2]],['18px','700'],'the bar title is 18px bold')
+    } else assert.deepEqual(own,ratingsHeader,'same header as the ratings page')
+    await uncut('at rest')
     // Every choice, bold when chosen: no label is cut and no button moves.
     for(const w of {390:[360,390],1366:[1024,1280,1366]}[width]||[width]){
       await page.setViewportSize({width:w,height:width===390?844:900}); await pause(200); let places

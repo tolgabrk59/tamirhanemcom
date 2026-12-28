@@ -352,7 +352,7 @@ export function HomeSearch({ query, onChange, signedIn, categories }: {
   return (
     <div className="relative min-w-0" ref={root}
       onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))hide()}}>
-      <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-th-fg-sub pointer-events-none" />
+      <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-mobile-brand pointer-events-none lg:left-3 lg:w-4 lg:h-4 lg:text-th-fg-sub" />
       <input id="wash-search" name="search" autoComplete="off" type="search" enterKeyHint="search" value={query}
         role="combobox" aria-autocomplete="list" aria-expanded={visible} aria-controls={visible?'wash-results':undefined}
         aria-activedescendant={active>=0?'wash-option-'+active:undefined}
@@ -373,7 +373,8 @@ export function HomeSearch({ query, onChange, signedIn, categories }: {
             else {show(true);requestAnimationFrame(()=>submit.current?.())}
           }
         }}
-        placeholder="Servis, hizmet ya da kategori ara..." aria-label="Ara" className="input-dark !pl-9" />
+        placeholder="Servis, hizmet ya da kategori ara..." aria-label="Ara"
+        className="input-dark h-11 !pl-11 rounded-full border-[1.5px] border-[#FDE9A8] bg-white text-mobile-ink shadow-[0_4px_14px_rgba(90,90,90,0.10)] placeholder:text-[#BDBDBD] focus:border-mobile-brand focus:shadow-[0_0_0_3px_rgba(255,197,7,0.2)] dark:border-mobile-brand/50 dark:bg-th-bg dark:text-th-fg lg:h-auto lg:!pl-9 lg:rounded-xl lg:border lg:border-[var(--input-border)] lg:bg-[var(--input-bg)] lg:text-[rgb(var(--th-fg))] lg:shadow-none lg:placeholder:text-[var(--input-placeholder)] lg:focus:border-[var(--input-focus-border)] lg:focus:shadow-[0_0_0_3px_var(--input-focus-ring)]" />
       {visible && (
         <div className="absolute left-0 right-0 top-full mt-2 z-30 max-h-[var(--wash-height,55dvh)] overflow-y-auto overscroll-contain rounded-2xl border border-th-border/30 bg-th-bg shadow-xl p-2 text-left"
           onMouseDown={e=>e.preventDefault()}>

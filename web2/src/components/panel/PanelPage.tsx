@@ -1,7 +1,9 @@
 'use client'
 
+import { ArrowLeft } from '@/components/icons'
 import { cn } from '@/lib/utils'
 import { useGoBack } from './useGoBack'
+import { PHONE_ACTIONS, PHONE_BACK, PHONE_BAR, PHONE_BLEED, PHONE_H1, PHONE_SUB, PHONE_TITLE, PHONE_TITLE_BLOCK, phonePullTop } from './phoneBar'
 
 export type PanelVariant = 'list' | 'grid' | 'form' | 'split'
 
@@ -47,6 +49,9 @@ const COLUMNS = { 1: '', 2: 'md:grid md:grid-cols-2 md:items-start md:gap-4', 3:
 const isPad = (token: string) => /^(md:)?(p|px|py|pt|pb)-/.test(token)
 const isTop = (token: string) => /^(md:)?(p|py|pt)-/.test(token)
 const isBottom = (token: string) => /^(md:)?(p|py|pb)-/.test(token)
+/** Opt-in of a page: on the phone its content meets the titled bar with no gap (a cover photo that starts at the bar). */
+const FLUSH = 'bar-flush'
+
 
 /**
   Vertical padding of the page box. Defaults: 16px top and bottom on the phone, 24px from md. A given
@@ -81,28 +86,37 @@ export default function PanelPage({
   // the blocks as they did before the shell.
   const tokens = (className ?? '').split(/\s+/).filter(Boolean)
   const padding = paddingClasses(tokens)
-  const rest = tokens.filter(token => !isPad(token))
+  const rest = tokens.filter(token => !isPad(token) && token !== FLUSH)
   const direct = !aside && columns === 1
   // With space-y on the box the header's own margin would double the gap to the first block.
   const spaced = direct && rest.some(token => token.startsWith('space-y-'))
   const width = aside ? 'max-w-6xl' : WIDTH[variant]
+  // A titled row is the bar on the phone (PHONE_BAR); title-less pages keep the old row, and the bar as it was.
+  const titled = !!title
+  // The titled row is the bar on the phone: it undoes the box's top padding there and bleeds to the screen edges.
+  const phoneBar = titled && cn(PHONE_BAR, PHONE_BLEED, phonePullTop(tokens))
   return (
     <div data-panel-page className={cn('mx-auto w-full px-4 md:px-6 xl:px-8', LEFT[width], padding, width, direct && rest)}>
       {header && (
-        <div className={cn('flex items-center gap-3', !spaced && 'mb-4')}>
+        <div data-panel-title={titled ? '' : undefined} className={cn('flex items-center gap-3', phoneBar, !spaced && 'mb-4', titled && tokens.includes(FLUSH) && 'max-lg:mb-0')}>
+          {titled && (
+            <button type="button" onClick={onBack ?? goBack} aria-label="Geri" className={PHONE_BACK}>
+              <ArrowLeft size={20} />
+            </button>
+          )}
           {back && (
-            <button type="button" onClick={onBack ?? goBack} aria-label="Geri" className={cn('w-11 h-11 items-center justify-center text-th-fg', onBack ? 'flex' : 'hidden lg:flex')}>
+            <button type="button" onClick={onBack ?? goBack} aria-label="Geri" className={cn('w-11 h-11 shrink-0 items-center justify-center text-th-fg', !titled && onBack ? 'flex' : 'hidden lg:flex')}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 18l-6-6 6-6" /></svg>
             </button>
           )}
-          {icon && <div className="w-9 h-9 flex items-center justify-center">{icon}</div>}
+          {icon && <div className={cn('w-9 h-9 shrink-0 items-center justify-center', titled ? 'hidden lg:flex' : 'flex')}>{icon}</div>}
           {title && (
-            <div className="min-w-0 flex-1">
-              <h1 className={cn('font-display text-2xl lg:text-3xl font-extrabold tracking-tight text-th-fg', !wrapTitle && 'truncate')}>{title}</h1>
-              {subtitle && <p className="text-sm lg:text-base text-th-fg-sub">{subtitle}</p>}
+            <div className={cn('min-w-0 flex-1', titled && PHONE_TITLE_BLOCK)}>
+              <h1 className={cn('font-display text-2xl lg:text-3xl font-extrabold tracking-tight text-th-fg', titled && cn(PHONE_H1, PHONE_TITLE), !wrapTitle && 'lg:truncate')}>{title}</h1>
+              {subtitle && <p className={cn('text-sm lg:text-base text-th-fg-sub', titled && cn(PHONE_SUB, PHONE_TITLE))}>{subtitle}</p>}
             </div>
           )}
-          {actions && <div className="flex items-center gap-2 ml-auto">{actions}</div>}
+          {actions && <div data-panel-actions={titled ? '' : undefined} className={cn('flex items-center gap-2 ml-auto', titled && PHONE_ACTIONS)}>{actions}</div>}
         </div>
       )}
       {direct ? children : aside ? (

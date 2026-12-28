@@ -256,7 +256,8 @@ module.exports=async function runDiscounts(browser,origin,width,state){
     assert.equal(await page.evaluate(()=>scrollY),0)
     const title=await page.getByRole('heading',{level:1,name:'İndirimli Yıkamalar',exact:true}).boundingBox()
     const top=await feed.evaluate(el=>el.getBoundingClientRect().top)
-    assert.ok(title.y>=(width===390?56:0) && top>title.y && top<280,'title '+title.y+', list '+top)
+    // 390: the title is the app's bar title now (PanelPage PHONE_BAR): inside the 80px yellow bar, the list under it.
+    assert.ok((width===390?title.y>=0&&title.y<80:title.y>=0) && top>title.y+title.height && top<280,'title '+title.y+', list '+top)
     console.log(width,'home link list top',top)
     await page.screenshot({path:out+'/landing-'+width+'.png'})
     const before=statusCalls

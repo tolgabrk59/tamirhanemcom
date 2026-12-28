@@ -80,14 +80,55 @@ test('aside: a two-column grid wraps the content and the aside; the content box 
 })
 
 test('a header with space-y on the box loses its own mb-4; without space-y it keeps it', () => {
-  assert.match(render({ title: 'T', className: 'space-y-5' }, [React.createElement('p', { key: 'a' }, 'A')]), /<div class="flex items-center gap-3">/, 'no margin with space-y')
-  assert.match(render({ title: 'T' }, [React.createElement('p', { key: 'a' }, 'A')]), /<div class="flex items-center gap-3 mb-4">/)
+  assert.match(render({ title: 'T', className: 'space-y-5' }, [React.createElement('p', { key: 'a' }, 'A')]), /<div data-panel-title="" class="flex items-center gap-3 max-lg:sticky[^"]*">/, 'no margin with space-y')
+  assert.match(render({ title: 'T' }, [React.createElement('p', { key: 'a' }, 'A')]), /<div data-panel-title="" class="flex items-center gap-3 max-lg:sticky[^"]* mb-4">/)
 })
 
-test('the title is cut by default; only wrapTitle lets it take a second line', () => {
+test('the title is cut by default; only wrapTitle lets it take a second line (from lg: on the phone bar it is always cut)', () => {
   const body = [React.createElement('p', { key: 'a' }, 'A')]
-  assert.match(render({ title: 'T' }, body), /<h1 class="font-display text-2xl lg:text-3xl font-extrabold tracking-tight text-th-fg truncate">T<\/h1>/)
-  assert.match(render({ title: 'T', wrapTitle: true }, body), /<h1 class="font-display text-2xl lg:text-3xl font-extrabold tracking-tight text-th-fg">T<\/h1>/)
+  const classes = props => /<h1 class="([^"]*)">T<\/h1>/.exec(render({ title: 'T', ...props }, body))[1].split(' ')
+  const phone = ['max-lg:text-lg', 'max-lg:leading-6', 'max-lg:font-bold', 'max-lg:text-[#4A4A4A]', 'font-display', 'text-2xl', 'lg:text-3xl', 'font-extrabold', 'tracking-tight', 'text-th-fg']
+  const cut = (props, phoneCut, deskCut) => {
+    const list = classes(props)
+    for (const token of phone) assert.ok(list.includes(token), token)
+    // On the phone the title wraps to two lines instead of being cut; `truncate` is the desktop's (lg:truncate) only.
+    assert.ok(list.includes('max-lg:line-clamp-2') && !list.includes('truncate') && !list.includes('max-lg:truncate'), 'two lines on the phone, never a dotted cut')
+    assert.equal(list.includes('lg:truncate'), deskCut, 'cut from lg')
+  }
+  cut({}, true, true)
+  cut({ wrapTitle: true }, true, false)
+})
+
+// The mobile app's GlobalHeader (mobil-karsilastirma: m-randevular-1, m-01-ilk): below lg the titled row is the yellow
+// bar itself: sticky in the flow at the top of the page, 80px at least and as tall as its content; a round 44px Geri at
+// its left, title and subtitle centred in #4A4A4A (5.59:1 on #FFC507), the actions on a second row.
+test('a titled row is the phone bar: sticky, a grid with 80px at least, a round 44px Geri; the page arrow waits for lg; a title-less row is the old one', () => {
+  const body = [React.createElement('p', { key: 'a' }, 'A')]
+  const html = render({ title: 'T', subtitle: 'S', back: true, actions: React.createElement('button', { key: 'b' }, 'X') }, body)
+  const row = /<div data-panel-title="" class="([^"]*)"/.exec(html)[1].split(' ')
+  const { PHONE_BAR } = load(path.join('src', 'components', 'panel', 'phoneBar.ts'))
+  const { PHONE_BLEED } = load(path.join('src', 'components', 'panel', 'phoneBar.ts'))
+  for (const token of (PHONE_BAR + ' ' + PHONE_BLEED + ' max-lg:-mt-4 md:max-lg:-mt-6').split(' ')) assert.ok(row.includes(token), token)
+  assert.doesNotMatch(html, /max-lg:fixed|max-lg:h-20|pointer-events-none/, 'nothing fixed, no height to keep in step elsewhere')
+assert.match(html, /<div data-panel-actions="" class="flex items-center gap-2 ml-auto max-lg:col-start-1 max-lg:col-span-3 max-lg:row-start-2[^"]*">/, 'the actions take the second row, over the whole width of the bar')
+  const backs = [...html.matchAll(/<button type="button" aria-label="Geri" class="([^"]*)"/g)].map(m => m[1])
+  assert.equal(backs.length, 2, 'the bar Geri and the page arrow')
+  assert.match(backs[0], /^lg:hidden max-lg:col-start-1 max-lg:row-start-1 max-lg:self-center max-lg:flex shrink-0 items-center justify-center w-11 h-11 rounded-full bg-white\/25 /, 'the bar Geri: 44px, in the grid, hidden from lg')
+  assert.match(backs[1], /^w-11 h-11 shrink-0 items-center justify-center text-th-fg hidden lg:flex$/, 'the page arrow waits for lg (it took onBack on the phone before)')
+  assert.match(html, /<div class="min-w-0 flex-1 max-lg:col-start-2 max-lg:row-start-1 max-lg:self-center max-lg:py-2 max-lg:text-center"><h1 /, 'the title block is the centred second column of the grid, with 8px above and below')
+  assert.match(html, /<p class="text-sm lg:text-base text-th-fg-sub max-lg:line-clamp-2 max-lg:leading-5 max-lg:text-\[#4A4A4A\]">S<\/p>/, 'the subtitle keeps th-fg-sub from lg, two lines on the bar')
+  assert.equal((html.match(/<h1/g) || []).length, 1, 'one h1')
+  assert.match(render({ title: 'T', onBack: () => {} }, body), /<button type="button" aria-label="Geri" class="lg:hidden[^"]*"><svg[^>]*lucide lucide-arrow-left/, 'the bar Geri is drawn first')
+  // The page box's own top padding, undone on the phone only; its defaults when the page names none.
+  const { phonePullTop } = load(path.join('src', 'components', 'panel', 'phoneBar.ts'))
+assert.equal(phonePullTop([]), 'max-lg:-mt-4 md:max-lg:-mt-6', 'the defaults of paddingClasses')
+assert.equal(phonePullTop(['pt-0', 'space-y-5']), 'max-lg:-mt-0 md:max-lg:-mt-0', 'pt-0 stays 0 on md too (repeated for md, like paddingClasses)')
+assert.equal(phonePullTop(['py-6', 'md:pt-2', 'pb-2']), 'max-lg:-mt-6 md:max-lg:-mt-2', 'below lg only, from a table of written-out classes (a bare -mt-6 lifted the desktop title row); p and py count as the top; md as itself; pb is not the top')
+assert.equal(phonePullTop(['pt-[13px]', 'md:pt-3']), 'md:max-lg:-mt-3', 'an unknown value gives no class: nothing Tailwind would not have made')
+assert.equal(phonePullTop(['pt-[13px]']), 'max-lg:-mt-4 md:max-lg:-mt-6', 'an unknown value alone falls back to the defaults')
+  const plain = render({ back: true }, body)
+  assert.doesNotMatch(plain, /data-panel-title/, 'a title-less row is not the bar')
+  assert.match(plain, /<div class="flex items-center gap-3 mb-4"><button type="button" aria-label="Geri" class="w-11 h-11 shrink-0 items-center justify-center text-th-fg hidden lg:flex">/, 'and keeps the old row: the arrow hidden on the phone')
 })
 
 test('padding: a given side overrides only itself; the other side keeps 16px / 24px from md; pt-0 stays 0 on md', () => {

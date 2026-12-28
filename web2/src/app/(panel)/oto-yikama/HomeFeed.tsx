@@ -22,13 +22,14 @@ const tiles = ' sm:grid sm:grid-cols-5 sm:snap-none sm:overflow-visible sm:pb-0'
 const spread = ' sm:grid sm:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] sm:snap-none sm:overflow-visible sm:pb-0'
 const card = 'shrink-0 snap-start sm:w-auto rounded-2xl border border-th-border/30 bg-th-bg overflow-hidden'
 
-function Header({ icon, title, href, badge, children }: { icon: React.ReactNode; title: string; href?: string; badge?: number; children?: React.ReactNode }) {
+function Header({ icon, title, href, badge, solidBadge, children }: { icon: React.ReactNode; title: string; href?: string; badge?: number; solidBadge?: boolean; children?: React.ReactNode }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-3">
       <h2 className="flex items-center gap-2 text-lg font-display font-bold text-th-fg">
         {icon}
         {title}
-        {badge !== undefined && <span className="rounded-full bg-brand-500/15 text-brand-500 text-xs font-bold px-2 py-0.5">{badge}</span>}
+        {/* Phone "Hizmetler": the filled yellow count of mobile serviceBadge; from sm the pale pill again. */}
+        {badge !== undefined && <span className={'rounded-full px-2 py-0.5 text-xs font-bold ' + (solidBadge ? 'bg-mobile-brand py-1 text-white sm:bg-brand-500/15 sm:py-0.5 sm:text-brand-500' : 'bg-brand-500/15 text-brand-500')}>{badge}</span>}
       </h2>
       <div className="flex items-center gap-3 shrink-0">
         {children}
@@ -51,12 +52,13 @@ function Photo({ src, className }: { src: string | null; className: string }) {
 function SampleBadge({ show }: { show?: boolean }) {
   return show ? <span title={ORNEK_ISLETME_ACIKLAMA} className="inline-block rounded bg-th-fg/10 px-1.5 py-0.5 text-[10px] font-semibold text-th-fg-sub">Örnek İşletme</span> : null
 }
-function Rating({ service, count }: { service: Pick<HomeService, 'rating' | 'reviewCount'>; count?: boolean }) {
+function Rating({ service, count, className }: { service: Pick<HomeService, 'rating' | 'reviewCount'>; count?: boolean; className?: string }) {
   return (
-    <span className="inline-flex items-center gap-1 text-xs font-semibold text-th-fg">
+    <span className={'inline-flex items-center gap-1 text-xs font-semibold text-th-fg ' + (className ?? '')}>
       <Star className="w-3.5 h-3.5 fill-[#F5B400] text-[#F5B400]" />
       {ratingText(service.rating, service.reviewCount)}
-      {count && service.reviewCount > 0 && <span className="font-normal text-th-fg-muted">({service.reviewCount})</span>}
+      {/* Phone cards give the room to the distance; the count in brackets is read from sm on. */}
+      {count && service.reviewCount > 0 && <span className="hidden font-normal text-th-fg-muted sm:inline">({service.reviewCount})</span>}
     </span>
   )
 }
@@ -65,15 +67,18 @@ function Rating({ service, count }: { service: Pick<HomeService, 'rating' | 'rev
 export function Categories({ categories }: { categories: HomeCategory[] }) {
   return (
     <section className="section-container mb-10">
-      <Header icon={<Droplets className="w-5 h-5 text-th-fg icon-accent" />} title="Hizmetler" badge={categories.length} />
+      <Header icon={<Droplets className="w-5 h-5 text-th-fg icon-accent" />} title="Hizmetler" badge={categories.length} solidBadge />
       <div className={row + tiles}>
         {categories.map((c) => (
-          <Link key={c.id} href={`/servis-ara?tip=car_wash&hizmet=${c.key}`} className="shrink-0 snap-start w-28 sm:w-auto text-center group">
-            <span className="mx-auto w-14 h-14 flex items-center justify-center">
-              {c.icon ? <img src={c.icon} alt="" loading="lazy" className="w-10 h-10 object-contain" /> : <Droplets className="w-9 h-9 text-th-fg icon-accent" />}
+          <Link key={c.id} href={`/servis-ara?tip=car_wash&hizmet=${c.key}`} className="shrink-0 snap-start sm:w-auto text-center group">
+            {/* Phone categoryChip: a round-edged pill (round icon outline + name), the price in a line under it. */}
+            <span className="mx-auto flex items-center rounded-full border border-mobile-line bg-th-bg py-2 pl-2 pr-3 shadow-[0_2px_8px_rgba(90,90,90,0.06)] dark:border-th-border/40 sm:block sm:w-auto sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none">
+            <span className="grid size-8 shrink-0 place-items-center rounded-full border border-mobile-brand bg-mobile-brand/10 sm:mx-auto sm:size-14 sm:border-0 sm:bg-transparent">
+              {c.icon ? <img src={c.icon} alt="" loading="lazy" className="size-[22px] object-contain sm:size-10" /> : <Droplets className="size-5 text-th-fg icon-accent sm:size-9" />}
             </span>
-            <span className="mt-1.5 block text-xs font-semibold text-th-fg truncate group-hover:underline">{c.name}</span>
-            {c.startingPrice !== null && <span className="block text-[11px] text-th-fg-sub leading-tight">{formatMoney(c.startingPrice)}&apos;den başlayan fiyatlar</span>}
+            <span className="ml-2 block max-w-[90px] text-left text-xs font-semibold leading-4 text-th-fg truncate group-hover:underline sm:ml-0 sm:mt-1.5 sm:max-w-none sm:text-center">{c.name}</span>
+            </span>
+            {c.startingPrice !== null && <span className="mt-1 block text-[9px] leading-tight text-th-fg-muted sm:mt-0 sm:text-[11px] sm:text-th-fg-sub">{formatMoney(c.startingPrice)}&apos;den başlayan fiyatlar</span>}
           </Link>
         ))}
       </div>
@@ -109,9 +114,10 @@ export function DiscountedWashes({ items, ctx, signedIn }: { items: Discounted[]
                   {!!item.district && <span className="truncate">&nbsp;· {item.district}</span>}
                 </p>
                 {item.startingFrom && item.startingFrom.final < item.startingFrom.original ? (
-                  <p className="text-xs">
-                    <span className="line-through text-th-fg-muted">{formatMoney(item.startingFrom.original)}</span>{' '}
-                    <span className="font-bold text-th-fg">{formatMoney(item.startingFrom.final)}</span>
+                  // Phone discountedStartingFromRow: the old price small and struck through, the new one red and extra bold.
+                  <p className="flex flex-wrap items-baseline gap-x-1 text-xs sm:block">
+                    <span className="text-[10px] line-through text-[#94A3B8] dark:text-th-fg-muted sm:text-xs sm:text-th-fg-muted">{formatMoney(item.startingFrom.original)}</span>{' '}
+                    <span className="text-[12.5px] font-extrabold text-[#D93A3A] dark:text-red-400 sm:text-xs sm:font-bold sm:text-th-fg">{formatMoney(item.startingFrom.final)}</span>
                     <span className="text-th-fg-sub">&apos;den başlayan</span>
                   </p>
                 ) : item.startingFrom ? (
@@ -119,7 +125,7 @@ export function DiscountedWashes({ items, ctx, signedIn }: { items: Discounted[]
                 ) : null}
               </div>
             </Link>
-            <button type="button" aria-haspopup="dialog" onClick={() => show(item)} className="m-2.5 mt-0 min-h-11 rounded-lg border border-th-border/40 py-1.5 text-xs font-semibold text-th-fg hover:bg-th-fg/5">Detaylar</button>
+            <button type="button" aria-haspopup="dialog" onClick={() => show(item)} className="mx-2 mb-2 mt-1 min-h-11 rounded-xl bg-[#FFC107] py-1.5 text-xs font-extrabold text-[#5A5A5A] hover:brightness-95 sm:mx-2.5 sm:mb-0 sm:mt-0 sm:rounded-lg sm:border sm:border-th-border/40 sm:bg-transparent sm:text-th-fg sm:hover:bg-th-fg/5 sm:hover:brightness-100">Detaylar</button>
           </div>
         ))}
       </div>
@@ -131,29 +137,40 @@ export function DiscountedWashes({ items, ctx, signedIn }: { items: Discounted[]
 }
 
 function ServiceCard({ service, nearby }: { service: HomeService; nearby?: boolean }) {
-  const amenities: [typeof Wifi, boolean | null | undefined, string][] = [
-    [CircleParking, service.has_parking, 'Otopark'],
-    [Wifi, service.has_wifi, 'Wi-Fi'],
-    [Coffee, service.has_tea_coffee, 'Çay/kahve'],
-    [CreditCard, service.accepts_credit_card, 'Kredi kartı'],
+  // Phone compactAmenityIcon colours of mobile ServiceCardCompact; the web keeps one accent colour from sm.
+  const amenities: [typeof Wifi, boolean | null | undefined, string, string][] = [
+    [CircleParking, service.has_parking, 'Otopark', 'text-[#4CAF50]'],
+    [Wifi, service.has_wifi, 'Wi-Fi', 'text-[#2196F3]'],
+    [Coffee, service.has_tea_coffee, 'Çay/kahve', 'text-[#795548]'],
+    [CreditCard, service.accepts_credit_card, 'Kredi kartı', 'text-[#FF9800]'],
   ]
+  const known = amenities.some(([, on]) => on != null)
+  // Mobile shows the rating on the left and the distance on the right; the old web rule (the nearest list: the
+  // distance instead of the rating) stays from sm.
+  const instead = !!nearby && service.distance != null
   return (
-    <Link href={`/servis-ara/${service.id}`} className={card + ' w-44 block hover:border-brand-500/40'}>
+    <Link href={`/servis-ara/${service.id}`} className={card + ' w-[170px] sm:w-44 block hover:border-brand-500/40'}>
       <span className="relative block">
-      <Photo src={service.image} className="w-full h-24 sm:h-auto sm:aspect-video" />
-        {service.available === false && <span className="absolute left-2 top-2 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-semibold text-white">Randevuya kapalı</span>}
+      <Photo src={service.image} className="w-full h-[100px] sm:h-auto sm:aspect-video" />
+        <span aria-hidden className={'absolute left-2 top-2 size-2.5 rounded-full border-2 border-white sm:hidden ' + (service.available === false ? 'bg-[#FF5252]' : 'bg-[#00D4AA]')} />
+        {service.available === false && <span className="absolute left-6 top-2 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-semibold text-white sm:left-2">Randevuya kapalı</span>}
       </span>
-      <span className="block p-2.5 space-y-1">
+      <span className="block p-2 sm:p-2.5 space-y-1">
         <span className="block font-semibold text-sm text-th-fg truncate">{service.name}</span>
         <SampleBadge show={service.ornekIsletme} />
         <span className="flex items-center gap-1 text-xs text-th-fg-sub min-w-0"><MapPin className="w-3 h-3 shrink-0" /><span className="truncate">{service.district || '—'}</span></span>
         <span className="flex items-center justify-between gap-2">
-          {/* Nearest list: the distance replaces the rating once it is known (as on mobile). */}
-          {!(nearby && service.distance != null) && <Rating service={service} count={nearby} />}
-          {service.distance != null && <span className="rounded-full bg-[#FFC507]/15 px-2 py-0.5 text-[11px] font-semibold text-th-fg">{distanceText(service.distance, service.byRoad)}</span>}
+          <Rating service={service} count={nearby} className={instead ? 'sm:hidden' : undefined} />
+          {service.distance != null && <span className="shrink-0 truncate text-[10px] font-medium text-th-fg-sub sm:rounded-full sm:bg-[#FFC507]/15 sm:px-2 sm:py-0.5 sm:text-[11px] sm:font-semibold sm:text-th-fg">{distanceText(service.distance, service.byRoad)}</span>}
         </span>
-        <span className="flex items-center gap-2 pt-0.5">
-          {amenities.map(([Icon, on, label]) => <Icon key={label} aria-label={on ? label : undefined} aria-hidden={!on} className={'w-3.5 h-3.5 ' + (on ? 'text-th-fg icon-accent' : 'text-th-fg-muted/40')} />)}
+        {/* Phone compactAmenityRow: round icon seats divided by hairlines, drawn only when the business told its amenities. */}
+        <span className={(known ? 'flex' : 'hidden sm:flex') + ' items-center justify-center border-t border-th-border/30 pt-2 sm:justify-start sm:gap-2 sm:border-0 sm:pt-0.5'}>
+          {amenities.map(([Icon, on, label, colour], index) => <span key={label} className="contents sm:flex sm:items-center sm:gap-2">
+            {index > 0 && <span aria-hidden className="mx-2 h-3 w-px bg-[#E0E0E0] dark:bg-th-border/30 sm:hidden" />}
+            <span className="grid size-[22px] shrink-0 place-items-center rounded-full bg-[#F5F5F5] dark:bg-th-fg/10 sm:size-auto sm:bg-transparent">
+              <Icon aria-label={on ? label : undefined} aria-hidden={!on} className={'size-3 sm:w-3.5 sm:h-3.5 ' + (on ? colour + ' sm:text-th-fg sm:icon-accent' : 'text-[#CCC] dark:text-th-fg-muted/40 sm:text-th-fg-muted/40')} />
+            </span>
+          </span>)}
         </span>
       </span>
     </Link>

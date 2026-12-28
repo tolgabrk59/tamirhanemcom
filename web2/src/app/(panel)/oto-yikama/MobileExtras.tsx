@@ -108,12 +108,13 @@ export function RegionAlert({userId}:{userId?:number}){
   }
   if(!city && visibility!=='open')return null
   return <section aria-label="Bölge bekleme listesi" className="section-container mb-8">
-    <div className={panel+' !border-amber-400/50'}>
-      <div className="flex items-center gap-3">
-        <span className="grid size-11 place-items-center shrink-0"><MapPin size={28} className="text-th-fg icon-accent"/></span>
-        <div>
-          <h2 className="font-bold">Bölgenizdeki işletmeler ekleniyor</h2>
-          <p className="text-sm text-th-fg-sub">{joined && visibility==='open'
+    <div className={panel+' !border-amber-400/50 !rounded-[20px] lg:!rounded-2xl'}>
+      {/* Phone BolgeHaberKarti: 44 icon seat beside the text (top edges level), radius 20, padding 16. The icon stays a line icon. */}
+      <div className="flex items-start gap-3">
+        <span className="grid size-11 shrink-0 place-items-center lg:self-center"><MapPin size={28} className="text-th-fg icon-accent"/></span>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-[15.5px] leading-snug font-extrabold lg:text-base lg:leading-normal lg:font-bold">Bölgenizdeki işletmeler ekleniyor</h2>
+          <p className="mt-1 text-[12.5px] leading-[18px] text-th-fg-sub lg:mt-0 lg:text-sm lg:leading-5">{joined && visibility==='open'
             ? (place ? place+' için listedesiniz. ' : 'Listedesiniz. ')+'İlk işletme eklendiğinde size haber vereceğiz.'
             : 'Özenle seçtiğimiz oto yıkamalar çok yakında '+(place || 'bölgenizde')+'. Eklendiğinde ilk siz haberdar olun.'}</p>
         </div>

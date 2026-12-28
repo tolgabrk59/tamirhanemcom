@@ -15,21 +15,25 @@ const SHORTCUTS = [
   { href: '/asistan', icon: MessageCircle, title: 'Asistana sor', text: 'Sorunu yaz ya da fotoğraf gönder' },
   { href: '/servis-ara?tip=car_wash', icon: MapPin, title: 'Servis bul', text: 'Oto yıkama işletmelerini listele' },
 ]
-const card = panel + ' flex min-h-24 items-center !space-y-0 overflow-hidden !p-0 hover:brightness-105'
-const iconBox = 'ml-4 size-6 shrink-0 text-th-fg icon-accent'
+// Phone quickAccessCard: a small equal card, the icon above the short title, the text for the screen reader only, 88 high.
+// The phone scroller is as high as one card (88px), so its room equals the skeleton's; the cards keep their height (h-).
+const card = panel + ' flex min-h-[88px] flex-col items-center justify-center gap-1.5 text-center !space-y-0 overflow-hidden !p-0 !px-1 !py-2 hover:brightness-105 md:min-h-24 md:flex-row md:justify-start md:gap-0 md:!p-0 md:text-left'
+const iconBox = 'size-6 shrink-0 text-th-fg icon-accent md:ml-4'
+const textBox = 'min-w-0 flex-1 px-1 md:p-3'
+const scroll = 'flex h-[88px] gap-3 overflow-x-auto snap-x -mx-4 px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:grid md:h-auto md:grid-cols-3 md:auto-rows-fr md:mx-0 md:px-0 md:snap-none md:overflow-visible'
 
 function CampaignCard({ campaign }: { campaign: PlatformCampaign }) {
   const [broken, setBroken] = useState(false)
   const image = mediaUrl(campaign.campaign_image)
   const percent = percentText(campaign)
   return (
-    <Link href={'/firsatlar/kampanya/' + campaign.id} className={card}>
+    <Link href={'/firsatlar/kampanya/' + campaign.id} className={card + ' h-[88px] w-64 shrink-0 snap-start md:h-auto md:w-auto'}>
       {image && !broken ? (
         <span className="relative w-24 shrink-0 self-stretch md:w-20 lg:w-24">
           <img src={image} alt="" loading="lazy" onError={() => setBroken(true)} className="absolute inset-0 h-full w-full object-cover" />
         </span>
       ) : <Tag aria-hidden className={iconBox} />}
-      <span className="min-w-0 flex-1 p-3">
+      <span className={textBox}>
         <strong className="line-clamp-2 text-sm text-th-fg">{campaign.title}</strong>
         <span className="mt-1 flex items-center gap-1.5 text-xs text-th-fg-sub">
           {percent && <span className="shrink-0 font-bold text-red-600 dark:text-red-400">{percent}<span className="sr-only"> indirim</span></span>}
@@ -54,16 +58,17 @@ export default function HomeOffers() {
           </Link>
         )}
       </div>
-      <div className="grid auto-rows-fr gap-3 md:grid-cols-3">
-        {loading ? SHORTCUTS.map((item) => <div key={item.href} aria-hidden className="min-h-24 animate-pulse rounded-2xl bg-th-fg/5" />) : (
+      {/* Phone: with campaigns the row slides sideways (md:grid md:grid-cols-3 keeps the desktop grid); without them, or while reading, three equal cards. */}
+      <div className={loading || !shown.length ? 'grid auto-rows-fr grid-cols-3 gap-2 md:grid-cols-3 md:gap-3' : scroll}>
+        {loading ? SHORTCUTS.map((item) => <div key={item.href} aria-hidden className="h-[88px] w-full animate-pulse rounded-2xl bg-th-fg/5 md:h-auto md:min-h-24" />) : (
           <>
             {shown.map((campaign) => <CampaignCard key={campaign.id} campaign={campaign} />)}
             {SHORTCUTS.slice(0, PLACES - shown.length).map(({ href, icon: Icon, title, text }) => (
-              <Link key={href} href={href} className={card}>
+              <Link key={href} href={href} className={card + (shown.length ? ' h-[88px] w-40 shrink-0 snap-start md:h-auto md:w-auto' : '')}>
                 <Icon aria-hidden className={iconBox} />
-                <span className="min-w-0 flex-1 p-3">
-                  <strong className="block text-sm text-th-fg">{title}</strong>
-                  <span className="mt-0.5 line-clamp-2 text-xs text-th-fg-sub">{text}</span>
+                <span className={textBox}>
+                  <strong className="block text-xs leading-tight text-th-fg md:text-sm md:leading-5">{title}</strong>
+                  <span className="sr-only md:not-sr-only md:mt-0.5 md:line-clamp-2 md:text-xs md:text-th-fg-sub">{text}</span>
                 </span>
               </Link>
             ))}

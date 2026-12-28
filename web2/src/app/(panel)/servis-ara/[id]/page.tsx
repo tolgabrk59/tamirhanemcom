@@ -28,8 +28,8 @@ import { offersWashKey } from '@/lib/discovery'
 import Image from 'next/image'
 import {
   ArrowLeft, ArrowRight, Bath, Calendar, CalendarX, Car, CarFront, CheckCircle, ChevronLeft, ChevronRight, Clock, Coffee, CreditCard,
-  Footprints, Heart, Images, Info, KeyRound, Loader2, MapPin, MessageCircle, Navigation, ParkingCircle, Quote, Send, Share2, Shield, Smartphone,
-  Snowflake, Sofa, Star, Truck, Tv, Wifi, type LucideIcon,
+  Award, BadgeCheck, Footprints, Heart, Images, Info, KeyRound, Loader2, MapPin, MessageCircle, Navigation, ParkingCircle, Quote, Send, Share2, Shield, Smartphone,
+  Snowflake, Sofa, Star, Truck, Tv, Users, Wifi, Zap, type LucideIcon,
 } from '@/components/icons'
 import { cn } from '@/lib/utils'
 import PanelPage from '@/components/panel/PanelPage'
@@ -46,11 +46,15 @@ const AMENITIES: [string, string, LucideIcon][] = [
 const heading = 'text-base font-bold text-th-fg'
 const more = 'min-h-11 lg:min-h-12 shrink-0 text-xs lg:text-sm font-bold text-[#8A6A00] dark:text-mobile-brand'
 const tile = 'grid size-10 shrink-0 place-items-center'
+// Mobile service-detail.tsx overview: the icon over each figure (its Material name in Solar).
+const METRIC_ICONS: Record<string, LucideIcon> = { Tamamlanma: BadgeCheck, 'Yanıt süresi': Zap, Müşteri: Users, Deneyim: Award }
 const heroBadge = 'inline-flex items-center gap-1 rounded-full bg-black/50 px-2.5 py-1'
+// Mobile service-detail.tsx glassBadge: the score and "Onaylı" stand on white at the cover's top right.
+const glassBadge = 'inline-flex h-8 items-center gap-1 rounded-2xl bg-white/95 px-2.5 text-xs font-bold text-[#5A5A5A] shadow-md'
 
-function Stars({ value }: { value: number }) {
+function Stars({ value, size = 13 }: { value: number; size?: number }) {
   return <span role="img" aria-label={value ? value.toFixed(1).replace('.', ',') + ' / 5' : 'Puan yok'} className="inline-flex gap-px">
-    {[1, 2, 3, 4, 5].map(star => <Star key={star} size={13} className={star <= Math.round(value) ? 'fill-[#F5B300] text-[#F5B300]' : 'text-th-fg-muted'} aria-hidden />)}
+    {[1, 2, 3, 4, 5].map(star => <Star key={star} size={size} className={star <= Math.round(value) ? 'fill-[#F5B300] text-[#F5B300]' : 'text-th-fg-muted'} aria-hidden />)}
   </span>
 }
 
@@ -506,7 +510,7 @@ export default function ServiceDetailPage() {
     <style>{`@media (max-width:1023.98px){body{padding-bottom:${blocked ? '11.75rem' : '6.75rem'}}}`}</style>
     {/* Mobile service-detail.tsx:934: GlobalHeader "Servis Detayı" / "Hizmet bilgileri ve randevu"; the business name
         stays on the cover as its heading (h2), so the page has one h1 like every panel page. */}
-    <PanelPage variant="split" title="Servis Detayı" subtitle="Hizmet bilgileri ve randevu">
+    <PanelPage variant="split" title="Servis Detayı" subtitle="Hizmet bilgileri ve randevu" className="pt-0 md:pt-6 bar-flush">
       <nav aria-label="Sayfa yolu" className="hidden lg:block mb-4 text-sm lg:text-base text-th-fg-sub">
         <Link href="/oto-yikama" className="hover:text-th-fg">Anasayfa</Link> / <Link href="/servis-ara" className="hover:text-th-fg">Servisler</Link> / <span className="font-medium text-th-fg">{attrs.name}</span>
       </nav>
@@ -514,19 +518,26 @@ export default function ServiceDetailPage() {
       {/* Below lg both columns dissolve into one grid (display: contents), so tablets place the hours beside the metrics. */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-6 lg:items-start">
         <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-4">
-          <div className={cn(panel, 'md:col-span-2 overflow-hidden !p-0')}>
-            <div className="relative flex min-h-64 flex-col justify-end bg-slate-800 text-white md:min-h-80">
+          {/* Mobile service-detail.tsx: below lg the cover reaches both screen edges (the page's side padding is taken
+              back) and the content sheet (radius 28, 18px over the cover) starts under it. */}
+          <div className={cn(panel, 'md:col-span-2 overflow-hidden !p-0 -mx-4 md:-mx-6 lg:mx-0 max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent max-lg:shadow-none')}>
+            <div className="relative flex h-[242px] flex-col justify-end bg-slate-800 text-white md:h-auto md:min-h-64 md:min-h-80">
               {fullImageUrl ? <Image src={fullImageUrl} alt={attrs.name} fill sizes="(max-width: 1023px) 100vw, 760px" className="object-cover" priority /> : <Truck className="absolute left-1/2 top-1/3 size-20 -translate-x-1/2 -translate-y-1/2 text-white/30" aria-hidden />}
               <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/10" />
-              <button type="button" aria-label="Paylaş" onClick={() => void shareService()} className="absolute right-3 top-3 grid size-11 place-items-center rounded-full bg-black/45"><Share2 className="size-5" aria-hidden /></button>
-              <div className="absolute left-3 top-3 flex max-w-[70%] flex-wrap gap-2 text-xs lg:text-sm font-bold">
+              {/* The app has no share button on the cover: below lg it keeps its place at the top left, clear of the white badges. */}
+              <button type="button" aria-label="Paylaş" onClick={() => void shareService()} className="absolute left-3 top-3 grid size-11 place-items-center rounded-full bg-black/45 lg:left-auto lg:right-3"><Share2 className="size-5" aria-hidden /></button>
+              <div className="absolute right-3 top-3 flex gap-1.5 lg:hidden">
+                <span className={glassBadge}><Star className="size-3.5 fill-[#F5B300] text-[#F5B300]" aria-hidden />{average ? average.toFixed(1).replace('.', ',') : '—'}</span>
+                <span className={glassBadge}><CheckCircle className="size-3.5 text-[#10B981]" aria-hidden />Onaylı</span>
+              </div>
+              <div className="absolute left-3 top-3 flex max-w-[70%] flex-wrap gap-2 text-xs lg:text-sm font-bold max-lg:top-[68px]">
                 {ornekIsletme && <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF8E1] px-2.5 py-1 text-[#8A6A00]"><Info className="size-3" aria-hidden />Örnek İşletme</span>}
                 {!canBook && bookingInfo.coverBadge && <span className="inline-flex items-center gap-1 rounded-full bg-black/65 px-2.5 py-1">{bookingInfo.state === 'not_accepting' ? <CalendarX className="size-3" aria-hidden /> : <Clock className="size-3" aria-hidden />}{bookingInfo.coverBadge}</span>}
               </div>
-              <div className="relative space-y-2 p-4 pt-20 md:p-6">
-                <h2 className="font-display text-2xl font-extrabold break-words md:text-3xl">{attrs.name}</h2>
-                <p className="flex items-center gap-1.5 text-sm lg:text-base"><MapPin className="size-4 shrink-0" aria-hidden /><span className="truncate">{locationText || 'Konum bilgisi yok'}</span></p>
-                <div className="flex flex-wrap gap-2 text-xs lg:text-sm font-bold">
+              <div className="relative space-y-2 p-4 pt-20 md:p-6 max-lg:px-[18px] max-lg:pt-12 max-lg:pb-8">
+                <h2 className="font-display text-2xl font-extrabold break-words md:text-3xl max-lg:truncate max-lg:text-[26px] max-lg:tracking-tight">{attrs.name}</h2>
+                <p className="flex items-center gap-1.5 text-sm lg:text-base max-lg:gap-1 max-lg:text-[13px] max-lg:font-semibold"><MapPin className="size-4 shrink-0 max-lg:size-3.5 max-lg:text-[#FFC507]" aria-hidden /><span className="truncate">{locationText || 'Konum bilgisi yok'}</span></p>
+                <div className="hidden flex-wrap gap-2 text-xs lg:text-sm font-bold lg:flex">
                   <span className={heroBadge}><Star className="size-3.5 fill-mobile-brand text-mobile-brand" aria-hidden />{ratingText(average, reviewCount)}</span>
                   <span className={heroBadge}><CheckCircle className="size-3.5 text-emerald-400" aria-hidden />Onaylı</span>
                   {attrs.is_official_service && <span className={heroBadge}><Shield className="size-3.5" aria-hidden />Yetkili Servis</span>}
@@ -537,42 +548,53 @@ export default function ServiceDetailPage() {
                 </div>}
               </div>
             </div>
-            <div className="grid grid-cols-3 divide-x divide-th-border/20 !mt-0 px-2 py-3">
+            {/* Content sheet: below lg it rises 18px over the cover; from lg it is the card's own row. */}
+            <div className="relative !-mt-[18px] rounded-t-[28px] bg-th-bg px-4 pt-4 md:px-6 lg:contents">
+            <div className="grid grid-cols-3 divide-x divide-th-border/20 !mt-0 px-2 py-3 max-lg:mb-4 max-lg:rounded-[20px] max-lg:border max-lg:border-[#EFEFF2] max-lg:bg-white max-lg:px-0 max-lg:py-3 max-lg:divide-[#EFEFF2] max-lg:shadow-[0_4px_10px_rgba(90,90,90,0.06)] dark:max-lg:border-th-border/30 dark:max-lg:divide-th-border/30 dark:max-lg:bg-th-bg">
               {directions ? <a href={directions} target="_blank" rel="noopener noreferrer" className={quickAction}><span className={quickIcon + quickGold}><Navigation size={20} aria-hidden /></span>Yol Tarifi</a>
                 : <button type="button" disabled className={quickAction}><span className={quickIcon + quickGold}><Navigation size={20} aria-hidden /></span>Yol Tarifi</button>}
               <ServiceCampaigns key={service.id+'-'+(currentUser?.id ?? 'guest')} id={service.id} name={attrs.name} jwt={currentUser?.jwt}/>
               <button type="button" onClick={handleFavoriteClick} disabled={favoriteLoading} aria-label={favoriteUnknown ? undefined : isFavorited ? 'Favorilerden çıkar' : 'Favorilere ekle'} className={quickAction}>
-                <span className={quickIcon + (isFavorited ? 'border border-th-border/20 bg-th-bg text-red-600' : quickGold)}><Heart size={20} className={cn(isFavorited && 'fill-current')} aria-hidden /></span>
+                {/* Mobile: a saved business shows a filled red circle with a white heart. */}
+                <span className={quickIcon + (isFavorited ? 'border border-th-border/20 bg-th-bg text-red-600 max-lg:border-0 max-lg:bg-gradient-to-b max-lg:from-[#FF8A8A] max-lg:to-[#EF4444] max-lg:text-white' : quickGold)}><Heart size={20} className={cn(isFavorited && 'fill-current')} aria-hidden /></span>
                 {favoriteUnknown ? 'Favoriyi tekrar kontrol et' : isFavorited ? 'Favoride' : 'Favori'}
               </button>
             </div>
-            {(ornekIsletme || favoriteMessage || shareNote) && <div className="!mt-0 space-y-2 px-4 pb-4 text-sm lg:text-base">
+            {(ornekIsletme || favoriteMessage || shareNote) && <div className="!mt-0 space-y-2 px-4 pb-4 text-sm lg:text-base max-lg:px-0">
               {ornekIsletme && <p className="flex items-start gap-2 rounded-xl border border-[#8A6A00]/25 bg-[#FFF8E1] p-3 text-xs lg:text-sm text-[#8A6A00] lg:p-4"><Info className="size-4 shrink-0" aria-hidden />{ORNEK_ISLETME_ACIKLAMA}</p>}
               {favoriteMessage && <p role="status" className="text-th-fg-sub">{favoriteMessage}</p>}
               {shareNote && <p role="status" className="break-all text-th-fg-sub">{shareNote}</p>}
             </div>}
+            </div>
           </div>
 
-          <div role="tablist" aria-label="Servis bölümleri" onKeyDown={moveTab} className="md:col-span-2 grid grid-cols-4 gap-1 rounded-2xl border border-mobile-line bg-white p-1 dark:border-th-border/30 dark:bg-th-bg">
+          {/* Mobile tabBarContainer / tab: grey tray, radius 12 and 10, 13px text. */}
+          <div role="tablist" aria-label="Servis bölümleri" onKeyDown={moveTab} className="md:col-span-2 grid grid-cols-4 gap-1 rounded-2xl border border-mobile-line bg-white p-1 dark:border-th-border/30 dark:bg-th-bg max-lg:rounded-xl max-lg:border-0 max-lg:bg-[#F1F1F4] dark:max-lg:bg-th-bg-alt">
             {TABS.map(([key, label]) => (
               <button key={key} id={'service-tab-' + key} type="button" role="tab" aria-selected={activeTab === key} aria-controls="service-panel" tabIndex={activeTab === key ? 0 : -1} onClick={() => setActiveTab(key)}
-                className={cn('min-h-11 lg:min-h-12 rounded-xl px-0.5 text-[11px] font-bold min-[390px]:text-xs md:text-sm lg:text-base', activeTab === key ? 'bg-mobile-brand text-mobile-ink' : 'text-th-fg-sub hover:text-th-fg')}>{label}</button>
+                className={cn('min-h-11 lg:min-h-12 rounded-xl px-0.25 text-[13px] font-semibold lg:text-base lg:font-bold max-lg:rounded-[10px] max-lg:whitespace-nowrap max-lg:tracking-tight min-[380px]:max-lg:tracking-normal', activeTab === key ? 'bg-mobile-brand text-mobile-ink' : 'text-th-fg-sub hover:text-th-fg')}>{label}</button>
             ))}
           </div>
 
           <div id="service-panel" role="tabpanel" aria-labelledby={'service-tab-' + activeTab} className={activeTab === 'overview' ? 'contents lg:flex lg:flex-col lg:gap-4' : 'min-w-0 md:col-span-2'}>
             {activeTab === 'overview' && <>
               <section aria-label="Özet" className={cn(panel, 'order-1 md:col-start-1 lg:order-none lg:p-5')}>
-                <div className="flex items-center gap-4">
-                  <button type="button" onClick={() => setActiveTab('reviews')} className="shrink-0 rounded-2xl bg-mobile-icon px-4 py-3 text-center dark:bg-brand-500/15">
-                    <span className="block text-2xl font-extrabold text-th-fg">{average ? average.toFixed(1).replace('.', ',') : '—'}</span>
-                    <Stars value={average || 0} />
-                    <span className="mt-1 block text-[11px] text-th-fg-sub">{reviewCount > 0 ? `${reviewCount} değerlendirme` : 'Henüz yorum yok'}</span>
+                {/* Mobile ozetKart: a 96px score box, the status pill on one line, and a grey box with an icon for each figure. */}
+                <div className="flex items-center gap-4 max-lg:items-stretch max-lg:gap-3">
+                  <button type="button" onClick={() => setActiveTab('reviews')} className="shrink-0 rounded-2xl bg-mobile-icon px-4 py-3 text-center dark:bg-brand-500/15 max-lg:w-24 max-lg:rounded-[18px] max-lg:border max-lg:border-[#F5B300]/25 max-lg:bg-[#FFFBEF] max-lg:px-1 max-lg:py-2.5 dark:max-lg:border-brand-500/25 dark:max-lg:bg-brand-500/15">
+                    <span className="block text-2xl font-extrabold text-th-fg max-lg:text-[32px] max-lg:font-black max-lg:leading-9">{average ? average.toFixed(1).replace('.', ',') : '—'}</span>
+                    <span className="hidden lg:block"><Stars value={average || 0} /></span>
+                    <span className="max-lg:block lg:hidden"><Stars value={average || 0} size={12} /></span>
+                    <span className="mt-1 block text-[11px] text-th-fg-sub max-lg:text-[10px] max-lg:font-semibold max-lg:text-[#8A8A8A] dark:max-lg:text-th-fg-sub">{reviewCount > 0 ? `${reviewCount} değerlendirme` : 'Henüz yorum yok'}</span>
                   </button>
-                  <div className="min-w-0 flex-1 space-y-3">
-                    {status && <p className={cn('inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs lg:text-sm font-bold', status.open ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300' : 'bg-amber-500/15 text-amber-800 dark:text-amber-300')}><span className={cn('size-2 shrink-0 rounded-full', status.open ? 'bg-emerald-500' : 'bg-amber-500')} />{status.text}</p>}
-                    {metrics.length > 0 && <dl className="grid grid-cols-3 gap-2 text-center">
-                      {metrics.map(metric => <div key={metric.label} className="flex min-w-0 flex-col-reverse"><dt className="text-[10px] text-th-fg-sub">{metric.label}</dt><dd className="text-sm lg:text-base font-extrabold text-th-fg">{metric.value}</dd></div>)}
+                  <div className="min-w-0 flex-1 space-y-3 max-lg:space-y-2.5">
+                    {status && <p className={cn('inline-flex max-w-full items-center gap-2 rounded-full px-3 py-1.5 text-xs lg:text-sm font-bold max-lg:gap-1.5 max-lg:px-2.5 max-lg:whitespace-nowrap', status.open ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 max-lg:bg-[#ECFDF5] max-lg:text-[#047857] dark:max-lg:bg-emerald-500/15 dark:max-lg:text-emerald-300' : 'bg-amber-500/15 text-amber-800 dark:text-amber-300 max-lg:bg-[#FFF7E6] max-lg:text-[#B45309] dark:max-lg:bg-amber-500/15 dark:max-lg:text-amber-300')}><span className={cn('size-2 shrink-0 rounded-full', status.open ? 'bg-emerald-500' : 'bg-amber-500')} />{status.text}</p>}
+                    {metrics.length > 0 && <dl className="grid grid-cols-3 gap-2 text-center max-lg:gap-1.5">
+                      {metrics.map(metric => { const Icon = METRIC_ICONS[metric.label]; return <div key={metric.label} className="flex min-w-0 flex-col max-lg:items-center max-lg:gap-px max-lg:rounded-2xl max-lg:bg-[#F8F8FA] max-lg:px-0.5 max-lg:py-2 dark:max-lg:bg-th-bg-alt">
+                        {Icon && <Icon size={14} className="hidden text-[#B78900] max-lg:block dark:max-lg:text-mobile-brand" aria-hidden />}
+                        <dd className="text-sm lg:text-base font-extrabold text-th-fg">{metric.value}</dd>
+                        <dt className="text-[10px] text-th-fg-sub max-lg:text-[9px] max-lg:font-semibold max-lg:text-[#8A8A8A] dark:max-lg:text-th-fg-sub">{metric.label}</dt>
+                      </div> })}
                     </dl>}
                   </div>
                 </div>
@@ -837,7 +859,8 @@ export default function ServiceDetailPage() {
         </div>
 
         <aside className="contents lg:flex lg:flex-col lg:gap-4 lg:sticky lg:top-6">
-          <section aria-label="Randevu" className="fixed inset-x-0 bottom-0 z-30 border-t border-mobile-line bg-white px-4 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))] max-lg:[body:has([data-panel-bar])_&]:pb-[calc(65px+1.5rem+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(90,90,90,0.12)] dark:border-th-border/30 dark:bg-th-bg md:px-6 lg:static lg:z-auto lg:rounded-2xl lg:border lg:p-4 lg:shadow-[0_8px_24px_rgba(90,90,90,0.06)]">
+          {/* Mobile fabContainer: 20px side padding, two buttons 1 : 1.6, radius 16, 52px high, 24px icons. */}
+          <section aria-label="Randevu" className="fixed inset-x-0 bottom-0 z-30 border-t border-mobile-line bg-white px-5 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))] max-lg:[body:has([data-panel-bar])_&]:pb-[calc(65px+1.5rem+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(90,90,90,0.12)] dark:border-th-border/30 dark:bg-th-bg md:px-6 lg:static lg:z-auto lg:rounded-2xl lg:border lg:p-4 lg:shadow-[0_8px_24px_rgba(90,90,90,0.06)]">
             {blocked && (
               <div className="mb-3 flex items-start gap-3 rounded-xl border border-amber-500/25 bg-amber-500/10 p-3 lg:p-4">
                 {bookingInfo.state === 'not_accepting' ? <CalendarX className="size-4 shrink-0 text-amber-700" aria-hidden /> : <Clock className="size-4 shrink-0 text-amber-700" aria-hidden />}
@@ -847,15 +870,15 @@ export default function ServiceDetailPage() {
                 </div>
               </div>
             )}
-            <div className={cn('grid items-center gap-3', selection ? 'grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-1' : 'grid-cols-2')}>
+            <div className={cn('grid items-center gap-3', selection ? 'grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-1' : 'grid-cols-[1fr_1.6fr]')}>
               {selection ? <div role="status" className="flex items-center justify-between gap-2">
                 <p className="text-xs lg:text-sm text-th-fg-sub"><strong className="block text-sm lg:text-base text-th-fg">{total.count} hizmet seçildi</strong>{total.duration} dk</p>
                 <p className="text-right text-[10px] text-th-fg-sub">{total.best < total.price && <s className="block text-xs lg:text-sm">{formatMoney(total.price)}</s>}<strong className="block text-base text-th-fg">{formatMoney(total.best)}</strong>KDV Dahil</p>
-              </div> : <button type="button" onClick={openQuestionModal} className="flex min-h-11 lg:min-h-12 items-center justify-center gap-2 rounded-xl border border-mobile-brand py-3 text-sm lg:text-base font-bold text-th-fg"><MessageCircle className="w-4 h-4" aria-hidden />Soru Sor</button>}
+              </div> : <button type="button" onClick={openQuestionModal} className="flex min-h-[52px] lg:min-h-12 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl lg:rounded-xl border-[1.5px] lg:border border-mobile-brand px-2 lg:px-0 py-3 text-sm lg:text-base font-bold text-th-fg"><MessageCircle className="w-6 h-6 lg:w-4 lg:h-4 lg:shrink-0" aria-hidden />Soru Sor</button>}
               {canBook && !ornekIsletme ? (
-                <BookingLink href={`/randevu?servis=${encodeURIComponent(attrs.name)}&serviceId=${service.id}`+(bookingTip ? '&tip='+encodeURIComponent(bookingTip) : '')+washQuery} className="flex min-h-11 lg:min-h-12 items-center justify-center gap-2 whitespace-nowrap btn-gold px-4 py-3 rounded-xl font-bold text-sm lg:text-base lg:px-2">{selection ? <>Devam Et<ArrowRight className="w-4 h-4" aria-hidden /></> : <><Calendar className="w-4 h-4" aria-hidden />Randevu Oluştur</>}</BookingLink>
+              <BookingLink href={`/randevu?servis=${encodeURIComponent(attrs.name)}&serviceId=${service.id}`+(bookingTip ? '&tip='+encodeURIComponent(bookingTip) : '')+washQuery} className="flex min-h-[52px] lg:min-h-12 items-center justify-center gap-1.5 whitespace-nowrap btn-gold px-4 py-3 rounded-2xl lg:rounded-xl text-[15px] lg:text-base font-extrabold lg:font-bold lg:px-2">{selection ? <>Devam Et<ArrowRight className="w-6 h-6 lg:w-4 lg:h-4 lg:shrink-0" aria-hidden /></> : <><Calendar className="w-6 h-6 lg:w-4 lg:h-4 lg:shrink-0" aria-hidden />Randevu Oluştur</>}</BookingLink>
               ) : (
-              <button type="button" disabled aria-disabled="true" title={!typeOpen && flags ? 'Bu hizmet şu anda açık değil.' : bookingInfo.message || undefined} className="flex items-center justify-center gap-2 py-3 rounded-xl font-bold text-sm lg:text-base bg-th-overlay/20 text-th-fg-muted cursor-not-allowed"><CalendarX className="w-4 h-4" />{ctaLabel}</button>
+              <button type="button" disabled aria-disabled="true" title={!typeOpen && flags ? 'Bu hizmet şu anda açık değil.' : bookingInfo.message || undefined} className="flex min-h-[52px] lg:min-h-12 items-center justify-center gap-2 lg:gap-1.5 lg:px-2 py-3 rounded-2xl lg:rounded-xl font-bold text-sm lg:text-base lg:leading-tight bg-th-overlay/20 text-th-fg-muted cursor-not-allowed"><CalendarX className="w-6 h-6 lg:w-4 lg:h-4 lg:shrink-0" />{ctaLabel}</button>
               )}
             </div>
           </section>

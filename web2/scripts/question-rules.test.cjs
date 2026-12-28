@@ -109,14 +109,28 @@ test('Geri moves once: a fixed address, the own handler or the shared way back',
   assert.deepEqual(moves,expected)
  }
 })
-test('mobileTitle: 20px, never cut, and no phone gap for the hidden back link; the other pages keep their header',async()=>{
- for(const [props,cut,size,gapless] of [[{},true,'text-2xl',false],[{mobileTitle:true},false,'text-xl',true],[{mobileTitle:true,onBack(){}},false,'text-xl',false]]){
+test('every account page: the app\'s bar title on the phone (18px, #4A4A4A, two lines at most), the PanelPage title from lg; no icon, no phone gap',async()=>{
+ // mobileTitle changed the phone header before; the bar title takes two lines everywhere now, so it is accepted and ignored.
+ for(const [props,size] of [[{},'text-2xl'],[{mobileTitle:true},'text-2xl'],[{mobileTitle:true,onBack(){}},'text-2xl']]){
   const {page}=shell(props)
   await page.settle()
   const h1=page.find(node=>node.type==='h1')[0].props.className.split(' ')
-  assert.equal(h1.includes('truncate'),cut)
+  assert.equal(h1.includes('lg:truncate'),true,'cut from lg only')
+  assert.ok(h1.includes('max-lg:line-clamp-2')&&!h1.includes('max-lg:truncate'),'on the phone two lines, never a dotted cut')
   assert.ok(h1.includes(size))
-  assert.equal(page.find(node=>String(node.props.className).split(' ').includes('!mt-0')).length,gapless?1:0)
+  for(const name of ['max-lg:text-lg','max-lg:font-bold','max-lg:text-[#4A4A4A]'])assert.ok(h1.includes(name),name)
+  assert.equal(page.find(node=>String(node.props.className).split(' ').includes('!mt-0')).length,0,'no phone gap class is needed: the title is the bar')
+  assert.equal(page.find(node=>node.type==='i').length,0,'no icon beside the title')
+  assert.equal(page.find(node=>node.props['data-panel-title']==='').length,1,'one bar row')
+ }
+})
+test('the bar Geri moves once too: the round phone button takes the same go',async()=>{
+ for(const [props,expected] of [[{back:'/profilim'},['push /profilim']],[{},['goBack']],[{back:'/x',onBack(){}},[]]]){
+  const {page,moves}=shell(props)
+  await page.settle()
+  const bar=page.find(node=>node.type==='button'&&node.props['aria-label']==='Geri'&&!page.text(node))[0]
+  bar.props.onClick();await page.settle()
+  assert.deepEqual(moves,expected)
  }
 })
 

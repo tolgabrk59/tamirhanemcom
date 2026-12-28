@@ -15,6 +15,8 @@ import { cn } from '@/lib/utils'
   (panelTabs.ts isTabBarPath); ≥lg a left rail with the same five tabs and no bar. The page keeps the bar's
   65px of room only while the bar is drawn: body:has([data-panel-bar]) below lg (the shell is a server component
   and knows no path; the rule is CSS, so a role change or hydration moves nothing).
+  The same way a page with a titled row ([data-panel-title], PanelPage.tsx PHONE_BAR) gets no room below lg (pt-0
+  instead of pt-14): its row stands in the flow at the very top and is the bar there.
   Only the navigation leaves are client components; the page (children), the
   main landmark and the legal footer stand beside PanelNav, not inside it: they render on the server, and a role
   change in its context while the page still hydrates would replace the server text with the loading screen.
@@ -29,7 +31,7 @@ export default function PanelShell({ children }: { children: React.ReactNode }) 
         <PanelRail />
         <PanelTabBar />
       </PanelNav>
-      <div className="group/shell min-h-screen max-md:has-[[data-full-screen]]:min-h-dvh lg:has-[[data-full-screen]]:[&>main]:flex lg:has-[[data-full-screen]]:[&>main]:flex-col flex flex-col pt-14 lg:pl-20 lg:pt-6 pb-8 max-lg:[body:has([data-panel-bar])_&]:pb-[calc(65px+env(safe-area-inset-bottom))]">
+      <div className="group/shell min-h-screen max-md:has-[[data-full-screen]]:min-h-dvh lg:has-[[data-full-screen]]:[&>main]:flex lg:has-[[data-full-screen]]:[&>main]:flex-col flex flex-col pt-14 lg:pl-20 lg:pt-6 pb-8 max-lg:[body:has([data-panel-bar])_&]:pb-[calc(65px+env(safe-area-inset-bottom))] max-lg:[body:has([data-panel-title])_&]:pt-0">
         {/* A page that suspends while hydrating inside a bare <main> is redrawn (React #418); a Suspense
             boundary under main lets the server HTML stay in place until the page is ready. */}
         <main className="flex-1"><Suspense>{children}</Suspense></main>

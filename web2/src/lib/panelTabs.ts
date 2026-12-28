@@ -1,5 +1,7 @@
 import type { LucideIcon } from '@/components/icons'
-import { Home, LayoutGrid, CalendarDays, Bot, Tag, User, Wallet, Store } from '@/components/icons'
+import { Bot } from '@/components/icons'
+// The tab icons in one solid colour for the yellow ground (TabIcons.tsx); the assistant keeps its image.
+import { Home, LayoutGrid, CalendarDays, Tag, User, Wallet, Store } from '@/components/panel/TabIcons'
 
 /** Single source of the five panel tabs (mobile app/(tabs)/_layout.tsx label and icon maps). */
 export type PanelRole = 'guest' | 'customer' | 'owner'

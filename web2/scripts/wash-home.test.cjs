@@ -35,7 +35,10 @@ test('no city select, search button, marketing block or waitlist; one hidden h1'
 test('the tour targets moved to the shell: bell and login in the header and in the rail', () => {
   for (const name of ['PanelHeader', 'PanelRail']) {
     const text = read(srcPath('src/components/panel/' + name + '.tsx'))
-    assert.match(text, /<span data-tour="notification" className="inline-flex"><NotificationBell account=\{account\} compact \/><\/span>/, name)
+    // The header's wrapper is a 40px slot now (three fixed places under a titled row); the rail keeps inline-flex.
+    assert.match(text, name === 'PanelHeader'
+      ? /const slot = 'flex w-10 h-10 shrink-0 items-center justify-center'[\s\S]*account && !titleBell && <span data-tour="notification" className=\{cn\(slot, TITLED_BELL\)\}><NotificationBell account=\{account\} compact \/><\/span>/
+      : /account && !titleBell && <span data-tour="notification" className="inline-flex"><NotificationBell account=\{account\} compact \/><\/span>/, name)
     assert.match(text, /<button type="button" data-tour="login"[^>]*onClick=\{login\}/, name)
   }
 })
@@ -71,19 +74,22 @@ test('the weather link sends every recommended service the booking page knows', 
   r.set(null); await r.settle()
 })
 
-test('nearest card: the distance replaces the rating; without a distance, and in other lists, the rating stays', async () => {
+test('nearest card with a distance: on the phone the rating stays at the left of the distance; from sm the distance replaces it; without a distance, and in other lists, the rating stays', async () => {
   const service = { id: 1, name: 'Deniz', district: 'Çorlu', rating: 4.5, reviewCount: 8, image: null }
   const show = async (row, nearby) => {
     const r = homeCards({ '@/components/DiscountPanel': { default: () => null } })
     r.set(h(r.load(appPath('oto-yikama/HomeFeed.tsx')).ServiceRow, { title: 'x', icon: null, href: '/x', services: [row], nearby }))
     await r.settle()
-    return r.text()
+    const gone = r.find(n => n.type === 'span' && /text-th-fg sm:hidden$/.test(String(n.props.className))).length
+    return r.text() + '| ratingHiddenFromSm=' + gone
   }
   const near = await show({ ...service, distance: 2 }, true)
-  assert.ok(near.includes('2,0 km') && !near.includes('4,5'), near)
+  assert.ok(near.includes('2,0 km') && near.includes('4,5') && near.endsWith('ratingHiddenFromSm=1'), near)
   assert.match(await show(service, true), /4,5/)
+  assert.match(await show(service, true), /ratingHiddenFromSm=0$/)
   const other = await show({ ...service, distance: 2 }, false)
   assert.ok(other.includes('4,5'), other)
+  assert.match(other, /ratingHiddenFromSm=0$/)
 })
 
 // The real hook and rules run; only the network and the clock timers are replaced.
@@ -134,7 +140,27 @@ test('home offers: the skeleton has the three places of the loaded row', async (
   const { r, links } = await offers(() => new Promise(() => {}))
   assert.deepEqual(links(), [])
   assert.equal(r.find(n => n.type === 'div' && /\bmin-h-24\b/.test(n.props.className)).length, 3)
+  // Madde 10: on the phone each place is an 88px card; three of them share one row.
+  assert.equal(r.find(n => n.type === 'div' && /\bh-\[88px\] w-full/.test(n.props.className)).length, 3)
+  assert.equal(r.find(n => n.type === 'div' && String(n.props.className).startsWith('grid auto-rows-fr'))[0].props.className, 'grid auto-rows-fr grid-cols-3 gap-2 md:grid-cols-3 md:gap-3')
   assert.equal(r.find(n => n.type === 'section')[0].props['aria-busy'], true)
+})
+test('home offers, madde 10: the shortcuts are small equal cards on the phone (icon above the title, the text for the screen reader) and the row slides with campaigns', async () => {
+  const { r } = await offers(() => ({ data: [] }))
+  const cards = r.find(n => n.type === 'a')
+  const picked = className => className.split(' ').filter(token => /min-h-\[88px\]|flex-col|!px-1|!py-2|md:min-h-24|md:flex-row|md:!p-0/.test(token))
+  assert.deepEqual(cards.map(n => picked(n.props.className)), Array(3).fill(['min-h-[88px]', 'flex-col', '!px-1', '!py-2', 'md:min-h-24', 'md:flex-row', 'md:!p-0']))
+  assert.equal(r.find(n => n.type === 'div' && String(n.props.className).startsWith('grid auto-rows-fr'))[0].props.className, 'grid auto-rows-fr grid-cols-3 gap-2 md:grid-cols-3 md:gap-3', 'three in one row on the phone, the old grid from md')
+  for (const card of cards) {
+    const [, text] = card.props.children
+    assert.equal(text.props.children[0].props.className, 'block text-xs leading-tight text-th-fg md:text-sm md:leading-5')
+    assert.equal(text.props.children[1].props.className, 'sr-only md:not-sr-only md:mt-0.5 md:line-clamp-2 md:text-xs md:text-th-fg-sub')
+  }
+  const withOffers = await offers(() => ({ data: [offer(1), offer(2)] }))
+  const row = withOffers.r.find(n => n.type === 'div' && String(n.props.className).startsWith('flex h-[88px] gap-3 overflow-x-auto'))[0]
+  assert.equal(row.props.className, 'flex h-[88px] gap-3 overflow-x-auto snap-x -mx-4 px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:grid md:h-auto md:grid-cols-3 md:auto-rows-fr md:mx-0 md:px-0 md:snap-none md:overflow-visible')
+  const width = className => className.split(' ').filter(token => /^(h-\[88px\]|w-64|w-40|md:h-auto|md:w-auto)$/.test(token))
+  assert.deepEqual(withOffers.r.find(n => n.type === 'a').map(n => width(n.props.className)), [['h-[88px]', 'w-64', 'md:h-auto', 'md:w-auto'], ['h-[88px]', 'w-64', 'md:h-auto', 'md:w-auto'], ['h-[88px]', 'w-40', 'md:h-auto', 'md:w-auto']])
 })
 test('the made-up sponsors do not come back', () => {
   assert.ok(!fs.existsSync('public/sponsors'))
@@ -621,4 +647,26 @@ test('flash story → booking: a guest is never asked; a session change while th
   assert.deepEqual(changed.log, [], 'not gone on')
   assert.equal(changed.r.find(n => n.props.role === 'alert').length, 0, 'nothing of the old account is shown')
   assert.equal(changed.book()[0].props.disabled, false, 'busy is over')
+})
+
+test('the region card on the phone: the 44px icon seat stands beside the text, top edges level, radius 20, no coloured icon box', () => {
+  const extra = read(appPath('oto-yikama/MobileExtras.tsx'))
+  assert.match(extra, /className=\{panel\+' !border-amber-400\/50 !rounded-\[20px\] lg:!rounded-2xl'\}/)
+  assert.match(extra, /<div className="flex items-start gap-3">\s*<span className="grid size-11 shrink-0 place-items-center lg:self-center"><MapPin size=\{28\} className="text-th-fg icon-accent"\/><\/span>/)
+  assert.match(extra, /<h2 className="text-\[15\.5px\] leading-snug font-extrabold lg:text-base lg:leading-normal lg:font-bold">Bölgenizdeki işletmeler ekleniyor<\/h2>/)
+  assert.match(extra, /<p className="mt-1 text-\[12\.5px\] leading-\[18px\] text-th-fg-sub lg:mt-0 lg:text-sm lg:leading-5">\{joined && visibility==='open'/)
+})
+
+test('madde 6: below lg the four flash rounds take the sizes of the app and fit a 360px window; the "+N" seat is grey, not purple', () => {
+  const css = read(appPath('oto-yikama/FlashStories.module.css'))
+  const phone = css.match(/@media \(max-width: 1023px\) \{([^}]*(?:\}[^}]*)*)\}/)[1]
+  assert.match(phone, /\.rounds \{ gap: 12px \}/)
+  const ring = Number(phone.match(/\.ring \{ width: (\d+)px \}/)[1]), step = Number(phone.match(/flex: 0 0 (\d+)px/)[1]), gap = Number(phone.match(/\.rounds \{ gap: (\d+)px \}/)[1])
+  assert.ok(ring === 68 && step === 72, 'storyTouchable 68 of CarWashHome, the button a little wider for the label')
+  assert.ok(4 * step + 3 * gap <= 360 - 32, 'all four in one row at 360px: ' + (4 * step + 3 * gap))
+  assert.match(phone, /\.avatar,\.extra \{ width: 28px; height: 28px/, 'flowerPhoto 28')
+  assert.match(phone, /\.extra \{ top: calc\(50% - 14px\); right: 1px; background: #5a5a5ab3/, 'flowerCounter: dark grey seat at 3 o\'clock')
+  assert.doesNotMatch(css.slice(css.indexOf('@media (max-width: 1023px)')), /472f81/, 'no purple left on the phone')
+  assert.match(phone, /\.count \{[^}]*min-width: 18px; height: 18px/, 'campaignCountBadge 18')
+  assert.ok(css.indexOf('.extra { right: 0;display:grid;place-items:center;background:#472f81') < css.indexOf('@media (max-width: 1023px)'), 'from lg the sizes and colours are unchanged')
 })

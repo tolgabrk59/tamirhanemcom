@@ -625,7 +625,9 @@ module.exports = async function runWashEntry(browser, origin, width) {
       const extra = (await main(page).getByRole('heading', { level: 2 }).allInnerTexts()).filter(text => !order.some(([name]) => text.startsWith(name)) && !/^(TamirHanem'e Hoş Geldin|Bölgenizdeki\s+işletmeler)/.test(text))
       assert.deepEqual(extra, [], label + ': no other section')
       // No location: the nearest cards show the rating with its count and no distance.
-      assert.match(await nearest(page).locator('a[href="/servis-ara/980"]').innerText(), /\(12\)/)
+      // Madde 5: the phone card shows the bare rating (no count in brackets); from sm the count follows it as before.
+      if (width < 640) assert.match(await nearest(page).locator('a[href="/servis-ara/980"]').innerText(), /4,0/)
+      else assert.match(await nearest(page).locator('a[href="/servis-ara/980"]').innerText(), /\(12\)/)
       assert.doesNotMatch(await nearest(page).locator('a[href="/servis-ara/980"]').innerText(), /\d\s?(km|m)\b/)
       await fits(state, label)
       await page.screenshot({ path: path.join(out, `wash-entry-${width}-HOME-${state.signedIn ? 'uye' : 'misafir'}.png`), fullPage: true })
@@ -642,7 +644,9 @@ module.exports = async function runWashEntry(browser, origin, width) {
     const nearMarks = await openWash(near)
     await assertWashHome(near, 'HOME location', nearMarks.wash)
     await nearest(near.page).locator('a[href="/servis-ara/980"]').getByText(/\d\s?(km|m)$/).waitFor()
-    assert.doesNotMatch(await nearest(near.page).locator('a[href="/servis-ara/980"]').innerText(), /\(12\)|4,0/, 'HOME location: no rating beside the distance')
+    // Madde 5: on the phone the rating stands on the left and the distance on the right (mobile ServiceCardCompact).
+    if (width < 640) assert.match(await nearest(near.page).locator('a[href="/servis-ara/980"]').innerText(), /4,0[\s\S]*?\d\s?(km|m)$/, 'HOME location: the rating on the left, the distance on the right')
+    else assert.doesNotMatch(await nearest(near.page).locator('a[href="/servis-ara/980"]').innerText(), /\(12\)|4,0/, 'HOME location: no rating beside the distance')
     await near.page.waitForTimeout(300)
     assert.equal(near.stations.at(-1), '?lat=41.15&lng=27.87', 'HOME location: the stations of that place')
     await openWash(calm)
@@ -684,10 +688,19 @@ module.exports = async function runWashEntry(browser, origin, width) {
       }
       const after = (await section.boundingBox()).height
       assert.ok(Math.abs(after - before) <= 1, label + ': the sections below stay in place ' + JSON.stringify([before, after]))
-      const cards = section.locator('.grid > a')
+      // Madde 10: below md the three shortcuts (and the skeleton) are three equal cards in one row; with campaigns the row slides sideways.
+      const cards = section.locator(':scope > div:last-child > a')
       assert.equal(await cards.count(), 3, label + ': three cards')
-      assert.equal(await columns(cards), width < 768 ? 1 : 3, label + ': the columns')
+      assert.equal(await columns(cards), 3, label + ': three side by side at every width')
       assert.ok((await section.getByRole('link').evaluateAll(list => list.map(el => el.getBoundingClientRect().height))).every(height => height >= 44), label + ': touch size')
+      if (width < 768) {
+        const sizes = await cards.evaluateAll(list => list.map(el => { const box = el.getBoundingClientRect(); return [Math.round(box.width), Math.round(box.height)] }))
+        if (what === 'no campaign' || what === 'a failed read') {
+          assert.ok(sizes.every(([w, height]) => height >= 88 && height <= 92 && Math.abs(w - sizes[0][0]) <= 1), label + ': three equal 88px cards ' + JSON.stringify(sizes))
+          const texts = await cards.locator('span.sr-only').allInnerTexts()
+          assert.ok(texts.length === 3 && texts.every(Boolean), label + ': the subtitle is kept for the screen reader')
+        } else assert.ok(sizes.every(([w]) => w > 150), label + ': the row slides with wide cards ' + JSON.stringify(sizes))
+      }
       await fits(state, label)
       await section.screenshot({ path: path.join(out, `wash-entry-${width}-HOME-offers-${what.replaceAll(' ', '-')}.png`) })
       return [what, before, after]

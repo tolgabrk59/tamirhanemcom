@@ -146,7 +146,9 @@ async function checkFrame(rel, title, subtitle) {
   assert.ok(heads[0].parents.some(node => 'data-owner-panel' in node.props), rel)
   if (subtitle) assert.ok(r.find(node => node.type === 'p' && r.text(node) === subtitle).length, rel + ' ' + subtitle)
   assert.equal(r.find(node => node.type === 'details').length, 0, rel)
-  assert.equal(r.find(node => node.props['aria-label'] === 'Geri').length, rel === '' || rel === 'kazanc' ? 0 : 1, rel)
+  // A titled page draws the app's bar Geri on the phone (PanelPage PHONE_BAR), so a tab root has one too; a sub page
+  // adds its page arrow from lg: two. The home ('' , its own header) has none.
+  assert.equal(r.find(node => node.props['aria-label'] === 'Geri').length, rel === '' ? 0 : rel === 'kazanc' ? 1 : 2, rel)
   assert.equal(r.find(node => node.type === 'h2').some(node => r.text(node) === title), false, rel + ': the title is not repeated')
 }
 module.exports = { open, checkFrame, record, campaign, body, W, WEEK }

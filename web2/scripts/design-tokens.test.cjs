@@ -95,7 +95,11 @@ test('the eight double-shell wrappers no longer pad; the title icon has no box',
   }
   assert.match(read(files[0]), /<div className="bg-th-bg">[^<]*<PanelPage variant="list" className="animate-fade-in">/)
   assert.match(read(srcPath('src/components/account/AccountPage.tsx')), /<section data-account-panel className="bg-th-bg">/)
-  assert.match(read(srcPath('src/components/account/AccountPage.tsx')), /<div className="w-9 h-9 flex items-center justify-center lg:hidden">\s*<Icon className="size-\[26px\] text-th-fg icon-accent" \/>/)
+  // The title icon is gone with its box: the app's GlobalHeader carries none beside the title, and the phone title is that bar.
+  const account = read(srcPath('src/components/account/AccountPage.tsx'))
+  assert.doesNotMatch(account, /size-\[26px\]|w-9 h-9/, 'no title icon, at any width')
+  assert.match(account, /<div data-panel-title="" className=\{cn\('flex items-center gap-3', PHONE_BAR, PHONE_BLEED, phonePullTop\(\(className \?\? ''\)\.split\(\/\\s\+\/\)\)\)\}>/, 'the title row is the phone bar, bled to the edges, the box top padding undone')
+  assert.match(account, /icon\?: LucideIcon/, 'the prop stays for its callers')
 })
 
 test('mobil.ts binds the shared mobile classes to the fixed palette, no literal hex left', () => {
