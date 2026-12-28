@@ -82,7 +82,7 @@ export default function ProfilePhotoDialog({ photo, hint, upload, remove, onClos
             : photo
               // eslint-disable-next-line @next/next/no-img-element
               ? <img src={photo} alt="Profil fotoğrafı" className="size-full object-cover" />
-              : <CircleUserRound aria-hidden className="size-12 text-brand-500" />}
+              : <CircleUserRound aria-hidden className="size-12 text-th-fg icon-accent" />}
         </div>
         <p className="text-center text-sm text-th-fg-sub">{hint}</p>
       </div>
@@ -123,7 +123,7 @@ function Window({ busy, close, children }: { busy: boolean; close: () => void; c
       <div className="p-5">
         <div className="flex items-center justify-between gap-3">
           <h2 id="profile-photo-title" className="flex items-center gap-2 text-lg font-bold">
-            <CircleUserRound aria-hidden className="size-5 text-brand-500" />
+            <CircleUserRound aria-hidden className="size-5 text-th-fg icon-accent" />
             Profil Fotoğrafı
           </h2>
           <button type="button" aria-label="Kapat" disabled={busy} onClick={close} className="-mr-2 grid size-11 place-items-center text-th-fg-sub disabled:opacity-50">

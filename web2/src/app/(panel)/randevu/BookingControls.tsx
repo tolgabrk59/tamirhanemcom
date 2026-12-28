@@ -124,7 +124,7 @@ export function PriceOptions({ offers, applicable, status, selected, automatic, 
         : id === -1 ? 'Bu serviste kullanabileceğin hediye hakkın var' : ''
       return <label key={id} className={`flex items-start gap-2 rounded-2xl border p-3 ${selected === id ? 'border-brand-500 bg-brand-500/10' : 'border-th-border/20'} ${disabled ? 'opacity-70' : 'cursor-pointer'}`}>
         <input type="radio" name="campaign" className="mt-1 accent-amber-500" value={id} disabled={disabled} checked={selected === id} onChange={() => choose(id)} />
-        <Icon size={18} className="mt-0.5 shrink-0 text-amber-700 dark:text-brand-500"/>
+        <Icon size={18} className="mt-0.5 shrink-0 text-th-fg icon-accent"/>
         <span className="min-w-0 flex-1 space-y-1 break-words">
           <span className="flex flex-wrap justify-between gap-1 font-semibold">{title}
             {badge && <span className="rounded-lg bg-th-bg-alt px-2">{badge}</span>}
@@ -137,9 +137,9 @@ export function PriceOptions({ offers, applicable, status, selected, automatic, 
             <small className="block font-semibold">İLERLEME</small>
             <div role="progressbar" aria-label="Müdavim ilerlemesi" aria-valuemin={0} aria-valuemax={target} aria-valuenow={current}
               className="h-1.5 w-full overflow-hidden rounded-full bg-th-border/30">
-              <div className="h-full rounded-full bg-indigo-500" style={{ width: `${(current / target) * 100}%` }} />
+              <div className="h-full rounded-full bg-brand-500" style={{ width: `${(current / target) * 100}%` }} />
             </div>
-            <small><strong className="text-indigo-700 dark:text-indigo-300">{current}</strong> / {target} yıkama</small>
+            <small><strong className="text-th-fg">{current}</strong> / {target} yıkama</small>
           </div>}
           {happy && <><strong className="block text-xs">{always ? 'Her gün, tüm gün geçerli' : windowLabel}</strong>
             {!always && <small>Randevu tarihini bu aralıktan seçmelisin</small>}</>}

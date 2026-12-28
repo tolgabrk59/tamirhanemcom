@@ -92,9 +92,9 @@ test('B13 the loyalty bar is thin and shows "{current} / {target} yıkama" like 
   assert.ok(controls.includes('aria-label="Müdavim ilerlemesi"'))
 })
 
-test('B14 the step heading carries the step icon (mobile stepIcons :8076-8080: sparkles=Hizmet, business=Servis, calendar=Tarih)', () => {
-  assert.match(page, /\{pickingServices \? <Sparkles className="w-5 h-5 text-brand-500" \/> : currentStep === 'form-provider' \? <Building2 className="w-5 h-5 text-brand-500" \/> : <Calendar className="w-5 h-5 text-brand-500" \/>}/)
-  assert.ok(!page.includes('<Wrench className="w-5 h-5 text-brand-500" />'), 'no wrench on the date step')
+test('B14 the step heading carries the step icon (mobile stepIcons :8076-8080: drops=Hizmet, business=Servis, calendar=Tarih)', () => {
+  assert.match(page, /\{pickingServices \? <Droplets className="w-5 h-5 text-th-fg icon-accent" \/> : currentStep === 'form-provider' \? <Building2 className="w-5 h-5 text-th-fg icon-accent" \/> : <Calendar className="w-5 h-5 text-th-fg icon-accent" \/>}/)
+  assert.ok(!page.includes('<Wrench className="w-5 h-5'), 'no wrench on the date step')
 })
 
 test('B1 a thin progress bar and a shorter step bar (mobile progressBar 3 px, stepDot 29 px: CarWashAppointment.styles.ts:100-157, :8050-8063)', () => {

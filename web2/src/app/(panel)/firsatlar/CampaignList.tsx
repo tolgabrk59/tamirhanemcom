@@ -2,7 +2,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { useState } from 'react'
 import Link from 'next/link'
-import { CalendarDays, ChevronRight, Flame, LayoutGrid, RotateCw, Sparkles, Tag, type LucideIcon } from '@/components/icons'
+import { CalendarDays, ChevronRight, Clock, Flame, LayoutGrid, RotateCw, Tag, type LucideIcon } from '@/components/icons'
 import { panel, mobileButton as btn } from '@/lib/mobil'
 import type { ServiceMode } from '@/lib/serviceMode'
 import { useCampaigns } from '@/lib/useCampaigns'
@@ -20,7 +20,7 @@ import {
 } from '@/lib/campaignRules'
 
 // Label and icon pairs of mobile Campaigns.tsx:364-369.
-const CHIP_ICONS: Record<CampaignChip, LucideIcon> = { all: LayoutGrid, ending_soon: Flame, highest_discount: Tag, newest: Sparkles }
+const CHIP_ICONS: Record<CampaignChip, LucideIcon> = { all: LayoutGrid, ending_soon: Flame, highest_discount: Tag, newest: Clock }
 const chipBase = 'inline-flex shrink-0 items-center gap-1.5 min-h-11 lg:min-h-12 px-3 rounded-xl border-[1.5px] text-sm lg:text-base whitespace-nowrap '
 const chipOn = chipBase + 'bg-mobile-brand/20 border-mobile-brand font-semibold text-amber-900 dark:text-amber-200'
 const chipOff = chipBase + 'border-th-border/40 font-medium text-th-fg-sub'

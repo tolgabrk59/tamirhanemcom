@@ -471,7 +471,7 @@ export default function AssistantChat({compact=false,onLogin}:{compact?:boolean;
             {quickMessages(mode).map((q, i) => {
               const Icon = QUICK_ICONS[q.id]
               return <button key={q.id} type="button" autoFocus={i === 0} disabled={busy} onClick={() => { closeQuick(); void quick(q.message) }} className="flex min-h-11 items-center gap-3 rounded-xl border border-th-border/40 px-3 py-2 text-sm text-th-fg disabled:opacity-50 hover:border-[#FFC507]">
-                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-500/15 text-brand-500">{Icon ? <Icon size={18} /> : null}</span>
+                <span className="grid size-9 shrink-0 place-items-center">{Icon ? <Icon size={26} className="text-th-fg icon-accent" /> : null}</span>
                 <span className="text-left">{q.text}</span>
               </button>
             })}

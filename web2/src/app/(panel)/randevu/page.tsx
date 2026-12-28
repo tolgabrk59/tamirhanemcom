@@ -41,7 +41,7 @@ import {
   Star,
   Send,
   CircleCheckBig,
-  Sparkles,
+  Droplets,
   Building2,
   Lock,
   Plus,
@@ -1458,8 +1458,8 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
             animate={{ opacity: 1, scale: 1 }}
             className="glass-card p-8 md:p-12 text-center"
           >
-            <div className="w-20 h-20 rounded-full bg-green-500/20 border-2 border-green-500 flex items-center justify-center mx-auto mb-6">
-              <Check className="w-10 h-10 text-green-500" />
+            <div className="w-20 h-20 flex items-center justify-center mx-auto mb-6">
+              <Check className="w-16 h-16 text-green-600" />
             </div>
             {/* Mobile CarWashAppointment.tsx:5946-5947: title and subtitle of the success window. */}
             <h2 id="booking-result" ref={focusBookingHeading} tabIndex={-1} className="text-2xl font-display font-bold text-th-fg mb-3 outline-none">{wash ? 'Randevunuz Oluşturuldu' : 'Randevunuz Alındı!'}</h2>
@@ -1651,7 +1651,7 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
             >
               <div className="glass-card p-6 md:p-8">
                 <h2 className="text-xl font-display font-bold text-th-fg mb-4 flex items-center gap-3">
-                  <Car className="w-5 h-5 text-brand-500" />
+                  <Car className="w-5 h-5 text-th-fg icon-accent" />
                   Araç Seçimi
                 </h2>
 
@@ -1872,7 +1872,7 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
             >
               <div className="glass-card p-6 md:p-8">
                 <h2 ref={focusBookingHeading} tabIndex={-1} className="text-xl font-display font-bold text-th-fg mb-4 flex items-center gap-3 outline-none">
-                  {pickingServices ? <Sparkles className="w-5 h-5 text-brand-500" /> : currentStep === 'form-provider' ? <Building2 className="w-5 h-5 text-brand-500" /> : <Calendar className="w-5 h-5 text-brand-500" />}
+                  {pickingServices ? <Droplets className="w-5 h-5 text-th-fg icon-accent" /> : currentStep === 'form-provider' ? <Building2 className="w-5 h-5 text-th-fg icon-accent" /> : <Calendar className="w-5 h-5 text-th-fg icon-accent" />}
                   {pickingServices ? 'Hizmetler' : currentStep === 'form-provider' ? 'Servis Seçimi' : 'Tarih ve Saat'}
                 </h2>
 
@@ -2319,7 +2319,7 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
             >
               <div className="glass-card p-6 md:p-8">
                 <h2 ref={focusBookingHeading} tabIndex={-1} className="text-xl font-display font-bold text-th-fg mb-4 flex items-center gap-3 outline-none">
-                  <CircleCheckBig className="w-5 h-5 text-brand-500" />
+                  <CircleCheckBig className="w-5 h-5 text-th-fg icon-accent" />
                   Randevu Onayı
                 </h2>
 

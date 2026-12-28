@@ -8,10 +8,10 @@ export type AlertButton = { text: string; style?: 'cancel' | 'destructive'; onPr
 export type AlertState = { title: string; message: string; buttons?: AlertButton[]; tone?: 'success' | 'warning' | 'error' | 'info' } | null
 
 const TONES = {
-  success: { Icon: Check, color: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400' },
-  warning: { Icon: TriangleAlert, color: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400' },
-  error: { Icon: X, color: 'bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-400' },
-  info: { Icon: Info, color: 'bg-sky-100 text-sky-800 dark:bg-sky-500/15 dark:text-sky-300' },
+  success: { Icon: Check, color: 'text-emerald-700 dark:text-emerald-400' },
+  warning: { Icon: TriangleAlert, color: 'text-amber-700 dark:text-amber-400' },
+  error: { Icon: X, color: 'text-red-700 dark:text-red-400' },
+  info: { Icon: Info, color: 'text-sky-800 dark:text-sky-300' },
 }
 
 const cancellable = (alert: NonNullable<AlertState>) => !alert.buttons?.length || alert.buttons.some((b) => b.style === 'cancel')
@@ -82,8 +82,8 @@ export function AppAlert({ alert, onClose }: { alert: AlertState; onClose: () =>
         className="w-full max-w-md max-h-[85vh] overflow-y-auto rounded-2xl border border-th-border/30 bg-th-bg p-5 space-y-3 outline-none [overflow-wrap:anywhere]"
       >
         {tone && (
-          <div data-tone={alert.tone} className={cn('mx-auto grid size-16 place-items-center rounded-full', tone.color)}>
-            <tone.Icon aria-hidden className="size-8" />
+          <div data-tone={alert.tone} className={cn('mx-auto grid size-16 place-items-center', tone.color)}>
+            <tone.Icon aria-hidden className="size-12" />
           </div>
         )}
         <h2 id="app-alert-title" className={cn('text-lg font-bold', tone && 'text-center')}>{alert.title}</h2>

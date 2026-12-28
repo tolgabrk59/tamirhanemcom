@@ -286,8 +286,8 @@ export default function ProfilimPage() {
                       const rowCls = 'flex w-full items-center gap-3 p-4 text-left transition-colors hover:bg-brand-500/[0.06] lg:p-5'
                       const row = (
                         <>
-                          <span data-icon-box className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-[10px] bg-mobile-icon dark:bg-brand-500/15">
-                            <Icon aria-hidden className="h-5 w-5 text-brand-500" />
+                          <span data-icon-box className="flex h-9 w-9 flex-shrink-0 items-center justify-center">
+                            <Icon aria-hidden className="size-[26px] text-th-fg icon-accent" />
                           </span>
                           <span className="min-w-0 flex-1 text-[15px] lg:text-base font-semibold text-[#374151] dark:text-th-fg">{item.label}</span>
                           <ChevronRight aria-hidden className="h-5 w-5 flex-shrink-0 text-th-fg-muted" />

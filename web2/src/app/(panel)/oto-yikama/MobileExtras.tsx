@@ -110,7 +110,7 @@ export function RegionAlert({userId}:{userId?:number}){
   return <section aria-label="Bölge bekleme listesi" className="section-container mb-8">
     <div className={panel+' !border-amber-400/50'}>
       <div className="flex items-center gap-3">
-        <span className="grid size-11 place-items-center shrink-0 bg-[#FFC507] text-slate-950 rounded-xl"><MapPin/></span>
+        <span className="grid size-11 place-items-center shrink-0"><MapPin size={28} className="text-th-fg icon-accent"/></span>
         <div>
           <h2 className="font-bold">Bölgenizdeki işletmeler ekleniyor</h2>
           <p className="text-sm text-th-fg-sub">{joined && visibility==='open'
@@ -141,12 +141,12 @@ export function RegionAlert({userId}:{userId?:number}){
     {welcome && legalReady && <dialog ref={welcomeDialog} aria-label="Bölge duyurusu" className="!m-auto w-[92vw] max-w-sm rounded-3xl bg-th-bg text-th-fg p-6 text-center space-y-4 backdrop:bg-black/55"
       onCancel={()=>dismiss()}>
       <button onClick={()=>dismiss()} aria-label="Kapat" className="absolute right-1 top-1 grid size-11 place-items-center"><X size={18}/></button>
-      <MapPin size={40} className="mx-auto text-amber-600"/>
+      <MapPin size={40} className="mx-auto text-th-fg icon-accent"/>
       <h2 className="font-bold text-xl">Bölgenizdeki işletmeler ekleniyor</h2>
       <p>TamirHanem&apos;in harika deneyim sunan oto yıkamaları çok yakında burada. Bölgenizde ilk işletme eklendiğinde size bildirim gönderelim.</p>
       <ul className="space-y-2 text-left text-sm">
         {benefits.map(({icon:Icon,text})=><li key={text} className="flex items-center gap-3">
-          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[#FFC507]/15"><Icon size={16} className="text-amber-600" aria-hidden/></span>{text}</li>)}
+          <span className="grid size-8 shrink-0 place-items-center"><Icon size={22} className="text-th-fg icon-accent" aria-hidden/></span>{text}</li>)}
       </ul>
       <button className={btn+' w-full'} onClick={()=>dismiss(true)}>Bölgemi seç</button>
       <button className="min-h-11" onClick={()=>dismiss()}>Şimdi değil, uygulamayı gezeyim</button>

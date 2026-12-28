@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ArrowRight, Bot, CarFront, Check, ChevronRight, Droplets, Grid2X2, Loader2, Search, ShieldCheck, Star, Truck, Wrench, X } from '@/components/icons'
+import { ArrowRight, CarFront, Check, ChevronRight, Droplets, Grid2X2, Loader2, MessageCircle, Search, ShieldCheck, Star, Truck, Wrench, X } from '@/components/icons'
 import { api, mobileButton, token, useAccount } from '@/lib/mobil'
 import { serviceDestination, serviceModes, type ServiceMode } from '@/lib/serviceMode'
 import { generalEnabled, localChoices, personalResults, serviceNames, type SelectionData } from '@/lib/serviceSelection'
@@ -16,7 +16,6 @@ import { homeCategories, type HomeCategory } from '@/lib/homeRules'
 import PanelPage from '@/components/panel/PanelPage'
 
 const icons={car_wash:Droplets,industrial:Wrench,roadside:Truck,car_rental:CarFront,insurance:ShieldCheck,all:Grid2X2}
-const colors={car_wash:'#854d0e',industrial:'#2563eb',roadside:'#dc2626',car_rental:'#7c3aed',insurance:'#b45309',all:'#0f766e'}
 type Slide={id:number;title:string;subtitle:string;description:string;badge:string;image:string|null}
 const fallback:Slide[]=[
   {id:1,title:'Oto Yıkama',subtitle:'Yakınındaki işletmeleri keşfet.',description:'Yakınındaki işletmeleri keşfet.',badge:'Hizmetlerimiz',image:'/discount-backgrounds/3.webp'},
@@ -128,7 +127,7 @@ function Results({userId,enabled,query,select}:{userId?:number;enabled:ServiceMo
       {types.map(type=>{
         const Icon=icons[type]
         return <button key={type} className={rowClass} onClick={()=>select(type)}>
-          <Icon color={colors[type]}/>{serviceNames[type]}
+          <Icon className="text-th-fg icon-accent"/>{serviceNames[type]}
           <span className="ml-auto text-sm lg:text-base">{enabled.includes(type)?'Açık':'Yakında'}</span><ChevronRight size={18}/>
         </button>
       })}
@@ -137,7 +136,7 @@ function Results({userId,enabled,query,select}:{userId?:number;enabled:ServiceMo
       {washes.map(([key,label])=>{
         const icon=categories.find(c=>c.key===key)?.icon
         return <button key={key} className={rowClass} onClick={()=>select('car_wash',key)}>
-          {icon?<img alt="" src={icon} className="size-9 rounded-lg object-cover"/>:<Droplets/>}{label}
+          {icon?<img alt="" src={icon} className="size-9 rounded-lg object-cover"/>:<Droplets className="text-th-fg icon-accent"/>}{label}
           {!enabled.includes('car_wash') && <span className="rounded-full bg-[#FFC507] px-2 py-0.5 text-[10px] font-bold text-slate-950">Yakında</span>}<ChevronRight className="ml-auto" size={18}/>
         </button>
       })}
@@ -212,7 +211,7 @@ function Selection({userId}:{userId?:number}){
         <div className="relative shrink-0">
           {/* Mobildeki gibi düğmenin üstünde durur, bandın yüksekliğine katılmaz. */}
           {!chatMounted && <span className="pointer-events-none absolute bottom-full right-0 mb-1 whitespace-nowrap rounded-xl border-[1.5px] border-[#FFC507] bg-white px-3 py-1 text-[11px] leading-4 font-semibold shadow-sm">Nasıl yardımcı olabilirim?</span>}
-          <button type="button" aria-label="Asistan" onClick={()=>{mountChat(true);setChatOpen(true)}} className="grid size-11 place-items-center rounded-xl bg-white/90 shadow-sm focus-visible:ring-2 focus-visible:ring-slate-950"><Bot size={22}/></button>
+          <button type="button" aria-label="Asistan" onClick={()=>{mountChat(true);setChatOpen(true)}} className="grid size-11 place-items-center rounded-xl bg-white/90 shadow-sm focus-visible:ring-2 focus-visible:ring-slate-950"><MessageCircle size={22}/></button>
         </div>
       </div>
     </header>
@@ -245,9 +244,8 @@ function Selection({userId}:{userId?:number}){
                 className={'relative rounded-2xl border border-th-border/15 flex flex-col min-w-0 items-center justify-center p-2 shadow-sm transition hover:shadow-md focus-visible:ring-2 focus-visible:ring-amber-500 '+
                   (main?'col-span-2 row-span-2 gap-2 !items-start text-left bg-gradient-to-br from-[#ffdb65] via-[#ffc507] to-[#f6a826] text-slate-950 !p-3.5 sm:!p-5':'gap-1 sm:gap-2 min-h-[20.267vw] sm:min-h-28 bg-th-bg')}
                 onClick={()=>select(mode)}>
-                <span className={'grid place-items-center rounded-xl '+(main?'size-14 bg-white/90':'size-9 sm:size-10')}
-                  style={{color:colors[mode],backgroundColor:main?undefined:colors[mode]+'1a'}}>
-                  <Icon size={main?32:23}/>
+                <span className={'grid items-center '+(main?'size-14':'size-9 sm:size-10 justify-items-center')}>
+                  <Icon size={main?44:28} className={main?undefined:'text-th-fg icon-accent'}/>
                 </span>
                 <strong className={main?'text-[17px] leading-5 sm:text-2xl font-extrabold':'text-xs sm:text-sm lg:text-base'}>{serviceNames[mode]}</strong>
                 {main&&<span className="text-[11px] leading-[13px] sm:text-sm lg:text-base">Premium Parlaklık</span>}

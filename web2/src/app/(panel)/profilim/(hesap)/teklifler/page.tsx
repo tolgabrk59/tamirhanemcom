@@ -251,8 +251,8 @@ function Offers({ jwt, history }: { jwt: string; history: boolean }) {
       <PanelPage variant="list">
         <div className="flex items-center gap-3 mb-6">
           <PanelBack onClick={back} />
-          <div className="w-10 h-10 rounded-xl bg-brand-500/15 flex items-center justify-center lg:hidden">
-            <Tag className="w-5 h-5 text-brand-500" />
+          <div className="w-10 h-10 flex items-center justify-center lg:hidden">
+            <Tag className="w-7 h-7 text-th-fg icon-accent" />
           </div>
           <div>
             <h1 className="text-xl font-black text-th-fg lg:font-display lg:text-3xl lg:font-extrabold lg:tracking-tight">{history ? 'Geçmiş Teklifler' : 'Teklif Taleplerim'}</h1>
@@ -277,8 +277,8 @@ function Offers({ jwt, history }: { jwt: string; history: boolean }) {
           </div>
         ) : error ? <p role="alert">Teklifler alınamadı. Lütfen tekrar deneyin.</p> : teklifler.length === 0 ? (
           <div className="glass-card rounded-2xl p-12 text-center border border-dashed border-th-border/20">
-            <div className="w-16 h-16 rounded-full bg-brand-500/10 flex items-center justify-center mx-auto mb-4">
-              <Tag className="w-8 h-8 text-brand-500/50" />
+            <div className="w-16 h-16 flex items-center justify-center mx-auto mb-4">
+              <Tag className="w-12 h-12 text-th-fg icon-accent" />
             </div>
             <h3 className="text-base font-bold text-th-fg mb-2">{history ? 'Geçmiş Teklif Yok' : 'Henüz teklif talebi yok'}</h3>
             {!history && <p className="text-sm lg:text-base text-th-fg-muted mb-4">Servislerden fiyat teklifi almak için talepte bulunun.</p>}
@@ -321,7 +321,7 @@ function Offers({ jwt, history }: { jwt: string; history: boolean }) {
                   {t.pastnote && <p className="line-clamp-2 break-words text-sm lg:text-base">{t.pastnote}</p>}
                   {/* Konum */}
                   <div className="flex items-center gap-2 mb-2">
-                    <MapPin className="w-3.5 h-3.5 text-brand-400 shrink-0" />
+                    <MapPin className="w-3.5 h-3.5 shrink-0 text-th-fg icon-accent" />
                     <span className="text-sm lg:text-base font-semibold text-th-fg truncate">
                       {t.city}{t.district ? ` / ${t.district}` : ''}
                     </span>
@@ -400,7 +400,7 @@ function Offers({ jwt, history }: { jwt: string; history: boolean }) {
               {detail.notes && (
                 <div className="pt-3">
                   <div className="flex items-center gap-2 mb-2">
-                    <MessageSquare className="w-3.5 h-3.5 text-brand-400" />
+                    <MessageSquare className="w-3.5 h-3.5 text-th-fg icon-accent" />
                     <span className="text-sm lg:text-base font-bold text-th-fg">Notlar</span>
                   </div>
                   <p className="text-sm lg:text-base text-th-fg-muted leading-relaxed bg-th-overlay/5 rounded-xl p-3">{detail.notes}</p>

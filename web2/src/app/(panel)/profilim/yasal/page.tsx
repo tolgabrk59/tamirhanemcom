@@ -48,7 +48,7 @@ export default function LegalPolicies() {
               <li key={doc.slug}>
                 <Link href={LEGAL_HREF + '/' + doc.slug} className="flex min-h-11 items-center gap-3 px-4 py-3.5 text-th-fg transition-colors hover:bg-brand-500/[0.04]">
                   <span className="flex size-9 shrink-0 items-center justify-center">
-                    <Icon aria-hidden className="size-6 text-th-fg icon-accent" />
+                    <Icon aria-hidden className="size-[26px] text-th-fg icon-accent" />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-semibold">{doc.title}</span>

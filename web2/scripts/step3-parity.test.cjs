@@ -28,10 +28,10 @@ test('E53: only the car-wash type hides spare parts; no stored type shows them',
   assert.ok(page.includes("const subtitle = wash ? 'Oto yıkama bildirimlerinizi yönetin' : 'Bildirimleri yönetin'"))
 })
 
-test('E51: help categories carry the mobile colours and the panel alone draws their icons', () => {
+test('E51: help categories carry no colour of their own and the panel alone draws their icons', () => {
   const { HELP_FAQ } = load('src/lib/helpFaq.ts')
-  assert.deepEqual(HELP_FAQ.map((c) => [c.id, c.color]), [
-    ['randevu', '#3B82F6'], ['odeme', '#10B981'], ['hizmet', '#F59E0B'], ['hesap', '#8B5CF6'], ['genel', '#EC4899'],
+  assert.deepEqual(HELP_FAQ.map((c) => [c.id, 'color' in c]), [
+    ['randevu', false], ['odeme', false], ['hizmet', false], ['hesap', false], ['genel', false],
   ])
   const help = read('src/components/help/HelpContent.tsx')
   const icons = /const CATEGORY_ICONS: Record<string, LucideIcon> = \{([^}]+)\}/.exec(help)
@@ -41,7 +41,7 @@ test('E51: help categories carry the mobile colours and the panel alone draws th
   assert.equal(help.split('<Questions query={query} icons />').length, 2)
   assert.equal(help.split('<Questions query={query} />').length, 2)
   assert.ok(help.indexOf('<Questions query={query} icons />') < help.indexOf('<div className="min-h-screen pt-24 pb-16">'))
-  assert.match(help, /\{icons && Icon && \(\s*<span aria-hidden[^>]*style=\{\{ backgroundColor: category\.color \+ '15', color: category\.color \}\}/)
+  assert.match(help, /\{icons && Icon && \(\s*<span aria-hidden className="grid size-10 shrink-0 place-items-center text-th-fg icon-accent">\s*<Icon className="size-7" \/>/)
 })
 
 test('E50: the code timer is a badge with a clock icon and stays a timer for screen readers', () => {

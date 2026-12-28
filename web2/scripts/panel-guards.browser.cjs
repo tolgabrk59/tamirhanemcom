@@ -720,12 +720,12 @@ module.exports = async function run(browser, origin, width, only) {
     state.legalDown = false
     await fits(state, 'legal list')
     await shot(state, 'yasal')
-    // E51: the panel help centre draws the coloured category icons of mobile; the public page keeps its own look.
+    // E51: the panel help centre draws the category icons, two tones and no box; the public page keeps its own look.
     const helpIcons = () => main(state).locator('button[aria-expanded] > span[aria-hidden]:first-child')
     await go(state, '/profilim/yardim')
     await h1(state, 'Yardım Merkezi').waitFor()
-    assert.deepEqual(await helpIcons().evaluateAll(items => items.map(item => [getComputedStyle(item).color, !!item.querySelector('svg')])),
-      [['rgb(59, 130, 246)', true], ['rgb(16, 185, 129)', true], ['rgb(245, 158, 11)', true], ['rgb(139, 92, 246)', true], ['rgb(236, 72, 153)', true]])
+    assert.deepEqual(await helpIcons().evaluateAll(items => items.map(item => [getComputedStyle(item).backgroundColor, item.classList.contains('icon-accent'), !!item.querySelector('svg')])),
+      Array(5).fill(['rgba(0, 0, 0, 0)', true, true]))
     await fits(state, 'panel help')
     await shot(state, 'yardim')
     await go(state, '/yardim')

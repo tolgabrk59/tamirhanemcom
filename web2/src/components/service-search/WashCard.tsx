@@ -155,7 +155,7 @@ function NearCard({ service, bookingTip, washKey, favorite, index, sortBy }: Pro
         <p><span className="block text-[10px] font-semibold tracking-wide text-th-fg-sub">BAŞLANGIÇ FİYATI</span>
           <strong className={price != null ? 'text-lg text-emerald-700 dark:text-emerald-400' : 'text-sm text-th-fg-sub'}>{price != null ? formatMoney(price) : 'Serviste belirlenir'}</strong></p>
         {favorite.loaded && <button type="button" aria-label={service.name + ' favori'} aria-pressed={saved} disabled={favorite.busy.has(service.id)}
-          className="grid size-10 place-items-center rounded-full bg-rose-50 text-rose-600 disabled:opacity-50" onClick={() => void favorite.toggle(service.id)}>
+          className="grid size-10 place-items-center rounded-full text-rose-600 disabled:opacity-50" onClick={() => void favorite.toggle(service.id)}>
           <Heart size={18} fill={saved ? 'currentColor' : 'none'}/></button>}
       </div>
       <div className="flex gap-2">

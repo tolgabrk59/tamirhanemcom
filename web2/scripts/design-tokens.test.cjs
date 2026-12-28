@@ -79,12 +79,12 @@ test('panel files carry no undefined (bg|border|from|ring)-gold class; text-gold
   const offenders = walk(path.join(APP, '(panel)')).filter(file => /\.(tsx|ts)$/.test(file) && /(?<![\w-])(bg|border|from|ring|to|via)-gold(?![\w-])/.test(read(file)))
   assert.deepEqual(offenders, [])
   assert.match(read(path.join(APP, '(panel)', 'profilim', 'page.tsx')), /text-xl lg:text-2xl font-bold tracking-tight/, 'the mobile profile heading is kept (text-xl); lg:text-2xl is the desktop step')
-  for (const file of ['isletmem/PanelDashboard.tsx', 'profilim/page.tsx', 'profilim/degerlendirmeler/page.tsx']) assert.match(read(srcPath('src/app/' + file)), /bg-brand-500\/\d+/, file + ' uses brand-500')
+  for (const file of ['isletmem/PanelDashboard.tsx', 'profilim/page.tsx', 'profilim/degerlendirmeler/page.tsx']) assert.match(read(srcPath('src/app/' + file)), /(bg|border)-brand-500\/\d+/, file + ' uses brand-500')
   // The public header and CTA are untouched on purpose.
   assert.match(read(srcPath('src/components/layout/Header.tsx')) + read(srcPath('src/components/home/CTA.tsx')), /-gold/, 'public files keep their gold classes')
 })
 
-test('the eight double-shell wrappers no longer pad; the icon box is the mobile one', () => {
+test('the eight double-shell wrappers no longer pad; the title icon has no box', () => {
   const files = ['araclar', 'bildirimler', 'degerlendirmeler', 'duzenle', 'odeme', 'teklifler'].map(name => srcPath('src/app/profilim/' + name + '/page.tsx'))
     .concat([path.join(APP, '(panel)', 'profilim', 'page.tsx'), srcPath('src/components/account/AccountPage.tsx')])
   assert.equal(files.length, 8)
@@ -95,7 +95,7 @@ test('the eight double-shell wrappers no longer pad; the icon box is the mobile 
   }
   assert.match(read(files[0]), /<div className="bg-th-bg">[^<]*<PanelPage variant="list" className="animate-fade-in">/)
   assert.match(read(srcPath('src/components/account/AccountPage.tsx')), /<section data-account-panel className="bg-th-bg">/)
-  assert.match(read(srcPath('src/components/account/AccountPage.tsx')), /<div className="w-9 h-9 rounded-\[10px\] bg-mobile-icon dark:bg-brand-500\/15 flex items-center justify-center lg:hidden">\s*<Icon className="w-5 h-5/)
+  assert.match(read(srcPath('src/components/account/AccountPage.tsx')), /<div className="w-9 h-9 flex items-center justify-center lg:hidden">\s*<Icon className="size-\[26px\] text-th-fg icon-accent" \/>/)
 })
 
 test('mobil.ts binds the shared mobile classes to the fixed palette, no literal hex left', () => {

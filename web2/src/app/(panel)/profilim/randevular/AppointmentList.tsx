@@ -1864,7 +1864,7 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
   const listEmpty = !busy && !refreshing && !loadFailed && loadedScope === scope && !current.length && !showingOffers
   const emptyList = (
     <section aria-label="Boş randevular" className={panel + ' flex flex-col items-center py-10 text-center'}>
-      <CarFront aria-hidden className="size-16 text-brand-500 opacity-50" />
+      <CarFront aria-hidden className="size-16 text-th-fg icon-accent" />
       <h2>{owner ? 'Henüz randevu yok' : 'Henüz Randevunuz Yok'}</h2>
       <p>{owner
         ? 'Müşterileriniz randevu aldığında burada görünür. Fiyatlarınız ve çalışma saatleriniz tam olursa sizi daha kolay bulurlar.'
@@ -1901,7 +1901,7 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
         {visible.length > 0 && <div className="grid gap-4 md:grid-cols-2 md:items-start">{cards}</div>}
         {settled && !listed.length && (
           <section aria-label="Boş geçmiş" className={panel + ' flex flex-col items-center py-10 text-center'}>
-            <EmptyIcon aria-hidden className="size-16 text-brand-500 opacity-50" />
+            <EmptyIcon aria-hidden className="size-16 text-th-fg icon-accent" />
             <h2>{owner ? 'Servis Geçmişi Boş' : 'Geçmiş Randevu Yok'}</h2>
             <p>{owner
               ? 'Tamamlanan veya arşivlenen müşteri randevuları burada görünecek.'

@@ -143,7 +143,7 @@ export function LiveAppointment({ userId }: { userId: number }) {
           {apt.serviceImage ? (
             <img src={apt.serviceImage} alt="" className="w-11 h-11 rounded-xl object-cover shrink-0" />
           ) : (
-            <span className="w-11 h-11 rounded-xl bg-th-fg/10 flex items-center justify-center shrink-0"><Car className="w-5 h-5 text-th-fg-sub" /></span>
+            <span className="w-11 h-11 flex items-center justify-center shrink-0"><Car className="w-7 h-7 text-th-fg icon-accent" /></span>
           )}
           <div className="min-w-0 flex-1">
             <p className="font-bold text-th-fg truncate">{apt.serviceName}</p>
@@ -384,7 +384,7 @@ export function HomeSearch({ query, onChange, signedIn, categories }: {
                     href={item.href} tabIndex={-1} onClick={clear} prefetch={false}
                     className="flex items-center gap-3 rounded-xl px-3 py-2 hover:bg-th-fg/5 aria-selected:bg-amber-400/25">
                     {icon ? <img src={icon} alt="" className="w-9 h-9 rounded-lg object-cover shrink-0" /> :
-                      <span className={'w-9 h-9 rounded-lg flex items-center justify-center shrink-0 '+(g.key==='categories'?'bg-teal-500/15 text-teal-700 dark:text-teal-300':g.key==='services'?'bg-blue-500/15 text-blue-700 dark:text-blue-300':'bg-amber-500/15 text-amber-800 dark:text-amber-300')}><Icon className="w-4 h-4"/></span>}
+                      <span className="w-9 h-9 flex items-center justify-center shrink-0"><Icon className="w-6 h-6 text-th-fg icon-accent"/></span>}
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-semibold text-th-fg truncate">{item.title}</span>
                       {!!item.subtitle && <span className="block text-xs text-th-fg-sub truncate">{item.subtitle}</span>}
@@ -538,7 +538,7 @@ export function LoyaltyBubble({ loyalty, userId }: { loyalty: Loyalty; userId: n
             onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd}
             aria-label={`${bubble.title}. ${bubble.subtitle}`}
             className="flex cursor-grab touch-none select-none items-center gap-2 pl-1.5 pr-1 py-1.5 text-left">
-            <span className="w-9 h-9 rounded-full bg-[#FFB800] flex items-center justify-center shrink-0"><Gift className="w-5 h-5 text-white" /></span>
+            <span className="w-9 h-9 flex items-center justify-center shrink-0"><Gift className="w-7 h-7 icon-accent" /></span>
             <span>
               <span className="block text-sm font-bold leading-tight">{bubble.title}</span>
               <span className="block text-[11px] text-[#8A8A8A] leading-tight">{bubble.subtitle}</span>
@@ -567,7 +567,7 @@ export function LoyaltyBubble({ loyalty, userId }: { loyalty: Loyalty; userId: n
             </dl>
           </div>
           {loyalty.availableRewards > 0 && (
-            <p className="inline-flex items-center gap-2 rounded-full bg-[#FFB800]/15 px-3 py-1.5 text-sm font-semibold mb-4"><Gift className="w-4 h-4 text-[#FFB800]" />{loyalty.availableRewards} kullanılabilir ödül</p>
+            <p className="inline-flex items-center gap-2 rounded-full bg-[#FFB800]/15 px-3 py-1.5 text-sm font-semibold mb-4"><Gift className="w-4 h-4 text-th-fg icon-accent" />{loyalty.availableRewards} kullanılabilir ödül</p>
           )}
           <h3 className="font-bold mb-2">Nasıl Çalışır?</h3>
           <ol className="space-y-2 mb-5">
@@ -731,7 +731,7 @@ export function ConnectionError({ kind, retrying, onRetry }: { kind: ErrorKind; 
   return (
     <section className="section-container mb-16">
       <div className="glass-card p-8 text-center" role="alert">
-        <span className="mx-auto mb-4 w-16 h-16 rounded-full bg-brand-500/10 border border-brand-500/20 flex items-center justify-center"><Icon className="w-8 h-8 text-brand-500" /></span>
+        <span className="mx-auto mb-4 w-16 h-16 flex items-center justify-center"><Icon className="w-12 h-12 text-th-fg icon-accent" /></span>
         <h2 className="text-xl font-bold text-th-fg mb-2">{text.title}</h2>
         <p className="text-sm text-th-fg-sub mb-5">{text.description}</p>
         <button type="button" className={btn + ' gap-2'} disabled={retrying} onClick={onRetry}>

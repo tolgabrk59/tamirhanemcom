@@ -81,7 +81,7 @@ export function ServiceWaitlist({mode,userId,close}:{
     className="!m-auto w-[92vw] max-w-sm rounded-3xl bg-th-bg text-th-fg shadow-2xl backdrop:bg-black/55">
     <div className="relative text-center p-6 space-y-4">
       <button className="absolute right-2 top-2 grid size-11 place-items-center" aria-label="Pencereyi kapat" onClick={close}><X size={18}/></button>
-      <div className="mx-auto grid place-items-center size-16 bg-[#FFC507] text-slate-950 rounded-2xl">{joined?<Check/>:<Bell/>}</div>
+      <div className="mx-auto grid place-items-center size-16 text-th-fg icon-accent">{joined?<Check size={44}/>:<Bell size={44}/>}</div>
       <h2 className="font-bold text-xl" id="waiting-title">{serviceNames[mode]}</h2>
       <p className="inline-flex items-center gap-1 rounded-full bg-[#FFC507] px-3 py-0.5 text-xs font-bold text-slate-950"><Clock size={14}/>Yakında Aktif</p>
       {joined?<p role="status" className="text-sm text-th-fg-sub">Listedesiniz. Bu hizmet açıldığında size bildirim göndereceğiz.</p>

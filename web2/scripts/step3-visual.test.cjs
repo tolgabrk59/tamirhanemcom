@@ -323,10 +323,10 @@ test('E25 review: under the service name the customer card shows the short addre
   has(read(appPath('profilim/randevular/AppointmentList.tsx')), /\n\s+serviceAddress\?: string\n/, 'the appointment type has serviceAddress')
 })
 
-test('E25 review: the photo stand-in is the blue disc with a white icon (GecmisRandevuParcalari.tsx 317-319, 547)', () => {
+test('E25 review: the photo stand-in is the two-tone drops icon without a disc', () => {
   const card = read(appPath('profilim/randevular/FisKarti.tsx'))
-  has(card, /className="grid size-\[30px\] shrink-0 place-items-center rounded-\[9px\] border-\[1\.5px\] border-white bg-\[#5FB3F9\] text-white"/, '547: #5FB3F9, the icon white (318)')
-  assert.ok(!/bg-\[#FFC507\]\/60/.test(card), 'the gold stand-in is gone')
+  has(card, /<span aria-hidden className="grid size-\[30px\] shrink-0 place-items-center"><Droplets size=\{26\} className="text-th-fg icon-accent" \/><\/span>/, 'the 30px place without a disc')
+  assert.ok(!/bg-\[#FFC507\]\/60|#5FB3F9\]/.test(card), 'the gold and the blue stand-ins are gone')
 })
 
 test('E25 review: the receipt keeps the payment and refund words of the card line it replaced', async () => {
@@ -407,12 +407,12 @@ test('E53: the master card is the golden gradient with a bell that swings on cha
   const page = read(appPath('profilim/tercihler/page.tsx'))
   // 302-306: enabled #FFD32E -> #FFC507; disabled grey. 331-339: the title and the line under it.
   has(page, /className=\{'rounded-2xl p-4 bg-gradient-to-br ' \+ \(prefs\.masterEnabled \? 'from-\[#FFD32E\] to-\[#FFC507\] text-\[#1A1A1A\]' : 'from-\[#6B7280\] to-\[#4B5563\] text-white'\)\}/, 'the master card gradient')
-  has(page, /<span className=\{'grid size-12 shrink-0 place-items-center rounded-full bg-white\/20 motion-safe:transition-transform motion-safe:duration-300 ' \+ \(prefs\.masterEnabled \? 'motion-safe:scale-110' : 'motion-safe:rotate-\[15deg\] motion-safe:scale-90'\)\}>/, 'the bell disc')
+  has(page, /<span className=\{'grid size-12 shrink-0 place-items-center motion-safe:transition-transform motion-safe:duration-300 ' \+ \(prefs\.masterEnabled \? 'motion-safe:scale-110' : 'motion-safe:rotate-\[15deg\] motion-safe:scale-90'\)\}>/, 'the bell, without a disc')
   // The account panel paints every label text-th-fg-sub (globals.css:647-649), a rule the section's text utility cannot beat: the label sets its own colour.
   has(page, /<label className="flex items-center gap-3 cursor-pointer" style=\{\{ color: prefs\.masterEnabled \? '#1A1A1A' : '#FFFFFF' \}\}>/, 'the label itself carries the card colour')
-  has(page, /\{prefs\.masterEnabled \? <BellRing className="size-\[30px\] text-white" aria-hidden \/> : <BellOff className="size-\[30px\] text-white" aria-hidden \/>\}/, 'bell on, bell off')
-  // 224-229: the category icon, gold on a light gold disc when on, grey disc when off.
-  has(page, /<span aria-hidden className=\{'grid size-\[38px\] shrink-0 place-items-center rounded-full ' \+ \(on \? 'bg-\[#FFC507\]\/15 text-\[#FFC507\]' : 'bg-gray-100 text-gray-400'\)\}>/, 'the category icon disc')
+  has(page, /\{prefs\.masterEnabled \? <BellRing className="size-9" aria-hidden \/> : <BellOff className="size-9" aria-hidden \/>\}/, 'bell on, bell off')
+  // 224-229: the category icon, without a disc: two tones when on, grey when off.
+  has(page, /<span aria-hidden className=\{'grid size-\[38px\] shrink-0 place-items-center ' \+ \(on \? 'text-th-fg icon-accent' : 'text-th-fg-sub'\)\}>/, 'the category icon')
   const icons = /const CATEGORY_ICONS: Record<string, LucideIcon> = \{([^}]+)\}/.exec(page)
   assert.ok(icons, 'the icon map')
   const { visibleCategories } = load(srcPath('src/lib/prefsRules.ts'))

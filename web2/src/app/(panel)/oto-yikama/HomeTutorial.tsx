@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Bell, Bot, CalendarDays, Heart, LogIn, Tag, User } from '@/components/icons'
+import { Bell, CalendarDays, Heart, LogIn, MessageCircle, Tag, User } from '@/components/icons'
 import { useTutorialReady } from '@/components/SessionGates'
 import { mobileButton, token } from '@/lib/mobil'
 
@@ -13,7 +13,7 @@ const customer = [
 ]
 const common = [
   {target:'appointments',icon:CalendarDays,title:'Randevularım',message:'Tüm randevularınızı buradan görüntüleyebilir ve yönetebilirsiniz'},
-  {target:'assistant',icon:Bot,title:'TamirHanem Asistan',message:'Yapay zeka destekli asistanımız ile sorularınızı sorun, aracınız hakkında bilgi alın'},
+  {target:'assistant',icon:MessageCircle,title:'TamirHanem Asistan',message:'Yapay zeka destekli asistanımız ile sorularınızı sorun, aracınız hakkında bilgi alın'},
   {target:'campaigns',icon:Tag,title:'Kampanyalar',message:'Özel indirimler ve kampanyalardan yararlanın'},
   {target:'profile',icon:User,title:'Profilim',message:'Araçlarınızı ekleyin, profilinizi düzenleyin'},
 ]
@@ -134,7 +134,7 @@ function Guide({step,steps,update}:{step:number;steps:typeof common;update:(step
       style={{left:rect.left-4,top:rect.top-4,width:rect.width+8,height:rect.height+8}}/>}
     <div ref={tip} className="absolute rounded-2xl bg-th-bg p-4 w-[min(350px,calc(100vw-24px))] shadow-xl max-h-[72dvh] overflow-auto">
       <div className="flex gap-3 items-center" aria-live="polite">
-        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[#FFC507] text-slate-900"><item.icon size={21}/></span>
+        <span className="grid size-11 shrink-0 place-items-center"><item.icon size={28} className="text-th-fg icon-accent"/></span>
         <h2 className="text-lg font-bold">{item.title}</h2>
       </div>
       <p className="mt-2 text-sm text-th-fg-sub">{item.message}</p>

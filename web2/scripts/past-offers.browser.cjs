@@ -174,7 +174,7 @@ module.exports = async function run(browser, origin, width) {
     await check('koyu tema (varsayılan, açıkça seçili) okunur', async () => {
       await page.evaluate(() => { document.documentElement.classList.remove('light'); document.documentElement.classList.add('dark') })
       assert.equal(await card(501).count(), 1, 'the cards are listed while the theme is checked')
-      await themeColors('rgb(56, 189, 248)')
+      await themeColors('rgb(248, 250, 252)')
       const c = await colors()
       assert.match(c.theme, /(^| )dark( |$)/, 'the dark theme is chosen explicitly')
       const ratio = (() => { const L = rgb => rgb.map(v => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4 }).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0); const [hi, lo] = [L(c.fg), L(c.bg)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05) })()
@@ -186,7 +186,7 @@ module.exports = async function run(browser, origin, width) {
       await page.evaluate(() => { document.documentElement.classList.remove('dark'); document.documentElement.classList.add('light') })
       await page.waitForFunction(() => getComputedStyle(document.querySelector('main h1')).color.includes('90'))
       assert.equal(await card(501).count(), 1, 'the cards are listed while the theme is checked')
-      await themeColors('rgb(3, 105, 161)')
+      await themeColors('rgb(90, 90, 90)')
       const after = await colors()
       assert.match(after.theme, /(^| )light( |$)/)
       const L = rgb => rgb.map(v => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4 }).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0)

@@ -81,7 +81,7 @@ export default function HelpContent({ panel = false }: { panel?: boolean }) {
         <AnimatedSection>
           <div className="text-center">
             <div className="inline-flex items-center gap-2 bg-brand-500/10 border border-brand-500/20 px-4 py-2 rounded-full mb-6">
-              <HelpCircle className="w-4 h-4 text-brand-500" />
+              <HelpCircle className="w-4 h-4 text-th-fg icon-accent" />
               <span className="text-sm font-semibold text-brand-500">
                 Oto yıkama rehberi ve SSS
               </span>
@@ -140,7 +140,7 @@ export default function HelpContent({ panel = false }: { panel?: boolean }) {
                   href={action.href}
                   className="glass-card p-5 flex flex-col items-center text-center hover:-translate-y-1 hover:shadow-glow-sm transition-all duration-300"
                 >
-                  <Icon className="w-8 h-8 text-brand-500 mb-3" />
+                  <Icon className="w-8 h-8 mb-3 text-th-fg icon-accent" />
                   <span className="font-medium text-th-fg-sub text-sm">
                     {action.label}
                   </span>
@@ -178,7 +178,7 @@ function SearchBox({ query, onChange }: { query: string; onChange: (value: strin
   )
 }
 
-/** icons: the coloured category icon of the mobile list; the public page keeps its own look. */
+/** icons: the category icon of the mobile list; the public page keeps its own look. */
 function Questions({ query, icons = false }: { query: string; icons?: boolean }) {
   // Mobile HelpCenter.tsx FaqCategoryComponent: every category opens and closes on its own and keeps its own open question.
   const [openCategories, setOpenCategories] = useState<string[]>([])
@@ -207,8 +207,8 @@ function Questions({ query, icons = false }: { query: string; icons?: boolean })
               className="flex w-full items-center gap-3 p-4 text-left"
             >
               {icons && Icon && (
-                <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl" style={{ backgroundColor: category.color + '15', color: category.color }}>
-                  <Icon className="size-[22px]" />
+                <span aria-hidden className="grid size-10 shrink-0 place-items-center text-th-fg icon-accent">
+                  <Icon className="size-7" />
                 </span>
               )}
               <span className="flex-1 text-lg font-display font-bold text-th-fg">{category.title}</span>

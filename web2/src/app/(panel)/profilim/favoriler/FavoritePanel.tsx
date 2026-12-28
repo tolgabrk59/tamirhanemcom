@@ -55,7 +55,7 @@ function Cover({ row }: { row: Favorite }) {
   const [failed, fail] = useState(false)
   return <span className="relative grid size-20 shrink-0 place-items-center overflow-hidden rounded-2xl bg-[#FFF3CD]">
     {row.photo && !failed ? <Image unoptimized src={row.photo} alt="" fill className="object-cover" onError={()=>fail(true)}/> :
-      <Car aria-hidden size={35} className="text-amber-600"/>}
+      <Car aria-hidden size={35} className="text-slate-700"/>}
     <span className="absolute bottom-1 left-1 flex items-center gap-1 rounded-lg bg-white/95 px-1.5 py-0.5 text-xs lg:text-sm font-bold text-slate-800">
       <Star aria-hidden size={12} className="fill-amber-400 text-amber-500"/>{row.rating > 0 ? rating(row.rating) : 'Yeni'}
     </span>
@@ -151,7 +151,7 @@ export function FavoritePanel({ userId, dismiss }: { userId: number; dismiss?: (
         failed ? <div className="space-y-4 py-12 text-center" role="alert">
           <p>Favoriler yüklenemedi.</p><button className={mobileButton + ' lg:min-h-12 lg:px-5 lg:text-base'} onClick={reload}>Tekrar Dene</button>
         </div> : !total ? <div className="space-y-4 rounded-2xl border border-dashed border-th-border/30 px-4 py-12 text-center">
-          <Heart className="mx-auto text-rose-500" size={36}/>
+          <Heart className="mx-auto text-th-fg icon-accent" size={36}/>
           <h3 className="font-bold">{wash ? 'Henüz Favori Oto Yıkama Servisiniz Yok' : 'Henüz Favori Servisiniz Yok'}</h3>
           <p className="text-sm lg:text-base">Beğendiğiniz servisleri kalp ikonuna dokunarak favorilerinize ekleyebilir, buradan kolayca erişebilirsiniz.</p>
           <button className={mobileButton + ' lg:min-h-12 lg:px-5 lg:text-base'} onClick={()=>go(searchHref(mode))}>Servisleri Keşfet</button>
@@ -167,7 +167,7 @@ export function FavoritePanel({ userId, dismiss }: { userId: number; dismiss?: (
             {[[wash?'favori yıkama':'favori servis',total],['ortalama puan',average === null?'—':rating(average)],['en yakını',nearest?distance(nearest):'—']].map(([name,value])=>
               <div key={name} className="flex flex-col-reverse"><dt className="text-[11px]">{name}</dt><dd className="font-bold">{value}</dd></div>)}
           </dl>
-          {permission !== 'ready' && permission !== 'checking' && <button className="flex min-h-11 lg:min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-50 p-2 text-xs lg:text-sm font-semibold text-blue-800"
+          {permission !== 'ready' && permission !== 'checking' && <button className="flex min-h-11 lg:min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-th-overlay/5 p-2 text-xs lg:text-sm font-semibold text-th-fg"
             disabled={permission==='waiting'} onClick={()=>void locate(true)}><LocateFixed size={16}/>
             {permission==='waiting'?'Konum alınıyor…':permission==='failed'?'Konum alınamadı. Tekrar dene':'Mesafeleri görmek için konumu aç'}</button>}
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Sıralama">
@@ -197,13 +197,13 @@ export function FavoritePanel({ userId, dismiss }: { userId: number; dismiss?: (
                     </span>
                   </span>
                 </button>
-                <button className="grid size-11 shrink-0 place-items-center rounded-full bg-rose-50 text-rose-600 disabled:opacity-40"
+                <button className="grid size-11 shrink-0 place-items-center rounded-full text-rose-600 disabled:opacity-40"
                   aria-label={row.serviceName+' favorilerden çıkar'} disabled={busy} onClick={()=>ask(row)}><Heart fill="currentColor" size={18}/></button>
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-th-border/10 pt-2">
                 <p className="mr-auto text-xs lg:text-sm text-th-fg-sub">{row.startingPrice === null ? 'Fiyat serviste belirlenir' :
                   <><strong className="text-base text-emerald-700 dark:text-emerald-400">{formatMoney(row.startingPrice)}</strong><span>{"'den başlayan"}</span></>}</p>
-                {route ? <a href={route} target="_blank" rel="noreferrer" aria-label="Yol tarifi al" className="grid size-11 place-items-center rounded-xl bg-blue-50 text-blue-700"><Navigation size={18}/></a>
+                {route ? <a href={route} target="_blank" rel="noreferrer" aria-label="Yol tarifi al" className="grid size-11 place-items-center rounded-xl bg-th-overlay/5 text-th-fg"><Navigation size={18}/></a>
                   : <button disabled aria-label="Yol tarifi al" className="grid size-11 place-items-center opacity-30"><Navigation size={18}/></button>}
                 <button aria-label={row.serviceName+' için randevu al'} className={mobileButton+' text-sm lg:text-base lg:min-h-12 lg:px-5'} onClick={()=>go(favoriteBookingLink(row))}>Randevu Al</button>
               </div>

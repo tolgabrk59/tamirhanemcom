@@ -90,7 +90,7 @@ test('B24/B25 randevular: the mobile empty state after a good read; Yenile is an
   assert.match(list, /owner \? 'Henüz randevu yok' : 'Henüz Randevunuz Yok'/)
   assert.match(list, /'Müşterileriniz randevu aldığında burada görünür\. Fiyatlarınız ve çalışma saatleriniz tam olursa sizi daha kolay bulurlar\.'\s*: 'Aracınızın bakımı için ilk adımı atın ve parlak bir başlangıç yapın!'/)
   assert.match(list, /\{!owner && <Link className=\{btn \+ ' gap-2'\} href="\/randevu"><Plus aria-hidden className="size-4" \/>Randevu Oluştur<\/Link>\}/)
-  assert.match(list, /<CarFront aria-hidden className="size-16 text-brand-500 opacity-50" \/>/, 'the wash icon of the mobile empty state')
+  assert.match(list, /<CarFront aria-hidden className="size-16 text-th-fg icon-accent" \/>/, 'the wash icon of the mobile empty state')
   // Only after a successful read, never beside a failed one.
   assert.match(list, /const listEmpty = !busy && !refreshing && !loadFailed && loadedScope === scope && !current\.length && !showingOffers/)
   assert.match(list, /current\.length && !visible\.length \? 'Bu bölümde randevu yok\.' : ''/, 'a filter without rows keeps the plain line')

@@ -39,12 +39,12 @@ const retry = 'min-h-11 shrink-0 text-sm font-bold text-th-fg underline decorati
 
 type RowProps = { icon: LucideIcon; title?: string; desc?: string; danger?: boolean; busy?: boolean; children?: ReactNode }
 
-/** One row of a card: 36px icon box, title and text; the control (switch, button, arrow) comes last. */
+/** One row of a card: 36px icon place, title and text; the control (switch, button, arrow) comes last. */
 function Row({ icon: Icon, title, desc, danger, busy, children }: RowProps) {
   return (
     <span className="flex w-full items-center gap-3 p-3.5 text-left">
-      <span data-icon-box className={cn('flex size-9 shrink-0 items-center justify-center rounded-[10px]', danger ? 'bg-red-500/10' : 'bg-mobile-icon dark:bg-brand-500/15')}>
-        <Icon aria-hidden className={cn('size-5', danger ? 'text-red-600' : 'text-brand-500', busy && 'animate-pulse')} />
+      <span data-icon-box className="flex size-9 shrink-0 items-center justify-center">
+        <Icon aria-hidden className={cn('size-[26px]', danger ? 'text-red-600' : 'text-th-fg icon-accent', busy && 'animate-pulse')} />
       </span>
       <span className="min-w-0 flex-1">
         {title && <span className={cn('block break-words text-sm font-bold', danger ? 'text-red-600' : 'text-th-fg')}>{title}</span>}
@@ -237,7 +237,7 @@ export default function Privacy() {
       <div data-privacy-columns className="grid gap-6 lg:grid-cols-2 lg:items-start">
         <div className="min-w-0 space-y-6">
           <section className="flex items-center gap-3 rounded-[14px] border border-brand-500/25 bg-brand-500/[0.08] p-3.5">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white dark:bg-brand-500/15"><ShieldCheck aria-hidden className="size-[22px] text-brand-500" /></span>
+            <span className="flex size-10 shrink-0 items-center justify-center"><ShieldCheck aria-hidden className="size-7 text-th-fg icon-accent" /></span>
             <span className="min-w-0">
               <span className="block text-sm font-bold text-th-fg">KVKK Haklarınız</span>
               <span className="block text-xs text-th-fg">6698 sayılı KVKK m.11 uyarınca kişisel verilerinize dair tüm hakları bu ekrandan kullanabilirsiniz.</span>

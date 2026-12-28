@@ -5,7 +5,7 @@
  the perforation (FisAyirici, Kesik 259-269); the price, struck when cancelled, with the line under it (FisFiyat 389-397).
  The card around them, its actions and the payment strip stay those of the list (AppointmentList).
 */
-import { Armchair, CircleCheck, CircleDot, Clock, Cog, Droplets, MapPin, Sparkles, CircleX, type LucideIcon } from '@/components/icons'
+import { Armchair, CircleCheck, CircleDot, Clock, Cog, Droplets, MapPin, Paintbrush, CircleX, type LucideIcon } from '@/components/icons'
 import { money } from '@/lib/paymentStatus'
 import { altBilgi, DURUM_RENK_YEDEK, DURUM_YAZI, durumEtiketi, durumRengi, gorunenHizmetler, hizmetIkonu, kisaAdres, plakaYazi, randevuTuru, TARIH_RENK, TARIH_YAZI, tamTarihYazi, tarihParcalari, type HizmetIkonu, type Tur } from '@/lib/fisKarti'
 import type { Appointment } from './AppointmentList'
@@ -14,7 +14,7 @@ type Props = { a: Appointment; owner: boolean; status: string }
 type HapProps = { status: string; owner: boolean; tur?: Tur; teslimat?: boolean }
 type FiyatProps = { a: Appointment; etiket?: string }
 
-const IKONLAR: Record<HizmetIkonu, LucideIcon> = { koltuk: Armchair, cila: Sparkles, motor: Cog, jant: CircleDot, su: Droplets }
+const IKONLAR: Record<HizmetIkonu, LucideIcon> = { koltuk: Armchair, cila: Paintbrush, motor: Cog, jant: CircleDot, su: Droplets }
 const DURUM_IKON: Record<Tur, LucideIcon> = { iptal: CircleX, gelmedi: Clock, tamam: CircleCheck }
 
 /** 334-339: the status pill: a tint of the tone of the status (287) with the words of the status (288). 112 px and one line (598-599): a long
@@ -63,8 +63,8 @@ export default function FisBaslik({ a, owner, status }: Props) {
       {!!tamTarih && <span className="sr-only">{tamTarih}</span>}
       <div className="min-w-0 flex-1 space-y-2">
         <div className="flex items-center gap-2">
-          {/* 314-320, 547: the photo of the business, or its stand-in: a #5FB3F9 disc with a white icon (mobile: car-wash; here the drops). */}
-          <span aria-hidden className="grid size-[30px] shrink-0 place-items-center rounded-[9px] border-[1.5px] border-white bg-[#5FB3F9] text-white"><Droplets size={15} /></span>
+          {/* 314-320, 547: the photo of the business, or its stand-in: the drops without a disc (mobile: car-wash on #5FB3F9). */}
+          <span aria-hidden className="grid size-[30px] shrink-0 place-items-center"><Droplets size={26} className="text-th-fg icon-accent" /></span>
           <span className="min-w-0 flex-1">
             <strong className="block truncate text-sm font-semibold">
               {owner ? a.customerName || 'Müşteri #' + a.id : a.serviceName || 'Oto Yıkama Servisi'}
@@ -100,7 +100,7 @@ export default function FisBaslik({ a, owner, status }: Props) {
               const Icon = IKONLAR[hizmetIkonu(hizmet)]
               return (
                 <span key={i} className="inline-flex max-w-[150px] items-center gap-[3px] rounded-lg border border-[#F1EAD6] bg-white/80 px-2 py-1 text-[10.5px] font-medium text-[#5A5A5A] dark:border-th-border/40 dark:bg-th-bg-alt dark:text-th-fg">
-                  <Icon size={11} color="#C99A00" aria-hidden />
+                  <Icon size={11} className="icon-accent" aria-hidden />
                   <span className="truncate">{hizmet}</span>
                 </span>
               )

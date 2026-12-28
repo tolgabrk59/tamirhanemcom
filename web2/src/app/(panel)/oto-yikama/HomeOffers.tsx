@@ -16,7 +16,7 @@ const SHORTCUTS = [
   { href: '/servis-ara?tip=car_wash', icon: MapPin, title: 'Servis bul', text: 'Oto yıkama işletmelerini listele' },
 ]
 const card = panel + ' flex min-h-24 items-center !space-y-0 overflow-hidden !p-0 hover:brightness-105'
-const iconBox = 'ml-4 size-6 shrink-0 text-brand-500'
+const iconBox = 'ml-4 size-6 shrink-0 text-th-fg icon-accent'
 
 function CampaignCard({ campaign }: { campaign: PlatformCampaign }) {
   const [broken, setBroken] = useState(false)

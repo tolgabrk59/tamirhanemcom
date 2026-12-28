@@ -45,7 +45,7 @@ function Photo({ src, className }: { src: string | null; className: string }) {
   return src ? (
     <img src={src} alt="" loading="lazy" className={className + ' object-cover'} />
   ) : (
-    <span className={className + ' flex items-center justify-center bg-brand-500/10'}><Droplets className="w-7 h-7 text-brand-500" /></span>
+    <span className={className + ' flex items-center justify-center bg-brand-500/10'}><Droplets className="w-7 h-7 text-th-fg icon-accent" /></span>
   )
 }
 function SampleBadge({ show }: { show?: boolean }) {
@@ -65,12 +65,12 @@ function Rating({ service, count }: { service: Pick<HomeService, 'rating' | 'rev
 export function Categories({ categories }: { categories: HomeCategory[] }) {
   return (
     <section className="section-container mb-10">
-      <Header icon={<Droplets className="w-5 h-5 text-brand-500" />} title="Hizmetler" badge={categories.length} />
+      <Header icon={<Droplets className="w-5 h-5 text-th-fg icon-accent" />} title="Hizmetler" badge={categories.length} />
       <div className={row + tiles}>
         {categories.map((c) => (
           <Link key={c.id} href={`/servis-ara?tip=car_wash&hizmet=${c.key}`} className="shrink-0 snap-start w-28 sm:w-auto text-center group">
-            <span className="mx-auto w-14 h-14 rounded-2xl border border-brand-500/30 bg-brand-500/10 flex items-center justify-center">
-              {c.icon ? <img src={c.icon} alt="" loading="lazy" className="w-7 h-7 object-contain" /> : <Droplets className="w-6 h-6 text-brand-500" />}
+            <span className="mx-auto w-14 h-14 flex items-center justify-center">
+              {c.icon ? <img src={c.icon} alt="" loading="lazy" className="w-10 h-10 object-contain" /> : <Droplets className="w-9 h-9 text-th-fg icon-accent" />}
             </span>
             <span className="mt-1.5 block text-xs font-semibold text-th-fg truncate group-hover:underline">{c.name}</span>
             {c.startingPrice !== null && <span className="block text-[11px] text-th-fg-sub leading-tight">{formatMoney(c.startingPrice)}&apos;den başlayan fiyatlar</span>}
@@ -91,7 +91,7 @@ export function DiscountedWashes({ items, ctx, signedIn }: { items: Discounted[]
   if (items.length === 0) return null
   return (
     <section className="section-container mb-10">
-      <Header icon={<Tag className="w-5 h-5 text-[#D93A3A]" />} title="İndirimli Yıkamalar" href="/firsatlar/indirimler" />
+      <Header icon={<Tag className="w-5 h-5 text-th-fg icon-accent" />} title="İndirimli Yıkamalar" href="/firsatlar/indirimler" />
       <div className={row + spread}>
         {items.map((item) => (
           <div key={item.id} className={card + ' w-44 flex flex-col'}>
@@ -153,7 +153,7 @@ function ServiceCard({ service, nearby }: { service: HomeService; nearby?: boole
           {service.distance != null && <span className="rounded-full bg-[#FFC507]/15 px-2 py-0.5 text-[11px] font-semibold text-th-fg">{distanceText(service.distance, service.byRoad)}</span>}
         </span>
         <span className="flex items-center gap-2 pt-0.5">
-          {amenities.map(([Icon, on, label]) => <Icon key={label} aria-label={on ? label : undefined} aria-hidden={!on} className={'w-3.5 h-3.5 ' + (on ? 'text-brand-500' : 'text-th-fg-muted/40')} />)}
+          {amenities.map(([Icon, on, label]) => <Icon key={label} aria-label={on ? label : undefined} aria-hidden={!on} className={'w-3.5 h-3.5 ' + (on ? 'text-th-fg icon-accent' : 'text-th-fg-muted/40')} />)}
         </span>
       </span>
     </Link>
@@ -174,7 +174,7 @@ export function ServiceRow({ title, icon, href, services, nearby, children }: { 
 export function Favorites({ services }: { services: HomeService[] }) {
   return (
     <section className="section-container mb-10">
-      <Header icon={<Heart className="w-5 h-5 fill-[#FF6B6B] text-[#FF6B6B]" />} title="Favori Servislerim" />
+      <Header icon={<Heart className="w-5 h-5 text-th-fg icon-accent" />} title="Favori Servislerim" />
       {services.length > 0 ? (
         <div className={row + spread}>
           {services.map((s) => (
@@ -191,7 +191,7 @@ export function Favorites({ services }: { services: HomeService[] }) {
             </Link>
           ))}
           <Link href="/servis-ara?tip=car_wash" className={card + ' w-32 flex flex-col items-center justify-center gap-2 p-3 text-center hover:border-brand-500/40'}>
-            <span className="w-9 h-9 rounded-full bg-brand-500 flex items-center justify-center"><Plus className="w-5 h-5 text-white" /></span>
+            <span className="w-9 h-9 flex items-center justify-center"><Plus className="w-7 h-7 text-th-fg icon-accent" /></span>
             <span className="text-xs font-semibold text-th-fg">Daha fazla<br />servis keşfet</span>
           </Link>
         </div>
@@ -227,7 +227,7 @@ export function Reviews() {
   if (reviews.length === 0) return null
   return (
     <section className="section-container mb-10">
-      <Header icon={<MessageSquareText className="w-5 h-5 text-brand-500" />} title="Son Yorumlar" />
+      <Header icon={<MessageSquareText className="w-5 h-5 text-th-fg icon-accent" />} title="Son Yorumlar" />
       <div className={row + spread}>
         {reviews.map((review) => (
           <article key={review.id} className={card + ' w-64 p-3 flex flex-col gap-2'}>
@@ -259,11 +259,11 @@ export function Reviews() {
 }
 
 const TIPS_FALLBACK = [
-  { id: 1, color: '#4FC3F7', tip: 'Kışın yol tuzu alt aksamda birikir, düzenli yıkama şart!' },
-  { id: 2, color: '#81C784', tip: 'Seramik kaplama 2 yıla kadar boya koruma sağlar.' },
-  { id: 3, color: '#FFB74D', tip: 'Güneşli havalarda gölgede yıkama yapın, leke kalmasın.' },
-  { id: 4, color: '#64B5F6', tip: 'Yağmur sonrası hemen yıkama yapın, asit izleri kalmasın.' },
-  { id: 5, color: '#BA68C8', tip: 'Klima filtresi yılda bir değiştirilmeli, temiz hava için.' },
+  { id: 1, tip: 'Kışın yol tuzu alt aksamda birikir, düzenli yıkama şart!' },
+  { id: 2, tip: 'Seramik kaplama 2 yıla kadar boya koruma sağlar.' },
+  { id: 3, tip: 'Güneşli havalarda gölgede yıkama yapın, leke kalmasın.' },
+  { id: 4, tip: 'Yağmur sonrası hemen yıkama yapın, asit izleri kalmasın.' },
+  { id: 5, tip: 'Klima filtresi yılda bir değiştirilmeli, temiz hava için.' },
 ]
 /** "Hızlı İpuçları": published tips from the server, otherwise the built-in list. */
 export function Tips() {
@@ -281,11 +281,11 @@ export function Tips() {
   }, [])
   return (
     <section className="section-container mb-12">
-      <Header icon={<Lightbulb className="w-5 h-5 text-[#FFB800]" />} title="Hızlı İpuçları" />
+      <Header icon={<Lightbulb className="w-5 h-5 text-th-fg icon-accent" />} title="Hızlı İpuçları" />
       <div className={row + spread}>
         {tips.map((tip) => (
           <div key={tip.id} className={card + ' w-64 p-3 flex items-center gap-3'}>
-            <span className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: tip.color + '26' }}><Lightbulb className="w-5 h-5" style={{ color: tip.color }} /></span>
+            <span className="w-10 h-10 flex items-center justify-center shrink-0"><Lightbulb className="w-7 h-7 text-th-fg icon-accent" /></span>
             <p className="text-sm text-th-fg-sub line-clamp-2">{tip.tip}</p>
           </div>
         ))}

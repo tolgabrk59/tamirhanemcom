@@ -649,7 +649,7 @@ function ProfileEditor({ session }: { session: Session }) {
             {/* Only on the web: the one place to change the password while signed in. */}
             <details className={cn(cardCls, 'group')}>
               <summary className="flex min-h-11 lg:min-h-12 cursor-pointer list-none items-center gap-2.5 text-[15px] lg:text-base font-bold text-th-fg [&::-webkit-details-marker]:hidden">
-                <Lock aria-hidden className="size-4 text-brand-500" />
+                <Lock aria-hidden className="size-4 text-th-fg icon-accent" />
                 <span className="flex-1">Şifre Değiştir</span>
                 <ChevronDown aria-hidden className="size-5 text-th-fg-muted transition-transform group-open:rotate-180" />
               </summary>
@@ -728,8 +728,8 @@ function ProfileEditor({ session }: { session: Session }) {
         <div role="dialog" aria-modal="true" aria-label="Doğrulama" className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" onKeyDown={e => { if (e.key === 'Escape') closeVerifyModal() }}>
           <div className="glass-card rounded-2xl w-full max-w-sm p-6 shadow-card">
             <div className="flex items-center gap-3 mb-5">
-              <div className="w-10 h-10 rounded-full bg-brand-500/15 flex items-center justify-center">
-                <ShieldCheck className="w-5 h-5 text-brand-500" />
+              <div className="w-10 h-10 flex items-center justify-center">
+                <ShieldCheck className="w-7 h-7 text-th-fg icon-accent" />
               </div>
               <div>
                 <h3 className="text-base font-bold text-th-fg">
@@ -793,8 +793,8 @@ function ProfileEditor({ session }: { session: Session }) {
         <div role="dialog" aria-modal="true" aria-label="Kimliğinizi Doğrulayın" className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4" onKeyDown={e => { if (e.key === 'Escape' && !reauth.busy) setReauth(k => ({ ...k, visible: false, password: '', code: '', error: null })) }}>
           <div className="glass-card rounded-2xl w-full max-w-sm p-6 shadow-card">
             <div className="flex items-center gap-3 mb-5">
-              <div className="w-10 h-10 rounded-full bg-brand-500/15 flex items-center justify-center flex-shrink-0">
-                <ShieldCheck className="w-5 h-5 text-brand-500" />
+              <div className="w-10 h-10 flex items-center justify-center flex-shrink-0">
+                <ShieldCheck className="w-7 h-7 text-th-fg icon-accent" />
               </div>
               <div>
                 <h3 className="text-base font-bold text-th-fg">Kimliğinizi Doğrulayın</h3>

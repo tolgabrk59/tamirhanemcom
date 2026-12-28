@@ -39,8 +39,8 @@ export default function AccountPage({ title, mobileTitle, subtitle, icon: Icon, 
           {back && <PanelBack onClick={go} phone={!!onBack} />}
           <div className={cn('flex flex-wrap items-center gap-3 lg:min-w-0 lg:flex-1', mobileTitle && !onBack && '!mt-0')}>
             {Icon && (
-              <div className="w-9 h-9 rounded-[10px] bg-mobile-icon dark:bg-brand-500/15 flex items-center justify-center lg:hidden">
-                <Icon className="w-5 h-5 text-brand-950 dark:text-gold" />
+              <div className="w-9 h-9 flex items-center justify-center lg:hidden">
+                <Icon className="size-[26px] text-th-fg icon-accent" />
               </div>
             )}
             <div className="min-w-0 flex-1">

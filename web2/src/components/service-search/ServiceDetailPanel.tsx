@@ -225,8 +225,8 @@ export default function ServiceDetailPanel({ service, isOpen, onClose, washKey, 
                 {/* Location */}
                 <div className="bg-th-overlay/[0.03] border border-th-border/[0.06] rounded-xl p-4">
                   <div className="flex items-start gap-3">
-                    <div className="bg-brand-500/10 p-2 rounded-lg shrink-0">
-                      <MapPin className="w-5 h-5 text-brand-500" />
+                    <div className="grid size-9 place-items-center shrink-0">
+                      <MapPin className="size-[26px] text-th-fg icon-accent" />
                     </div>
                     <div>
                       <h4 className="font-semibold text-th-fg text-sm mb-1">Konum</h4>
@@ -292,10 +292,10 @@ export default function ServiceDetailPanel({ service, isOpen, onClose, washKey, 
                     Hizmet Verilen Markalar
                   </h4>
                   {service.supports_all_vehicles ? (
-                    <div className="bg-gradient-to-r from-brand-500/10 to-blue-500/10 border border-brand-500/20 rounded-xl p-4">
+                    <div className="bg-brand-500/10 border border-brand-500/20 rounded-xl p-4">
                       <div className="flex items-center gap-3">
-                        <div className="bg-brand-500 p-2 rounded-lg shrink-0">
-                          <CheckCircle2 className="w-5 h-5 text-th-fg-invert" />
+                        <div className="grid size-9 place-items-center shrink-0">
+                          <CheckCircle2 className="size-[26px] text-th-fg icon-accent" />
                         </div>
                         <div>
                           <span className="font-semibold text-brand-400 text-sm">
@@ -356,15 +356,15 @@ export default function ServiceDetailPanel({ service, isOpen, onClose, washKey, 
                 {(service.provides_roadside_assistance || service.is_official_service) && (
                   <div className="grid grid-cols-2 gap-3">
                     {service.provides_roadside_assistance && (
-                      <div className="bg-blue-500/[0.08] border border-blue-500/20 rounded-xl p-4 text-center">
-                        <Truck className="w-6 h-6 text-blue-400 mx-auto mb-1.5" />
-                        <span className="text-xs font-medium text-blue-300">Yol Yardımı</span>
+                      <div className="bg-th-overlay/[0.03] border border-th-border/[0.06] rounded-xl p-4 text-center">
+                        <Truck className="w-7 h-7 text-th-fg icon-accent mx-auto mb-1.5" />
+                        <span className="text-xs font-medium text-th-fg">Yol Yardımı</span>
                       </div>
                     )}
                     {service.is_official_service && (
-                      <div className="bg-green-500/[0.08] border border-green-500/20 rounded-xl p-4 text-center">
-                        <Shield className="w-6 h-6 text-green-400 mx-auto mb-1.5" />
-                        <span className="text-xs font-medium text-green-300">Yetkili Servis</span>
+                      <div className="bg-th-overlay/[0.03] border border-th-border/[0.06] rounded-xl p-4 text-center">
+                        <Shield className="w-7 h-7 text-th-fg icon-accent mx-auto mb-1.5" />
+                        <span className="text-xs font-medium text-th-fg">Yetkili Servis</span>
                       </div>
                     )}
                   </div>

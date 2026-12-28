@@ -45,7 +45,7 @@ const AMENITIES: [string, string, LucideIcon][] = [
 ]
 const heading = 'text-base font-bold text-th-fg'
 const more = 'min-h-11 lg:min-h-12 shrink-0 text-xs lg:text-sm font-bold text-[#8A6A00] dark:text-mobile-brand'
-const tile = 'grid size-10 shrink-0 place-items-center rounded-xl bg-mobile-icon text-[#8A6A00] dark:bg-brand-500/15 dark:text-mobile-brand'
+const tile = 'grid size-10 shrink-0 place-items-center'
 const heroBadge = 'inline-flex items-center gap-1 rounded-full bg-black/50 px-2.5 py-1'
 
 function Stars({ value }: { value: number }) {
@@ -542,7 +542,7 @@ export default function ServiceDetailPage() {
                 : <button type="button" disabled className={quickAction}><span className={quickIcon + quickGold}><Navigation size={20} aria-hidden /></span>Yol Tarifi</button>}
               <ServiceCampaigns key={service.id+'-'+(currentUser?.id ?? 'guest')} id={service.id} name={attrs.name} jwt={currentUser?.jwt}/>
               <button type="button" onClick={handleFavoriteClick} disabled={favoriteLoading} aria-label={favoriteUnknown ? undefined : isFavorited ? 'Favorilerden çıkar' : 'Favorilere ekle'} className={quickAction}>
-                <span className={quickIcon + (isFavorited ? 'bg-gradient-to-b from-[#FF8A8A] to-[#EF4444] text-white' : quickGold)}><Heart size={20} className={cn(isFavorited && 'fill-current')} aria-hidden /></span>
+                <span className={quickIcon + (isFavorited ? 'border border-th-border/20 bg-th-bg text-red-600' : quickGold)}><Heart size={20} className={cn(isFavorited && 'fill-current')} aria-hidden /></span>
                 {favoriteUnknown ? 'Favoriyi tekrar kontrol et' : isFavorited ? 'Favoride' : 'Favori'}
               </button>
             </div>
@@ -587,7 +587,7 @@ export default function ServiceDetailPage() {
                 <ul className="divide-y divide-th-border/15">
                   {popular.map(row => <li key={row.key}>
                     <button type="button" onClick={() => setActiveTab('services')} className="flex min-h-14 w-full items-center gap-3 py-2 text-left">
-                      <span className={tile}><Car size={20} aria-hidden /></span>
+                      <span className={tile}><Car size={28} className="text-th-fg icon-accent" aria-hidden /></span>
                       <span className="min-w-0 flex-1"><span className="block text-sm lg:text-base font-semibold text-th-fg">{SERVICE_LABELS[row.key] || row.key.replace(/_/g, ' ')}</span>{row.duration > 0 && <span className="text-xs lg:text-sm text-th-fg-sub">≈ {row.duration} dk · Otomobil</span>}</span>
                       <strong className="text-sm lg:text-base text-th-fg">{formatMoney(row.price)}</strong>
                     </button>
@@ -598,7 +598,7 @@ export default function ServiceDetailPage() {
               {amenities.length > 0 && <section className={cn(panel, 'order-3 md:col-start-1 lg:order-none lg:p-5')}>
                 <h2 className={heading}>Olanaklar</h2>
                 <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-3 lg:grid-cols-6">
-                  {amenities.map(([key, label, Icon]) => <li key={key} className="flex min-w-0 flex-col items-center gap-1.5 text-center text-xs lg:text-sm text-th-fg"><span className={tile}><Icon size={20} aria-hidden /></span>{label}</li>)}
+                  {amenities.map(([key, label, Icon]) => <li key={key} className="flex min-w-0 flex-col items-center gap-1.5 text-center text-xs lg:text-sm text-th-fg"><span className={tile}><Icon size={28} className="text-th-fg icon-accent" aria-hidden /></span>{label}</li>)}
                 </ul>
               </section>}
               <ServiceDiscountList id={service.id} className="order-4 md:col-span-2"/>
@@ -608,7 +608,7 @@ export default function ServiceDetailPage() {
                   <h2 className={heading}>Müşteriler ne diyor?</h2>
                   <button type="button" onClick={() => setActiveTab('reviews')} className={more}>Tümü ({reviews.length}) ›</button>
                 </div>
-                <Quote size={22} className="text-mobile-brand" aria-hidden />
+                <Quote size={22} className="text-th-fg icon-accent" aria-hidden />
                 <p className="line-clamp-3 break-words text-sm lg:text-base text-th-fg">{lastReview.comment}</p>
                 <div className="flex items-center justify-between gap-2 text-sm lg:text-base font-semibold text-th-fg"><span>{lastReview.user?.name || 'Müşteri'}</span><Stars value={Number(lastReview.value) || 0} /></div>
               </section>}
@@ -628,7 +628,7 @@ export default function ServiceDetailPage() {
                 <h2 className={heading}>Desteklenen Araçlar</h2>
                 {attrs.supports_all_vehicles ? <p className="flex items-center gap-2 text-sm lg:text-base text-th-fg"><CheckCircle size={22} className="shrink-0 text-emerald-600" aria-hidden />Servis tüm araç markalarına hizmet veriyor</p>
                   : brands.length > 0 ? <ul className="grid grid-cols-3 gap-3 md:grid-cols-5">
-                    {brands.map(brand => <li key={brand} className="flex min-w-0 flex-col items-center gap-1.5 break-words text-center text-xs lg:text-sm text-th-fg"><span className={tile}><CarFront size={20} aria-hidden /></span>{brand}</li>)}
+                    {brands.map(brand => <li key={brand} className="flex min-w-0 flex-col items-center gap-1.5 break-words text-center text-xs lg:text-sm text-th-fg"><span className={tile}><CarFront size={28} className="text-th-fg icon-accent" aria-hidden /></span>{brand}</li>)}
                   </ul> : <p className="text-sm lg:text-base text-th-fg-sub">Desteklenen araç bilgisi bulunmuyor</p>}
               </section>
               <ServiceDiscountList id={service.id}/>
@@ -650,7 +650,7 @@ export default function ServiceDetailPage() {
               {reviews.length > 0 && <ul className="divide-y divide-th-border/15">
                 {reviews.map(review => <li key={review.id} className="space-y-2 py-4">
                   <div className="flex items-center gap-3">
-                    <span className={cn(tile, 'rounded-full font-bold')} aria-hidden>{(review.user?.name || 'Müşteri')[0].toLocaleUpperCase('tr-TR')}</span>
+                    <span className={cn(tile, 'rounded-full bg-mobile-icon font-bold text-[#8A6A00] dark:bg-brand-500/15 dark:text-mobile-brand')} aria-hidden>{(review.user?.name || 'Müşteri')[0].toLocaleUpperCase('tr-TR')}</span>
                     <div className="min-w-0"><p className="truncate text-sm lg:text-base font-semibold text-th-fg">{review.user?.name || 'Müşteri'}</p><Stars value={Number(review.value) || 0} /></div>
                   </div>
                   <p className="whitespace-pre-wrap break-words text-sm lg:text-base leading-relaxed text-th-fg-sub">{review.comment || 'Yorum yok'}</p>
@@ -864,7 +864,7 @@ export default function ServiceDetailPage() {
             <h2 className={heading}>Konum</h2>
             {route && <ServiceMap services={[place]} single/>}
             <div className="flex items-center gap-3">
-              <MapPin size={20} className="shrink-0 text-[#8A6A00] dark:text-mobile-brand" aria-hidden />
+              <MapPin size={20} className="shrink-0 text-th-fg icon-accent" aria-hidden />
               <p className="min-w-0 flex-1 break-words text-sm lg:text-base text-th-fg">{locationText || 'Haritada göster'}</p>
               <a href={directions} target="_blank" rel="noopener noreferrer" aria-label="Yol tarifi al" className="inline-flex min-h-11 lg:min-h-12 shrink-0 items-center gap-1.5 rounded-full bg-mobile-brand px-4 text-xs lg:text-sm font-bold text-mobile-ink lg:px-5"><Navigation size={14} aria-hidden />Yol tarifi</a>
             </div>

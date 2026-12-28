@@ -69,7 +69,7 @@ export default function ChargingStations({ location }: { location: LatLng | null
     <section className="section-container mb-10">
       <div className="flex items-center justify-between gap-3 mb-3">
         <h2 className="flex items-center gap-2 text-lg font-display font-bold text-th-fg">
-          <Zap className="w-5 h-5 text-emerald-600" />
+          <Zap className="w-5 h-5 text-th-fg icon-accent" />
           Şarj İstasyonları
           {count > 0 && <span className="rounded-full bg-brand-500/15 text-brand-500 text-xs font-bold px-2 py-0.5">{count}</span>}
         </h2>
@@ -92,7 +92,7 @@ export default function ChargingStations({ location }: { location: LatLng | null
         <>
           <Link href="/sarj-istasyonlari" className="mb-3 block rounded-2xl bg-gradient-to-br from-[#064E3B] via-[#047857] to-[#059669] p-4 text-white hover:brightness-105">
             <span className="flex items-center gap-3">
-              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-white/15"><MapPinned className="w-5 h-5" /></span>
+              <span className="grid size-9 shrink-0 place-items-center"><MapPinned className="w-7 h-7" /></span>
               <span className="min-w-0 flex-1">
                 <span className="block font-bold">Haritada Keşfet</span>
                 <span className="block text-xs text-white/85">Tüm şarj noktaları tek ekranda</span>

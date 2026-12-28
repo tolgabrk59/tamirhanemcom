@@ -121,10 +121,10 @@ export function ServiceDiscounts({row,onClose,state,onBook,onLogin}:{
     <Sheet title="Mevcut İndirimler" subtitle={SERVICE_LABELS[row.key] || row.key} onClose={onClose}>
       {row.offers.map(({campaign,amount},index)=>{
         const {enabled,reason,login,busy,refusal}=state(campaign)
-        return <article key={campaign.id} className={'space-y-3 rounded-2xl border p-4 '+(index===0?'border-pink-500':'border-th-border/20')}>
+        return <article key={campaign.id} className={'space-y-3 rounded-2xl border p-4 '+(index===0?'border-brand-500':'border-th-border/20')}>
           <div className="flex items-start gap-3">
             <div className="min-w-0 flex-1 space-y-1">
-              {index===0 && <span className="inline-block rounded-full bg-pink-700 px-2 py-0.5 text-[10px] font-bold text-white">EN UYGUN</span>}
+              {index===0 && <span className="inline-block rounded-full bg-[#FFC507] px-2 py-0.5 text-[10px] font-bold text-slate-900">EN UYGUN</span>}
               <h3 className="font-bold break-words">{campaign.title}</h3>
               <p className="flex flex-wrap items-center gap-2 text-xs text-th-fg-sub">
                 <strong className="rounded-lg bg-th-overlay/10 px-2 py-0.5 text-th-fg">{amountText(campaign)}</strong>

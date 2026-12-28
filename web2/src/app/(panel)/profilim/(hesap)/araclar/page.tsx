@@ -103,7 +103,7 @@ const cancelBtn = 'px-5 py-2.5 rounded-full border border-th-border/10 text-th-f
 const primaryBtn = 'px-6 py-2.5 rounded-full bg-brand-500 hover:bg-brand-600 text-surface-900 font-bold text-sm lg:text-base transition-all duration-200 disabled:opacity-50 shadow-glow-sm'
 const dangerBtn = 'px-6 py-2.5 rounded-full bg-red-500 hover:bg-red-600 text-white font-bold text-sm lg:text-base transition-all duration-200 disabled:opacity-50'
 const sectionCls = 'border-t border-th-border/10 pt-4'
-const detailIcon = 'w-3.5 h-3.5 shrink-0 text-brand-500'
+const detailIcon = 'w-3.5 h-3.5 shrink-0 text-th-fg icon-accent'
 
 const PHOTO_OPTIONS: PhotoOption[] = [
   { label: 'Galeriden Seç', description: 'Mevcut fotoğraflardan seç' },
@@ -212,8 +212,8 @@ function PhotoSource({ open, onClose, title, text, accept, options, onPick, onRe
                   onClick={() => { (option.camera ? camera : gallery).current?.click(); onClose() }}
                   className="flex flex-col items-center gap-1 rounded-2xl border border-th-border/10 bg-th-overlay/[0.03] p-4 hover:border-brand-500/40 lg:p-5"
                 >
-                  <span className={`mb-1 grid h-12 w-12 place-items-center rounded-2xl ${option.camera ? 'bg-amber-100 text-amber-600' : 'bg-indigo-100 text-indigo-500'}`}>
-                    {option.camera ? <Camera aria-hidden className="h-6 w-6" /> : <Images aria-hidden className="h-6 w-6" />}
+                  <span className="mb-1 grid h-12 w-12 place-items-center text-th-fg icon-accent">
+                    {option.camera ? <Camera aria-hidden className="h-[30px] w-[30px]" /> : <Images aria-hidden className="h-[30px] w-[30px]" />}
                   </span>
                   <span className="text-sm lg:text-base font-bold text-th-fg">{option.label}</span>
                   {option.description && <span className="text-xs lg:text-sm text-th-fg-muted">{option.description}</span>}
@@ -278,7 +278,7 @@ function SelectionSheet({ title, items, value, search, onSelect, onClose }: {
                 className={`flex min-h-11 lg:min-h-12 w-full items-center justify-between gap-2 rounded-xl px-3 text-left text-sm lg:text-base ${item === value ? 'bg-brand-500/10 font-bold text-th-fg' : 'text-th-fg-sub hover:bg-th-overlay/5'}`}
               >
                 {item}
-                {item === value && <CheckCircle aria-hidden className="h-5 w-5 shrink-0 text-brand-500" />}
+                {item === value && <CheckCircle aria-hidden className="h-5 w-5 shrink-0 text-th-fg icon-accent" />}
               </button>
             </li>
           ))}
@@ -853,8 +853,8 @@ function Garage({ user }: { user: ThUser }) {
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-3">
             <PanelBack onClick={back} />
-            <div className="w-10 h-10 rounded-xl bg-brand-500/15 flex items-center justify-center lg:hidden">
-              <Car className="w-5 h-5 text-brand-500" />
+            <div className="w-10 h-10 flex items-center justify-center lg:hidden">
+              <Car className="w-7 h-7 text-th-fg icon-accent" />
             </div>
             <div>
               <h1 className="text-xl font-black text-th-fg lg:font-display lg:text-3xl lg:font-extrabold lg:tracking-tight">Araçlarım</h1>
@@ -877,8 +877,8 @@ function Garage({ user }: { user: ThUser }) {
           </div>
         ) : vehicles.length === 0 ? (
           <div className="glass-card rounded-2xl p-12 text-center border border-dashed border-th-border/20">
-            <div className="w-16 h-16 rounded-full bg-brand-500/10 flex items-center justify-center mx-auto mb-4">
-              <Car className="w-8 h-8 text-brand-500/60" />
+            <div className="w-16 h-16 flex items-center justify-center mx-auto mb-4">
+              <Car className="w-12 h-12 text-th-fg icon-accent" />
             </div>
             <h3 className="text-base font-bold text-th-fg mb-2">Henüz araç eklenmemiş</h3>
             <p className="text-sm lg:text-base text-th-fg-muted">Sağ üstteki Araç Ekle butonuna basarak garajınıza ilk aracınızı ekleyin</p>
@@ -1275,7 +1275,7 @@ function Garage({ user }: { user: ThUser }) {
         <Dialog
           title={TEXT.washAddedTitle}
           onClose={() => setAdded(null)}
-          icon={<div className="w-16 h-16 rounded-full bg-brand-500 flex items-center justify-center"><Car className="w-8 h-8 text-surface-900" /></div>}
+          icon={<Car className="w-10 h-10 text-th-fg icon-accent" />}
           actions={<button onClick={() => setAdded(null)} className={primaryBtn}>Tamam</button>}
         >
           <p className="font-bold text-th-fg">{added.make} {added.model}</p>
@@ -1289,7 +1289,7 @@ function Garage({ user }: { user: ThUser }) {
           <div className="grid w-full gap-3 text-left">
             <button className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-left disabled:opacity-50 lg:p-5" disabled={submitting} onClick={() => selectPreference(true)}>
               <span className="flex items-center gap-3">
-                <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-500 text-white"><ListFilter className="h-5 w-5" /></span>
+                <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center"><ListFilter className="h-7 w-7 text-th-fg icon-accent" /></span>
                 <span className="flex-1">
                   <span className="block text-sm lg:text-base font-bold text-th-fg">Sadece Aracıma Özel</span>
                   <span className="block text-xs lg:text-sm font-semibold text-emerald-600">Önerilen</span>
@@ -1305,7 +1305,7 @@ function Garage({ user }: { user: ThUser }) {
             </button>
             <button className="rounded-2xl border border-th-border/10 bg-th-overlay/[0.03] p-4 text-left disabled:opacity-50 lg:p-5" disabled={submitting} onClick={() => selectPreference(false)}>
               <span className="flex items-center gap-3">
-                <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gray-500 text-white"><LayoutGrid className="h-5 w-5" /></span>
+                <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center"><LayoutGrid className="h-7 w-7 text-th-fg icon-accent" /></span>
                 <span className="text-sm lg:text-base font-bold text-th-fg">Tüm İçerikler</span>
               </span>
               <span className="mt-2 block text-xs lg:text-sm text-th-fg-sub">Tüm servisler ve kampanyalar gösterilir</span>
@@ -1322,7 +1322,7 @@ function Garage({ user }: { user: ThUser }) {
         <Dialog
           title={TEXT.addedTitle}
           onClose={() => setVerifyPrompt(null)}
-          icon={<ShieldCheck className="w-10 h-10 text-brand-600" />}
+          icon={<ShieldCheck className="w-10 h-10 text-th-fg icon-accent" />}
           actions={<>
             <button onClick={() => setVerifyPrompt(null)} className={cancelBtn}>Sonra</button>
             <button onClick={() => { const target = verifyPrompt; setVerifyPrompt(null); openRegistration(target) }} className={primaryBtn}>Doğrula</button>
@@ -1354,7 +1354,7 @@ function Garage({ user }: { user: ThUser }) {
           <div className="glass-card rounded-2xl w-full max-w-md shadow-card">
             <div className="flex items-center justify-between p-5 border-b border-th-border/[0.08]">
               <h3 className="flex items-center gap-2 text-lg font-bold text-th-fg">
-                <FileText className="w-5 h-5 text-brand-600" />
+                <FileText className="w-5 h-5 text-th-fg icon-accent" />
                 {registrationDone ? 'Başarılı!' : TEXT.registrationTitle}
               </h3>
               <button onClick={closeRegistration} disabled={uploading} aria-label="Kapat" className="w-8 h-8 rounded-full bg-th-overlay/5 flex items-center justify-center text-th-fg-muted hover:text-th-fg">
@@ -1373,7 +1373,7 @@ function Garage({ user }: { user: ThUser }) {
                 <div className="p-5 space-y-4">
                   <p className="text-sm lg:text-base text-th-fg-sub">{registrationInfo(registration.name)}</p>
                   <p className="flex items-start gap-2 px-3 py-2.5 rounded-xl bg-brand-500/10 text-sm lg:text-base text-th-fg-sub">
-                    <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0 text-brand-600" />
+                    <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0 text-th-fg icon-accent" />
                     {TEXT.registrationHint}
                   </p>
                   {registrationPreview ? (

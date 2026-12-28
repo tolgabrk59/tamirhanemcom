@@ -1,6 +1,7 @@
 'use client'
 // Mobile reference: frontend/components/carwash/UcretsizHakModali.tsx.
 import Link from 'next/link'
+import { Gift } from '@/components/icons'
 import { useCallback, useEffect, useState } from 'react'
 
 export type ActiveRight = {
@@ -118,11 +119,8 @@ export default function TelafiReminder({ active }: { active: ActiveRight }) {
           >
             ×
           </button>
-          <div
-            aria-hidden="true"
-            className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border-2 border-white bg-gradient-to-b from-white to-[#FFF7DB] text-2xl shadow-lg"
-          >
-            🎁
+          <div aria-hidden="true" className="mx-auto flex h-14 w-14 items-center justify-center">
+            <Gift size={44} />
           </div>
           <h2 id="telafi-reminder-title" className="mt-2 text-lg font-semibold">
             Ücretsiz randevu hakkınız var

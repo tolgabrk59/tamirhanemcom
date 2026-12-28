@@ -122,9 +122,9 @@ module.exports = async function run(browser, origin, width) {
         { text: 'İŞLEM BAŞLADI', title: 'İŞLEM BAŞLADI', box: 'rgba(14, 165, 165, 0.09)' },
       ], 'the make-good tone #059669 and the started tone #0EA5A5 as the tint')
       console.log(width, 'E25 more pills', JSON.stringify(more))
-      // 317-319, 547: the stand-in of the photo is the blue disc with a white icon.
-      const disc = await page.locator('#appointment-51 [aria-hidden].grid').first().evaluate(node => ({ bg: getComputedStyle(node).backgroundColor, color: getComputedStyle(node).color }))
-      assert.deepEqual(disc, { bg: 'rgb(95, 179, 249)', color: 'rgb(255, 255, 255)' }, '#5FB3F9 and white')
+      // 317-319, 547: the stand-in of the photo is the two-tone icon without a disc.
+      const disc = await page.locator('#appointment-51 [aria-hidden].grid').first().evaluate(node => ({ bg: getComputedStyle(node).backgroundColor, accent: node.querySelector('svg').classList.contains('icon-accent') }))
+      assert.deepEqual(disc, { bg: 'rgba(0, 0, 0, 0)', accent: true }, 'no disc, two tones')
       // One left edge for the date block, the price and the payment line (the panel's p-4).
       const lefts = await page.locator('#appointment-51').evaluate(card => ['.tarih-blok', 'strong.tabular-nums', '[data-payment-detail]']
         .map(selector => Math.round(card.querySelector(selector).getBoundingClientRect().left)))
@@ -203,7 +203,7 @@ module.exports = async function run(browser, origin, width) {
       const master = page.locator('section.bg-gradient-to-br').first()
       await master.waitFor()
       assert.equal(await page.locator('section.bg-gradient-to-br').count(), 1, 'one master card')
-      assert.ok(await page.locator('[class*="size-[38px]"]').count() >= 3, 'the category icon discs')
+      assert.ok(await page.locator('[class*="size-[38px]"]').count() >= 3, 'the category icons')
       // The computed colour of the title and of the line under it, over both ends of the card gradient.
       const card = await master.evaluate(section => {
         const lum = ([r, g, b]) => { const f = v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b) }

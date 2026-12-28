@@ -95,7 +95,7 @@ export default function PanelPage({
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 18l-6-6 6-6" /></svg>
             </button>
           )}
-          {icon && <div className="w-9 h-9 rounded-[10px] bg-mobile-icon dark:bg-brand-500/15 flex items-center justify-center">{icon}</div>}
+          {icon && <div className="w-9 h-9 flex items-center justify-center">{icon}</div>}
           {title && (
             <div className="min-w-0 flex-1">
               <h1 className={cn('font-display text-2xl lg:text-3xl font-extrabold tracking-tight text-th-fg', !wrapTitle && 'truncate')}>{title}</h1>

@@ -136,8 +136,8 @@ function Ratings({ accountId }: { accountId: number }) {
         {/* Başlık */}
         <div className="flex items-center gap-3 mb-5">
           <PanelBack onClick={back} />
-          <div className="w-9 h-9 rounded-[10px] bg-mobile-icon dark:bg-brand-500/15 flex items-center justify-center lg:hidden">
-            <Star className="w-5 h-5 text-brand-950 dark:text-gold" />
+          <div className="w-9 h-9 flex items-center justify-center lg:hidden">
+            <Star className="size-[26px] text-th-fg icon-accent" />
           </div>
           <div className="flex-1 min-w-0">
             <h1 className="text-xl font-black text-th-fg lg:font-display lg:text-3xl lg:font-extrabold lg:tracking-tight">Yorum ve Beğenilerim</h1>
@@ -168,9 +168,9 @@ function Ratings({ accountId }: { accountId: number }) {
                 icon={UserRound}
                 subtitle="Değerlendirme ve Beğeniler"
                 stats={[
-                  { icon: Star, tone: 'text-brand-500 fill-brand-500', value: stats.total, label: 'Değerlendirme' },
-                  { icon: HalfStar, tone: 'text-emerald-500', value: formatAverage(stats), label: 'Ortalama' },
-                  { icon: Heart, tone: 'text-red-500 fill-red-500', value: likes.length, label: 'Beğeni' },
+                  { icon: Star, tone: 'text-th-fg icon-accent', value: stats.total, label: 'Değerlendirme' },
+                  { icon: HalfStar, tone: 'text-th-fg icon-accent', value: formatAverage(stats), label: 'Ortalama' },
+                  { icon: Heart, tone: 'text-th-fg icon-accent', value: likes.length, label: 'Beğeni' },
                 ]}
               >
                 <p className="mb-2.5 text-sm lg:text-base font-bold text-amber-500">Görüntüle</p>
@@ -188,7 +188,7 @@ function Ratings({ accountId }: { accountId: number }) {
                     role="tab"
                     aria-selected={tab === 'likes'}
                     onClick={() => setTab('likes')}
-                    className={`flex min-h-12 items-center justify-center gap-1.5 rounded-[14px] px-1 text-xs lg:text-sm font-semibold transition-colors ${tab === 'likes' ? 'bg-gradient-to-b from-red-500 to-red-600 font-bold text-white' : 'bg-black/[0.04] text-th-fg-sub dark:bg-th-overlay/10'}`}
+                    className={`flex min-h-12 items-center justify-center gap-1.5 rounded-[14px] px-1 text-xs lg:text-sm font-semibold transition-colors ${tab === 'likes' ? 'bg-gradient-to-b from-mobile-brand-light to-mobile-brand font-bold text-mobile-text' : 'bg-black/[0.04] text-th-fg-sub dark:bg-th-overlay/10'}`}
                   >
                     <Heart aria-hidden className="w-4 h-4 shrink-0 fill-current" />
                     Beğeni ({likes.length})
@@ -201,8 +201,8 @@ function Ratings({ accountId }: { accountId: number }) {
             <div className="min-w-0 lg:col-span-2">
               {count === 0 ? (
                 <div className="px-6 py-9 text-center">
-                  <div className="w-16 h-16 rounded-full bg-brand-500/10 flex items-center justify-center mx-auto mb-3">
-                    {tab === 'ratings' ? <Star className="w-10 h-10 text-brand-500" /> : <Heart className="w-10 h-10 text-red-500" />}
+                  <div className="w-16 h-16 flex items-center justify-center mx-auto mb-3">
+                    {tab === 'ratings' ? <Star className="w-12 h-12 text-th-fg icon-accent" /> : <Heart className="w-12 h-12 text-th-fg icon-accent" />}
                   </div>
                   <h2 className="text-[15px] lg:text-base font-bold text-th-fg mb-1">{empty.title}</h2>
                   <p className="text-xs lg:text-sm text-th-fg-sub">{empty.subtitle}</p>
@@ -225,7 +225,7 @@ function Ratings({ accountId }: { accountId: number }) {
                         {r.comment && (
                           <div className="mt-2 rounded-md border border-l-2 border-emerald-500/20 border-l-emerald-500 bg-emerald-500/[0.08] p-1.5">
                             <div className="mb-1 flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
-                              <span aria-hidden className="flex size-4 items-center justify-center rounded-full bg-emerald-500/15"><MessageSquareText className="size-3" /></span>
+                              <MessageSquareText aria-hidden className="size-4" />
                               Yorum
                             </div>
                             <p className="break-words rounded-[5px] border border-brand-500/15 bg-white p-2 text-xs lg:text-sm font-medium leading-relaxed text-th-fg dark:bg-th-bg">&quot;{r.comment}&quot;</p>

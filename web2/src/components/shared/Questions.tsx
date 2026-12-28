@@ -28,9 +28,9 @@ const iconButton = 'flex size-11 shrink-0 items-center justify-center rounded-fu
 
 type Result = { type: 'success' | 'error' | 'warning'; title: string; message: string }
 const resultLook = {
-  success: { icon: CheckCircle2, circle: 'bg-emerald-100 text-emerald-500', button: 'bg-emerald-600' },
-  error: { icon: XCircle, circle: 'bg-red-100 text-red-500', button: 'bg-red-600' },
-  warning: { icon: AlertCircle, circle: 'bg-amber-100 text-amber-500', button: 'bg-amber-600' },
+  success: { icon: CheckCircle2, tone: 'text-emerald-600', button: 'bg-emerald-600' },
+  error: { icon: XCircle, tone: 'text-red-600', button: 'bg-red-600' },
+  warning: { icon: AlertCircle, tone: 'text-amber-600', button: 'bg-amber-600' },
 }
 
 /** Outcome window; opened over the form window, so Escape closes only this one. */
@@ -39,11 +39,11 @@ function ResultDialog({ result, onClose }: { result: Result; onClose: () => void
   useEffect(() => {
     if (dialog.current && !dialog.current.open) dialog.current.showModal()
   }, [])
-  const { icon: Icon, circle, button } = resultLook[result.type]
+  const { icon: Icon, tone, button } = resultLook[result.type]
   return (
     <dialog ref={dialog} aria-labelledby="question-result-title" aria-describedby="question-result-message" onClose={onClose}
       className="m-auto w-[85vw] max-w-[340px] rounded-[20px] bg-white p-6 text-center text-th-fg backdrop:bg-black/50 dark:bg-th-bg">
-      <span aria-hidden className={cn('mx-auto mb-4 flex size-16 items-center justify-center rounded-full', circle)}><Icon className="size-8" /></span>
+      <span aria-hidden className={cn('mx-auto mb-4 flex size-16 items-center justify-center', tone)}><Icon className="size-12" /></span>
       <h2 id="question-result-title" className="mb-2 !text-lg !font-bold">{result.title}</h2>
       <p id="question-result-message" className="mb-5 break-words !text-sm !text-th-fg-sub">{result.message}</p>
       <button type="button" className={cn('min-h-12 w-full rounded-xl font-semibold text-white', button)} onClick={() => { dialog.current?.close(); onClose() }}>Tamam</button>
@@ -202,9 +202,9 @@ function QuestionList({selected, accountId}: {selected: Business | null; account
             icon={owner ? CarFront : UserRound}
             subtitle={owner ? 'Servisime Gelen Sorular' : 'Sorularım ve Yanıtlarım'}
             stats={[
-              {icon: HelpCircle, tone: 'text-brand-500', value: counts.total, label: 'Soru'},
-              {icon: CheckCircle2, tone: 'text-emerald-500', value: counts.answered, label: 'Yanıtlandı'},
-              {icon: Clock, tone: 'text-amber-500', value: counts.pending, label: 'Bekliyor'},
+              {icon: HelpCircle, tone: 'text-th-fg icon-accent', value: counts.total, label: 'Soru'},
+              {icon: CheckCircle2, tone: 'text-emerald-600', value: counts.answered, label: 'Yanıtlandı'},
+              {icon: Clock, tone: 'text-amber-700 dark:text-amber-500', value: counts.pending, label: 'Bekliyor'},
             ]} />
           <section aria-label="Ara ve Filtrele" className="min-w-0 rounded-2xl border border-blue-500/15 bg-[rgba(245,248,255,0.92)] p-3.5 shadow-[0_6px_16px_rgba(59,130,246,0.08)] dark:bg-blue-500/10">
             <h2 className="mb-3 !text-sm !font-bold !text-blue-500">Ara ve Filtrele</h2>
@@ -225,7 +225,7 @@ function QuestionList({selected, accountId}: {selected: Business | null; account
         <div className="min-w-0 lg:col-span-2">
           <ListSection title="Soru ve Yanıtlar">
             {!visible.length ? <div className="flex flex-col items-center px-6 py-9 text-center">
-              <span aria-hidden className="mb-3 flex size-16 items-center justify-center rounded-full bg-brand-500/10 text-brand-500"><HelpCircle className="size-12" /></span>
+              <span aria-hidden className="mb-3 flex size-16 items-center justify-center"><HelpCircle className="size-12 text-th-fg icon-accent" /></span>
               <p className="!text-[15px] !font-bold !text-th-fg">{empty.title}</p>
               {empty.subtitle && <p className="mt-1 !text-xs !text-th-fg-sub"><span className="md:hidden">{empty.subtitle}</span><span className="hidden md:inline">{empty.wide}</span></p>}
             </div> : <div className="grid gap-2.5 md:grid-cols-2 md:items-start lg:grid-cols-1 xl:grid-cols-2">
@@ -249,7 +249,7 @@ function QuestionList({selected, accountId}: {selected: Business | null; account
                 </div>
                 {q.answer ? <div className="mt-2 rounded-lg border border-l-2 border-emerald-500/20 border-l-emerald-500 bg-emerald-500/[0.08] p-2">
                   <div className="mb-1.5 flex items-center gap-1.5">
-                    <span aria-hidden className="flex size-[18px] items-center justify-center rounded-full bg-emerald-500/15 text-emerald-500"><Reply className="size-3.5" /></span>
+                    <Reply aria-hidden className="size-[18px] text-emerald-700 dark:text-emerald-400" />
                     <strong className="flex-1 text-xs text-emerald-700 dark:text-emerald-400">Yanıt</strong>
                     {q.answeredAt && <small className="text-[10px] font-medium text-th-fg-sub">{questionDate(q.answeredAt)}</small>}
                   </div>
@@ -271,7 +271,7 @@ function QuestionList({selected, accountId}: {selected: Business | null; account
       className="m-auto max-h-[90dvh] w-[92vw] max-w-lg rounded-3xl bg-white p-0 text-th-fg backdrop:bg-black/50 dark:bg-th-bg">
       <form onSubmit={e => { e.preventDefault(); void send() }}>
         <div className="flex items-center gap-3 bg-gradient-to-br from-mobile-brand-light to-mobile-brand py-4 pl-5 pr-3 text-mobile-text">
-          <span aria-hidden className="flex size-[42px] shrink-0 items-center justify-center rounded-xl bg-white/55"><Reply className="size-[22px]" /></span>
+          <span aria-hidden className="flex size-[42px] shrink-0 items-center justify-center"><Reply className="size-[26px]" /></span>
           <div className="min-w-0 flex-1">
             <h2 id="answer-title" className="!text-[17px] !font-extrabold !text-mobile-text">Soru Yanıtla</h2>
             <p className="!text-[11px] !font-medium !text-mobile-text">Detaylı yanıtınız müşteriye bildirim olarak iletilir</p>
@@ -321,7 +321,7 @@ function QuestionList({selected, accountId}: {selected: Business | null; account
               <span className="my-0.5 flex items-center gap-1 text-xs font-medium text-th-fg-sub"><Star aria-hidden className="size-3 fill-brand-500 text-brand-500" />{(item.rating || 0).toFixed(1).replace('.', ',')}{!!item.ratingCount && <span className="text-[11px]">({item.ratingCount})</span>}</span>
               {item.location && <span className="flex items-center gap-1 text-[11px] text-th-fg-sub"><MapPin aria-hidden className="size-2.5 shrink-0" /><span className="truncate">{item.location}</span></span>}
             </span>
-            {chosen?.id === item.id && <CheckCircle2 aria-hidden className="size-5 shrink-0 text-brand-500" />}
+            {chosen?.id === item.id && <CheckCircle2 aria-hidden className="size-5 shrink-0 text-th-fg icon-accent" />}
           </button>)}
           {!options.length && <div className="flex flex-col items-center p-6 text-center text-sm font-medium text-th-fg-sub"><Search aria-hidden className="mb-2 size-8 text-th-fg-muted" />
             <p>{term ? `"${term}" için sonuç bulunamadı` : 'Henüz servis bulunamadı'}</p>

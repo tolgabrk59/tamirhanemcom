@@ -129,8 +129,8 @@ function PreferenceForm({account}: {account: NonNullable<ReturnType<typeof useAc
         {/* The colour is set here, not only on the section: the account panel paints every label text-th-fg-sub (globals.css:647-649),
             a rule the section's text utility cannot beat, so the title came out grey on gold (3.05:1) in the browser. */}
         <label className="flex items-center gap-3 cursor-pointer" style={{ color: prefs.masterEnabled ? '#1A1A1A' : '#FFFFFF' }}>
-          <span className={'grid size-12 shrink-0 place-items-center rounded-full bg-white/20 motion-safe:transition-transform motion-safe:duration-300 ' + (prefs.masterEnabled ? 'motion-safe:scale-110' : 'motion-safe:rotate-[15deg] motion-safe:scale-90')}>
-            {prefs.masterEnabled ? <BellRing className="size-[30px] text-white" aria-hidden /> : <BellOff className="size-[30px] text-white" aria-hidden />}
+          <span className={'grid size-12 shrink-0 place-items-center motion-safe:transition-transform motion-safe:duration-300 ' + (prefs.masterEnabled ? 'motion-safe:scale-110' : 'motion-safe:rotate-[15deg] motion-safe:scale-90')}>
+            {prefs.masterEnabled ? <BellRing className="size-9" aria-hidden /> : <BellOff className="size-9" aria-hidden />}
           </span>
           <span className="flex-1">
             <span className="block font-bold">{prefs.masterEnabled ? 'Bildirimler Açık' : 'Bildirimler Kapalı'}</span>
@@ -160,9 +160,9 @@ function PreferenceForm({account}: {account: NonNullable<ReturnType<typeof useAc
                 aria-expanded={!!open[c.id]}
                 onClick={() => setOpen({ ...open, [c.id]: !open[c.id] })}
               >
-                {/* mobile 224-229: the category icon, gold on a pale gold disc when on, grey disc when off. */}
-                <span aria-hidden className={'grid size-[38px] shrink-0 place-items-center rounded-full ' + (on ? 'bg-[#FFC507]/15 text-[#FFC507]' : 'bg-gray-100 text-gray-400')}>
-                  {(() => { const Icon = CATEGORY_ICONS[c.id]; return Icon ? <Icon size={20} /> : null })()}
+                {/* mobile 224-229: the category icon; no disc here: dark with the gold layer when on, grey when off. */}
+                <span aria-hidden className={'grid size-[38px] shrink-0 place-items-center ' + (on ? 'text-th-fg icon-accent' : 'text-th-fg-sub')}>
+                  {(() => { const Icon = CATEGORY_ICONS[c.id]; return Icon ? <Icon size={26} /> : null })()}
                 </span>
                 <span className="min-w-0">
                   <span className={'block font-bold' + (on ? '' : ' opacity-60')}>{c.title}</span>

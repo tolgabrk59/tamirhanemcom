@@ -21,9 +21,9 @@ const done=['SETTLED','COMPLETED','TAMAMLANDI']
 const extraStates:Record<string,string>={COMPLETED:'Tamamlandı',TAMAMLANDI:'Tamamlandı',FAILED:'Başarısız',CANCELLED:'İptal Edildi'}
 const state=(s:string)=>extraStates[s]||statusLabel(s)
 const tones={
-  blue:{text:'text-blue-600',circle:'bg-blue-500/10 text-blue-600'},
-  green:{text:'text-emerald-600',circle:'bg-emerald-500/10 text-emerald-600'},
-  red:{text:'text-red-500',circle:'bg-red-500/10 text-red-500'},
+  blue:'text-blue-600',
+  green:'text-emerald-600',
+  red:'text-red-500',
 }
 const gradient='bg-gradient-to-br from-[#FFD32E] to-[#FFC507]'
 
@@ -38,19 +38,17 @@ function walletIcon(tx: Tx) {
   return tx.kind === 'CAR_WASH_PAYMENT' ? CreditCard : Banknote
 }
 
-/** Mobile PaymentHistory getTransactionConfig: the icon colour follows the kind of payment, not the amount. */
+/** Mobile PaymentHistory getTransactionConfig: the icon follows the kind of payment; only a forfeit and money coming back are coloured. */
 function historyIcon(tx: Tx) {
-  if (['FORFEIT', 'NO_SHOW_FORFEIT'].includes(tx.kind)) return { Icon: CircleX, circle: 'bg-red-500/10 text-red-600' }
-  if (tx.kind === 'REFUND') return { Icon: Undo2, circle: 'bg-green-500/10 text-green-600' }
+  if (['FORFEIT', 'NO_SHOW_FORFEIT'].includes(tx.kind)) return { Icon: CircleX, tone: 'text-red-600' }
+  if (tx.kind === 'REFUND') return { Icon: Undo2, tone: 'text-green-600' }
   if (tx.kind === 'DEPOSIT_PAYMENT') {
-    return tx.provider === 'WALLET' || tx.provider === 'MANUAL'
-      ? { Icon: Wallet, circle: 'bg-sky-500/10 text-sky-600' }
-      : { Icon: CreditCard, circle: 'bg-amber-500/10 text-amber-600' }
+    return { Icon: tx.provider === 'WALLET' || tx.provider === 'MANUAL' ? Wallet : CreditCard, tone: 'text-th-fg icon-accent' }
   }
   if (tx.type === 'giris') {
-    return { Icon: tx.kind === 'TOKEN_PURCHASE' ? Wallet : tx.kind === 'GUVENCE_REFUND' ? Undo2 : Gift, circle: 'bg-green-500/10 text-green-600' }
+    return { Icon: tx.kind === 'TOKEN_PURCHASE' ? Wallet : tx.kind === 'GUVENCE_REFUND' ? Undo2 : Gift, tone: 'text-green-600' }
   }
-  return { Icon: Banknote, circle: 'bg-th-overlay/5 text-th-fg-sub' }
+  return { Icon: Banknote, tone: 'text-th-fg icon-accent' }
 }
 
 function StatusBadge({ status, historyOnly }: { status: string; historyOnly: boolean }) {
@@ -68,16 +66,16 @@ function StatusBadge({ status, historyOnly }: { status: string; historyOnly: boo
 
 function Row({ tx, historyOnly }: { tx: Tx; historyOnly: boolean }) {
   const line = historyOnly ? historyLine(tx) : { title: walletTitle(tx), subtitle: walletSubtitle(tx), prefix: tx.type === 'giris' ? '+' : '-' }
-  const { Icon, circle } = historyOnly ? historyIcon(tx) : { Icon: walletIcon(tx), circle: tones[amountTone(tx)].circle }
-  const amount = !historyOnly ? tones[amountTone(tx)].text
-    : line.prefix === '+' ? tones.green.text
-    : tx.kind !== 'DEPOSIT_PAYMENT' ? tones.red.text
-    : tx.provider === 'WALLET' || tx.provider === 'MANUAL' ? tones.blue.text : 'text-amber-600'
+  const { Icon, tone } = historyOnly ? historyIcon(tx) : { Icon: walletIcon(tx), tone: tones[amountTone(tx)] }
+  const amount = !historyOnly ? tones[amountTone(tx)]
+    : line.prefix === '+' ? tones.green
+    : tx.kind !== 'DEPOSIT_PAYMENT' ? tones.red
+    : tx.provider === 'WALLET' || tx.provider === 'MANUAL' ? tones.blue : 'text-amber-600'
   const appointmentId = historyOnly && (tx.historyId || tx.appointmentId)
   // Internal "Manuel ..." notes are not shown, like mobile; a note already in the sub-line is not repeated.
   const note = historyOnly && tx.reason && !/^manuel/i.test(tx.reason.trim()) && !line.subtitle.endsWith(tx.reason) ? tx.reason : ''
   return <article className={cn(panel, 'flex items-center gap-3 space-y-0 p-3.5')}>
-    <span aria-hidden className={cn('grid shrink-0 place-items-center rounded-full', historyOnly ? 'h-12 w-12' : 'h-10 w-10', circle)}><Icon size={historyOnly ? 24 : 20}/></span>
+    <span aria-hidden className={cn('grid shrink-0 place-items-center', historyOnly ? 'h-12 w-12' : 'h-10 w-10')}><Icon size={historyOnly ? 30 : 26} className={tone}/></span>
     <div className="min-w-0 flex-1">
       <strong className="block text-sm lg:text-base font-semibold">{line.title}</strong>
       {line.subtitle && <p className="line-clamp-2 text-xs lg:text-sm text-th-fg-sub">{line.subtitle}</p>}
@@ -99,7 +97,7 @@ function Row({ tx, historyOnly }: { tx: Tx; historyOnly: boolean }) {
 function PaymentsClosed({ title, text, back }: { title: string; text: string; back: () => void }) {
   const { role } = useRole()
   return <div className="mx-auto flex max-w-md flex-col items-center gap-4 py-10 text-center">
-    <span aria-hidden className={'grid h-24 w-24 place-items-center rounded-full text-white shadow-lg ' + gradient}><Hand size={48}/></span>
+    <span aria-hidden className="grid h-24 w-24 place-items-center"><Hand size={64} className="text-th-fg icon-accent"/></span>
     <h2 className="text-xl font-bold">{title}</h2>
     <p className="text-sm lg:text-base text-th-fg-muted">{text}</p>
     <Link replace href={homeTarget(role === 'owner')} className={mobileButton + ' mt-2 w-full lg:min-h-12 lg:px-5 lg:text-base'}>Ana Sayfaya Dön</Link>
@@ -253,7 +251,7 @@ export default function WalletView({historyOnly=false}:{historyOnly?:boolean}){
             <div className={cn(panel,'space-y-1 lg:p-5')}><ShieldCheck aria-hidden size={20} className="text-blue-600"/><span className="block text-sm lg:text-base font-semibold">Blokeli (Güvence)</span><strong className="block text-lg text-blue-600">{money(balance.held)}</strong></div>
           </div>
           {right&&credit!==null&&<Link href={'/profilim/randevular?appointmentId='+right.id} className="flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-3.5 text-slate-700">
-            <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-emerald-100 text-emerald-600"><TicketPercent size={22}/></span>
+            <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center"><TicketPercent size={28} className="icon-accent"/></span>
             <span className="min-w-0 flex-1">
               <strong className="block text-sm lg:text-base">Telafi Randevu Kredisi</strong>
               <span className="block truncate text-xs lg:text-sm text-slate-500">{right.all?'Tüm servislerde':right.service}</span>

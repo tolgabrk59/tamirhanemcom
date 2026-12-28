@@ -33,7 +33,7 @@ function Info({ icon, label, children }: { icon: React.ReactNode; label: string;
 }
 
 const action = 'inline-flex min-h-9 flex-1 basis-[88px] items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-th-border/10 px-2 text-[11px] font-semibold transition active:scale-[0.98] disabled:opacity-50'
-const edit = 'grid size-8 shrink-0 place-items-center rounded-full text-brand-500 transition hover:bg-brand-500/10 active:scale-95 disabled:opacity-50'
+const edit = 'grid size-8 shrink-0 place-items-center rounded-full text-th-fg-sub transition hover:bg-brand-500/10 active:scale-95 disabled:opacity-50'
 
 // Mobile PastOffers.tsx 989-1565, in its order: header, vehicle, price, info cards, note, actions, details.
 export default function PastOfferCard({ row, userId, given, busy, expanded, onToggle, onRated, onNote, onRebook, onDelete, onEditDate, onEditPayment }: Props) {
@@ -48,7 +48,7 @@ export default function PastOfferCard({ row, userId, given, busy, expanded, onTo
   // PastOffers.tsx 1445-1449: the saved day, else the completion time, else Belirtilmemiş.
   const completed = info?.completed ? offerDay(info.completed) : info?.completedAt ? completedTime(info.completedAt) : 'Belirtilmemiş'
   return <article data-offer-card={row.id}
-    className="min-w-0 overflow-hidden rounded-2xl border border-th-border/15 bg-th-bg bg-gradient-to-br from-brand-500/[0.07] to-orange-300/[0.09] p-4 text-th-fg shadow-card">
+    className="min-w-0 overflow-hidden rounded-2xl border border-th-border/15 bg-th-bg p-4 text-th-fg shadow-card">
     <div className="mb-3.5 flex items-center">
       <div className="relative shrink-0">
         {row.serviceImage
@@ -62,7 +62,7 @@ export default function PastOfferCard({ row, userId, given, busy, expanded, onTo
       </div>
       <div className="ml-3 min-w-0 flex-1">
         <p className="truncate text-base font-semibold tracking-tight text-th-fg">{name}</p>
-        <span className="mt-0.5 inline-flex max-w-full items-center gap-1 rounded-full bg-gradient-to-br from-[#ffebcc]/60 to-[#ffd78c]/30 px-2.5 py-0.5 text-[11px] font-semibold text-th-fg dark:from-[#ffebcc]/15 dark:to-[#ffd78c]/10">
+        <span className="mt-0.5 inline-flex max-w-full items-center gap-1 rounded-full bg-th-overlay/5 px-2.5 py-0.5 text-[11px] font-semibold text-th-fg">
           <Wrench className="size-3 shrink-0 text-th-fg-sub" />
           <span className="truncate">{row.categoryName || 'Hizmet'}</span>
         </span>
@@ -73,7 +73,7 @@ export default function PastOfferCard({ row, userId, given, busy, expanded, onTo
       </button>
     </div>
 
-    {car && <div className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-th-border/10 bg-gradient-to-br from-[#ffc864]/[0.18] to-[#ffb428]/[0.12] p-3">
+    {car && <div className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-th-border/10 bg-th-overlay/[0.03] p-3">
       <div className="flex min-w-0 items-center gap-2">
         <Car className="size-[18px] shrink-0 text-th-fg-sub" />
         <div className="min-w-0">
@@ -85,20 +85,20 @@ export default function PastOfferCard({ row, userId, given, busy, expanded, onTo
     </div>}
 
     {row.offerPrice != null && <div className="mb-3">
-      <div className="flex w-full items-center justify-center gap-3 rounded-xl border border-emerald-500/20 bg-gradient-to-br from-emerald-500/20 to-emerald-600/15 p-3.5">
-        <Banknote className="size-5 shrink-0 text-emerald-500" />
+      <div className="flex w-full items-center justify-center gap-3 rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-3.5">
+        <Banknote className="size-5 shrink-0 text-emerald-700 dark:text-emerald-400" />
         <div className="text-center">
-          <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-500">Teklif Fiyatı</p>
-          <p className="text-base font-extrabold tabular-nums text-emerald-500">{money(row.offerPrice)}</p>
+          <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">Teklif Fiyatı</p>
+          <p className="text-base font-extrabold tabular-nums text-emerald-700 dark:text-emerald-400">{money(row.offerPrice)}</p>
         </div>
       </div>
     </div>}
 
     <div className="mb-3 flex flex-wrap gap-2">
-      <Info icon={<CalendarCheck className="size-4 shrink-0 text-sky-500" />} label="Randevu">{day}</Info>
+      <Info icon={<CalendarCheck className="size-4 shrink-0 text-th-fg icon-accent" />} label="Randevu">{day}</Info>
       {info?.total != null && Number(info.total) > 0 &&
-        <Info icon={<Banknote className="size-4 shrink-0 text-emerald-500" />} label="Tutar">{money(info.total)}</Info>}
-      {rating && <Info icon={<Star className="size-4 shrink-0 text-th-fg-sub" />} label="Puan">
+        <Info icon={<Banknote className="size-4 shrink-0 text-th-fg icon-accent" />} label="Tutar">{money(info.total)}</Info>}
+      {rating && <Info icon={<Star className="size-4 shrink-0 text-th-fg icon-accent" />} label="Puan">
         <span>{rating}</span>
         {rated && <span className="mt-0.5 flex w-fit items-center gap-0.5 rounded-md bg-emerald-500/15 px-1 text-[10px] font-semibold text-emerald-500 dark:text-emerald-400">
           <CheckCircle2 className="size-2.5" />Değerlendirildi
@@ -106,8 +106,8 @@ export default function PastOfferCard({ row, userId, given, busy, expanded, onTo
       </Info>}
     </div>
 
-    {row.pastnote && <div className="mb-3 flex items-center gap-2 rounded-xl bg-sky-500/[0.12] p-2.5">
-      <StickyNote className="size-4 shrink-0 text-sky-500" />
+    {row.pastnote && <div className="mb-3 flex items-center gap-2 rounded-xl bg-th-overlay/5 p-2.5">
+      <StickyNote className="size-4 shrink-0 text-th-fg icon-accent" />
       <p className="line-clamp-2 break-words text-sm leading-snug text-th-fg-sub">{row.pastnote}</p>
     </div>}
 
@@ -116,8 +116,8 @@ export default function PastOfferCard({ row, userId, given, busy, expanded, onTo
         <RatingDialog owner={false} id={row.id} service={row.serviceId!} user={userId} name="Deneyiminizi değerlendirin"
           given={0} allowed disabled={busy} saved={onRated} plain />
       </div>}
-      <button type="button" className={action + ' bg-sky-500/[0.08] text-sky-700 dark:text-sky-400'} disabled={busy} onClick={onNote}>
-        <StickyNote className="size-4 text-sky-500" />{row.pastnote ? 'Düzenle' : 'Not Ekle'}
+      <button type="button" className={action + ' bg-th-overlay/5 text-th-fg'} disabled={busy} onClick={onNote}>
+        <StickyNote className="size-4" />{row.pastnote ? 'Düzenle' : 'Not Ekle'}
       </button>
       <button type="button" className={action + ' bg-[#FFC507] text-[#353535]'} disabled={busy} onClick={onRebook}>
         <CalendarCheck className="size-4" />Yeniden Al

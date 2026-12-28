@@ -158,7 +158,7 @@ function ServiceCard({
       {route && <a href={route} target="_blank" rel="noreferrer" className="flex min-h-10 items-center gap-1"><Navigation size={14}/>Yol tarifi</a>}
       <button onClick={()=>onDetailClick(service)} className="hidden min-h-10 items-center px-1 underline lg:inline-flex">Detay</button>
       {favorite.loaded && <button type="button" aria-label={service.name+' favori'} aria-pressed={saved} disabled={favorite.busy.has(service.id)}
-        className="ml-auto grid size-10 place-items-center rounded-full bg-rose-50 text-rose-600 disabled:opacity-50" onClick={()=>void favorite.toggle(service.id)}>
+        className="ml-auto grid size-10 place-items-center rounded-full text-rose-600 disabled:opacity-50" onClick={()=>void favorite.toggle(service.id)}>
         <Heart size={18} fill={saved?'currentColor':'none'}/></button>}
     </div>
     <div className="flex flex-wrap gap-2 text-xs lg:text-sm font-semibold">
@@ -210,7 +210,7 @@ function ServiceCard({
                 <Link href={detail}>{service.name}</Link>
               </h3>
               {service.provides_roadside_assistance && (
-                <Truck className="w-3.5 h-3.5 text-green-400 shrink-0" />
+                <Truck className="w-3.5 h-3.5 shrink-0 text-th-fg icon-accent" />
               )}
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
@@ -325,7 +325,7 @@ function ServiceCard({
             <Link href={detail}>{service.name}</Link>
           </h3>
           {service.provides_roadside_assistance && (
-            <Truck className="w-3.5 h-3.5 text-green-400 shrink-0" />
+            <Truck className="w-3.5 h-3.5 shrink-0 text-th-fg icon-accent" />
           )}
         </div>
         {service.ornek_isletme && (

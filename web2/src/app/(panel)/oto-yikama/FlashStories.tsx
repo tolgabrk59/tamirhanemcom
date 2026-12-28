@@ -86,7 +86,7 @@ export default function FlashStories({rounds,ctx}:Props) {
     }
   }
   return <section className="section-container mb-10" aria-label="Flaş İndirimler">
-    <h2 className="flex items-center gap-2 text-lg font-display font-bold text-th-fg mb-3"><Zap size={20} className="text-brand-500"/>Flaş İndirimler</h2>
+    <h2 className="flex items-center gap-2 text-lg font-display font-bold text-th-fg mb-3"><Zap size={20} className="text-th-fg icon-accent"/>Flaş İndirimler</h2>
     <div className={styles.rounds}>
       {displayRounds(rounds).map(r=>
         <button type="button" key={r.id} aria-label={r.subtitle} aria-haspopup="dialog" disabled={!!busy}

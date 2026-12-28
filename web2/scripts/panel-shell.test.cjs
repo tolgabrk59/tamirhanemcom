@@ -589,15 +589,15 @@ test('gorsel 4: from lg every sub page has the PanelPage title row (44px arrow, 
   const profile = path.join(APP, '(panel)', 'profilim')
   const DESK = 'lg:font-display lg:text-3xl lg:font-extrabold lg:tracking-tight'
   for (const [file, title, icon] of [
-    ['araclar/page.tsx', 'text-xl font-black text-th-fg', 'w-10 h-10 rounded-xl bg-brand-500/15 flex items-center justify-center'],
-    ['bildirimler/page.tsx', 'text-xl font-black text-th-fg', 'w-10 h-10 rounded-xl bg-brand-500/15 flex items-center justify-center relative'],
-    ['teklifler/page.tsx', 'text-xl font-black text-th-fg', 'w-10 h-10 rounded-xl bg-brand-500/15 flex items-center justify-center'],
-    ['degerlendirmeler/page.tsx', 'text-xl font-black text-th-fg', 'w-9 h-9 rounded-[10px] bg-mobile-icon dark:bg-brand-500/15 flex items-center justify-center'],
+    ['araclar/page.tsx', 'text-xl font-black text-th-fg', 'w-10 h-10 flex items-center justify-center'],
+    ['bildirimler/page.tsx', 'text-xl font-black text-th-fg', 'w-10 h-10 flex items-center justify-center relative'],
+    ['teklifler/page.tsx', 'text-xl font-black text-th-fg', 'w-10 h-10 flex items-center justify-center'],
+    ['degerlendirmeler/page.tsx', 'text-xl font-black text-th-fg', 'w-9 h-9 flex items-center justify-center'],
     ['cuzdanim/WalletView.tsx', 'text-xl font-bold'],
   ]) {
     const text = read(path.join(profile, '(hesap)', file))
     assert.ok(text.includes('<h1 className="' + title + ' ' + DESK + '">'), file + ': phone title kept, desktop title of PanelPage')
-    if (icon) assert.ok(text.includes('<div className="' + icon + ' lg:hidden">'), file + ': icon box below lg only')
+    if (icon) assert.ok(text.includes('<div className="' + icon + ' lg:hidden">'), file + ': title icon without a box, below lg only')
   }
   assert.match(read(path.join(profile, '(hesap)', 'cuzdanim', 'WalletView.tsx')), /<div className="text-center lg:min-w-0 lg:flex-1 lg:text-left"><h1/, 'wallet: centred below lg, left from lg')
   const favorites = read(path.join(profile, 'favoriler', 'FavoritePanel.tsx'))
