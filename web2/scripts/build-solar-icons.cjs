@@ -74,17 +74,16 @@ function moduleOf(name, entry, bodies) {
   return `${LICENSE}// ${icon ?? entry.note}\nimport { ${make} } from '../create'\n\nexport const ${name} = /*#__PURE__*/ ${make}('${name}', ${args.join(', ')})\n`
 }
 
+// The data file of the official package, one fixed version: the same map always gives the same icons.
+const SOLAR = 'https://cdn.jsdelivr.net/npm/@iconify-json/solar@1.2.18/icons.json'
+
 async function download(names) {
-  const bodies = {}
-  for (let i = 0; i < names.length; i += 60) {
-    const response = await fetch('https://api.iconify.design/solar.json?icons=' + names.slice(i, i + 60).join(','))
-    if (!response.ok) throw Error('Iconify: ' + response.status)
-    const data = await response.json()
-    for (const [name, icon] of Object.entries(data.icons)) bodies[name] = icon.body
-  }
-  const missing = names.filter(name => !bodies[name])
+  const response = await fetch(SOLAR)
+  if (!response.ok) throw Error('Solar: ' + response.status)
+  const { icons } = await response.json()
+  const missing = names.filter(name => !icons[name])
   if (missing.length) throw Error('not in Solar: ' + missing.join(', '))
-  return bodies
+  return Object.fromEntries(names.map(name => [name, icons[name].body]))
 }
 
 async function main() {

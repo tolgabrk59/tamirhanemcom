@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Building2, Car, ChevronRight, FileText, Hand, Info, Lock, Mail, Scale, Shield, ShieldCheck, Undo2, type LucideIcon } from '@/components/icons'
 import AccountPage from '@/components/account/AccountPage'
+import IconCredit from '@/components/icons/IconCredit'
 import { panel } from '@/lib/mobil'
 import { LEGAL_DOCUMENTS, LEGAL_HREF, legalMeta, type LegalMeta } from '@/lib/profileMenu'
 import { cn } from '@/lib/utils'
@@ -34,7 +35,7 @@ export default function LegalPolicies() {
     <AccountPage title="Yasal Dokümanlar" subtitle="Sözleşme ve politika metinleri" icon={Scale}>
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[auto_1fr] lg:items-start xl:grid-cols-[minmax(0,1fr)_360px]">
         <section className={cn(panel, 'flex gap-3 space-y-0 lg:col-start-2 lg:row-start-1')}>
-          <Info aria-hidden className="size-6 shrink-0 text-brand-500" />
+          <Info aria-hidden className="size-6 shrink-0 text-th-fg icon-accent" />
           <div className="min-w-0 space-y-1">
             <h2>Yasal Dokümanlar Merkezi</h2>
             <p>Aşağıda TamirHanem platformu için geçerli tüm sözleşme ve politika metinleri yer almaktadır. Sürüm ve yürürlük tarihleriyle birlikte her zaman güncel metne erişebilirsiniz.</p>
@@ -46,8 +47,8 @@ export default function LegalPolicies() {
             return (
               <li key={doc.slug}>
                 <Link href={LEGAL_HREF + '/' + doc.slug} className="flex min-h-11 items-center gap-3 px-4 py-3.5 text-th-fg transition-colors hover:bg-brand-500/[0.04]">
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-mobile-icon dark:bg-brand-500/15">
-                    <Icon aria-hidden className="size-5 text-brand-950 dark:text-gold" />
+                  <span className="flex size-9 shrink-0 items-center justify-center">
+                    <Icon aria-hidden className="size-6 text-th-fg icon-accent" />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-semibold">{doc.title}</span>
@@ -70,6 +71,7 @@ export default function LegalPolicies() {
           ))}
         </section>
       </div>
+      <IconCredit className="text-xs" />
     </AccountPage>
   )
 }

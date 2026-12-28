@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import CopyrightYear from '@/components/layout/CopyrightYear'
+import IconCredit from '@/components/icons/IconCredit'
 import Image from 'next/image'
 import { motion } from 'framer-motion'
 import { Mail, Phone, MapPin, ExternalLink, Globe, MessageCircle, Rss, Send } from '@/components/icons'
@@ -228,6 +229,7 @@ export default function Footer({ initialYear }: { initialYear: number }) {
             <p className="text-xs text-slate-600">
               &copy; <CopyrightYear initialYear={initialYear} /> TamirHanem. Tüm hakları saklıdır.
             </p>
+            <IconCredit className="text-center text-[11px]" />
           </div>
         </div>
       </div>

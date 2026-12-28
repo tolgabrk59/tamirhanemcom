@@ -63,6 +63,13 @@ test('two tones: the accent lies under the main layer and takes its color from t
   assert.doesNotMatch(user, /stroke/)
 })
 
+test('.icon-accent sets both variables, and the license line stands in the footer and on the legal page', () => {
+  const read = file => fs.readFileSync(path.join(__dirname, '../src', file), 'utf8')
+  assert.match(read('app/globals.css'), /\.icon-accent \{ --icon-accent: #FFC507; --icon-accent-opacity: 1; \}/)
+  assert.match(read('components/icons/IconCredit.tsx'), /Simgeler: Solar Icons, 480 Design[\s\S]*https:\/\/creativecommons\.org\/licenses\/by\/4\.0\/[\s\S]*CC BY 4\.0[\s\S]*uyarlandı/)
+  for (const file of ['components/layout/Footer.tsx', 'app/(panel)/profilim/yasal/page.tsx']) assert.match(read(file), /<IconCredit /, file)
+})
+
 test('stars, hearts and play are empty until they get a fill', () => {
   for (const name of ['Star', 'StarHalf', 'Heart', 'Play', 'Quote']) {
     const empty = html(name)

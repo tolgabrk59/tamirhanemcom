@@ -566,6 +566,9 @@
 }
 
 @layer utilities {
+  /* Two-tone icons (components/icons): the second layer in brand yellow; the main layer keeps the text color */
+  .icon-accent { --icon-accent: #FFC507; --icon-accent-opacity: 1; }
+
   .text-balance {
     text-wrap: balance;
   }

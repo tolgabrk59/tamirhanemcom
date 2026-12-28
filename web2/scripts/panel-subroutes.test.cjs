@@ -336,7 +336,7 @@ test('legal routes: the seven slugs, public canonical, links stay in the panel',
   })
   const html = renderToStaticMarkup(React.createElement(list.default))
   assert.match(html, /^<main>Yasal Dokümanlar\|Sözleşme ve politika metinleri/)
-  assert.deepEqual([...html.matchAll(/href="([^"]+)"/g)].map(match => match[1]), LEGAL_DOCUMENTS.map(({ slug }) => '/profilim/yasal/' + slug))
+  assert.deepEqual([...html.matchAll(/href="([^"]+)"/g)].map(match => match[1]), [...LEGAL_DOCUMENTS.map(({ slug }) => '/profilim/yasal/' + slug), 'https://creativecommons.org/licenses/by/4.0/'])
   assert.ok(html.indexOf('Yasal Dokümanlar Merkezi') < html.indexOf('<ul') && html.indexOf('</ul>') < html.indexOf('İletişim ve Hak Kullanımı'), 'phone order: info, list, contact')
   // E20: before the API answers each row shows the bundled version and date, as on mobile.
   assert.equal([...html.matchAll(/Sürüm v\d\.\d • \d{4}-\d{2}-\d{2}/g)].length, LEGAL_DOCUMENTS.length)
