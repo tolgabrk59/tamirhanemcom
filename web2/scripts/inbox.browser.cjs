@@ -329,7 +329,7 @@ async function exercise(browser, origin, width, state) {
   } finally { await page.close() }
 }
 // P15-D E06: the assistant page on the phone fills the screen, the input stays above the tab bar, only the
-// list scrolls; the typing bubble and the ticks follow the request; guests get the banner; md+ is the wide page.
+// list scrolls; the typing bubble and the ticks follow the request; guests get the banner; md+ is the wide page and from lg it fills the window.
 async function exerciseAssistant(browser, origin, width, state) {
   const height = width < 768 ? 844 : 910
   const page = await browser.newPage({viewport:{width,height},timezoneId:'Europe/Istanbul',serviceWorkers:'block'})
@@ -410,8 +410,55 @@ async function exerciseAssistant(browser, origin, width, state) {
       assert.ok(m.page >= Math.min(1120, width), 'md+: the full content width, no phone column ('+m.page+')')
       assert.ok(m.send.bottom <= m.view + 1)
       assert.ok(m.footer > 0, 'the legal footer stays from md')
-      assert.ok(Math.abs(parseFloat(m.listStyle.maxHeight) - m.view * 0.6) <= 1, 'E06-07: from md the list is a window of 60 vh ('+m.listStyle.maxHeight+')')
-      assert.ok(parseFloat(m.listStyle.minHeight) >= 320, 'E06-07: from md the window is at least 320 px high ('+m.listStyle.minHeight+')')
+      if (width < 1024) {
+        assert.ok(Math.abs(parseFloat(m.listStyle.maxHeight) - m.view * 0.6) <= 1, 'E06-07: on the tablet the list is a window of 60 vh ('+m.listStyle.maxHeight+')')
+        assert.ok(parseFloat(m.listStyle.minHeight) >= 320, 'E06-07: on the tablet the window is at least 320 px high ('+m.listStyle.minHeight+')')
+      } else {
+        // From lg the list takes the height the rest leaves: the page is exactly the window, the footer right under the input.
+        const gap = () => page.evaluate(() => Math.round(document.querySelector('footer').getBoundingClientRect().top - document.querySelector('button[aria-label="Gönder"]').getBoundingClientRect().bottom))
+        assert.equal(m.listStyle.maxHeight, 'none', 'lg: no 60 vh limit')
+        assert.ok(m.list.clientHeight > 380, 'lg: the list fills the window ('+m.list.clientHeight+')')
+        assert.ok(m.body <= m.view, 'lg: the page does not scroll ('+m.body+' <= '+m.view+')')
+        assert.ok(await gap() <= 40, 'lg: no empty band between the input and the footer ('+await gap()+')')
+        // A long conversation scrolls inside the list; nothing moves.
+        await page.evaluate(() => { const el = document.createElement('div'); el.id = 'probe-long'; el.style.height = '3000px'; document.querySelector('main [aria-live="polite"]').append(el) })
+        const long = await measure()
+        assert.deepEqual([long.list.clientHeight, long.send.bottom, long.body], [m.list.clientHeight, m.send.bottom, m.body], 'lg: a long conversation keeps the page')
+        assert.ok(long.list.scrollHeight > 3000, 'lg: it scrolls inside the list')
+        // Picked files and the notice shorten the list: a reader at the end stays there, a reader above is not moved.
+        const chatList = page.locator('main [aria-live="polite"]'), picker = page.locator('main input[type=file]')
+        const spot = () => chatList.evaluate(el => ({top:Math.round(el.scrollTop), rest:el.scrollHeight - el.scrollTop - el.clientHeight, height:el.clientHeight}))
+        const video = {name:'a.mp4',mimeType:'video/mp4',buffer:Buffer.from('x')}
+        await chatList.evaluate(el => { el.scrollTop = el.scrollHeight })
+        await picker.setInputFiles([video])
+        await page.getByRole('button',{name:'Videoyu kaldır'}).waitFor()
+        await pause(200)
+        const picked = await spot()
+        assert.ok(picked.height < long.list.clientHeight - 60, 'lg: the preview takes its height from the list ('+picked.height+')')
+        assert.ok(Math.abs(picked.rest) <= 1, 'lg: the end of the conversation stays in view with a picked file ('+picked.rest+')')
+        await page.screenshot({path:out+'/assistant-media-'+width+'.png'})
+        await chatList.evaluate(el => { el.scrollTop = 500 })
+        await picker.setInputFiles([{name:'a.mp3',mimeType:'audio/mpeg',buffer:Buffer.from('x')}])
+        await page.locator('main p[role="alert"]').waitFor()
+        await pause(200)
+        const refused = await spot()
+        assert.ok(refused.height < picked.height, 'lg: the notice takes its height from the list ('+refused.height+')')
+        assert.equal(refused.top, 500, 'lg: a reader above the end is not moved')
+        // An accepted file clears the notice; then both are removed.
+        await picker.setInputFiles([video])
+        await page.locator('main p[role="alert"]').waitFor({state:'detached'})
+        for (let left = 2; left > 0; left--) await page.getByRole('button',{name:'Videoyu kaldır'}).first().click()
+        await page.getByRole('button',{name:'Videoyu kaldır'}).waitFor({state:'detached'})
+        await chatList.evaluate(el => { el.scrollTop = 0 })
+        assert.equal((await measure()).list.clientHeight, m.list.clientHeight, 'lg: the list takes its height back')
+        await page.setViewportSize({width:1024,height:600})
+        const low = await measure()
+        assert.ok(low.list.clientHeight >= 236, 'lg, low window: the list keeps about 240 px ('+low.list.clientHeight+')')
+        assert.ok(low.send.bottom <= low.view, 'lg, low window: the input is on the screen ('+low.send.bottom+' <= '+low.view+')')
+        await page.screenshot({path:out+'/assistant-1024x600.png'})
+        await page.setViewportSize({width,height})
+        await page.evaluate(() => document.getElementById('probe-long').remove())
+      }
       await page.screenshot({path:out+'/assistant-'+width+'.png'})
     }
     assert.equal(m.nestedLive, false, 'P16-9: no live region inside the live list')

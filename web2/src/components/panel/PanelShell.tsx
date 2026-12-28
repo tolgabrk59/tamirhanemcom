@@ -19,6 +19,7 @@ import { cn } from '@/lib/utils'
   main landmark and the legal footer stand beside PanelNav, not inside it: they render on the server, and a role
   change in its context while the page still hydrates would replace the server text with the loading screen.
   A page marked data-full-screen (/asistan) fills the phone screen like the app does: below md its legal footer is hidden.
+  From lg main is a column for that page, so the page can fill the window down to the footer.
 */
 export default function PanelShell({ children }: { children: React.ReactNode }) {
   return (
@@ -28,7 +29,7 @@ export default function PanelShell({ children }: { children: React.ReactNode }) 
         <PanelRail />
         <PanelTabBar />
       </PanelNav>
-      <div className="group/shell min-h-screen max-md:has-[[data-full-screen]]:min-h-dvh flex flex-col pt-14 lg:pl-20 lg:pt-6 pb-8 max-lg:[body:has([data-panel-bar])_&]:pb-[calc(65px+env(safe-area-inset-bottom))]">
+      <div className="group/shell min-h-screen max-md:has-[[data-full-screen]]:min-h-dvh lg:has-[[data-full-screen]]:[&>main]:flex lg:has-[[data-full-screen]]:[&>main]:flex-col flex flex-col pt-14 lg:pl-20 lg:pt-6 pb-8 max-lg:[body:has([data-panel-bar])_&]:pb-[calc(65px+env(safe-area-inset-bottom))]">
         {/* A page that suspends while hydrating inside a bare <main> is redrawn (React #418); a Suspense
             boundary under main lets the server HTML stay in place until the page is ready. */}
         <main className="flex-1"><Suspense>{children}</Suspense></main>

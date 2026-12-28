@@ -445,7 +445,7 @@ test('no panel page pads or narrows itself any more: pt-24, min-h-screen, mt-20 
   assert.match(read(srcPath('src/components/panel/RequireAccount.tsx')), /<PanelPage variant="list" className="space-y-3">/)
   assert.match(read(srcPath('src/components/panel/RequireAccount.tsx')), /<PanelPage variant="list" className="space-y-3 lg:flex lg:flex-col lg:justify-center lg:min-h-\[60dvh\]">/, 'the guest card: the same page box, centred from lg')
   const chat = read(srcPath('src/components/AssistantChat.tsx'))
-  assert.match(chat, /return compact \? body : <PanelPage variant="list">\{body\}<\/PanelPage>/)
+  assert.match(chat, /return compact \? body : <PanelPage variant="list" className="lg:flex lg:flex-auto lg:flex-col">\{body\}<\/PanelPage>/, 'the page box grows with main from lg only')
   assert.match(chat, /<div className=\{compact\?'space-y-3':'space-y-4'\}>/, 'the compact chat keeps its classes')
 })
 

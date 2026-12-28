@@ -43,7 +43,7 @@ const STATUS_TEXT = { sending: 'Gönderiliyor', sent: 'Gönderildi', delivered: 
 
 /** The page fills the phone screen (see "Phone column" below); the window in hizmet-sec keeps its own box. */
 function Frame({ compact, children }: { compact: boolean; children: ReactNode }) {
-  return compact ? children : <div className="flex h-[calc(100dvh_-_121px_-_env(safe-area-inset-bottom)_-_2rem)] flex-col md:contents [&>div]:flex [&>div]:h-full [&>div]:min-h-0 [&>div]:flex-col [&>div]:md:h-auto">{children}</div>
+  return compact ? children : <div className="flex h-[calc(100dvh_-_121px_-_env(safe-area-inset-bottom)_-_2rem)] flex-col md:contents [&>div]:flex [&>div]:h-full [&>div]:min-h-0 [&>div]:flex-col [&>div]:md:h-auto lg:[&>div]:flex-auto">{children}</div>
 }
 
 function session(): { id: number; phone: string } | null {
@@ -193,19 +193,22 @@ export default function AssistantChat({compact=false,onLogin}:{compact?:boolean;
     if(list)list.scrollTop=list.scrollHeight
   }, [messages, loading])
   // Hidden (/hizmet-sec keeps the closed chat mounted) the list cannot scroll: go to the end when it is shown again.
+  // From lg the page's list also gives its height to the picked files and the notice: a reader at the end stays at the end.
   // Other size changes leave the reader's position alone.
   useEffect(() => {
     const list=end.current?.parentElement
     if(!list)return
-    let shown=list.clientHeight>0
+    let before=list.clientHeight
     const observer=new ResizeObserver(()=>{
-      const visible=list.clientHeight>0
-      if(visible && !shown)list.scrollTop=list.scrollHeight
-      shown=visible
+      const height=list.clientHeight
+      const shownAgain=height>0 && before===0
+      const shrunkAtEnd=!compact && height>0 && height<before && list.scrollTop+before>=list.scrollHeight-1 && window.matchMedia('(min-width: 1024px)').matches
+      if(shownAgain || shrunkAtEnd)list.scrollTop=list.scrollHeight
+      before=height
     })
     observer.observe(list)
     return ()=>observer.disconnect()
-  }, [])
+  }, [compact])
 
   async function signedIn() {
     let user = session()
@@ -319,7 +322,10 @@ export default function AssistantChat({compact=false,onLogin}:{compact?:boolean;
 
   // Phone column when embedded; the panel page container when it is the page.
   // Phones (the page, not the window): the remaining screen height under the 56 px top bar and the 65 px tab bar;
-  // the list takes what is left and scrolls, the input stays above the tab bar. From md the page flow as before.
+  // the list takes what is left and scrolls, the input stays above the tab bar. From md the page flow.
+  // From lg the same column again, without a fixed height: main, the page box and the column grow into the window (PanelShell),
+  // the list takes what the title, the quick messages, the picked files and the input leave (its basis is 0, so a long
+  // conversation scrolls inside it) and is never lower than 240px; a shorter window scrolls the page.
   const body = <>
     <Frame compact={compact}>
     <div className={compact?'space-y-3':'space-y-4'}>
@@ -332,9 +338,9 @@ export default function AssistantChat({compact=false,onLogin}:{compact?:boolean;
             <Avatar className="mt-1 size-9" />
           </div>
         </header>}
-        {!compact && accountId === 0 && <GuestBanner className="mb-4" />}
+        {!compact && accountId === 0 && <GuestBanner className="mb-4 lg:mb-0" />}
 
-        <div className={'rounded-2xl border border-th-border/30 p-4 space-y-3 overflow-y-auto '+(compact?'h-[42dvh]':'min-h-0 flex-1 border-t-4 border-t-[#FFC507] md:flex-none md:min-h-[320px] md:max-h-[60vh] md:border-t md:border-t-th-border/30')} aria-live="polite">
+        <div className={'rounded-2xl border border-th-border/30 p-4 space-y-3 overflow-y-auto '+(compact?'h-[42dvh]':'min-h-0 flex-1 border-t-4 border-t-[#FFC507] md:flex-none md:min-h-[320px] md:max-h-[60vh] md:border-t md:border-t-th-border/30 lg:flex-[1_0_0px] lg:min-h-[240px] lg:max-h-none')} aria-live="polite">
           {messages.map((m) => (
             <div key={m.id} className={'flex gap-2 md:gap-3 ' + (m.type === 'user' ? 'justify-end' : 'justify-start')}>
               {m.type === 'ai' && <Avatar className="mt-1 size-9" />}
@@ -499,5 +505,5 @@ export default function AssistantChat({compact=false,onLogin}:{compact?:boolean;
         </div>
       )}
   </>
-  return compact ? body : <PanelPage variant="list">{body}</PanelPage>
+  return compact ? body : <PanelPage variant="list" className="lg:flex lg:flex-auto lg:flex-col">{body}</PanelPage>
 }

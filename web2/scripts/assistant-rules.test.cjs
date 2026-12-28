@@ -170,9 +170,11 @@ test('the chat inside a window has no quick messages and does not listen',async(
   assert.equal(card().length,0)
 })
 
-test('the message list goes to its end when it is shown again; other size changes keep the position',async()=>{
+async function listBox(props,wide){
   const list={clientHeight:300,scrollHeight:1000,scrollTop:0},watched=[]
   let resized,stopped=0
+  const events=new EventTarget()
+  if(wide!==undefined)events.matchMedia=query=>({matches:query==='(min-width: 1024px)'&&wide})
   const runtime=require('react/jsx-runtime')
   const attach=make=>(type,props,key)=>{if(type==='div'&&props.ref)props.ref.current={parentElement:list};return make(type,props,key)}
   const w=createRenderer({
@@ -183,12 +185,15 @@ test('the message list goes to its end when it is shown again; other size change
       '@/components/panel/PanelPage':{default:({children})=>children},
       '@/components/ServiceMode':{useStoredServiceType:()=>undefined},
     },
-    globals:{window:new EventTarget(),localStorage:{getItem:()=>null},ResizeObserver:class{constructor(run){resized=run}observe(el){watched.push(el)}disconnect(){stopped++}}},
+    globals:{window:events,localStorage:{getItem:()=>null},ResizeObserver:class{constructor(run){resized=run}observe(el){watched.push(el)}disconnect(){stopped++}}},
   })
-  w.set(React.createElement(w.load(require('node:path').resolve('src/components/AssistantChat.tsx')).default,{compact:true}))
+  w.set(React.createElement(w.load(require('node:path').resolve('src/components/AssistantChat.tsx')).default,props))
   await w.settle()
   assert.deepEqual(watched,[list])
-  const size=height=>{list.clientHeight=height;resized()}
+  return {w,list,size:height=>{list.clientHeight=height;resized()},stopped:()=>stopped}
+}
+test('the message list goes to its end when it is shown again; other size changes keep the position',async()=>{
+  const {w,list,size,stopped}=await listBox({compact:true})
   list.scrollTop=200
   size(300);size(180);size(420)
   assert.equal(list.scrollTop,200,'keyboard or rotation: the reader stays')
@@ -199,7 +204,21 @@ test('the message list goes to its end when it is shown again; other size change
   list.scrollTop=500;size(300)
   assert.equal(list.scrollTop,500)
   w.set(null);await w.settle()
-  assert.equal(stopped,1)
+  assert.equal(stopped(),1)
+})
+test('/asistan from lg: picked files or a notice shorten the list, a reader at the end stays at the end; below lg and in the window nothing moves',async()=>{
+  const lg=await listBox({},true)
+  lg.list.scrollTop=700;lg.size(220)
+  assert.equal(lg.list.scrollTop,1000,'at the end: the last message stays in view')
+  lg.list.scrollTop=400;lg.size(180)
+  assert.equal(lg.list.scrollTop,400,'reading above: the position stays')
+  lg.list.scrollTop=820;lg.size(300)
+  assert.equal(lg.list.scrollTop,820,'a taller list is left to the browser')
+  for(const [props,wide] of [[{},false],[{compact:true},true]]){
+    const box=await listBox(props,wide)
+    box.list.scrollTop=700;box.size(220)
+    assert.equal(box.list.scrollTop,700,JSON.stringify([props,wide]))
+  }
 })
 
 const page=(api,saved,props={},guest=false)=>{
@@ -323,6 +342,28 @@ test('a video or HEIC too big for the request is refused before it is read, with
   assert.equal(alert(),r.PICKED_TOO_LARGE)
 })
 
-// P16-11: E06-07 (the phone page fills the screen, only the list scrolls, from md the fixed box) and P15-D-06 (the
+test('/asistan from lg: the list grows into the window (at least 240px) and scrolls inside; below lg and in the compact window nothing changes',async()=>{
+  const classes=async props=>{
+    const w=page(()=>new Promise(()=>{}),{},props);await w.settle()
+    const list=w.find(n=>n.props['aria-live']==='polite')[0].props.className.split(' ')
+    const frame=w.find(n=>/100dvh/.test(n.props.className||''))[0]?.props.className.split(' ')
+    return {list,frame}
+  }
+  const split=list=>[list.filter(c=>!c.startsWith('lg:')).join(' '),list.filter(c=>c.startsWith('lg:'))]
+  const full=await classes({}),[below,lg]=split(full.list),[frameBelow,frameLg]=split(full.frame)
+  // A zero basis: the conversation never makes the page taller. (0% would count as the content height here.)
+  assert.deepEqual(lg,['lg:flex-[1_0_0px]','lg:min-h-[240px]','lg:max-h-none'])
+  assert.deepEqual(frameLg,['lg:[&>div]:flex-auto'])
+  assert.equal(below,'rounded-2xl border border-th-border/30 p-4 space-y-3 overflow-y-auto min-h-0 flex-1 border-t-4 border-t-[#FFC507] md:flex-none md:min-h-[320px] md:max-h-[60vh] md:border-t md:border-t-th-border/30','below lg as before')
+  assert.equal(frameBelow,'flex h-[calc(100dvh_-_121px_-_env(safe-area-inset-bottom)_-_2rem)] flex-col md:contents [&>div]:flex [&>div]:h-full [&>div]:min-h-0 [&>div]:flex-col [&>div]:md:h-auto','below lg as before')
+  const small=await classes({compact:true})
+  assert.equal(small.list.join(' '),'rounded-2xl border border-th-border/30 p-4 space-y-3 overflow-y-auto h-[42dvh]')
+  assert.equal(small.frame,undefined)
+  // Every box between the shell and the list must grow, else the list stays at its 240px.
+  const shell=fs.readFileSync('src/components/panel/PanelShell.tsx','utf8')
+  assert.ok(shell.includes(' lg:has-[[data-full-screen]]:[&>main]:flex lg:has-[[data-full-screen]]:[&>main]:flex-col '),'main is a column for this page only, from lg')
+})
+
+// P16-11: E06-07 (the phone page fills the screen, only the list scrolls, on the tablet the fixed box, from lg the rest of the window) and P15-D-06 (the
 // bubble at most 75% wide, the status text at 4.5:1) are measured in the browser: scripts/inbox.browser.cjs --assistant.
 // A className regex here passed by coincidence (the rule changed under it), so it is not a proof.
