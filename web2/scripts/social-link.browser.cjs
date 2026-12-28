@@ -78,6 +78,13 @@ async function run(browser, origin, width, mock) {
     const box = await card.evaluate(el => ({ over: el.scrollWidth - el.clientWidth, tall: el.scrollHeight - el.clientHeight, left: el.getBoundingClientRect().left, right: innerWidth - el.getBoundingClientRect().right }))
     assert.ok(box.over <= 0 && box.tall <= 0 && box.left >= 0 && box.right >= 0, 'the step fits ' + JSON.stringify(box))
   }
+  /** WCAG contrast of the plain "Şifremi unuttum" text against the window. */
+  const forgotContrast = async () => {
+    const [fg, bg] = await Promise.all([button('Şifremi unuttum').evaluate(el => getComputedStyle(el).color), card.evaluate(el => getComputedStyle(el).backgroundColor)])
+    const light = color => { const [r, g, b] = color.match(/[\d.]+/g).map(v => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 }); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
+    const [a, b] = [light(fg), light(bg)].sort((x, y) => y - x)
+    return (a + 0.05) / (b + 0.05)
+  }
   const scenario = async (name, fn) => {
     try { await fn(); console.log(width, 'PASS', name) } catch (error) { await shot('HATA').catch(() => {}); throw Error(width + ' ' + name + ': ' + error.message, { cause: error }) }
   }
@@ -93,6 +100,12 @@ async function run(browser, origin, width, mock) {
       assert.equal(await card.getByRole('alert').count(), 0)
       assert.match(await page.getByRole('dialog').getAttribute('aria-labelledby').then(id => page.locator('#' + id).innerText()), /Bu e-postayla bir hesabınız var/)
       await page.waitForTimeout(300); await fits(); await shot('1-adim')
+      const contrast = [await forgotContrast()]
+      await page.evaluate(() => document.documentElement.classList.replace('light', 'dark')); await page.waitForTimeout(400)
+      contrast.push(await forgotContrast()); await shot('1-adim-koyu')
+      await page.evaluate(() => document.documentElement.classList.replace('dark', 'light'))
+      console.log(width, 'contrast light/dark', contrast.map(c => c.toFixed(2)).join(' / '))
+      assert.ok(contrast.every(c => c >= 4.5), 'contrast ' + contrast)
       for (let i = 0; i < 12; i++) { await page.keyboard.press('Tab'); assert.ok(await card.evaluate(el => el.contains(document.activeElement)), 'Tab ' + i) }
       await button('Vazgeç').click()
       await card.getByText('Hesabınıza güvenle erişin').waitFor()

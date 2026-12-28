@@ -8,14 +8,18 @@ import { cn } from '@/lib/utils'
 export const LINK_TEXT_ID = 'social-link-text'
 const ERROR_ID = 'social-link-error'
 
-/** Text per refusal code of /api/auth/social action:'link'; `name` is the provider's (Google, Facebook). */
-export const LINK_ERRORS: Record<string, ((name: string) => string) | undefined> = {
+/** Text per refusal code of /api/auth/social action:'link'; `name` is the provider's (Google, Facebook), `message` the server's own text. */
+export const LINK_ERRORS: Record<string, ((name: string, message?: unknown) => string) | undefined> = {
   INVALID_REQUEST: () => 'Bilgiler doğrulanamadı. Şifrenizi kontrol edip tekrar deneyin.',
   WRONG_PASSWORD: () => 'Şifre hatalı.',
   TOO_MANY_ATTEMPTS: () => 'Çok fazla deneme yapıldı. Lütfen bekleyip tekrar deneyin.',
   PASSWORD_NOT_SET: () => 'Hesabınızda henüz bir şifre yok. “Şifremi unuttum” ile şifre belirleyip tekrar deneyin.',
   TOKEN_INVALID: name => `${name} oturumunuzun süresi doldu. Lütfen “${name} ile devam et” düğmesine yeniden basın.`,
-  ALREADY_LINKED: name => `Hesabınız zaten başka bir ${name} hesabına bağlı. Lütfen şifrenizle giriş yapın.`,
+  // One code for several cases (linked elsewhere, another provider identity on the account, a shared e-mail, a race): only the server knows which.
+  ALREADY_LINKED: (name, message) => {
+    const text = typeof message === 'string' ? message.trim() : ''
+    return text && text.length <= 200 ? text : `Bu ${name} hesabı bağlanamadı. Lütfen şifrenizle giriş yapın.`
+  },
   ACCOUNT_BLOCKED: () => 'Hesabınız engellenmiştir. Lütfen destek ekibiyle iletişime geçin.',
   ACCOUNT_NOT_FOUND: () => 'Bu e-postayla kayıtlı bir hesap bulunamadı.',
 }
@@ -87,7 +91,7 @@ export default function SocialLink({ busy, code, error, onSubmit, onForgot, onCa
       {/* An account without a password can only go on through the reset: the link becomes a full button. */}
       <button type="button" onClick={onForgot}
         className={cn('flex min-h-11 w-full items-center justify-center text-sm font-medium transition-colors',
-          code === 'PASSWORD_NOT_SET' ? 'rounded-xl border border-brand-500 bg-brand-500/15 text-th-fg hover:bg-brand-500/25' : 'text-brand-500 hover:text-brand-400')}>
+          code === 'PASSWORD_NOT_SET' ? 'rounded-xl border border-brand-500 bg-brand-500/15 text-th-fg hover:bg-brand-500/25' : 'text-amber-800 hover:text-amber-900 dark:text-brand-500 dark:hover:text-brand-400')}>
         Şifremi unuttum
       </button>
       <button type="button" onClick={onCancel} className="flex min-h-11 w-full items-center justify-center text-sm text-th-fg-sub hover:text-th-fg transition-colors">

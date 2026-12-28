@@ -1105,7 +1105,7 @@ test('link: a wrong password, too many attempts, no password and a dropped line 
 })
 
 test('link: a dead token or an account that cannot be linked returns to the sign-in form with the reason', async () => {
-  for (const [code, words] of [['TOKEN_INVALID', /“Google ile devam et” düğmesine yeniden basın/], ['ALREADY_LINKED', /başka bir Google hesabına bağlı/], ['ACCOUNT_BLOCKED', /engellenmiştir/], ['ACCOUNT_NOT_FOUND', /bulunamadı/]]) {
+  for (const [code, words] of [['TOKEN_INVALID', /“Google ile devam et” düğmesine yeniden basın/], ['ALREADY_LINKED', /sunucu metni/], ['ACCOUNT_BLOCKED', /engellenmiştir/], ['ACCOUNT_NOT_FOUND', /bulunamadı/]]) {
     const m = await openLink(refusal(code), { props: { defaultTab: 'register' } })
     const old = linkStep(m).props
     old.onSubmit('p'); await flush()

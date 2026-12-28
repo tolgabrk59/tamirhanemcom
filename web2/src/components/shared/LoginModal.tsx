@@ -502,7 +502,7 @@ export default function LoginModal({
         setSocialLink({provider:credential.provider});setTab('login');return
       }
       if(linking&&(!r.ok||!d.success)){
-        const code=typeof d.code==='string'?d.code:'',text=LINK_ERRORS[code]?.(provider)??LINK_FAILED
+        const code=typeof d.code==='string'?d.code:'',text=LINK_ERRORS[code]?.(provider,d.message)??LINK_FAILED
         // Nothing more to do with this token: back to the sign-in form, with the reason in its own box (catch).
         if(LINK_BACK.includes(code)){socialLinkRef.current=null;setSocialLink(null);throw Error(text)}
         setSocialLink({provider:credential.provider,code,error:text});return

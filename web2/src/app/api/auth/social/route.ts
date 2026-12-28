@@ -37,7 +37,7 @@ data.password=b.password
 const base=(process.env.STRAPI_API_URL||'https://api.tamirhanem.net/api').trim().replace(/\/$/,'')
 const r=await fetch(base+'/'+provider+'-auth/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),cache:'no-store',redirect:'error'})
 const j=await r.json()
-if(!r.ok||!j.success)return reply({message:j.message||(action==='register'?'Kay\u0131t yap\u0131lamad\u0131.':provider[0].toUpperCase()+provider.slice(1)+' ile giri\u015f yap\u0131lamad\u0131.'),...(CODES[action]?.includes(j.code)&&{code:j.code})},r.ok?400:r.status)
+if(!r.ok||!j.success)return reply({message:j.message||(action==='register'?'Kay\u0131t yap\u0131lamad\u0131.':action==='link'?'Bu '+provider[0].toUpperCase()+provider.slice(1)+' hesab\u0131 ba\u011flanamad\u0131. L\u00fctfen \u015fifrenizle giri\u015f yap\u0131n.':provider[0].toUpperCase()+provider.slice(1)+' ile giri\u015f yap\u0131lamad\u0131.'),...(CODES[action]?.includes(j.code)&&{code:j.code})},r.ok?400:r.status)
 // New user: Google/Facebook (google-auth.js:178 googleProfile, facebook-auth.js:182 facebookProfile)
 // answer success:true,isNewUser:true with no ticket and are continued with the provider credential;
 // only Apple issues the 30-minute kayitBileti (apple-auth.js login) and only Apple must carry one.

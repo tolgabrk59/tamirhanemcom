@@ -95,6 +95,13 @@ test('codes pass through an allow list per action; nothing else of the refusal l
   }
 })
 
+test('a link refusal without a message gets the neutral text of the window, not the sign-in one', async () => {
+  upstream = { status: 409, body: { success: false, code: 'ALREADY_LINKED' } }
+  const r = await post({ provider: 'facebook', action: 'link', accessToken: 'f', password: 'p' })
+  assert.deepEqual(r.body, { message: step.LINK_ERRORS.ALREADY_LINKED('Facebook'), code: 'ALREADY_LINKED' })
+  assert.equal(r.body.message, 'Bu Facebook hesabı bağlanamadı. Lütfen şifrenizle giriş yapın.')
+})
+
 test('an older backend: the 409 without a code is passed on as before', async () => {
   const message = 'Bu e-posta adresi ile kayıtlı bir hesap zaten var. Lütfen şifrenizle giriş yapın.'
   upstream = { status: 409, body: { success: false, message } }
@@ -131,10 +138,20 @@ test('the step: labelled password field, three buttons, errors tied to the field
   const forgot = markup => /<button[^>]*class="([^"]*)"[^>]*>Şifremi unuttum/.exec(markup)[1]
   assert.match(forgot(html({ code: 'PASSWORD_NOT_SET', error: 'x' })), /border-brand-500/)
   assert.doesNotMatch(forgot(plain), /border-brand-500/)
+  assert.match(forgot(plain), /(^| )text-amber-800 .*dark:text-brand-500/, 'readable on the light theme, brand yellow on the dark one')
   assert.match(html({ busy: true }), /disabled=""[^>]*>Bağlanıyor\.\.\./)
 })
 
 test('every code of the contract has its own Turkish text', () => {
   assert.deepEqual(Object.keys(step.LINK_ERRORS).sort(), [...LINK_CODES].sort())
   assert.match(step.LINK_ERRORS.TOKEN_INVALID('Facebook'), /“Facebook ile devam et” düğmesine yeniden basın/)
+})
+
+test('ALREADY_LINKED shows the text of the server, or a neutral one when it is missing or unusable', () => {
+  const text = message => step.LINK_ERRORS.ALREADY_LINKED('Google', message)
+  assert.equal(text('  Bu e-postayla birden çok hesap var. Destek ile iletişime geçin. '), 'Bu e-postayla birden çok hesap var. Destek ile iletişime geçin.')
+  assert.equal(text('x'.repeat(200)), 'x'.repeat(200))
+  for (const bad of [undefined, null, '', '   ', 7, { a: 1 }, 'x'.repeat(201)])
+    assert.equal(text(bad), 'Bu Google hesabı bağlanamadı. Lütfen şifrenizle giriş yapın.')
+  assert.equal(step.LINK_ERRORS.WRONG_PASSWORD('Google', 'sunucu'), 'Şifre hatalı.', 'the other codes keep their own text')
 })
