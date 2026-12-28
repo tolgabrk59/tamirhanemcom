@@ -36,7 +36,7 @@ const ROW = 'min-w-0 rounded-xl border border-emerald-500/15 bg-white p-2.5 shad
 
 /** Outline with the left half filled, like the mobile star-half-full. */
 function HalfStar({ className }: { className?: string }) {
-  return <span className={cn('relative block', className)}><Star className="absolute inset-0 size-full" /><StarHalf className="absolute inset-0 size-full fill-current" /></span>
+  return <span className={cn('relative block', className)}><Star className="absolute inset-0 size-full" /><StarHalf className="absolute inset-0 size-full fill-mobile-brand" /></span>
 }
 
 function StarRating({ value }: { value: number }) {
@@ -137,7 +137,7 @@ function Ratings({ accountId }: { accountId: number }) {
         <div className="flex items-center gap-3 mb-5">
           <PanelBack onClick={back} />
           <div className="w-9 h-9 flex items-center justify-center lg:hidden">
-            <Star className="size-[26px] text-th-fg icon-accent" />
+            <Star className="size-[26px] fill-mobile-brand text-th-fg icon-accent" />
           </div>
           <div className="flex-1 min-w-0">
             <h1 className="text-xl font-black text-th-fg lg:font-display lg:text-3xl lg:font-extrabold lg:tracking-tight">Yorum ve Beğenilerim</h1>
@@ -168,9 +168,9 @@ function Ratings({ accountId }: { accountId: number }) {
                 icon={UserRound}
                 subtitle="Değerlendirme ve Beğeniler"
                 stats={[
-                  { icon: Star, tone: 'text-th-fg icon-accent', value: stats.total, label: 'Değerlendirme' },
+                  { icon: Star, tone: 'fill-mobile-brand text-th-fg icon-accent', value: stats.total, label: 'Değerlendirme' },
                   { icon: HalfStar, tone: 'text-th-fg icon-accent', value: formatAverage(stats), label: 'Ortalama' },
-                  { icon: Heart, tone: 'text-th-fg icon-accent', value: likes.length, label: 'Beğeni' },
+                  { icon: Heart, tone: 'fill-mobile-brand text-th-fg icon-accent', value: likes.length, label: 'Beğeni' },
                 ]}
               >
                 <p className="mb-2.5 text-sm lg:text-base font-bold text-amber-500">Görüntüle</p>
@@ -202,7 +202,7 @@ function Ratings({ accountId }: { accountId: number }) {
               {count === 0 ? (
                 <div className="px-6 py-9 text-center">
                   <div className="w-16 h-16 flex items-center justify-center mx-auto mb-3">
-                    {tab === 'ratings' ? <Star className="w-12 h-12 text-th-fg icon-accent" /> : <Heart className="w-12 h-12 text-th-fg icon-accent" />}
+                    {tab === 'ratings' ? <Star className="w-12 h-12 fill-mobile-brand text-th-fg icon-accent" /> : <Heart className="w-12 h-12 fill-mobile-brand text-th-fg icon-accent" />}
                   </div>
                   <h2 className="text-[15px] lg:text-base font-bold text-th-fg mb-1">{empty.title}</h2>
                   <p className="text-xs lg:text-sm text-th-fg-sub">{empty.subtitle}</p>

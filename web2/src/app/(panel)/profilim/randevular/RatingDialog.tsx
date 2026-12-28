@@ -41,7 +41,7 @@ export default function RatingDialog({owner,id,service,user,name,given,received,
     {given?<div className="flex flex-wrap items-center gap-2 rounded-xl bg-slate-50 p-3 font-semibold text-slate-700">
       <Score value={given} blue={owner}/>{owner?'Müşteri Değerlendirildi':'Değerlendirildi'}
     </div>:allowed&&<>
-      <button type="button" disabled={disabled} aria-haspopup="dialog" className={'flex min-h-11 w-full items-center justify-center gap-2 rounded-xl font-semibold bg-[#FFC507] text-[#353535]'} onClick={()=>{if(plain)flushSync(()=>setOpen(true));dialog.current?.showModal()}}>
+      <button type="button" disabled={disabled} aria-haspopup="dialog" className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl font-semibold bg-[#FFC507] text-[#353535]" onClick={()=>{if(plain)flushSync(()=>setOpen(true));dialog.current?.showModal()}}>
         <Star size={16} fill="currentColor"/>{owner?title:'Değerlendir'}
       </button>
       <dialog ref={dialog} aria-label={heading} className="fixed inset-0 m-auto max-h-[90dvh] w-[92vw] max-w-sm rounded-3xl bg-th-bg p-0 text-th-fg backdrop:bg-slate-900/50"

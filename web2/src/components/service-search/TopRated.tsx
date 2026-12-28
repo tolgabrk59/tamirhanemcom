@@ -132,7 +132,7 @@ function TopCard({ service, links }: { service: Row; links: ReturnType<typeof wa
         </div>
         : <p className="flex items-center gap-2 rounded-xl bg-emerald-600/10 p-3 text-sm font-semibold text-emerald-700 dark:text-emerald-400"><Star size={18} className="shrink-0" aria-hidden/>Henüz değerlendirme yok — ilk yorumu siz yapın</p>}
       {latest && <figure className="flex gap-2 rounded-xl bg-th-overlay/5 p-3">
-        <Quote size={16} className="shrink-0 text-th-fg icon-accent" aria-hidden/>
+        <Quote size={16} className="shrink-0 fill-mobile-brand text-th-fg icon-accent" aria-hidden/>
         <div className="min-w-0"><blockquote className="line-clamp-2 break-words text-sm text-th-fg">{latest.comment}</blockquote>
           <figcaption className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-th-fg-sub"><Stars value={latest.value} size={10}/><span className="sr-only">5 üzerinden {latest.value}</span>{latest.person}{when && ' · ' + when}
             {latest.verified && <span className="inline-flex items-center gap-1 font-semibold text-emerald-700 dark:text-emerald-400"><BadgeCheck size={12} aria-hidden/>Randevu sonrası</span>}</figcaption></div>

@@ -146,7 +146,7 @@ function NearCard({ service, bookingTip, washKey, favorite, index, sortBy }: Pro
       </div>
     </div>
     <div className="flex flex-1 flex-col gap-3 p-4">
-      {distance && <p className="flex items-center gap-1.5 text-sm font-semibold text-th-fg"><Navigation size={15} className="text-emerald-600" aria-hidden/>{distance} · {service.driveDuration ? service.driveDuration + ' sürüş' : 'uzaklıkta'}</p>}
+      {distance && <p className="flex items-center gap-1.5 text-sm font-semibold text-th-fg"><Navigation size={15} className="text-th-fg icon-accent" aria-hidden/>{distance} · {service.driveDuration ? service.driveDuration + ' sürüş' : 'uzaklıkta'}</p>}
       <dl className="grid grid-cols-3 gap-2 text-center">
         {boxes.map(([value, label]) => <div key={label} className="flex flex-col-reverse rounded-xl bg-th-overlay/5 px-1 py-2"><dt className="text-[11px] text-th-fg-sub">{label}</dt><dd className="text-sm font-bold text-th-fg">{value}</dd></div>)}
       </dl>

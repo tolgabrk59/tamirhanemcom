@@ -98,7 +98,7 @@ export default function PastOfferCard({ row, userId, given, busy, expanded, onTo
       <Info icon={<CalendarCheck className="size-4 shrink-0 text-th-fg icon-accent" />} label="Randevu">{day}</Info>
       {info?.total != null && Number(info.total) > 0 &&
         <Info icon={<Banknote className="size-4 shrink-0 text-th-fg icon-accent" />} label="Tutar">{money(info.total)}</Info>}
-      {rating && <Info icon={<Star className="size-4 shrink-0 text-th-fg icon-accent" />} label="Puan">
+      {rating && <Info icon={<Star className="size-4 shrink-0 fill-mobile-brand text-th-fg icon-accent" />} label="Puan">
         <span>{rating}</span>
         {rated && <span className="mt-0.5 flex w-fit items-center gap-0.5 rounded-md bg-emerald-500/15 px-1 text-[10px] font-semibold text-emerald-500 dark:text-emerald-400">
           <CheckCircle2 className="size-2.5" />Değerlendirildi

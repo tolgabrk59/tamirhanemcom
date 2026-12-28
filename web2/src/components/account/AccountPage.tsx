@@ -77,7 +77,7 @@ export function AccountPhoto({ src, icon: Icon, className }: { src?: string | nu
   return src && src !== broken
     // eslint-disable-next-line @next/next/no-img-element
     ? <img src={src} alt="" loading="lazy" onError={() => setBroken(src)} className={cn(box, 'object-cover')} />
-    : <span aria-hidden data-photo-placeholder className={cn(box, 'flex items-center justify-center bg-white text-orange-500 dark:bg-th-bg')}><Icon className="size-1/2" /></span>
+    : <span aria-hidden data-photo-placeholder className={cn(box, 'flex items-center justify-center bg-white text-th-fg icon-accent dark:bg-th-bg')}><Icon className="size-1/2" /></span>
 }
 
 type Stat = { icon: ComponentType<{ className?: string }>; tone: string; value: string | number; label: string }

@@ -151,7 +151,7 @@ export function FavoritePanel({ userId, dismiss }: { userId: number; dismiss?: (
         failed ? <div className="space-y-4 py-12 text-center" role="alert">
           <p>Favoriler yüklenemedi.</p><button className={mobileButton + ' lg:min-h-12 lg:px-5 lg:text-base'} onClick={reload}>Tekrar Dene</button>
         </div> : !total ? <div className="space-y-4 rounded-2xl border border-dashed border-th-border/30 px-4 py-12 text-center">
-          <Heart className="mx-auto text-th-fg icon-accent" size={36}/>
+          <Heart className="mx-auto fill-mobile-brand text-th-fg icon-accent" size={36}/>
           <h3 className="font-bold">{wash ? 'Henüz Favori Oto Yıkama Servisiniz Yok' : 'Henüz Favori Servisiniz Yok'}</h3>
           <p className="text-sm lg:text-base">Beğendiğiniz servisleri kalp ikonuna dokunarak favorilerinize ekleyebilir, buradan kolayca erişebilirsiniz.</p>
           <button className={mobileButton + ' lg:min-h-12 lg:px-5 lg:text-base'} onClick={()=>go(searchHref(mode))}>Servisleri Keşfet</button>

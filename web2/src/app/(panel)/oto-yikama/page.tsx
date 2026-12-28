@@ -204,7 +204,7 @@ function WashHome({ account, signedIn }: {
           <Categories categories={view.categories} />
           <DiscountedWashes items={view.discounted} ctx={ctx} signedIn={signedIn === true} />
           {view.topRated.length > 0 && (
-            <ServiceRow title="En Beğenilenler" icon={<Star className="w-5 h-5 text-th-fg icon-accent" />} href="/servis-ara?tip=car_wash&sirala=puan" services={view.topRated} />
+            <ServiceRow title="En Beğenilenler" icon={<Star className="w-5 h-5 fill-mobile-brand text-th-fg icon-accent" />} href="/servis-ara?tip=car_wash&sirala=puan" services={view.topRated} />
           )}
           {view.nearest.length > 0 && (
             <ServiceRow title="En Yakın Servisler" icon={<MapPin className="w-5 h-5 text-th-fg icon-accent" />} href="/servis-ara?tip=car_wash&sirala=yakinlik" services={view.nearest} nearby>

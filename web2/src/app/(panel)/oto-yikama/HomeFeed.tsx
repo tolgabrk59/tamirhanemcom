@@ -174,7 +174,7 @@ export function ServiceRow({ title, icon, href, services, nearby, children }: { 
 export function Favorites({ services }: { services: HomeService[] }) {
   return (
     <section className="section-container mb-10">
-      <Header icon={<Heart className="w-5 h-5 text-th-fg icon-accent" />} title="Favori Servislerim" />
+      <Header icon={<Heart className="w-5 h-5 fill-mobile-brand text-th-fg icon-accent" />} title="Favori Servislerim" />
       {services.length > 0 ? (
         <div className={row + spread}>
           {services.map((s) => (

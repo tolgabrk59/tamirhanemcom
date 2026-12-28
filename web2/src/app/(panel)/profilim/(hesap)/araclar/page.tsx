@@ -1294,12 +1294,12 @@ function Garage({ user }: { user: ThUser }) {
                   <span className="block text-sm lg:text-base font-bold text-th-fg">Sadece Aracıma Özel</span>
                   <span className="block text-xs lg:text-sm font-semibold text-emerald-600">Önerilen</span>
                 </span>
-                <CheckCircle aria-hidden className="h-5 w-5 shrink-0 text-emerald-500" />
+                <CheckCircle aria-hidden className="h-5 w-5 shrink-0 text-emerald-600" />
               </span>
               <span className="mt-2 block text-xs lg:text-sm text-th-fg-sub">Sadece {preference.name} aracınıza hizmet veren servisler ve kampanyalar gösterilir</span>
               <span className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs lg:text-sm text-th-fg-sub">
                 {['İlgili içerik', 'Hızlı arama', 'Özel kampanyalar'].map(benefit => (
-                  <span key={benefit} className="flex items-center gap-1"><Check aria-hidden className="h-3.5 w-3.5 text-emerald-500" />{benefit}</span>
+                  <span key={benefit} className="flex items-center gap-1"><Check aria-hidden className="h-3.5 w-3.5 text-emerald-600" />{benefit}</span>
                 ))}
               </span>
             </button>

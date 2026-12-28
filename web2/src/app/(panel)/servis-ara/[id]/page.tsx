@@ -608,7 +608,7 @@ export default function ServiceDetailPage() {
                   <h2 className={heading}>Müşteriler ne diyor?</h2>
                   <button type="button" onClick={() => setActiveTab('reviews')} className={more}>Tümü ({reviews.length}) ›</button>
                 </div>
-                <Quote size={22} className="text-th-fg icon-accent" aria-hidden />
+                <Quote size={22} className="fill-mobile-brand text-th-fg icon-accent" aria-hidden />
                 <p className="line-clamp-3 break-words text-sm lg:text-base text-th-fg">{lastReview.comment}</p>
                 <div className="flex items-center justify-between gap-2 text-sm lg:text-base font-semibold text-th-fg"><span>{lastReview.user?.name || 'Müşteri'}</span><Stars value={Number(lastReview.value) || 0} /></div>
               </section>}
