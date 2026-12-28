@@ -86,7 +86,10 @@ export default function PanelDashboard({ session, refresh, visitsState, visitsFa
   ]
   const logo = logoUrl(service)
   return (
-    <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
+    // group/panel: while "Şimdi yapılacaklar" has nothing to do it carries data-todo-idle and is one column from lg
+    // (AppointmentList.tsx); the last link then takes one column too, so the rows are to-do | flow, earnings | shortcuts,
+    // satisfaction | my page, without a hole. With work to do the to-do list and the link keep the whole row.
+    <div className="group/panel grid gap-5 lg:grid-cols-2 lg:items-start">
       <SummaryStrip today={visitsReady ? flow.today : null} pending={visitsReady ? flow.pending : null} amount={earned} period={period} onPeriod={selectPeriod} />
       <OpenSwitch />
       {visitsState === 'loading' ? <Loader label="Panel hazırlanıyor…" className="flex justify-center py-8 lg:col-span-2" /> : <>
@@ -157,7 +160,7 @@ export default function PanelDashboard({ session, refresh, visitsState, visitsFa
         <Satisfaction ratings={ratings} failed={ratingsFailed} service={service} reviews={reviews} />
 
         {!!service.id && (
-          <Link href={'/servis-ara/' + service.id} className={cn(focus, 'flex items-center gap-4 rounded-2xl border border-mobile-line bg-white p-3 hover:border-brand-500 dark:border-th-border/30 dark:bg-th-bg lg:col-span-2 lg:p-4')}>
+          <Link href={'/servis-ara/' + service.id} className={cn(focus, 'flex items-center gap-4 rounded-2xl border border-mobile-line bg-white p-3 hover:border-brand-500 dark:border-th-border/30 dark:bg-th-bg lg:col-span-2 lg:group-has-[[data-todo-idle]]/panel:col-span-1 lg:p-4')}>
             <span className="grid size-[74px] shrink-0 place-items-center overflow-hidden rounded-2xl bg-brand-500/15">
               {logo
                 // eslint-disable-next-line @next/next/no-img-element

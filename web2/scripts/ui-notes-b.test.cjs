@@ -309,3 +309,83 @@ test('B19 the gift bubble: a tap opens, a drag moves it and it sticks to the nea
   await again.settle()
   assert.deepEqual(bubble_(again).props.style, { left: 390 - 168 - 12, top: 844 - 48 - 12 }, 'y is pulled back above the bottom edge')
 })
+
+test('P20-8 panel home from lg: an idle "Şimdi yapılacaklar" is one column beside "Bugünün akışı"; with work it keeps the whole row', () => {
+  const list = read(appPath('profilim/randevular/AppointmentList.tsx'))
+  // The measure is the list the section draws (visible), not flow.actionIds: the same expression feeds the count, the empty box, the span and the mark.
+  assert.match(list, /<section aria-label="Şimdi yapılacaklar" data-todo-idle=\{visible\.length \? undefined : ''\} className=\{'min-w-0 space-y-3' \+ \(visible\.length \? ' lg:col-span-2' : ''\)\}>/)
+  assert.match(list, /\{visible\.length > 0 && <span className="rounded-full bg-brand-500\/15 px-3 text-sm lg:text-base">\{visible\.length\}<\/span>\}/)
+  assert.match(list, /\{!visible\.length && <div className=\{panel \+ ' lg:p-5'\}>\s*<strong>Bekleyen işlem yok<\/strong>/)
+  // The grid: to-do | flow, earnings | shortcuts, satisfaction | my page; the items follow each other in that order.
+  const home = read(appPath('isletmem/PanelDashboard.tsx'))
+  assert.match(home, /<div className="group\/panel grid gap-5 lg:grid-cols-2 lg:items-start">/)
+  assert.match(home, /<AppointmentList session=\{session\} embedded=\{\{ rows: appointments, actionIds: flow\.actionIds, refresh \}\} \/>\s*<PanelFlow flow=\{flow\} now=\{now\} hoursState=\{hoursState\} \/>/)
+  const at = ['<PanelFlow ', 'aria-labelledby="earnings-title" className="min-w-0 space-y-3"', 'aria-labelledby="shortcuts-title" className="min-w-0 space-y-3"', '<Satisfaction ratings=', "{!!service.id && (\n          <Link href={'/servis-ara/' + service.id}"].map(text => home.indexOf(text))
+  assert.ok(at.every(index => index > 0) && at.every((index, i) => !i || at[i - 1] < index), 'flow, earnings, shortcuts, satisfaction, my page: ' + at)
+  assert.match(home, /<section aria-labelledby="satisfaction-title" className="min-w-0 space-y-3">/, 'satisfaction is one column')
+  // Only lg classes were added: below lg the grid is one column and nothing spans.
+  assert.ok(home.includes(" lg:col-span-2 lg:group-has-[[data-todo-idle]]/panel:col-span-1 lg:p-4')}>"), 'the link: the whole row, one column while the to-do list is idle')
+  assert.equal(home.split('data-todo-idle').length - 1, 2, 'the mark is read once (and named once in the note)')
+})
+
+// P20-8, really drawn: the embedded list of the panel home with no visit to act on, then with one. The mark the panel
+// grid reads (data-todo-idle) and the span of the section must follow the rows that are drawn, not a constant.
+test('P20-8 drawn: the embedded list marks itself idle with no action row and takes the whole row with one', async () => {
+  const blank = () => null
+  const NOW = Date.parse('2026-12-21T10:00:00+03:00')
+  const visit = (id, patch = {}) => ({
+    id, serviceId: 12, serviceName: 'Servis ' + id, status: 'Onay Bekliyor', appointmentDate: '2026-12-22', timeSlot: '10:00-11:00',
+    panelSlot: { date: '2026-12-22', timeSlot: '10:00-11:00' }, createdAt: '2026-12-20T07:00:00Z', services: [], slots: [], issue: 'none', ...patch,
+  })
+  const events = new EventTarget()
+  const win = { addEventListener: events.addEventListener.bind(events), removeEventListener: events.removeEventListener.bind(events), dispatchEvent: events.dispatchEvent.bind(events) }
+  const location = new URL('https://example.org/isletmem')
+  const r = createRenderer({
+    stubs: {
+      'next/link': { default: ({ href, children, className }) => jsx('a', { href, className, children }) },
+      '@/components/account/AccountPage': { default: ({ children }) => jsx('main', { children }) },
+      '@/lib/mobil': { token: () => 'mock', login() {}, mobileButton: 'btn', field: 'field', panel: 'panel', api: async () => ({ data: [] }) },
+      '@/lib/review-checks': { ownerReviewChecks: async () => ({}), receivedRatings: async () => ({}) },
+      '../teklifler/useOfferHistory': { useOfferHistory: () => ({ busy: false, message: '', hide() {} }) }, '../teklifler/OfferInfo': { default: blank },
+      './RatingDialog': { default: blank }, './DamageReport': { default: blank }, './CustomerTrust': { default: blank },
+      './TrustBadge': { loadTrust: async () => ({ profiles: {}, partial: false }) },
+      './PaymentStatus': { PaymentRow: blank, PaymentStrip: blank, primePayments: async () => {} },
+    },
+    globals: {
+      window: win, location, document: { ...win, getElementById: () => null }, localStorage: { getItem: () => null },
+      history: { replaceState() {} }, setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
+      Date: class extends Date { constructor(...args) { args.length ? super(...args) : super(NOW) } static now() { return NOW } },
+    },
+  })
+  const { default: List } = r.load(appPath('profilim/randevular/AppointmentList.tsx'))
+  const service = { id: 12, name: 'Oto', service_type: 'car_wash' }
+  const session = { account: { id: 14, services: [service], service }, error: '', setSelected() {} }
+  const rows = [visit(1), visit(2, { status: 'Tamamlandı' }), visit(3, { serviceId: 99 })]
+  async function draw(actionIds) {
+    r.set(jsx(List, { session, embedded: { rows, actionIds, refresh: async () => {} } }))
+    await r.settle()
+    const found = r.find(node => node.type === 'section' && node.props['aria-label'] === 'Şimdi yapılacaklar')
+    assert.equal(found.length, 1, 'one section')
+    const [section] = found
+    return {
+      idle: 'data-todo-idle' in section.props && section.props['data-todo-idle'] !== undefined, mark: section.props['data-todo-idle'],
+      classes: section.props.className.split(' '), text: r.text(section), cards: r.find(node => node.type === 'article').length,
+    }
+  }
+  // No action row: the empty box, the mark, one column.
+  const none = await draw([])
+  assert.deepEqual([none.idle, none.mark, none.cards], [true, '', 0])
+  assert.deepEqual(none.classes, ['min-w-0', 'space-y-3'], 'idle: no span, so one column of the panel grid from lg')
+  assert.match(none.text, /Bekleyen işlem yok/)
+  // One action row: its card, no mark, the whole row.
+  const one = await draw([1])
+  assert.deepEqual([one.idle, one.mark, one.cards], [false, undefined, 1])
+  assert.deepEqual(one.classes, ['min-w-0', 'space-y-3', 'lg:col-span-2'])
+  assert.doesNotMatch(one.text, /Bekleyen işlem yok/)
+  assert.match(one.text, /Şimdi yapılacaklar1/, 'the count beside the title')
+  // The measure is what is drawn: an id of another business (or of no row) draws nothing and leaves the section idle.
+  const foreign = await draw([3, 404])
+  assert.deepEqual([foreign.idle, foreign.cards, foreign.classes], [true, 0, ['min-w-0', 'space-y-3']])
+  // And back: the mark is not sticky.
+  assert.deepEqual((await draw([1])).classes, ['min-w-0', 'space-y-3', 'lg:col-span-2'])
+})

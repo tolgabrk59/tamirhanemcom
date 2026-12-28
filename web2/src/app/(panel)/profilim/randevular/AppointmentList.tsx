@@ -1808,8 +1808,11 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
       <RefreshCw size={18} aria-hidden />
     </button>
   )
+  // With a visit to act on the section takes the whole row of the panel grid, as before. With none (the list really
+  // drawn: visible, which can differ from flow.actionIds) it is one column from lg, beside "Bugünün akışı", and
+  // data-todo-idle tells the grid so (PanelDashboard.tsx moves its last link beside "Müşteri memnuniyeti").
   if (embedded) return (
-    <section aria-label="Şimdi yapılacaklar" className="min-w-0 space-y-3 lg:col-span-2">
+    <section aria-label="Şimdi yapılacaklar" data-todo-idle={visible.length ? undefined : ''} className={'min-w-0 space-y-3' + (visible.length ? ' lg:col-span-2' : '')}>
       <div className="flex items-center justify-between gap-2">
         <h2 className="flex items-center gap-2">
           Şimdi yapılacaklar

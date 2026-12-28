@@ -280,6 +280,17 @@ test('E39-06/07/14/18 order of the blocks, separate warnings, no staff link and 
   const heads = ['İşletmenizi güçlendirin', 'Bugünün akışı', 'Kazanç', 'Hızlı işlemler', 'Müşteri memnuniyeti']
   assert.deepEqual(w.r.find(node => node.type === 'h2').map(node => w.r.text(node)), heads)
   assert.ok(text.indexOf('Müşteri memnuniyeti') < text.indexOf('Sayfam nasıl görünüyor?'))
+  // P20-8: the link is a full row of the two-column grid, and one column while the to-do list says it is idle
+  // (data-todo-idle, set by AppointmentList from the rows it draws). Below lg the grid has one column either way.
+  const grid = w.r.find(node => (node.props.className || '').split(' ').includes('group/panel'))
+  assert.equal(grid.length, 1)
+  assert.deepEqual(grid[0].props.className.split(' '), ['group/panel', 'grid', 'gap-5', 'lg:grid-cols-2', 'lg:items-start'])
+  const myPage = w.r.find(node => node.type === 'a' && node.props.href === '/servis-ara/12')
+  assert.equal(myPage.length, 1)
+  assert.equal(myPage[0].parents.at(-1), grid[0], 'the link is an item of that grid')
+  const spans = myPage[0].props.className.split(' ').filter(name => name.includes('col-span'))
+  assert.deepEqual(spans, ['lg:col-span-2', 'lg:group-has-[[data-todo-idle]]/panel:col-span-1'])
+  assert.equal(w.r.find(node => node.type === 'x-visits')[0].parents.at(-1), grid[0], 'the to-do list is an item of the same grid')
   const visits = w.r.find(node => node.type === 'x-visits')[0]
   const order = w.r.find(() => true)
   assert.ok(order.indexOf(w.label('Öneriler')[0]) < order.indexOf(visits) && order.indexOf(visits) < order.findIndex(node => node.props.id === 'flow-title'))
