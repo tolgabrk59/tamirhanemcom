@@ -15,9 +15,9 @@ const flush = async () => { for (let i = 0; i < 20; i++) await new Promise(setIm
 const SDK_FAILED = 'Apple ile giriş yapılamadı. Lütfen tekrar deneyin.'
 const NO_IDENTITY = 'Apple kimliği alınamadı.'
 
-function run({ props = {}, env = CONFIG } = {}) {
+function run({ props = {}, env = CONFIG, hostWidth = 320 } = {}) {
   for (const k of Object.keys(CONFIG)) { if (env[k] === undefined) delete process.env[k]; else process.env[k] = env[k] }
-  const cells = [], credentials = [], errors = [], inits = [], signIns = [], pending = [], scripts = []
+  const cells = [], credentials = [], errors = [], inits = [], signIns = [], pending = [], scripts = [], googleButtons = []
   let i = 0, dirty = false, queue = [], tree
   const same = (a, b) => a && b && a.length === b.length && a.every((v, n) => Object.is(v, b[n]))
   const react = {
@@ -31,7 +31,7 @@ function run({ props = {}, env = CONFIG } = {}) {
   const window = { AppleID: { auth: {
     init: o => inits.push(o),
     signIn: () => { signIns.push(true); return new Promise((resolve, reject) => pending.push({ resolve, reject })) },
-  } } }
+  } }, google: { accounts: { id: { initialize() {}, renderButton: (_, o) => googleButtons.push(o) } } } }
   const document = { createElement: () => ({ remove() {} }), head: { appendChild: s => { scripts.push(s.src); queueMicrotask(() => s.onload()) } } }
   const out = {}
   new Function('exports', 'require', 'window', 'document', code)(out, k => (k === 'react' ? react : require(k)), window, document)
@@ -40,6 +40,8 @@ function run({ props = {}, env = CONFIG } = {}) {
     for (let round = 0; round < 25; round++) {
       dirty = false; i = 0
       tree = out.default(current)
+      const host = [tree.props.children].flat().find(n => n?.type === 'div')
+      host.props.ref.current = { offsetWidth: hostWidth }
       const run = queue; queue = []
       run.forEach(fn => fn())
       if (!dirty) return
@@ -57,7 +59,7 @@ function run({ props = {}, env = CONFIG } = {}) {
   const appleButton = () => nodes().filter(n => n.type === 'button' && /Apple/.test(text(n)))[0]
   render()
   return {
-    credentials, errors, inits, signIns, pending, scripts, nodes, text, current, button: appleButton,
+    credentials, errors, inits, signIns, pending, scripts, googleButtons, nodes, text, current, button: appleButton,
     /** Clicks Apple and waits for the SDK's pending signIn(); `p` is apple()'s own promise (in an object: an async function
      *  returning a promise is assimilated, so awaiting it here would wait for the popup's answer). The nonce digest runs off
      *  the thread pool, so this waits for the call itself, not for a fixed number of ticks. */
@@ -186,4 +188,25 @@ test('without a parent box the Apple failure still has one line of its own, in t
   popupFailure(m)
   await p; await flush()
   assert.deepEqual(m.local(), [SDK_FAILED])
+})
+
+test('the Google button takes the measured width of its box, a whole number within Google\'s 200-400', async () => {
+  for (const [hostWidth, width] of [[0, 200], [199, 200], [326, 326], [326.7, 326], [400, 400], [900, 400]]) {
+    const m = run({ hostWidth })
+    await flush()
+    assert.deepEqual(m.googleButtons, [{ theme: 'outline', size: 'large', shape: 'pill', logo_alignment: 'center', text: 'continue_with', locale: 'tr', width }], String(hostWidth))
+  }
+})
+
+test('Google, Facebook and Apple share one box (40px, at most 400px, centred); Facebook and Apple share one look with a hidden logo', () => {
+  const m = run()
+  const [facebook, apple] = m.nodes().filter(n => n.type === 'button')
+  const google = m.nodes().find(n => n.type === 'div' && n.props.ref)
+  for (const node of [google, facebook, apple])
+    for (const c of ['mx-auto', 'h-10', 'w-full', 'max-w-[400px]']) assert.ok(node.props.className.split(' ').includes(c), c)
+  assert.ok(google.props.className.includes('[color-scheme:light]'))
+  assert.equal(facebook.props.className, apple.props.className)
+  assert.ok(facebook.props.className.split(' ').includes('rounded-full'))
+  assert.equal(m.text(facebook), 'Facebook ile devam et')
+  for (const button of [facebook, apple]) assert.equal([button.props.children].flat().find(n => n?.type === 'svg').props['aria-hidden'], 'true')
 })
