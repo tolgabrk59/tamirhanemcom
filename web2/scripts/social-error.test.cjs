@@ -498,7 +498,7 @@ test('register tab opens the form at once, in the mobile order, with the busines
   m.all('button').filter(b => m.text(b).trim() === 'Kayıt Ol')[0].props.onClick()
   const html = m.html()
   assert.doesNotMatch(html, /Nasıl kayıt olmak|Araç sahibiyim|← Geri/)
-  for (const part of ['Yeni Hesap Oluşturun', 'Bilgilerinizi girerek hızlıca kayıt olun', 'Zaten hesabınız var mı?', 'İşletme sahibi misiniz?', 'TamirHanem 18+ yaş kullanıcılar için hizmet vermektedir.']) assert.ok(html.includes(part), part)
+  for (const part of ['Yeni Hesap Oluşturun', 'Bilgilerinizi girerek hızlıca kayıt olun', 'İşletme sahibi misiniz?', 'TamirHanem 18+ yaş kullanıcılar için hizmet vermektedir.']) assert.ok(html.includes(part), part)
   const fields = () => m.all('input').filter(node => node.props.type !== 'checkbox').map(node => node.props.id ?? node.props.autoComplete)
   assert.deepEqual(fields(), ['given-name', 'family-name', 'username', 'new-password', 'new-password', 'tel-national', 'bday'])
   assert.equal(m.button('Opsiyonel bilgiler ekle').props['aria-expanded'], false)
@@ -810,7 +810,22 @@ test("'Beni Hatırla' is gone: nothing is prefilled or stored and the old value 
   const fresh = runModal({ stored: { th_remember_user: 'eski' } })
   assert.equal(fresh.input('autoComplete', 'username').props.value, '')
   assert.doesNotMatch(fresh.html(), /Beni Hatırla/)
-  for (const part of ['Hesabınıza güvenle erişin', 'Hesabınız yok mu?', 'Misafir olarak devam et', 'Şifremi Unuttum']) assert.ok(fresh.html().includes(part), part)
+  for (const part of ['Hesabınıza güvenle erişin', 'Misafir olarak devam et', 'Şifremi Unuttum']) assert.ok(fresh.html().includes(part), part)
+})
+
+test('the sign-in and sign-up buttons: one look, the submit first and the way to the other tab last', () => {
+  const m = runModal()
+  const look = b => ['auth-button', 'auth-stripe'].every(c => b.props.className.split(' ').includes(c))
+  const big = () => m.nodes().filter(n => n.type === 'social-login' || (n.type === 'button' && look(n)))
+  const order = () => big().map(n => n.type === 'button' ? n.props.type + ' ' + m.text(n).trim() : n.type)
+  assert.deepEqual(order(), ['submit Giriş Yap', 'social-login', 'button Kayıt Ol'])
+  assert.doesNotMatch(m.html(), /Hesabınız yok mu\?/)
+  big().at(-1).props.onClick()
+  assert.match(m.html(), /Yeni Hesap Oluşturun/, 'the grey button opens the sign-up tab')
+  assert.deepEqual(order(), ['submit Kayıt Ol', 'social-login', 'button Giriş Yap'])
+  assert.doesNotMatch(m.html(), /Zaten hesabınız var mı\?/)
+  big().at(-1).props.onClick()
+  assert.match(m.html(), /Hesabınıza güvenle erişin/, 'and the other one comes back')
 })
 
 const twoServices = [{ id: 4, name: 'A' }, { id: 5, name: 'B' }]

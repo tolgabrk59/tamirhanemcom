@@ -13,7 +13,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import {
   X, Eye, EyeOff, LogIn, UserPlus,
   Loader2, AlertCircle, User, Lock, Mail, Phone, Car, Gift, CheckCircle2, XCircle,
-  Building2, ChevronDown, ChevronRight, MapPin,
+  Building2, KeyRound, ChevronDown, ChevronRight, MapPin,
 } from '@/components/icons'
 import { cn } from '@/lib/utils'
 import {
@@ -63,6 +63,9 @@ const TITLE_ID = 'login-modal-title'
 // Ids of the two register fields whose inline error is tied to the input (aria-describedby) and announced.
 const USERNAME_ERROR_ID = 'register-username-error'
 const PHONE_ERROR_ID = 'register-phone-error'
+// The form's own button (brand yellow) and the one that goes to the other tab (grey); the box is globals.css .auth-button.
+const SUBMIT = 'auth-button auth-stripe bg-[#FFC507] text-[#353535]'
+const SWITCH = 'auth-button auth-stripe bg-[#555] text-white'
 
 // With an id the text is the field's announced error (role="alert" fires once, when it appears;
 // the node stays the same while the text does, so typing does not repeat it); without one it is a plain hint.
@@ -976,17 +979,6 @@ export default function LoginModal({
                       </div>
                     </div>
 
-                    {/* Seçenekler */}
-                    <div className="flex justify-end">
-                      <button
-                        type="button"
-                        className="text-xs text-brand-500 hover:text-brand-400 font-medium transition-colors"
-                        onClick={()=>window.location.assign("/sifremi-unuttum")}
-                      >
-                        Şifremi Unuttum
-                      </button>
-                    </div>
-
                     {/* "Giriş Başarılı!" (SignIn.tsx:389-394) */}
                     {feedback && (
                       <div role="status" className="flex items-start gap-2 p-3 rounded-xl bg-green-500/10 border border-green-500/20">
@@ -1015,36 +1007,35 @@ export default function LoginModal({
                       </div>
                     )}
 
-                    {/* Submit */}
-                    <button
-                      type="submit"
-                      disabled={loading}
-                      className="w-full btn-gold py-2.5 text-sm rounded-xl disabled:opacity-60 disabled:cursor-not-allowed"
-                    >
-                      {loading ? (
-                        <span className="flex items-center justify-center gap-2">
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                          {feedback ? 'Yönlendiriliyorsun...' : 'Giriş yapılıyor...'}
-                        </span>
-                      ) : (
-                        <span className="flex items-center justify-center gap-2">
-                          <LogIn className="w-4 h-4" />
-                          Giriş Yap
-                        </span>
-                      )}
-                    </button>
-
-                    <SocialLogin onCredential={socialLogin} onError={socialSdkError} disabled={loading} active={isOpen} generation={socialGen} key={'social/'+socialEpoch}/>
-                    <p className="text-center text-xs text-th-fg-muted">
-                      Hesabınız yok mu?{' '}
-                      <button
-                        type="button"
-                        onClick={() => switchTab('register')}
-                        className="text-brand-500 hover:text-brand-400 font-medium transition-colors"
-                      >
+                    <div className="space-y-3">
+                      <button type="submit" disabled={loading} className={SUBMIT}>
+                        {loading ? (
+                          <>
+                            <Loader2 className="auth-button-icon animate-spin" />
+                            {feedback ? 'Yönlendiriliyorsun...' : 'Giriş yapılıyor...'}
+                          </>
+                        ) : (
+                          <>
+                            <KeyRound className="auth-button-icon" />
+                            Giriş Yap
+                          </>
+                        )}
+                      </button>
+                      <SocialLogin onCredential={socialLogin} onError={socialSdkError} disabled={loading} active={isOpen} generation={socialGen} key={'social/'+socialEpoch}/>
+                      <div className="flex justify-end">
+                        <button
+                          type="button"
+                          className="text-xs text-brand-500 hover:text-brand-400 font-medium transition-colors"
+                          onClick={()=>window.location.assign("/sifremi-unuttum")}
+                        >
+                          Şifremi Unuttum
+                        </button>
+                      </div>
+                      <button type="button" onClick={() => switchTab('register')} className={SWITCH}>
+                        <UserPlus className="auth-button-icon" />
                         Kayıt Ol
                       </button>
-                    </p>
+                    </div>
                     <button type="button" onClick={() => closeWelcome()}
                       className="flex min-h-11 w-full items-center justify-center gap-2 text-sm text-th-fg-sub hover:text-th-fg transition-colors">
                       <Eye className="w-4 h-4" />
@@ -1232,11 +1223,11 @@ export default function LoginModal({
                           </div>
                         )}
 
-                        <button type="submit" disabled={loading} className="w-full btn-gold py-2.5 text-sm rounded-xl disabled:opacity-60 disabled:cursor-not-allowed">
+                        <button type="submit" disabled={loading} className={SUBMIT}>
                           {loading ? (
-                            <span className="flex items-center justify-center gap-2"><Loader2 className="w-4 h-4 animate-spin" />Kod gönderiliyor...</span>
+                            <><Loader2 className="auth-button-icon animate-spin" />Kod gönderiliyor...</>
                           ) : (
-                            <span className="flex items-center justify-center gap-2"><UserPlus className="w-4 h-4" />Kayıt Ol</span>
+                            <><UserPlus className="auth-button-icon" />Kayıt Ol</>
                           )}
                         </button>
                         <SocialLogin onCredential={socialLogin} onError={socialSdkError} disabled={loading} active={isOpen} generation={socialGen} key={'social/'+socialEpoch}/>
@@ -1255,12 +1246,10 @@ export default function LoginModal({
                       </div>
                     )}
 
-                    <p className="text-center text-xs text-th-fg-muted">
-                      Zaten hesabınız var mı?{' '}
-                      <button type="button" onClick={() => switchTab('login')} className="text-brand-500 hover:text-brand-400 font-medium transition-colors">
-                        Giriş Yap
-                      </button>
-                    </p>
+                    <button type="button" onClick={() => switchTab('login')} className={cn(SWITCH, '!mt-3')}>
+                      <KeyRound className="auth-button-icon" />
+                      Giriş Yap
+                    </button>
                     {regStep === 'form' && introRegistration && (
                       <button type="button" onClick={() => closeWelcome()} className="min-h-11 w-full text-sm text-th-fg-muted hover:text-th-fg transition-colors">
                         Şimdilik geç

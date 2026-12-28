@@ -930,7 +930,7 @@ module.exports = async function run(browser, origin, width, state) {
           const sendsBefore = log.strapi.filter(c => c.path.startsWith('/api/otp/send')).length
           await submitOwnerForm()
           await waitHeld(gate)
-        // Two "Giriş Yap" buttons exist on the register tab (the tab switch link and the form footer link).
+        // Two "Giriş Yap" buttons exist on the register tab (the tab and the grey button under the form).
         await dialog().getByRole('button', { name: 'Giriş Yap', exact: true }).first().click()
           await dialog().locator('input[autocomplete="current-password"]').waitFor()
           gate.release()

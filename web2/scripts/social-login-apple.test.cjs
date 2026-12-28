@@ -28,20 +28,23 @@ function run({ props = {}, env = CONFIG, hostWidth = 320 } = {}) {
     useEffect: (fn, deps) => { const n = i++; if (!cells[n] || !same(cells[n].deps, deps)) { const old = cells[n]; cells[n] = { deps }; queue.push(() => { old?.stop?.(); cells[n].stop = fn() }) } },
   }
   // The popup stays pending until the test resolves or rejects it; init records what Apple receives.
-  const window = { AppleID: { auth: {
+  const listeners = {}
+  const window = { addEventListener: (type, fn) => { listeners[type] = fn }, removeEventListener() {}, AppleID: { auth: {
     init: o => inits.push(o),
     signIn: () => { signIns.push(true); return new Promise((resolve, reject) => pending.push({ resolve, reject })) },
   } }, google: { accounts: { id: { initialize() {}, renderButton: (_, o) => googleButtons.push(o) } } } }
   const document = { createElement: () => ({ remove() {} }), head: { appendChild: s => { scripts.push(s.src); queueMicrotask(() => s.onload()) } } }
   const out = {}
-  new Function('exports', 'require', 'window', 'document', code)(out, k => (k === 'react' ? react : require(k)), window, document)
+  class ResizeObserver { observe() {} disconnect() {} }
+  new Function('exports', 'require', 'window', 'document', 'ResizeObserver', code)(out, k => (k === 'react' ? react : require(k)), window, document, ResizeObserver)
   const current = { onCredential: c => credentials.push(c), onError: m => errors.push(m), disabled: false, active: true, generation: { current: 0 }, ...props }
   const render = () => {
     for (let round = 0; round < 25; round++) {
       dirty = false; i = 0
       tree = out.default(current)
-      const host = [tree.props.children].flat().find(n => n?.type === 'div')
-      host.props.ref.current = { offsetWidth: hostWidth }
+      const find = node => Array.isArray(node) ? node.map(find).find(Boolean) : node && typeof node === 'object' ? (node.type === 'div' && node.props.ref ? node : find(node.props.children)) : undefined
+      // The box over the drawn button is hostWidth x 48; Google's own box in it is as wide as the component makes it, 40 high.
+      find(tree).props.ref.current ??= { style: {}, offsetHeight: 40, get offsetWidth() { return parseInt(this.style.width) || 0 }, contains: el => el === 'google iframe', parentElement: { offsetWidth: hostWidth, offsetHeight: 48 } }
       const run = queue; queue = []
       run.forEach(fn => fn())
       if (!dirty) return
@@ -59,7 +62,7 @@ function run({ props = {}, env = CONFIG, hostWidth = 320 } = {}) {
   const appleButton = () => nodes().filter(n => n.type === 'button' && /Apple/.test(text(n)))[0]
   render()
   return {
-    credentials, errors, inits, signIns, pending, scripts, googleButtons, nodes, text, current, button: appleButton,
+    credentials, errors, inits, signIns, pending, scripts, googleButtons, listeners, document, nodes, text, current, button: appleButton,
     /** Clicks Apple and waits for the SDK's pending signIn(); `p` is apple()'s own promise (in an object: an async function
      *  returning a promise is assimilated, so awaiting it here would wait for the popup's answer). The nonce digest runs off
      *  the thread pool, so this waits for the call itself, not for a fixed number of ticks. */
@@ -194,19 +197,49 @@ test('the Google button takes the measured width of its box, a whole number with
   for (const [hostWidth, width] of [[0, 200], [199, 200], [326, 326], [326.7, 326], [400, 400], [900, 400]]) {
     const m = run({ hostWidth })
     await flush()
-    assert.deepEqual(m.googleButtons, [{ theme: 'outline', size: 'large', shape: 'pill', logo_alignment: 'center', text: 'continue_with', locale: 'tr', width }], String(hostWidth))
+    assert.deepEqual(m.googleButtons, [{ theme: 'outline', size: 'large', shape: 'rectangular', logo_alignment: 'center', text: 'continue_with', locale: 'tr', width }], String(hostWidth))
   }
 })
 
-test('Google, Facebook and Apple share one box (40px, at most 400px, centred); Facebook and Apple share one look with a hidden logo', () => {
+test('Google, Facebook and Apple share one 48px box with a hidden logo on the left', async () => {
+  const css = fs.readFileSync('src/app/globals.css', 'utf8')
+  const rule = css.match(/\.auth-button \{([^}]*)\}/)[1]
+  for (const c of ['relative', 'h-12', 'w-full', 'justify-center', 'rounded-xl', 'text-[15px]', 'font-bold']) assert.ok(rule.split(/[\s;]+/).includes(c), c)
   const m = run()
+  await flush()
   const [facebook, apple] = m.nodes().filter(n => n.type === 'button')
-  const google = m.nodes().find(n => n.type === 'div' && n.props.ref)
-  for (const node of [google, facebook, apple])
-    for (const c of ['mx-auto', 'h-10', 'w-full', 'max-w-[400px]']) assert.ok(node.props.className.split(' ').includes(c), c)
-  assert.ok(google.props.className.includes('[color-scheme:light]'))
-  assert.equal(facebook.props.className, apple.props.className)
-  assert.ok(facebook.props.className.split(' ').includes('rounded-full'))
-  assert.equal(m.text(facebook), 'Facebook ile devam et')
-  for (const button of [facebook, apple]) assert.equal([button.props.children].flat().find(n => n?.type === 'svg').props['aria-hidden'], 'true')
+  const google = m.nodes().find(n => n.type === 'span')
+  for (const node of [google, facebook, apple]) {
+    assert.ok(node.props.className.split(' ').includes('auth-button'))
+    const logo = [node.props.children].flat().find(n => n?.type === 'svg')
+    assert.equal(logo.props['aria-hidden'], 'true')
+    assert.equal(logo.props.className, 'auth-button-icon')
+  }
+  assert.deepEqual([google, facebook, apple].map(m.text), ['Google ile devam et', 'Facebook ile devam et', 'Apple ile devam et'])
+  assert.doesNotMatch(m.text(m.nodes()[0]), /veya/)
+})
+
+test('the Google box is ringed while the focus is in its iframe, and only then', async () => {
+  const m = run()
+  const ring = async (type, active) => { m.document.activeElement = active; m.listeners[type](); await new Promise(resolve => setTimeout(resolve, 5)); return m.nodes().find(n => /auth-google/.test(n.props.className)).props['data-focus'] }
+  assert.equal(await ring('blur', 'google iframe'), true)
+  assert.equal(await ring('focus', 'button'), undefined)
+  assert.equal(await ring('blur', 'another iframe'), undefined)
+})
+
+test('the drawn Google button is only a picture: Google\'s own box lies over it, scaled to its size, and takes no click before the SDK or while disabled', async () => {
+  const m = run({ hostWidth: 700 })
+  const drawn = () => m.nodes().find(n => n.type === 'span'), host = () => m.nodes().find(n => n.type === 'div' && n.props.ref)
+  const cover = () => m.nodes().find(n => n.type === 'div' && n.props.children === host())
+  const off = () => [cover().props.inert, /pointer-events-none/.test(cover().props.className), /opacity-50/.test(drawn().props.className)]
+  assert.deepEqual(off(), [true, true, true], 'the SDK is not there yet')
+  await flush()
+  assert.deepEqual(off(), [false, false, false])
+  assert.equal(drawn().props['aria-hidden'], 'true')
+  assert.match(drawn().props.className, /pointer-events-none/)
+  for (const c of ['absolute', 'inset-0', 'overflow-clip', 'opacity-[0.001]', '[color-scheme:light]']) assert.ok(cover().props.className.split(' ').includes(c), c)
+  assert.deepEqual(host().props.ref.current.style, { width: '400px', transform: 'translate(-50%,-50%) scale(1.75,1.2)' })
+  const busy = run({ props: { disabled: true } })
+  await flush()
+  assert.equal(busy.nodes().find(n => n.type === 'div' && n.props.inert !== undefined).props.inert, true, 'a request in flight')
 })

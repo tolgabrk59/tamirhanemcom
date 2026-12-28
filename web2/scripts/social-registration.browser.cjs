@@ -329,7 +329,7 @@ module.exports = async function run(browser, origin, width, state) {
     return route.fulfill({ response })
   })
   // The modal's top tab bar: "Giriş Yap" (first exact match) and "Kayıt Ol" (first exact match) are the tabs;
-  // the form footer has a second "Giriş Yap"/"Kayıt Ol" link each.
+  // under them the submit and the grey button carry the same names.
   const topTabs = () => ({ login: dialog().getByRole('button', { name: 'Giriş Yap', exact: true }).first(), register: dialog().getByRole('button', { name: 'Kayıt Ol', exact: true }).first() })
   const domClick = locator => locator.evaluate(el => el.click())
   const calls = (from, p) => log.strapi.slice(from).filter(c => c.path === p)
