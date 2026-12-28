@@ -282,6 +282,38 @@ test('the normal list: Tümü is every unarchived, unhidden visit; Geçmiş is c
   assert.doesNotMatch(list.html, /Geçmişten kaldır/, 'hiding belongs to the history page only')
 })
 
+// Görsel 2: from lg the list row and the chosen visit show the status as the coloured pill of the history page (lib/fisKarti.ts); below lg the
+// card keeps its plain word.
+test('görsel 2: the desktop list and the chosen visit draw the status as a pill in the tone of the status; below lg nothing changes', async () => {
+  const lib = load(srcFile('src/lib/fisKarti.ts'), {})
+  const rows = [row(1, '2026-12-05'), row(2, '2026-12-04', { status: 'İptal' }), row(3, '2026-12-28', { status: 'Onaylandı' }), row(4, '2026-12-03', { status: 'Reddedildi' })]
+  const url = 'https://example.org/profilim/randevular'
+  const { html } = await openList({ rows, view: null, url, wide: true })
+  const pill = (status, label) => {
+    const tone = lib.durumRengi(status)
+    return new RegExp('<span title="' + label + '" class="inline-flex shrink-0 items-center rounded-full px-2\\.5 py-1 text-xs font-semibold '
+      + lib.DURUM_YAZI[tone].join(' ').replace(/[[\]]/g, '\\$&') + '" style="background-color:' + tone + '17"><span>' + label + '</span></span>', 'g')
+  }
+  const list = html.slice(html.indexOf('aria-label="Randevu listesi"'), html.indexOf('aria-label="Seçili randevu"'))
+  for (const [status, label] of [['Tamamlandı', 'TAMAMLANDI'], ['İptal', 'İPTAL EDİLDİ'], ['Onaylandı', 'ONAYLANDI'], ['Reddedildi', 'REDDEDİLDİ']])
+    assert.equal((list.match(pill(status, label)) || []).length, 1, label + ' in its own tone')
+  assert.notEqual(lib.durumRengi('Onaylandı'), lib.durumRengi('İptal'))
+  const detail = html.slice(html.indexOf('aria-label="Seçili randevu"'))
+  assert.equal((detail.match(/<span title="[^"]+" class="inline-flex shrink-0/g) || []).length, 1, 'one pill on the chosen visit')
+  assert.doesNotMatch(html, /<b class="shrink-0 text-brand/, 'no yellow status word from lg')
+  // A delivery sentence is no status: the fallback tone, in capitals.
+  const review = await openList({ rows: [row(5, '2026-12-28', { status: 'Onaylandı', review: true })], view: null, url, wide: true })
+  assert.match(review.html, new RegExp('class="[^"]*font-semibold uppercase [^"]*" style="background-color:' + lib.DURUM_RENK_YEDEK + '17"><span>Teslim durumu inceleniyor</span>'))
+  // A request nobody answered yet must not look approved: no icon, for the business and for the customer.
+  for (const [owner, label] of [[true, 'YENİ TALEP'], [false, 'TALEP ALINDI']]) {
+    const waiting = await openList({ rows: [row(6, '2026-12-28', { status: 'Beklemede' })], owner, view: null, url, wide: true })
+    assert.equal((waiting.html.match(pill('Beklemede', label)) || []).length, 2, label + ': on the row and on the chosen visit, words only')
+  }
+  const phone = await openList({ rows, view: null, url })
+  assert.equal((phone.html.match(/<b class="shrink-0 text-brand-900 dark:text-brand-400">/g) || []).length, 4, 'below lg the card keeps its word')
+  assert.doesNotMatch(phone.html, /<span title="/)
+})
+
 test('legal routes: the seven slugs, public canonical, links stay in the panel', async () => {
   const file = appPath('profilim/yasal/[slug]/page.tsx')
   const page = load(file, { '@/components/legal/LegalDocument': { default: blank }, 'next/navigation': { notFound: () => { throw Error('404') } } })

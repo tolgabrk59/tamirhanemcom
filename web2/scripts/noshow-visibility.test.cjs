@@ -398,7 +398,7 @@ test('the card badge and the list row read the words of the mobile status badge,
   // The list asks the table itself (the wide list reads the same words).
   const source=read(list)
   assert.ok(source.includes("{delivery.status || durumEtiketi(displayStatus, !!owner)}</b>"),'the card badge')
-  assert.ok(source.includes("{durumEtiketi(shownStatus(a, !!owner, now), !!owner)}</b>"),'the list row badge')
+  assert.ok(source.includes("<DurumHapi status={shownStatus(a, !!owner, now)} owner={!!owner} />"),'the list row pill (its words: durumEtiketi, step3-visual)')
 })
 test('the customer card with several dates: a filled star opens the first date and each next one gets an "Alternatif" chip without a number (CarWashMyAppointments 4167-4174, 7443, 7455-7462); the star takes the tone of the status (4172-4174, getStatusTone 3049-3052)',()=>{
   // The fill is the tone of the status, set inline (no class of the web has it): "Beklemede" #E88D2A, "Tarih Belirlendi" #3B82F6.

@@ -185,7 +185,7 @@ test('E25: the history card is a receipt: date block, TR plate badge, chips with
 
 test('E25: the history tab draws the receipt; the other tabs keep their card and every action stays', () => {
   const list = read(appPath('profilim/randevular/AppointmentList.tsx'))
-  has(list, /import FisKarti, \{ FisAyirici, FisFiyat \} from '\.\/FisKarti'/, 'the import')
+  has(list, /import FisKarti, \{ DurumHapi, FisAyirici, FisFiyat \} from '\.\/FisKarti'/, 'the import')
   // The generic header stays for the other tabs; the history tab draws the receipt header instead.
   has(list, /\{pastView \? <FisKarti a=\{a\} owner=\{!!owner\} status=\{String\(delivery\.status \|\| displayStatus\)\} \/> : \(\s*<div className="flex flex-wrap items-center gap-x-2 gap-y-1">\s*<strong className="min-w-0 flex-1 break-words">/, 'the receipt header replaces the generic one in the history tab')
   has(list, /<\/div>\s*\)\}\s*\{owner && profiles\[a\.mine\] && <CustomerTrust/, 'the generic header closes before the rest of the card')
@@ -261,7 +261,7 @@ test('E25 review: the status pill and the date block read 4.5:1 or more on the l
   for (const status of [...Object.keys(tones), 'Bilinmeyen Durum']) {
     assert.ok(lib.DURUM_YAZI[lib.durumRengi(status)], 'a text colour for ' + status)
   }
-  has(card, /text-\[9\.5px\] font-semibold ' \+ yaziAcik \+ ' ' \+ yaziKoyu\} style=\{\{ backgroundColor: renk \+ '17' \}\}/, 'the pill takes its text from the map and keeps the tint')
+  has(card, /<span title=\{etiket\} className=\{kalip \+ yaziAcik \+ ' ' \+ yaziKoyu\} style=\{\{ backgroundColor: renk \+ '17' \}\}/, 'the pill takes its text from the map and keeps the tint')
   // The date block (587-590: GR.metin #5A5A5A) on both ends of every gradient: #5A5A5A reads 4.35:1 on #FFC507.
   assert.ok(contrast('#5A5A5A', '#FFC507') < 4.5)
   for (const [from, to] of Object.values(lib.TARIH_RENK)) for (const end of [from, to]) assert.ok(contrast(lib.TARIH_YAZI, end) >= 4.5, lib.TARIH_YAZI + ' on ' + end)
@@ -358,8 +358,8 @@ test('E25 review: the receipt parts share the left edge of the card, the perfora
   // 259-269, 635-646: the dashes run between two 16 px notches whose centres sit on the edges of the card; -mx-4 reaches past the panel padding.
   has(card, /<div aria-hidden className="relative -mx-4 h-3\.5">\s*<div className="absolute inset-x-3\.5 top-1\/2 border-t border-dashed[^"]*" \/>\s*<span className="absolute -left-2 top-1\/2 size-4 -translate-y-1\/2 rounded-full[^"]*" \/>\s*<span className="absolute -right-2 top-1\/2 size-4 -translate-y-1\/2 rounded-full[^"]*" \/>\s*<\/div>/, 'the perforation')
   // 334-336, 598-599: one line in a 112 px pill; carwashStatus.ts:135 says "KATILIM SAĞLANAMADI" for a no-show, longer than the web text, so the phone cuts it too.
-  has(card, /<span title=\{etiket\} className=\{'inline-flex max-w-\[112px\] shrink-0 items-center gap-\[3px\] rounded-full px-\[7px\] py-\[3\.5px\] text-\[9\.5px\] font-semibold '/, 'the pill keeps its whole text (title and DOM) inside the mobile width')
-  has(card, /<span className="truncate">\{etiket\}<\/span>/, 'only the drawing is cut')
+  has(card, /const kalip = !tur\s*\? '[^\n]*\n\s*: 'inline-flex max-w-\[112px\] shrink-0 items-center gap-\[3px\] rounded-full px-\[7px\] py-\[3\.5px\] text-\[9\.5px\] font-semibold '\n/, 'the pill keeps its whole text (title and DOM) inside the mobile width')
+  has(card, /<span className=\{tur && 'truncate'\}>\{etiket\}<\/span>/, 'only the drawing is cut')
 })
 
 // ---------------------------------------------------------------- E38

@@ -11,28 +11,45 @@ import { altBilgi, DURUM_RENK_YEDEK, DURUM_YAZI, durumEtiketi, durumRengi, gorun
 import type { Appointment } from './AppointmentList'
 
 type Props = { a: Appointment; owner: boolean; status: string }
+type HapProps = { status: string; owner: boolean; tur?: Tur; teslimat?: boolean }
 type FiyatProps = { a: Appointment; etiket?: string }
 
 const IKONLAR: Record<HizmetIkonu, LucideIcon> = { koltuk: Armchair, cila: Sparkles, motor: Cog, jant: CircleDot, su: Droplets }
 const DURUM_IKON: Record<Tur, LucideIcon> = { iptal: CircleX, gelmedi: Clock, tamam: CircleCheck }
+
+/** 334-339: the status pill: a tint of the tone of the status (287) with the words of the status (288). 112 px and one line (598-599): a long
+ *  status is cut with an ellipsis on the phone too ("KATILIM SAĞLANAMADI", carwashStatus.ts:135); the whole text stays in the DOM for a screen
+ *  reader, the title shows it on hover. Without tur: the desktop list row and the chosen visit beside it, 12 px, never cut and without an icon
+ *  (tur knows finished visits only: a waiting request would get the check mark). teslimat: a delivery sentence (deliveryView) is no status:
+ *  the fallback tone, in capitals like the card title it stands for. */
+export function DurumHapi({ status, owner, tur, teslimat }: HapProps) {
+  const renk = teslimat ? DURUM_RENK_YEDEK : durumRengi(status)
+  const etiket = durumEtiketi(status, owner)
+  const [yaziAcik, yaziKoyu] = DURUM_YAZI[renk] || DURUM_YAZI[DURUM_RENK_YEDEK]
+  const DurumIkon = tur && DURUM_IKON[tur]
+  const kalip = !tur
+    ? 'inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-xs font-semibold ' + (teslimat ? 'uppercase ' : '')
+    : 'inline-flex max-w-[112px] shrink-0 items-center gap-[3px] rounded-full px-[7px] py-[3.5px] text-[9.5px] font-semibold '
+  return (
+    <span title={etiket} className={kalip + yaziAcik + ' ' + yaziKoyu} style={{ backgroundColor: renk + '17' }}>
+      {DurumIkon && <DurumIkon size={11} aria-hidden />}
+      <span className={tur && 'truncate'}>{etiket}</span>
+    </span>
+  )
+}
 
 /** 301-376: the top of the receipt. */
 export default function FisBaslik({ a, owner, status }: Props) {
   const tur = randevuTuru(a.status)
   const [from, to] = TARIH_RENK[tur]
   const z = tarihParcalari(a.appointmentDate, a.timeSlot)
-  // 287-288: the tone and the words of the status shown (the list's delivery sentence or display status), for the customer or the business.
-  const renk = durumRengi(status)
-  const etiket = durumEtiketi(status, owner)
   // 325-332: the short address of the service under its name. The business card names the customer: no address under it (325 reads a.service?.address).
   const adres = owner ? '' : kisaAdres(a.serviceAddress)
-  const DurumIkon = DURUM_IKON[tur]
   const { gorunen, fazla } = gorunenHizmetler(a.services)
   const gizli = a.services.slice(gorunen.length)
   const plate = plakaYazi(a.vehiclePlate)
   const arac = [a.vehicleBrand, a.vehicleModel].filter(Boolean).join(' ')
   const tamTarih = tamTarihYazi(a.appointmentDate, a.timeSlot)
-  const [yaziAcik, yaziKoyu] = DURUM_YAZI[renk] || DURUM_YAZI[DURUM_RENK_YEDEK]
   return (
     <div className="flex gap-3 pt-3 pb-2.5">
       {/* The card (panel: p-4) gives the side padding: the payment line and the price start at the same left edge (585: padding 12 in the mobile card, which has none). */}
@@ -61,12 +78,8 @@ export default function FisBaslik({ a, owner, status }: Props) {
               </span>
             )}
           </span>
-          {/* 334-339: the status pill. 112 px and one line (598-599): a long status is cut with an ellipsis on the phone too
-              ("KATILIM SAĞLANAMADI", carwashStatus.ts:135); the whole text stays in the DOM for a screen reader, the title shows it on hover. */}
-          <span title={etiket} className={'inline-flex max-w-[112px] shrink-0 items-center gap-[3px] rounded-full px-[7px] py-[3.5px] text-[9.5px] font-semibold ' + yaziAcik + ' ' + yaziKoyu} style={{ backgroundColor: renk + '17' }}>
-            <DurumIkon size={11} aria-hidden />
-            <span className="truncate">{etiket}</span>
-          </span>
+          {/* 287-288: the status shown (the list's delivery sentence or display status), for the customer or the business. */}
+          <DurumHapi status={status} owner={owner} tur={tur} />
         </div>
         {(!!plate || !!arac) && (
           <div className="flex items-center gap-[7px]">

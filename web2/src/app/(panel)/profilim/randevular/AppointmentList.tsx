@@ -32,7 +32,7 @@ import { Loader } from '@/components/shared/Loader'
 import { AppAlert } from '@/components/shared/AppAlert'
 import { actionError, actionResult, cancelRefundNote, type ActionResult } from '@/lib/appointmentResult'
 import GecmisOzet from './GecmisOzet'
-import FisKarti, { FisAyirici, FisFiyat } from './FisKarti'
+import FisKarti, { DurumHapi, FisAyirici, FisFiyat } from './FisKarti'
 import { durumEtiketi, odemeEtiketleri } from '@/lib/fisKarti'
 import { PaymentRow, PaymentStrip, primePayments } from './PaymentStatus'
 import { autoReadyAt, extensionPlan, delayReportAt, primeIds, ownerCardPrice, money, type OwnerPriceFields } from '@/lib/paymentStatus'
@@ -1683,8 +1683,11 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
                 <button type="button" className="shrink-0 self-center underline min-h-11 lg:min-h-12 min-w-11" onClick={() => setDetailId(a.id)}>Detay</button>
               )}
               {/* A delivery sentence is a title of the mobile card, read in capitals there (buyukHarf); a status reads the words of the mobile
-                  card badge (CarWashMyAppointments.tsx 3003, 3531, 5144; the table of constants/carwashStatus.ts 60-174): durumEtiketi. */}
-              <b className={'shrink-0 text-brand-900 dark:text-brand-400' + (delivery.status ? ' uppercase' : '')}>{delivery.status || durumEtiketi(displayStatus, !!owner)}</b>
+                  card badge (CarWashMyAppointments.tsx 3003, 3531, 5144; the table of constants/carwashStatus.ts 60-174): durumEtiketi.
+                  Beside the desktop list (from lg) it is the coloured pill of the history page. */}
+              {split
+                ? <DurumHapi status={String(delivery.status || displayStatus)} owner={!!owner} teslimat={!!delivery.status} />
+                : <b className={'shrink-0 text-brand-900 dark:text-brand-400' + (delivery.status ? ' uppercase' : '')}>{delivery.status || durumEtiketi(displayStatus, !!owner)}</b>}
             </div>
             )}
 {owner && profiles[a.mine] && <CustomerTrust key={owner.id+"-"+a.mine} service={owner.id} profile={profiles[a.mine]} />}
@@ -1923,7 +1926,7 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
             className={panel + ' w-full text-left aria-[current=true]:border-[#FFC507] aria-[current=true]:bg-[#FFC507]/15 dark:aria-[current=true]:bg-[#FFC507]/10 aria-[current=true]:ring-2 aria-[current=true]:ring-[#FFC507] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-th-bg lg:p-4'}>
             <span className="flex items-center justify-between gap-2">
               <strong className="min-w-0 break-words">{owner ? a.customerName || 'Müşteri #' + a.id : a.serviceName || 'Oto Yıkama Servisi'}</strong>
-              <b className="shrink-0 text-brand-500">{durumEtiketi(shownStatus(a, !!owner, now), !!owner)}</b>
+              <DurumHapi status={shownStatus(a, !!owner, now)} owner={!!owner} />
             </span>
             {/* The wider column holds the date and the price (owner: the business) on one line; a long pair wraps, the second part still on the right. */}
             <span className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm lg:text-base">

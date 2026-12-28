@@ -252,6 +252,12 @@ async function twoColumns(page) {
   }))
   assert.deepEqual(pane, { position: 'sticky', overflow: 'auto' }, 'the detail is sticky and scrolls on its own')
   assert.equal(await page.locator('dialog[open]').count(), 0)
+  // Görsel 2: every row and the chosen visit show the status as a pill; one word has one tone, on every row.
+  const pills = await page.locator('[id^="appointment-row-"] span[title], [aria-label="Seçili randevu"] article span.rounded-full[title]')
+    .evaluateAll(nodes => nodes.map(node => ({ text: node.textContent, box: getComputedStyle(node).backgroundColor, radius: getComputedStyle(node).borderRadius })))
+  assert.equal(pills.length, ids.length + 1, 'a pill per row and one on the chosen visit: ' + JSON.stringify(pills))
+  const tones = new Map(pills.map(pill => [pill.text, pill.box]))
+  assert.ok(pills.every(pill => pill.box === tones.get(pill.text) && !/^(rgba\(0, 0, 0, 0\)|transparent)$/.test(pill.box)), 'one tone per status: ' + JSON.stringify(pills))
   await rowButton(page, second).click()
   await paneIs(page, second)
   assert.equal(await rowButton(page, first).getAttribute('aria-current'), null)
