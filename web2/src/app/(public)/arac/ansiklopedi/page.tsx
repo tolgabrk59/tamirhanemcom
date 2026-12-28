@@ -43,17 +43,6 @@ const iconMap: Record<string, LucideIcon> = {
   transmission: CircleDot,
 }
 
-const colorMap: Record<string, string> = {
-  red: 'text-red-400',
-  orange: 'text-orange-400',
-  blue: 'text-blue-400',
-  yellow: 'text-yellow-400',
-  green: 'text-green-400',
-  cyan: 'text-cyan-400',
-  gray: 'text-gray-400',
-  purple: 'text-purple-400',
-}
-
 function getComponentCount(system: EncyclopediaSystem): number {
   let count = system.components?.length || 0
   if (system.subsystems) {
@@ -214,7 +203,6 @@ export default function EncyclopediaPage() {
                     </p>
                     {searchResults.slice(0, 15).map((result, idx) => {
                       const Icon = iconMap[result.system.icon] || Cog
-                      const colorClass = colorMap[result.system.color] || 'text-th-fg-sub'
 
                       // Eşleşen belirtiyi bul
                       const words = searchQuery.toLowerCase().split(/\s+/).filter(w => w.length >= 2)
@@ -230,8 +218,8 @@ export default function EncyclopediaPage() {
                           onClick={() => setShowResults(false)}
                           className="flex items-center gap-3 p-3 rounded-xl hover:bg-th-overlay/[0.05] transition-colors group"
                         >
-                          <div className="w-10 h-10 rounded-xl bg-brand-500/10 border border-brand-500/20 flex items-center justify-center shrink-0">
-                            <Icon className={cn('w-5 h-5', colorClass)} />
+                          <div className="w-10 h-10 flex items-center justify-center shrink-0">
+                            <Icon className="w-7 h-7 text-th-fg icon-accent" />
                           </div>
                           <div className="flex-1 min-w-0">
                             {/* Bileşen adı */}
@@ -241,7 +229,7 @@ export default function EncyclopediaPage() {
                             {/* Eşleşen belirti varsa göster */}
                             {matchedSymptom && (
                               <div className="flex items-center gap-1.5 mt-0.5">
-                                <AlertTriangle className="w-3 h-3 text-red-400 shrink-0" />
+                                <AlertTriangle className="w-3 h-3 text-red-600 dark:text-red-400 shrink-0" />
                                 <span className="text-xs text-red-400 truncate">Belirti: {matchedSymptom}</span>
                               </div>
                             )}
@@ -288,7 +276,6 @@ export default function EncyclopediaPage() {
           <ResponsiveRow gridClassName="md:grid-cols-2 lg:grid-cols-4" mobileItemClassName="w-[64%]" gapClassName="gap-3 md:gap-4">
             {systems.map((system) => {
               const Icon = iconMap[system.icon] || Cog
-              const colorClass = colorMap[system.color] || 'text-th-fg-sub'
               const componentCount = getComponentCount(system)
               const subCount = (system.subsystems || []).filter(Boolean).length
               const isExpanded = expandedSystem === system.id
@@ -306,8 +293,8 @@ export default function EncyclopediaPage() {
                   )}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <div className={cn('w-12 h-12 rounded-2xl bg-th-overlay/[0.05] flex items-center justify-center shrink-0', colorClass)}>
-                      <Icon className="w-6 h-6" />
+                    <div className="w-12 h-12 flex items-center shrink-0">
+                      <Icon className="w-7 h-7 text-th-fg icon-accent" />
                     </div>
                     <ChevronDown className={cn(
                       'w-5 h-5 text-th-fg-muted group-hover:text-brand-500 transition-all shrink-0',
@@ -349,7 +336,7 @@ export default function EncyclopediaPage() {
                 activeSubsystems.map((sub) => (
                   <div key={sub.id} className="mt-4">
                     <div className="flex items-center gap-2 mb-3">
-                      <Wrench className="w-4 h-4 text-brand-500" />
+                      <Wrench className="w-4 h-4 text-th-fg icon-accent" />
                       <h4 className="font-display font-bold text-sm text-th-fg">{sub.name}</h4>
                       <span className="text-[10px] text-th-fg-muted">({sub.components.length} parça)</span>
                     </div>
@@ -381,13 +368,13 @@ export default function EncyclopediaPage() {
       <section className="section-container mb-12">
         <ResponsiveRow gridClassName="md:grid-cols-3" mobileItemClassName="w-[82%]" gapClassName="gap-4 md:gap-6">
           {[
-            { icon: FileText, title: 'Detaylı Açıklamalar', desc: 'Her sistem ve bileşen için kapsamlı teknik açıklamalar ve çalışma prensipleri', color: 'text-blue-400' },
-            { icon: AlertTriangle, title: 'Arıza Teşhisi', desc: 'Yaygın arıza belirtileri, nedenleri ve çözüm önerileri ile hızlı teşhis', color: 'text-red-400' },
-            { icon: DollarSign, title: 'Maliyet Tahminleri', desc: 'Tamir ve parça değişim maliyetleri için güncel piyasa fiyat tahminleri', color: 'text-brand-500' },
+            { icon: FileText, title: 'Detaylı Açıklamalar', desc: 'Her sistem ve bileşen için kapsamlı teknik açıklamalar ve çalışma prensipleri' },
+            { icon: AlertTriangle, title: 'Arıza Teşhisi', desc: 'Yaygın arıza belirtileri, nedenleri ve çözüm önerileri ile hızlı teşhis' },
+            { icon: DollarSign, title: 'Maliyet Tahminleri', desc: 'Tamir ve parça değişim maliyetleri için güncel piyasa fiyat tahminleri' },
           ].map((feature) => (
             <div key={feature.title} className="glass-card p-6 h-full">
-              <div className={cn('w-12 h-12 rounded-xl flex items-center justify-center bg-th-overlay/[0.05] mb-4', feature.color)}>
-                <feature.icon className="w-6 h-6" />
+              <div className="w-12 h-12 flex items-center mb-4">
+                <feature.icon className="w-7 h-7 text-th-fg icon-accent" />
               </div>
               <h3 className="text-lg font-display font-bold text-th-fg mb-2">{feature.title}</h3>
               <p className="text-sm text-th-fg-sub">{feature.desc}</p>

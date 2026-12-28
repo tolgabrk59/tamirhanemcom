@@ -101,7 +101,7 @@ export default function BlogPage() {
         <AnimatedSection>
           <div className="text-center">
             <div className="inline-flex items-center gap-2 bg-brand-500/10 border border-brand-500/20 px-4 py-2 rounded-full mb-6">
-              <BookOpen className="w-4 h-4 text-brand-500" />
+              <BookOpen className="w-4 h-4 text-th-fg icon-accent" />
               <span className="text-sm font-semibold text-brand-500">
                 Güncel İçerikler
               </span>
@@ -200,7 +200,7 @@ export default function BlogPage() {
       <section className="section-container">
         <AnimatedSection>
           <div className="glass-card p-8 md:p-12 text-center border-brand-500/20">
-            <Mail className="w-10 h-10 text-brand-500 mx-auto mb-4" />
+            <Mail className="w-10 h-10 text-th-fg icon-accent mx-auto mb-4" />
             <h2 className="text-2xl font-display font-extrabold text-th-fg mb-4">
               Yeni Yazılardan Haberdar Olun
             </h2>

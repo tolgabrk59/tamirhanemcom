@@ -79,8 +79,8 @@ function LoadingState() {
     <div className="min-h-screen pt-24 pb-16 flex flex-col items-center justify-center">
       <AnimatedSection>
         <div className="text-center">
-          <div className="w-20 h-20 bg-brand-500/10 rounded-full flex items-center justify-center mx-auto mb-6">
-            <Loader2 className="w-10 h-10 text-brand-500 animate-spin" />
+          <div className="w-20 h-20 flex items-center justify-center mx-auto mb-6">
+            <Loader2 className="w-10 h-10 text-th-fg icon-accent animate-spin" />
           </div>
           <h2 className="text-2xl font-display font-extrabold text-th-fg mb-3">
             İncelemeler Yükleniyor...
@@ -119,8 +119,8 @@ function ErrorState({ message, onRetry }: { message: string; onRetry: () => void
   return (
     <AnimatedSection>
       <div className="glass-card p-12 text-center">
-        <div className="w-16 h-16 bg-red-500/10 rounded-full flex items-center justify-center mx-auto mb-6">
-          <AlertTriangle className="w-8 h-8 text-red-400" />
+        <div className="w-16 h-16 flex items-center justify-center mx-auto mb-6">
+          <AlertTriangle className="w-10 h-10 text-red-600 dark:text-red-400" />
         </div>
         <h3 className="text-xl font-display font-bold text-th-fg mb-3">Yükleme Hatası</h3>
         <p className="text-th-fg-sub text-sm mb-6">{message}</p>
@@ -189,7 +189,7 @@ export default function IncelemelerPage() {
         <AnimatedSection>
           <div className="text-center mb-12">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-500/10 border border-brand-500/20 mb-6">
-              <Database className="w-4 h-4 text-brand-500" />
+              <Database className="w-4 h-4 text-th-fg icon-accent" />
               <span className="text-sm font-semibold text-brand-500">Araç Bilgi Bankası</span>
             </div>
             <h1 className="text-4xl md:text-5xl font-display font-extrabold mb-4">
@@ -199,7 +199,7 @@ export default function IncelemelerPage() {
               AI destekli detaylı araç analizleri. Her sorgulanan araç otomatik olarak bilgi bankasına eklenir.
             </p>
             <div className="mt-4 inline-flex items-center gap-2 text-sm text-th-fg-muted">
-              <TrendingUp className="w-4 h-4 text-brand-500" />
+              <TrendingUp className="w-4 h-4 text-th-fg icon-accent" />
               <span><strong className="text-th-fg">{analyses.length}</strong> araç analiz edildi</span>
             </div>
           </div>
@@ -314,7 +314,7 @@ export default function IncelemelerPage() {
                             </div>
                             {car.safety?.euro_ncap_stars != null && (
                               <div className="flex items-center gap-1 shrink-0" title="Euro NCAP">
-                                <Shield className="w-3.5 h-3.5 text-green-400" />
+                                <Shield className="w-3.5 h-3.5 text-th-fg icon-accent" />
                                 <SafetyStars stars={car.safety.euro_ncap_stars} />
                               </div>
                             )}
@@ -328,25 +328,25 @@ export default function IncelemelerPage() {
                           <div className="grid grid-cols-2 gap-2 mb-4">
                             {car.specs?.engine && (
                               <div className="flex items-center gap-1.5 text-[10px] text-th-fg-muted">
-                                <Gauge className="w-3 h-3 text-brand-500/60" />
+                                <Gauge className="w-3 h-3 text-th-fg icon-accent" />
                                 <span className="truncate">{car.specs.engine}</span>
                               </div>
                             )}
                             {car.specs?.horsepower && (
                               <div className="flex items-center gap-1.5 text-[10px] text-th-fg-muted">
-                                <TrendingUp className="w-3 h-3 text-brand-500/60" />
+                                <TrendingUp className="w-3 h-3 text-th-fg icon-accent" />
                                 <span className="truncate">{car.specs.horsepower}</span>
                               </div>
                             )}
                             {car.fuel_cost?.fuel_type && (
                               <div className="flex items-center gap-1.5 text-[10px] text-th-fg-muted">
-                                <Fuel className="w-3 h-3 text-brand-500/60" />
+                                <Fuel className="w-3 h-3 text-th-fg icon-accent" />
                                 <span className="truncate">{car.fuel_cost.fuel_type}</span>
                               </div>
                             )}
                             {car.specs?.fuel_economy && (
                               <div className="flex items-center gap-1.5 text-[10px] text-th-fg-muted">
-                                <Fuel className="w-3 h-3 text-green-400/60" />
+                                <Fuel className="w-3 h-3 text-th-fg icon-accent" />
                                 <span className="truncate">{car.specs.fuel_economy}</span>
                               </div>
                             )}

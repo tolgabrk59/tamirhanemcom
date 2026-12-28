@@ -18,7 +18,6 @@ import {
   Info,
 } from '@/components/icons'
 import AnimatedSection from '@/components/shared/AnimatedSection'
-import { cn } from '@/lib/utils'
 import Link from 'next/link'
 
 const currentYear = new Date().getFullYear()
@@ -130,10 +129,10 @@ export default function AracDegeriPage() {
   }
 
   const priceFactors = [
-    { icon: TrendingUp, title: 'Kilometre', description: 'Düşük km daha yüksek değer', color: 'text-brand-500' },
-    { icon: CheckCircle, title: 'Bakım Geçmişi', description: 'Düzenli bakım değeri artırır', color: 'text-green-400' },
-    { icon: Paintbrush, title: 'Renk & Donanım', description: 'Popüler renkler tercih edilir', color: 'text-purple-400' },
-    { icon: Clock, title: 'Kaza Geçmişi', description: 'Hasarsız araçlar daha değerli', color: 'text-orange-400' },
+    { icon: TrendingUp, title: 'Kilometre', description: 'Düşük km daha yüksek değer' },
+    { icon: CheckCircle, title: 'Bakım Geçmişi', description: 'Düzenli bakım değeri artırır' },
+    { icon: Paintbrush, title: 'Renk & Donanım', description: 'Popüler renkler tercih edilir' },
+    { icon: Clock, title: 'Kaza Geçmişi', description: 'Hasarsız araçlar daha değerli' },
   ]
 
   return (
@@ -146,7 +145,7 @@ export default function AracDegeriPage() {
         <AnimatedSection>
           <div className="text-center">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-500/10 border border-brand-500/20 mb-6">
-              <BarChart3 className="w-4 h-4 text-brand-500" />
+              <BarChart3 className="w-4 h-4 text-th-fg icon-accent" />
               <span className="text-sm font-semibold text-brand-500">Güncel Piyasa Verisi</span>
             </div>
             <h1 className="text-4xl md:text-5xl font-display font-extrabold mb-4">
@@ -163,8 +162,8 @@ export default function AracDegeriPage() {
         <AnimatedSection delay={0.1}>
           <div className="glass-card p-6 max-w-3xl mx-auto">
             <div className="flex items-start gap-4">
-              <div className="w-12 h-12 rounded-xl bg-brand-500/10 border border-brand-500/20 flex items-center justify-center shrink-0">
-                <AlertCircle className="w-6 h-6 text-brand-500" />
+              <div className="w-12 h-12 flex items-center justify-center shrink-0">
+                <AlertCircle className="w-7 h-7 text-th-fg icon-accent" />
               </div>
               <div>
                 <h4 className="font-display font-bold text-th-fg mb-1 text-sm">Nasıl Hesaplanıyor?</h4>
@@ -186,8 +185,8 @@ export default function AracDegeriPage() {
             <AnimatedSection delay={0.15}>
               <div className="glass-card p-6 md:p-8">
                 <div className="flex items-center gap-3 mb-6">
-                  <div className="w-10 h-10 rounded-xl bg-brand-500/10 flex items-center justify-center">
-                    <Calculator className="w-5 h-5 text-brand-500" />
+                  <div className="w-10 h-10 flex items-center justify-center">
+                    <Calculator className="w-7 h-7 text-th-fg icon-accent" />
                   </div>
                   <h2 className="text-xl font-display font-bold text-th-fg">
                     Araç Bilgilerini Girin
@@ -303,7 +302,7 @@ export default function AracDegeriPage() {
                 {error && (
                   <div className="mt-6 p-4 rounded-xl bg-red-500/10 border border-red-500/20">
                     <div className="flex items-start gap-3">
-                      <AlertCircle className="w-5 h-5 text-red-400 shrink-0" />
+                      <AlertCircle className="w-5 h-5 text-red-600 dark:text-red-400 shrink-0" />
                       <div>
                         <p className="text-red-400 font-medium text-sm">{error}</p>
                         <p className="text-red-400/70 text-xs mt-1">
@@ -323,7 +322,7 @@ export default function AracDegeriPage() {
                   >
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
                       <h3 className="text-lg font-display font-bold text-th-fg flex items-center gap-2">
-                        <CheckCircle className="w-5 h-5 text-green-400" />
+                        <CheckCircle className="w-5 h-5 text-green-700 dark:text-green-400" />
                         Piyasa Değeri
                       </h3>
                       <div className="flex items-center gap-2">
@@ -342,7 +341,7 @@ export default function AracDegeriPage() {
                     {/* Kaynak Bilgisi */}
                     {result.source === 'estimate' && (
                       <div className="flex items-start gap-2 p-3 rounded-xl bg-orange-500/5 border border-orange-500/10 mb-4">
-                        <Info className="w-4 h-4 text-orange-400 shrink-0 mt-0.5" />
+                        <Info className="w-4 h-4 text-orange-700 dark:text-orange-400 shrink-0 mt-0.5" />
                         <p className="text-xs text-orange-400">
                           arabam.com&apos;dan canlı veri alınamadı. Gösterilen fiyatlar piyasa tahminine dayalıdır.
                           Güncel fiyatlar için aşağıdaki arabam.com linkini kullanın.
@@ -375,13 +374,13 @@ export default function AracDegeriPage() {
                         <p className="text-[10px] text-red-400 font-medium mb-1">En Yüksek</p>
                         <p className="text-sm font-display font-bold text-red-400">{formatCurrency(result.maxPrice)}</p>
                       </div>
-                      <div className="p-4 rounded-xl bg-blue-500/5 border border-blue-500/10 text-center">
-                        <p className="text-[10px] text-blue-400 font-medium mb-1">Medyan</p>
-                        <p className="text-sm font-display font-bold text-blue-400">{formatCurrency(result.medianPrice)}</p>
+                      <div className="p-4 rounded-xl bg-th-overlay/[0.03] border border-th-border/[0.06] text-center">
+                        <p className="text-[10px] text-th-fg-sub font-medium mb-1">Medyan</p>
+                        <p className="text-sm font-display font-bold text-th-fg">{formatCurrency(result.medianPrice)}</p>
                       </div>
-                      <div className="p-4 rounded-xl bg-purple-500/5 border border-purple-500/10 text-center">
-                        <p className="text-[10px] text-purple-400 font-medium mb-1">İlan Sayısı</p>
-                        <p className="text-sm font-display font-bold text-purple-400">
+                      <div className="p-4 rounded-xl bg-th-overlay/[0.03] border border-th-border/[0.06] text-center">
+                        <p className="text-[10px] text-th-fg-sub font-medium mb-1">İlan Sayısı</p>
+                        <p className="text-sm font-display font-bold text-th-fg">
                           {result.count > 0 ? result.count : '—'}
                         </p>
                       </div>
@@ -427,8 +426,8 @@ export default function AracDegeriPage() {
             {/* CTA Card */}
             <AnimatedSection delay={0.2}>
               <div className="glass-card p-6 border-brand-500/20">
-                <div className="w-12 h-12 rounded-xl bg-brand-500/10 flex items-center justify-center mb-4">
-                  <Shield className="w-6 h-6 text-brand-500" />
+                <div className="w-12 h-12 flex items-center mb-4">
+                  <Shield className="w-7 h-7 text-th-fg icon-accent" />
                 </div>
                 <h4 className="font-display font-bold text-th-fg text-lg mb-2">Profesyonel Ekspertiz</h4>
                 <p className="text-th-fg-sub text-sm mb-5 leading-relaxed">
@@ -449,8 +448,8 @@ export default function AracDegeriPage() {
                 <ul className="space-y-4">
                   {priceFactors.map((factor) => (
                     <li key={factor.title} className="flex items-start gap-3">
-                      <div className={cn('w-8 h-8 rounded-lg bg-th-overlay/[0.05] flex items-center justify-center shrink-0', factor.color)}>
-                        <factor.icon className="w-4 h-4" />
+                      <div className="w-8 h-8 flex items-center justify-center shrink-0">
+                        <factor.icon className="w-5 h-5 text-th-fg icon-accent" />
                       </div>
                       <div>
                         <p className="font-medium text-th-fg text-sm">{factor.title}</p>

@@ -4,7 +4,6 @@ import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { KeyRound, Car, Phone, Bell, Lock, Users, ChevronLeft, CheckCircle, AlertTriangle } from '@/components/icons'
 import AnimatedSection from '@/components/shared/AnimatedSection'
-import { cn } from '@/lib/utils'
 import Link from 'next/link'
 
 export default function PlakaKayitPage() {
@@ -55,19 +54,16 @@ export default function PlakaKayitPage() {
       icon: Bell,
       title: 'Anında Bildirim',
       description: 'Aracınız birine engel olduğunda SMS ile anında haberdar olun ve sorunu hızlıca çözün.',
-      color: 'text-blue-400',
     },
     {
       icon: Lock,
       title: 'Gizlilik Koruması',
       description: 'Telefon numaranız ve kişisel bilgileriniz kimseyle paylaşılmaz. Sadece mesaj iletilir.',
-      color: 'text-green-400',
     },
     {
       icon: Users,
       title: 'Toplumsal Fayda',
       description: 'Ceza yerine nazik iletişim. Kavga yerine çözüm. Daha yaşanabilir şehirler için.',
-      color: 'text-purple-400',
     },
   ]
 
@@ -81,7 +77,7 @@ export default function PlakaKayitPage() {
         <AnimatedSection>
           <div className="text-center">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-500/10 border border-brand-500/20 mb-6">
-              <KeyRound className="w-4 h-4 text-brand-500" />
+              <KeyRound className="w-4 h-4 text-th-fg icon-accent" />
               <span className="text-sm font-semibold text-brand-500">Plaka Kayıt</span>
             </div>
             <h1 className="text-4xl md:text-5xl font-display font-extrabold mb-4">
@@ -105,8 +101,8 @@ export default function PlakaKayitPage() {
                 animate={{ opacity: 1, scale: 1 }}
                 className="text-center py-8"
               >
-                <div className="w-16 h-16 rounded-full bg-green-500/10 border border-green-500/20 flex items-center justify-center mx-auto mb-4">
-                  <CheckCircle className="w-7 h-7 text-green-400" />
+                <div className="w-16 h-16 flex items-center justify-center mx-auto mb-4">
+                  <CheckCircle className="w-10 h-10 text-green-700 dark:text-green-400" />
                 </div>
                 <h3 className="text-xl font-display font-bold text-th-fg mb-2">
                   Kayıt Başarılı!
@@ -132,8 +128,8 @@ export default function PlakaKayitPage() {
             ) : (
               <form onSubmit={handleSubmit} className="space-y-6">
                 <div className="flex items-center gap-3 mb-2">
-                  <div className="w-10 h-10 rounded-xl bg-brand-500/10 flex items-center justify-center">
-                    <KeyRound className="w-5 h-5 text-brand-500" />
+                  <div className="w-10 h-10 flex items-center justify-center">
+                    <KeyRound className="w-7 h-7 text-th-fg icon-accent" />
                   </div>
                   <h2 className="text-xl font-display font-bold text-th-fg">
                     Plaka Bilgileri
@@ -149,7 +145,7 @@ export default function PlakaKayitPage() {
                     animate={{ opacity: 1, y: 0 }}
                     className="flex items-start gap-3 p-4 rounded-xl bg-red-500/10 border border-red-500/20"
                   >
-                    <AlertTriangle className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
+                    <AlertTriangle className="w-5 h-5 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
                     <p className="text-sm text-red-400">{error}</p>
                   </motion.div>
                 )}
@@ -263,8 +259,8 @@ export default function PlakaKayitPage() {
                 whileHover={{ y: -4 }}
                 transition={{ duration: 0.2 }}
               >
-                <div className={cn('w-12 h-12 rounded-xl flex items-center justify-center bg-th-overlay/[0.05] mb-4', item.color)}>
-                  <item.icon className="w-6 h-6" />
+                <div className="w-12 h-12 flex items-center mb-4">
+                  <item.icon className="w-7 h-7 text-th-fg icon-accent" />
                 </div>
                 <h3 className="text-lg font-display font-bold text-th-fg mb-2">{item.title}</h3>
                 <p className="text-sm text-th-fg-sub">{item.description}</p>

@@ -13,8 +13,7 @@ const tireTypes = [
     description: 'Sıcak havalarda optimum performans',
     temp: '+7 °C üzeri',
     icon: Sun,
-    color: 'text-orange-400',
-    bgColor: 'bg-orange-500/10 border-orange-500/20',
+    color: 'text-orange-700 dark:text-orange-400',
     features: ['Düşük yuvarlanma direnci', 'Yüksek kavrama', 'Uzun ömür'],
   },
   {
@@ -23,8 +22,7 @@ const tireTypes = [
     description: 'Soğuk ve karlı koşullarda güvenlik',
     temp: '+7 °C altı',
     icon: Snowflake,
-    color: 'text-blue-400',
-    bgColor: 'bg-blue-500/10 border-blue-500/20',
+    color: 'text-blue-700 dark:text-blue-400',
     features: ['Kar ve buzda kavrama', 'Esnek lastik karışımı', 'M+S işareti'],
   },
   {
@@ -33,8 +31,7 @@ const tireTypes = [
     description: 'Yıl boyu kullanım için pratik',
     temp: 'Her koşul',
     icon: CloudSun,
-    color: 'text-green-400',
-    bgColor: 'bg-green-500/10 border-green-500/20',
+    color: 'text-green-700 dark:text-green-400',
     features: ['Tüm mevsimlerde kullanım', 'Tasarruf sağlar', 'Orta performans'],
   },
 ]
@@ -89,7 +86,7 @@ export default function LastiklerPage() {
           {tireTypes.map((tire, index) => (
             <AnimatedSection key={tire.id} delay={0.1 + index * 0.08}>
               <div className="glass-card p-6 h-full hover:-translate-y-1 hover:shadow-glow-sm transition-all duration-300">
-                <div className={cn('w-14 h-14 rounded-xl border flex items-center justify-center mb-4', tire.bgColor)}>
+                <div className="w-14 h-14 flex items-center mb-4">
                   <tire.icon className={cn('w-7 h-7', tire.color)} />
                 </div>
                 <h3 className="text-lg font-display font-bold text-th-fg mb-2">{tire.title}</h3>
@@ -102,7 +99,7 @@ export default function LastiklerPage() {
                 <ul className="space-y-2">
                   {tire.features.map((feature, idx) => (
                     <li key={idx} className="flex items-start gap-2 text-sm text-th-fg-sub">
-                      <CheckCircle className="w-4 h-4 text-green-400 mt-0.5 shrink-0" />
+                      <CheckCircle className="w-4 h-4 text-green-700 dark:text-green-400 mt-0.5 shrink-0" />
                       {feature}
                     </li>
                   ))}
@@ -125,8 +122,8 @@ export default function LastiklerPage() {
           {maintenanceTips.map((tip, index) => (
             <AnimatedSection key={tip.title} delay={0.12 + index * 0.06}>
               <div className="glass-card p-6 text-center h-full">
-                <div className="w-14 h-14 rounded-2xl bg-brand-500/10 border border-brand-500/20 flex items-center justify-center mx-auto mb-4">
-                  <tip.icon className="w-6 h-6 text-brand-500" />
+                <div className="w-14 h-14 flex items-center justify-center mx-auto mb-4">
+                  <tip.icon className="w-7 h-7 text-th-fg icon-accent" />
                 </div>
                 <h3 className="font-display font-bold text-th-fg mb-2">{tip.title}</h3>
                 <p className="text-xs text-th-fg-sub leading-relaxed">{tip.desc}</p>
@@ -149,8 +146,8 @@ export default function LastiklerPage() {
             <div className="space-y-4 md:space-y-0 md:grid md:grid-cols-2 md:gap-6">
               {replaceReasons.map((reason, idx) => (
                 <div key={idx} className="flex items-start gap-4">
-                  <div className="w-8 h-8 rounded-full bg-red-500/15 border border-red-500/20 flex items-center justify-center shrink-0">
-                    <AlertTriangle className="w-4 h-4 text-red-400" />
+                  <div className="w-8 h-8 flex items-center justify-center shrink-0">
+                    <AlertTriangle className="w-5 h-5 text-red-600 dark:text-red-400" />
                   </div>
                   <div>
                     <h3 className="font-display font-bold text-th-fg text-sm mb-1">{reason.title}</h3>

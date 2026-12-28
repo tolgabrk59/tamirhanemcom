@@ -39,8 +39,8 @@ export default function TrustBadges() {
                 const Icon = badge.icon
                 return (
                   <div key={badge.title} className="flex items-center gap-4 justify-center">
-                    <div className="w-14 h-14 rounded-full bg-brand-500 flex items-center justify-center flex-shrink-0">
-                      <Icon className="w-7 h-7 text-th-bg" />
+                    <div className="w-14 h-14 flex items-center justify-center flex-shrink-0">
+                      <Icon className="w-7 h-7 text-th-fg icon-accent" />
                     </div>
                     <div>
                       <h4 className="font-display font-bold text-th-fg">{badge.title}</h4>

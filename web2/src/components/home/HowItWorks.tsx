@@ -96,8 +96,8 @@ export default function HowItWorks() {
                   </div>
 
                   {/* Icon */}
-                  <div className="w-16 h-16 rounded-2xl bg-brand-500/10 border border-brand-500/15 flex items-center justify-center mx-auto mb-6 group-hover:bg-brand-500/20 transition-colors duration-300">
-                    <Icon className="w-8 h-8 text-brand-500" />
+                  <div className="w-16 h-16 flex items-center justify-center mx-auto mb-6">
+                    <Icon className="w-10 h-10 text-th-fg icon-accent" />
                   </div>
 
                   {/* Step number label */}

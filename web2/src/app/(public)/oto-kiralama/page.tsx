@@ -100,7 +100,7 @@ export default function OtoKiralamaPage() {
         <AnimatedSection>
           <div className="text-center mb-12">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-500/10 border border-brand-500/20 mb-6">
-              <Car className="w-4 h-4 text-brand-500" />
+              <Car className="w-4 h-4 text-th-fg icon-accent" />
               <span className="text-sm font-semibold text-brand-500">Oto Kiralama</span>
             </div>
             <h1 className="text-4xl md:text-5xl font-display font-extrabold mb-4">
@@ -191,8 +191,8 @@ export default function OtoKiralamaPage() {
                 whileHover={{ y: -4 }}
                 transition={{ duration: 0.2 }}
               >
-                <div className="w-12 h-12 rounded-xl bg-brand-500/10 border border-brand-500/20 flex items-center justify-center mb-4">
-                  <cat.icon className="w-6 h-6 text-brand-500" />
+                <div className="w-12 h-12 flex items-center mb-4">
+                  <cat.icon className="w-7 h-7 text-th-fg icon-accent" />
                 </div>
                 <h3 className="text-lg font-display font-bold text-th-fg mb-1">{cat.title}</h3>
                 <p className="text-xs text-th-fg-sub mb-3">{cat.description}</p>
@@ -253,8 +253,8 @@ export default function OtoKiralamaPage() {
                 whileHover={{ y: -2 }}
                 transition={{ duration: 0.2 }}
               >
-                <div className="w-12 h-12 rounded-xl bg-brand-500/10 border border-brand-500/20 flex items-center justify-center shrink-0">
-                  <benefit.icon className="w-5 h-5 text-brand-500" />
+                <div className="w-12 h-12 flex items-center justify-center shrink-0">
+                  <benefit.icon className="w-7 h-7 text-th-fg icon-accent" />
                 </div>
                 <div>
                   <h3 className="text-base font-display font-bold text-th-fg mb-1">{benefit.title}</h3>

@@ -1,6 +1,6 @@
 'use client'
 
-import { Search, CalendarCheck, Sparkles } from '@/components/icons'
+import { Search, CalendarCheck, Wrench } from '@/components/icons'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import Button from '@/components/ui/Button'
 
@@ -25,8 +25,8 @@ export default function CTA() {
               {/* Gold gradient accent line at top */}
               <div className="absolute top-0 left-0 right-0 h-px bg-gold-gradient" aria-hidden="true" />
 
-              {/* Sparkle */}
-              <Sparkles className="w-10 h-10 text-brand-500 mx-auto mb-6" />
+              {/* Icon */}
+              <Wrench className="w-10 h-10 text-th-fg icon-accent mx-auto mb-6" />
 
               {/* Content */}
               <h2 className="font-display text-3xl md:text-4xl lg:text-5xl font-extrabold mb-4">

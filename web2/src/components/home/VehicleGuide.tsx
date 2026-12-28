@@ -85,8 +85,8 @@ export default function VehicleGuide() {
                     'hover:-translate-y-1 hover:shadow-glow-sm'
                   )}
                 >
-                  <div className="w-12 h-12 rounded-2xl bg-brand-500/10 border border-brand-500/15 flex items-center justify-center flex-shrink-0 group-hover:bg-brand-500/20 transition-colors duration-300">
-                    <Icon className="w-6 h-6 text-brand-500" />
+                  <div className="w-12 h-12 flex items-center justify-center flex-shrink-0">
+                    <Icon className="w-7 h-7 text-th-fg icon-accent" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <h3 className="font-display font-bold text-base md:text-lg mb-1 text-th-fg group-hover:text-brand-500 transition-colors duration-300">

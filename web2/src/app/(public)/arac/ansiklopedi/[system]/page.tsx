@@ -21,7 +21,6 @@ import type { LucideIcon } from '@/components/icons'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import ResponsiveRow from '@/components/shared/ResponsiveRow'
 import HScroll from '@/components/shared/HScroll'
-import { cn } from '@/lib/utils'
 import {
   getSystemBySlug,
   type EncyclopediaSubsystem,
@@ -38,28 +37,6 @@ const iconMap: Record<string, LucideIcon> = {
   cooling: Droplets,
   exhaust: Wind,
   transmission: CircleDot,
-}
-
-const colorMap: Record<string, string> = {
-  red: 'text-red-400',
-  orange: 'text-orange-400',
-  blue: 'text-blue-400',
-  yellow: 'text-yellow-400',
-  green: 'text-green-400',
-  cyan: 'text-cyan-400',
-  gray: 'text-gray-400',
-  purple: 'text-purple-400',
-}
-
-const colorBgMap: Record<string, string> = {
-  red: 'from-red-500/20 to-red-500/5',
-  orange: 'from-orange-500/20 to-orange-500/5',
-  blue: 'from-blue-500/20 to-blue-500/5',
-  yellow: 'from-yellow-500/20 to-yellow-500/5',
-  green: 'from-green-500/20 to-green-500/5',
-  cyan: 'from-cyan-500/20 to-cyan-500/5',
-  gray: 'from-gray-500/20 to-gray-500/5',
-  purple: 'from-purple-500/20 to-purple-500/5',
 }
 
 // ─── Bileşen Kartı ──────────────────────────────────
@@ -102,7 +79,7 @@ function ComponentCard({ comp }: { comp: EncyclopediaComponent }) {
           <ul className="space-y-0.5">
             {comp.repairAdvice.slice(0, 2).map((advice, i) => (
               <li key={i} className="flex items-start gap-1.5 text-[11px] text-th-fg-sub">
-                <Wrench className="w-3 h-3 text-brand-500 mt-0.5 shrink-0" />
+                <Wrench className="w-3 h-3 text-th-fg icon-accent mt-0.5 shrink-0" />
                 <span className="line-clamp-1">{advice}</span>
               </li>
             ))}
@@ -150,8 +127,6 @@ export default function SystemPage() {
   }
 
   const Icon = iconMap[system.icon] || Cog
-  const colorClass = colorMap[system.color] || 'text-th-fg-sub'
-  const bgGradient = colorBgMap[system.color] || 'from-brand-500/20 to-brand-500/5'
 
   // Tüm bileşenleri topla
   const subsystems = (system.subsystems || []).filter((s): s is EncyclopediaSubsystem => s !== undefined)
@@ -182,10 +157,10 @@ export default function SystemPage() {
             <span className="text-th-fg font-medium">{system.name}</span>
           </div>
 
-          <div className={cn('glass-card p-8 md:p-12 bg-gradient-to-br', bgGradient)}>
+          <div className="glass-card p-8 md:p-12 bg-gradient-to-br from-brand-500/20 to-brand-500/5">
             <div className="flex flex-col md:flex-row items-start md:items-center gap-6">
-              <div className={cn('w-20 h-20 rounded-2xl bg-th-overlay/[0.08] flex items-center justify-center shrink-0', colorClass)}>
-                <Icon className="w-10 h-10" />
+              <div className="w-20 h-20 flex items-center justify-center shrink-0">
+                <Icon className="w-10 h-10 text-th-fg icon-accent" />
               </div>
               <div className="flex-1">
                 <h1 className="text-3xl md:text-4xl font-display font-extrabold text-th-fg mb-3">
@@ -257,8 +232,8 @@ export default function SystemPage() {
         <AnimatedSection delay={0.3}>
           <div className="glass-card p-6 md:p-8 bg-gradient-to-r from-brand-500/5 to-brand-500/10">
             <div className="flex items-start gap-4">
-              <div className="w-12 h-12 rounded-xl bg-brand-500/15 flex items-center justify-center shrink-0">
-                <Lightbulb className="w-6 h-6 text-brand-500" />
+              <div className="w-12 h-12 flex items-center justify-center shrink-0">
+                <Lightbulb className="w-7 h-7 text-th-fg icon-accent" />
               </div>
               <div>
                 <h3 className="font-display font-bold text-lg text-th-fg mb-2">Bakım Önerisi</h3>

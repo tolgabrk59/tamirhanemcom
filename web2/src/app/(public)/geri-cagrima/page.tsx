@@ -126,7 +126,7 @@ export default function GeriCagrimaPage() {
             </h2>
             {serviceError && (
               <div role="alert" className="mb-6 flex items-start gap-3 p-4 rounded-xl bg-yellow-500/10 border border-yellow-500/20">
-                <AlertTriangle className="w-5 h-5 text-yellow-400 shrink-0 mt-0.5" />
+                <AlertTriangle className="w-5 h-5 text-amber-700 dark:text-yellow-400 shrink-0 mt-0.5" />
                 <p className="text-sm text-th-fg-sub">{serviceError} <button type="button" className="underline" onClick={()=>setRetry(v=>v+1)}>Tekrar dene</button></p>
               </div>
             )}
@@ -214,13 +214,13 @@ export default function GeriCagrimaPage() {
 
             {searchError ? (
               <div role="alert" className="glass-card p-8 text-center">
-                <AlertTriangle className="w-12 h-12 text-yellow-400 mx-auto mb-4" />
+                <AlertTriangle className="w-12 h-12 text-amber-700 dark:text-yellow-400 mx-auto mb-4" />
                 <h4 className="text-xl font-display font-bold text-th-fg mb-2">Sorgu Yapılamadı</h4>
                 <p className="text-th-fg-sub text-sm">{searchError}</p>
               </div>
             ) : results.length === 0 ? (
               <div className="glass-card p-8 text-center">
-                <CheckCircle className="w-16 h-16 text-green-400 mx-auto mb-4" />
+                <CheckCircle className="w-16 h-16 text-green-700 dark:text-green-400 mx-auto mb-4" />
                 <h4 className="text-xl font-display font-bold text-th-fg mb-2">
                   NHTSA kaydı bulunamadı
                 </h4>
@@ -270,7 +270,7 @@ export default function GeriCagrimaPage() {
                         <div className="pt-4 space-y-4">
                           <div>
                             <div className="flex items-center gap-2 mb-2">
-                              <AlertTriangle className="w-4 h-4 text-yellow-400" />
+                              <AlertTriangle className="w-4 h-4 text-amber-700 dark:text-yellow-400" />
                               <h5 className="font-display font-bold text-th-fg text-sm">Sorun</h5>
                             </div>
                             <p className="text-th-fg-sub text-sm leading-relaxed">
@@ -280,7 +280,7 @@ export default function GeriCagrimaPage() {
 
                           <div>
                             <div className="flex items-center gap-2 mb-2">
-                              <AlertTriangle className="w-4 h-4 text-red-400" />
+                              <AlertTriangle className="w-4 h-4 text-red-600 dark:text-red-400" />
                               <h5 className="font-display font-bold text-th-fg text-sm">Olası Sonuçlar</h5>
                             </div>
                             <p className="text-th-fg-sub text-sm leading-relaxed">
@@ -290,7 +290,7 @@ export default function GeriCagrimaPage() {
 
                           <div>
                             <div className="flex items-center gap-2 mb-2">
-                              <CheckCircle className="w-4 h-4 text-green-400" />
+                              <CheckCircle className="w-4 h-4 text-green-700 dark:text-green-400" />
                               <h5 className="font-display font-bold text-th-fg text-sm">Çözüm</h5>
                             </div>
                             <p className="text-th-fg-sub text-sm leading-relaxed">
@@ -319,7 +319,7 @@ export default function GeriCagrimaPage() {
           <div className="grid md:grid-cols-2 gap-8">
             <div className="glass-card p-6 md:p-8">
               <div className="flex items-center gap-2 mb-4">
-                <Shield className="w-5 h-5 text-brand-500" />
+                <Shield className="w-5 h-5 text-th-fg icon-accent" />
                 <h3 className="text-xl font-display font-bold text-th-fg">Geri Çağırma Nedir?</h3>
               </div>
               <p className="text-th-fg-sub text-sm mb-4 leading-relaxed">
@@ -328,7 +328,7 @@ export default function GeriCagrimaPage() {
               <ul className="space-y-2">
                 {['Güvenlik riski taşıyan parçaların değişimi', 'Yazılım güncellemeleri', 'Emisyon standartlarına uyum'].map((text, i) => (
                   <li key={i} className="flex items-start gap-2 text-sm text-th-fg-sub">
-                    <CheckCircle className="w-4 h-4 text-green-400 mt-0.5 shrink-0" />
+                    <CheckCircle className="w-4 h-4 text-green-700 dark:text-green-400 mt-0.5 shrink-0" />
                     {text}
                   </li>
                 ))}
@@ -340,8 +340,8 @@ export default function GeriCagrimaPage() {
               <div className="space-y-5">
                 {steps.map((step, idx) => (
                   <div key={idx} className="flex gap-4">
-                    <div className="w-10 h-10 rounded-xl bg-brand-500/10 border border-brand-500/20 flex items-center justify-center shrink-0">
-                      <step.icon className="w-5 h-5 text-brand-500" />
+                    <div className="w-10 h-10 flex items-center justify-center shrink-0">
+                      <step.icon className="w-7 h-7 text-th-fg icon-accent" />
                     </div>
                     <div>
                       <h4 className="font-display font-bold text-th-fg text-sm mb-1">{step.title}</h4>

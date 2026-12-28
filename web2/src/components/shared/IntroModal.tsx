@@ -7,7 +7,7 @@ import { type LucideIcon } from '@/components/icons'
 import {
   X,
   ChevronRight,
-  Sparkles,
+  LayoutGrid,
   Droplets,
   Wrench,
   Truck,
@@ -25,7 +25,6 @@ import {
   Gift,
   Timer,
   BadgePercent,
-  Rocket,
   UserPlus,
   CarIcon,
   CircleCheckBig,
@@ -42,7 +41,7 @@ import { Loader } from '@/components/shared/Loader'
 
 const introModes = ['car_wash', 'industrial', 'roadside', 'car_rental', 'insurance'] as const
 type IntroMode = typeof introModes[number]
-const introIcons: Record<IntroMode | 'all', LucideIcon> = { car_wash: Droplets, industrial: Wrench, roadside: Truck, insurance: Shield, car_rental: CarFront, all: Sparkles }
+const introIcons: Record<IntroMode | 'all', LucideIcon> = { car_wash: Droplets, industrial: Wrench, roadside: Truck, insurance: Shield, car_rental: CarFront, all: LayoutGrid }
 // Local row labels: Çekici / Sigorta-Kasko as the app shows them; lib labels stay for the rest of the site.
 export const introLabels: Record<IntroMode | 'all', string> = { ...serviceLabels, roadside: 'Çekici', insurance: 'Sigorta/Kasko' }
 const washSlides: IntroSlideId[] = ['wash', 'how', 'campaigns']
@@ -101,13 +100,13 @@ function Slide1({ services, loading }: { services: ReturnType<typeof introPlan>[
             <div key={svc.mode} className="flex items-center gap-3 relative z-10">
               <div
                 className={cn(
-                  'w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-all',
+                  'w-10 h-10 flex items-center justify-center shrink-0 transition-all',
                   !loading && svc.active
-                    ? 'bg-brand-500 text-brand-950 shadow-md shadow-brand-500/20'
-                    : 'bg-th-bg-alt border border-th-border/10 text-th-fg-sub'
+                    ? 'text-th-fg icon-accent'
+                    : 'text-th-fg-sub'
                 )}
               >
-                {(() => { const Icon = introIcons[svc.mode]; return <Icon className="w-5 h-5" /> })()}
+                {(() => { const Icon = introIcons[svc.mode]; return <Icon className="w-7 h-7" /> })()}
               </div>
               <div className="flex-1 min-w-0">
                 <span className={cn('text-sm font-medium truncate', svc.active ? 'text-th-fg' : 'text-th-fg-sub')}>
@@ -134,7 +133,7 @@ function Slide1({ services, loading }: { services: ReturnType<typeof introPlan>[
 
       {/* Bottom banner — promises nothing before the flags are read */}
       <div role="status" className="w-full max-w-xs rounded-xl bg-brand-500/10 border border-brand-500/20 p-3 flex items-center gap-3">
-        <Droplets className="w-5 h-5 text-amber-800 dark:text-brand-500 shrink-0" />
+        <Droplets className="w-5 h-5 text-th-fg icon-accent shrink-0" />
         <div className="flex-1 min-w-0">
           <div className="text-xs font-semibold text-th-fg">{texts.banner}</div>
           <div className="text-xs text-th-fg-sub">{texts.note}</div>
@@ -159,8 +158,8 @@ function Slide2() {
   return (
     <div className="flex flex-col items-center gap-4">
       {/* Icon */}
-      <div className="w-16 h-16 rounded-full bg-green-500/15 flex items-center justify-center">
-        <CarFront className="w-8 h-8 text-green-800 dark:text-green-400" />
+      <div className="w-16 h-16 flex items-center justify-center">
+        <CarFront className="w-10 h-10 text-th-fg icon-accent" />
       </div>
 
       <div className="text-center">
@@ -177,8 +176,8 @@ function Slide2() {
             key={f.title}
             className="flex items-center gap-3 rounded-xl bg-th-bg-alt border border-th-border/10 p-3"
           >
-            <div className="w-9 h-9 rounded-lg bg-brand-500/10 flex items-center justify-center shrink-0">
-              <f.icon className="w-4.5 h-4.5 text-amber-800 dark:text-brand-500" />
+            <div className="w-9 h-9 flex items-center justify-center shrink-0">
+              <f.icon className="w-5 h-5 text-th-fg icon-accent" />
             </div>
             <div className="flex-1 min-w-0">
               <div className="text-sm font-semibold text-th-fg">{f.title}</div>
@@ -196,18 +195,18 @@ function Slide2() {
 /* ------------------------------------------------------------------ */
 
 const steps = [
-  { num: 1, icon: Search, title: 'Ara ve Seç', desc: 'Yakınındaki oto yıkamaları keşfet ve birini seç', color: 'text-blue-400 bg-blue-500/10' },
-  { num: 2, icon: CalendarCheck, title: 'Randevu Al', desc: 'Uygun tarih ve saati belirle, paketini seç', color: 'text-amber-800 dark:text-brand-500 bg-brand-500/10' },
-  { num: 3, icon: CarFront, title: 'Git ve Yıkat', desc: 'Randevu saatinde git, aracını teslim et', color: 'text-green-800 dark:text-green-400 bg-green-500/10' },
-  { num: 4, icon: Star, title: 'Değerlendir', desc: 'Hizmeti puanla, deneyimini paylaş', color: 'text-orange-400 bg-orange-500/10' },
+  { num: 1, icon: Search, title: 'Ara ve Seç', desc: 'Yakınındaki oto yıkamaları keşfet ve birini seç' },
+  { num: 2, icon: CalendarCheck, title: 'Randevu Al', desc: 'Uygun tarih ve saati belirle, paketini seç' },
+  { num: 3, icon: CarFront, title: 'Git ve Yıkat', desc: 'Randevu saatinde git, aracını teslim et' },
+  { num: 4, icon: Star, title: 'Değerlendir', desc: 'Hizmeti puanla, deneyimini paylaş' },
 ]
 
 function Slide3() {
   return (
     <div className="flex flex-col items-center gap-4">
       {/* Icon */}
-      <div className="w-16 h-16 rounded-full bg-brand-500/15 flex items-center justify-center">
-        <Zap className="w-8 h-8 text-amber-800 dark:text-brand-500" />
+      <div className="w-16 h-16 flex items-center justify-center">
+        <Zap className="w-10 h-10 text-th-fg icon-accent" />
       </div>
 
       <div className="text-center">
@@ -222,8 +221,8 @@ function Slide3() {
             key={s.num}
             className="flex items-center gap-3 rounded-xl bg-th-bg-alt border border-th-border/10 p-3"
           >
-            <div className={cn('w-9 h-9 rounded-lg flex items-center justify-center shrink-0', s.color.split(' ').slice(1).join(' '))}>
-              <span className={cn('font-display font-bold text-sm', s.color.split(' ')[0])}>{s.num}</span>
+            <div className="w-9 h-9 flex items-center justify-center shrink-0">
+              <span className="font-display font-bold text-xl text-th-fg">{s.num}</span>
             </div>
             <div className="flex-1 min-w-0">
               <div className="text-sm font-semibold text-th-fg">{s.title}</div>
@@ -241,18 +240,18 @@ function Slide3() {
 /* ------------------------------------------------------------------ */
 
 const campaigns = [
-  { icon: Gift, title: 'İlk Yıkama İndirimi', desc: 'İlk randevuna özel hoş geldin indirimi kazan!', color: 'text-pink-400 bg-pink-500/10' },
-  { icon: Timer, title: 'Müdavim İndirimi', desc: 'Düzenli gittiğin yıkamalardan sadakat ödülü al!', color: 'text-purple-400 bg-purple-500/10' },
-  { icon: Clock, title: 'Fırsat Saatleri', desc: 'Belirli gün ve saatlerde ekstra indirimlerden yararlan!', color: 'text-green-800 dark:text-green-400 bg-green-500/10' },
-  { icon: BadgePercent, title: 'Genel İndirimler', desc: 'Yıkamaların sunduğu kampanyaları keşfet!', color: 'text-amber-800 dark:text-brand-500 bg-brand-500/10' },
+  { icon: Gift, title: 'İlk Yıkama İndirimi', desc: 'İlk randevuna özel hoş geldin indirimi kazan!' },
+  { icon: Timer, title: 'Müdavim İndirimi', desc: 'Düzenli gittiğin yıkamalardan sadakat ödülü al!' },
+  { icon: Clock, title: 'Fırsat Saatleri', desc: 'Belirli gün ve saatlerde ekstra indirimlerden yararlan!' },
+  { icon: BadgePercent, title: 'Genel İndirimler', desc: 'Yıkamaların sunduğu kampanyaları keşfet!' },
 ]
 
 function Slide4() {
   return (
     <div className="flex flex-col items-center gap-4">
       {/* Icon */}
-      <div className="w-16 h-16 rounded-full bg-brand-500/15 flex items-center justify-center">
-        <Tag className="w-8 h-8 text-amber-800 dark:text-brand-500" />
+      <div className="w-16 h-16 flex items-center justify-center">
+        <Tag className="w-10 h-10 text-th-fg icon-accent" />
       </div>
 
       <div className="text-center">
@@ -267,8 +266,8 @@ function Slide4() {
             key={c.title}
             className="rounded-xl bg-th-bg-alt border border-th-border/10 p-3 flex flex-col items-center text-center"
           >
-            <div className={cn('w-10 h-10 rounded-xl flex items-center justify-center mb-2', c.color.split(' ').slice(1).join(' '))}>
-              <c.icon className={cn('w-5 h-5', c.color.split(' ')[0])} />
+            <div className="w-10 h-10 flex items-center justify-center mb-2">
+              <c.icon className="w-7 h-7 text-th-fg icon-accent" />
             </div>
             <div className="text-xs font-semibold text-th-fg mb-0.5">{c.title}</div>
             <div className="text-xs text-th-fg-sub leading-snug">{c.desc}</div>
@@ -293,8 +292,8 @@ function Slide5({ anyActive }: { anyActive: boolean }) {
   return (
     <div className="flex flex-col items-center gap-5">
       {/* Icon */}
-      <div className="w-16 h-16 rounded-full bg-brand-500/15 flex items-center justify-center">
-        <Rocket className="w-8 h-8 text-amber-800 dark:text-brand-500" />
+      <div className="w-16 h-16 flex items-center justify-center">
+        <CalendarCheck className="w-10 h-10 text-th-fg icon-accent" />
       </div>
 
       <div className="text-center">
@@ -311,8 +310,8 @@ function Slide5({ anyActive }: { anyActive: boolean }) {
         {onboardSteps.map((s, i) => (
           <div key={s.label} className="flex items-center gap-2">
             <div className="flex flex-col items-center gap-2">
-              <div className="w-14 h-14 rounded-2xl bg-th-bg-alt border border-th-border/10 flex items-center justify-center">
-                <s.icon className="w-6 h-6 text-amber-800 dark:text-brand-500" />
+              <div className="w-14 h-14 flex items-center justify-center">
+                <s.icon className="w-7 h-7 text-th-fg icon-accent" />
               </div>
               <span className="text-xs font-medium text-th-fg-sub">{s.label}</span>
             </div>
@@ -479,7 +478,7 @@ export default function IntroModal() {
       <div className="flex flex-col max-h-[calc(100dvh-1.75rem)]">
         <header className="flex shrink-0 items-center justify-between px-4 pt-2">
           <div className="flex items-center gap-2 text-amber-800 dark:text-brand-500">
-            <Sparkles size={17}/><span className="text-xs font-bold tracking-wider uppercase font-display">TamirHanem</span>
+            <CarIcon size={17}/><span className="text-xs font-bold tracking-wider uppercase font-display">TamirHanem</span>
           </div>
           <button type="button" onClick={()=>finish('guest')} className="flex min-h-11 items-center gap-1 px-2 text-sm text-th-fg-sub hover:text-th-fg">
             Geç <X size={16}/>

@@ -52,10 +52,10 @@ const warningLights: WarningLight[] = [
 ]
 
 const categoryInfo = {
-  red: { name: 'Kırmızı - Acil', desc: 'Ciddi ve potansiyel olarak tehlikeli sorunlar.', dotColor: 'bg-red-500', textColor: 'text-red-400', bgColor: 'bg-red-500/10', borderColor: 'border-red-500/20' },
-  yellow: { name: 'Sarı - Dikkat', desc: 'Acil olmayan ama kontrol edilmesi gereken sorunlar.', dotColor: 'bg-amber-500', textColor: 'text-amber-400', bgColor: 'bg-amber-500/10', borderColor: 'border-amber-500/20' },
-  green: { name: 'Yeşil - Bilgi', desc: 'Bir sistemin düzgün çalıştığını gösterir.', dotColor: 'bg-green-500', textColor: 'text-green-400', bgColor: 'bg-green-500/10', borderColor: 'border-green-500/20' },
-  blue: { name: 'Mavi - Bilgi', desc: 'Belirli bir özelliğin aktif olduğunu gösterir.', dotColor: 'bg-blue-500', textColor: 'text-blue-400', bgColor: 'bg-blue-500/10', borderColor: 'border-blue-500/20' },
+  red: { name: 'Kırmızı - Acil', desc: 'Ciddi ve potansiyel olarak tehlikeli sorunlar.', dotColor: 'bg-red-500', textColor: 'text-red-600 dark:text-red-400', bgColor: 'bg-red-500/10', borderColor: 'border-red-500/20' },
+  yellow: { name: 'Sarı - Dikkat', desc: 'Acil olmayan ama kontrol edilmesi gereken sorunlar.', dotColor: 'bg-amber-500', textColor: 'text-amber-700 dark:text-amber-400', bgColor: 'bg-amber-500/10', borderColor: 'border-amber-500/20' },
+  green: { name: 'Yeşil - Bilgi', desc: 'Bir sistemin düzgün çalıştığını gösterir.', dotColor: 'bg-green-500', textColor: 'text-green-700 dark:text-green-400', bgColor: 'bg-green-500/10', borderColor: 'border-green-500/20' },
+  blue: { name: 'Mavi - Bilgi', desc: 'Belirli bir özelliğin aktif olduğunu gösterir.', dotColor: 'bg-blue-500', textColor: 'text-blue-700 dark:text-blue-400', bgColor: 'bg-blue-500/10', borderColor: 'border-blue-500/20' },
 }
 
 const faqs = [
@@ -230,7 +230,7 @@ export default function ArizaLambalariPage() {
       <section className="section-container mb-12">
         <AnimatedSection delay={0.3}>
           <div className="glass-card p-8 text-center border-brand-500/20">
-            <Lightbulb className="w-10 h-10 text-brand-500 mx-auto mb-4" />
+            <Lightbulb className="w-10 h-10 text-th-fg icon-accent mx-auto mb-4" />
             <h2 className="text-2xl font-display font-extrabold text-th-fg mb-3">Arıza Lambanız mı Yandı?</h2>
             <p className="text-th-fg-sub mb-6 max-w-lg mx-auto">
               Uyarı lambası yanan aracınız için hemen randevu alın.

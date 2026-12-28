@@ -109,7 +109,7 @@ export default function ParkMesajPage() {
         <AnimatedSection>
           <div className="text-center">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-500/10 border border-brand-500/20 mb-6">
-              <Bell className="w-4 h-4 text-brand-500" />
+              <Bell className="w-4 h-4 text-th-fg icon-accent" />
               <span className="text-sm font-semibold text-brand-500">Park Bildirimi</span>
             </div>
             <h1 className="text-4xl md:text-5xl font-display font-extrabold mb-4">
@@ -128,8 +128,8 @@ export default function ParkMesajPage() {
         <AnimatedSection delay={0.1}>
           <div className="glass-card p-5 border-brand-500/20">
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-brand-500/10 flex items-center justify-center shrink-0">
-                <Info className="w-5 h-5 text-brand-500" />
+              <div className="w-10 h-10 flex items-center justify-center shrink-0">
+                <Info className="w-7 h-7 text-th-fg icon-accent" />
               </div>
               <div>
                 <p className="text-th-fg font-semibold text-sm mb-1">Nasıl Çalışır?</p>
@@ -161,8 +161,8 @@ export default function ParkMesajPage() {
                 >
                   <form onSubmit={handleCheckPlaka} className="space-y-6">
                     <div className="flex items-center gap-3 mb-2">
-                      <div className="w-10 h-10 rounded-xl bg-brand-500/10 flex items-center justify-center">
-                        <Search className="w-5 h-5 text-brand-500" />
+                      <div className="w-10 h-10 flex items-center justify-center">
+                        <Search className="w-7 h-7 text-th-fg icon-accent" />
                       </div>
                       <div>
                         <h2 className="text-xl font-display font-bold text-th-fg">
@@ -181,7 +181,7 @@ export default function ParkMesajPage() {
                         animate={{ opacity: 1, y: 0 }}
                         className="flex items-start gap-3 p-4 rounded-xl bg-yellow-500/10 border border-yellow-500/20"
                       >
-                        <AlertTriangle className="w-5 h-5 text-yellow-400 shrink-0 mt-0.5" />
+                        <AlertTriangle className="w-5 h-5 text-amber-700 dark:text-yellow-400 shrink-0 mt-0.5" />
                         <div>
                           <p className="text-sm text-yellow-400">{error}</p>
                           {error.includes('kayıtlı değil') && (
@@ -249,8 +249,8 @@ export default function ParkMesajPage() {
                 >
                   <form onSubmit={handleSendMessage} className="space-y-6">
                     <div className="flex items-center gap-3 mb-2">
-                      <div className="w-10 h-10 rounded-xl bg-brand-500/10 flex items-center justify-center">
-                        <MessageSquare className="w-5 h-5 text-brand-500" />
+                      <div className="w-10 h-10 flex items-center justify-center">
+                        <MessageSquare className="w-7 h-7 text-th-fg icon-accent" />
                       </div>
                       <div>
                         <h2 className="text-xl font-display font-bold text-th-fg">
@@ -265,7 +265,7 @@ export default function ParkMesajPage() {
                     {/* Kayıtlı plaka badge */}
                     <div className="flex items-center justify-between p-3 rounded-xl bg-green-500/10 border border-green-500/20">
                       <div className="flex items-center gap-2">
-                        <CheckCircle className="w-4 h-4 text-green-400" />
+                        <CheckCircle className="w-4 h-4 text-green-700 dark:text-green-400" />
                         <span className="text-sm text-green-400 font-medium">
                           Plaka kayıtlı: <span className="font-bold tracking-wider">{plaka}</span>
                         </span>
@@ -287,7 +287,7 @@ export default function ParkMesajPage() {
                         animate={{ opacity: 1, y: 0 }}
                         className="flex items-start gap-3 p-4 rounded-xl bg-red-500/10 border border-red-500/20"
                       >
-                        <AlertTriangle className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
+                        <AlertTriangle className="w-5 h-5 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
                         <p className="text-sm text-red-400">{error}</p>
                       </motion.div>
                     )}
@@ -365,8 +365,8 @@ export default function ParkMesajPage() {
                   animate={{ opacity: 1, scale: 1 }}
                   className="text-center py-8"
                 >
-                  <div className="w-16 h-16 rounded-full bg-green-500/10 border border-green-500/20 flex items-center justify-center mx-auto mb-4">
-                    <Send className="w-7 h-7 text-green-400" />
+                  <div className="w-16 h-16 flex items-center justify-center mx-auto mb-4">
+                    <Send className="w-10 h-10 text-green-700 dark:text-green-400" />
                   </div>
                   <h3 className="text-xl font-display font-bold text-th-fg mb-2">
                     Bildirim Gönderildi!
@@ -396,13 +396,11 @@ export default function ParkMesajPage() {
               icon: Bell,
               title: 'SMS Bildirim',
               description: 'Bildirimler doğrudan araç sahibinin telefonuna SMS olarak iletilir. Anında ulaşır.',
-              color: 'text-blue-400',
             },
             {
               icon: Shield,
               title: 'Güvenli İletişim',
               description: 'Kişisel bilgiler paylaşılmaz. Sadece kayıtlı üyeler arasında güvenli iletişim.',
-              color: 'text-green-400',
             },
           ].map((card, index) => (
             <AnimatedSection key={card.title} delay={0.2 + index * 0.1}>
@@ -411,8 +409,8 @@ export default function ParkMesajPage() {
                 whileHover={{ y: -4 }}
                 transition={{ duration: 0.2 }}
               >
-                <div className={cn('w-12 h-12 rounded-xl flex items-center justify-center bg-th-overlay/[0.05] mb-4', card.color)}>
-                  <card.icon className="w-6 h-6" />
+                <div className="w-12 h-12 flex items-center mb-4">
+                  <card.icon className="w-7 h-7 text-th-fg icon-accent" />
                 </div>
                 <h3 className="text-lg font-display font-bold text-th-fg mb-2">{card.title}</h3>
                 <p className="text-sm text-th-fg-sub">{card.description}</p>

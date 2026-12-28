@@ -116,7 +116,7 @@ export default function OtoSigortaPage() {
         <AnimatedSection>
           <div className="text-center mb-12">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-500/10 border border-brand-500/20 mb-6">
-              <Shield className="w-4 h-4 text-brand-500" />
+              <Shield className="w-4 h-4 text-th-fg icon-accent" />
               <span className="text-sm font-semibold text-brand-500">Oto Sigorta</span>
             </div>
             <h1 className="text-4xl md:text-5xl font-display font-extrabold mb-4">
@@ -177,8 +177,8 @@ export default function OtoSigortaPage() {
                 transition={{ duration: 0.2 }}
               >
                 <div className="flex items-start justify-between mb-4">
-                  <div className="w-12 h-12 rounded-xl bg-brand-500/10 border border-brand-500/20 flex items-center justify-center">
-                    <type.icon className="w-6 h-6 text-brand-500" />
+                  <div className="w-12 h-12 flex items-center">
+                    <type.icon className="w-7 h-7 text-th-fg icon-accent" />
                   </div>
                   <span className="badge-gold text-[10px]">{type.highlight}</span>
                 </div>
@@ -237,8 +237,8 @@ export default function OtoSigortaPage() {
                 whileHover={{ y: -2 }}
                 transition={{ duration: 0.2 }}
               >
-                <div className="w-12 h-12 rounded-xl bg-brand-500/10 border border-brand-500/20 flex items-center justify-center shrink-0">
-                  <benefit.icon className="w-5 h-5 text-brand-500" />
+                <div className="w-12 h-12 flex items-center justify-center shrink-0">
+                  <benefit.icon className="w-7 h-7 text-th-fg icon-accent" />
                 </div>
                 <div>
                   <h3 className="text-base font-display font-bold text-th-fg mb-1">{benefit.title}</h3>
@@ -269,7 +269,7 @@ export default function OtoSigortaPage() {
                   className="w-full p-5 flex items-center justify-between text-left"
                 >
                   <div className="flex items-center gap-3">
-                    <HelpCircle className="w-5 h-5 text-brand-500 shrink-0" />
+                    <HelpCircle className="w-5 h-5 text-th-fg icon-accent shrink-0" />
                     <span className="text-sm font-display font-bold text-th-fg">{faq.question}</span>
                   </div>
                   <ChevronRight

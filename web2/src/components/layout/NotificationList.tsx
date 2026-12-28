@@ -19,12 +19,12 @@ export const INBOX_EMPTY_TITLE = 'Henüz bildiriminiz yok'
 export const INBOX_EMPTY_TEXT = 'Yeni bildirimler burada görünecek'
 
 const kinds = {
-  appointment: [CalendarDays, 'Randevu', 'bg-blue-50 text-blue-700'],
-  offer: [Tag, 'Teklif', 'bg-emerald-50 text-emerald-700'],
-  message: [MessageCircle, 'Mesaj', 'bg-yellow-50 text-amber-800'],
-  transaction: [Wallet, 'İşlem', 'bg-orange-50 text-orange-700'],
-  system: [Settings, 'Sistem', 'bg-slate-100 text-slate-600'],
-  other: [Bell, 'Bildirim', 'bg-slate-100 text-slate-600'],
+  appointment: [CalendarDays, 'Randevu'],
+  offer: [Tag, 'Teklif'],
+  message: [MessageCircle, 'Mesaj'],
+  transaction: [Wallet, 'İşlem'],
+  system: [Settings, 'Sistem'],
+  other: [Bell, 'Bildirim'],
 } as const
 const action = 'inline-flex items-center justify-center gap-1.5 rounded-xl min-h-11 px-2.5 text-xs font-semibold disabled:opacity-50'
 const secondary = action + ' bg-slate-100 text-slate-800'
@@ -49,7 +49,7 @@ function timeLabel(date: string) {
 
 export function NoticeCard({ item, list }: { item: InboxItem; list: NoticeList }) {
   const [expanded, expand] = useState(false)
-  const [Icon, label, tint] = kinds[Object.hasOwn(kinds, item.type) ? item.type as keyof typeof kinds : 'other']
+  const [Icon, label] = kinds[Object.hasOwn(kinds, item.type) ? item.type as keyof typeof kinds : 'other']
   const selected = list.selected.includes(item.id)
   const locked = list.busy || list.loading
   const press = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -83,9 +83,9 @@ export function NoticeCard({ item, list }: { item: InboxItem; list: NoticeList }
         void list.open(item)
       }}>
       {list.selecting && (selected ? <SquareCheck className="mt-2 shrink-0 text-blue-700" /> : <Square className="mt-2 shrink-0 text-slate-400" />)}
-      <span className={'relative grid size-10 shrink-0 place-items-center rounded-xl ' + tint}>
-        <Icon size={20} />
-        {!item.read && <span className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full bg-red-500 ring-2 ring-white" />}
+      <span className={'relative grid size-10 shrink-0 place-items-center ' + (selected ? 'text-slate-900' : 'text-slate-900 dark:text-th-fg')}>
+        <Icon size={26} className="icon-accent" />
+        {!item.read && <span className="absolute right-0.5 top-0.5 size-2.5 rounded-full bg-red-500 ring-2 ring-white" />}
       </span>
       <span className={'min-w-0 flex-1 ' + (selected ? 'text-slate-900' : 'text-slate-900 dark:text-th-fg')}>
         <span className={'flex items-start justify-between gap-2 ' + (!list.selecting ? 'pr-8' : '')}>
@@ -95,7 +95,7 @@ export function NoticeCard({ item, list }: { item: InboxItem; list: NoticeList }
         </span>
         {item.message && <span className={'mt-1.5 break-words text-[13px] leading-5 opacity-80 ' +
           (expanded ? 'block whitespace-pre-wrap' : 'line-clamp-2')}>{item.message}</span>}
-        <span className={'mt-2 inline-block rounded-lg px-2 py-1 text-[11px] font-semibold ' + tint}>{label}</span>
+        <span className="mt-2 inline-block rounded-lg bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-700">{label}</span>
       </span>
     </button>
     {!list.selecting && <button type="button" aria-label={item.title + ' bildirimini sil'} disabled={locked}

@@ -31,8 +31,8 @@ function LoadingState({ car1, car2 }: { car1: string; car2: string }) {
     <div className="min-h-screen pt-24 pb-16 flex flex-col items-center justify-center">
       <AnimatedSection>
         <div className="text-center">
-          <div className="w-20 h-20 bg-brand-500/10 rounded-full flex items-center justify-center mx-auto mb-6">
-            <Loader2 className="w-10 h-10 text-brand-500 animate-spin" />
+          <div className="w-20 h-20 flex items-center justify-center mx-auto mb-6">
+            <Loader2 className="w-10 h-10 text-th-fg icon-accent animate-spin" />
           </div>
           <h2 className="text-2xl font-display font-extrabold text-th-fg mb-3">
             Karşılaştırma Hazırlanıyor...
@@ -57,8 +57,8 @@ function ErrorState({ message }: { message: string }) {
     <div className="min-h-screen pt-24 pb-16 flex items-center justify-center">
       <AnimatedSection>
         <div className="glass-card p-8 md:p-12 max-w-md w-full text-center">
-          <div className="w-16 h-16 bg-red-500/10 rounded-full flex items-center justify-center mx-auto mb-6">
-            <AlertTriangle className="w-8 h-8 text-red-400" />
+          <div className="w-16 h-16 flex items-center justify-center mx-auto mb-6">
+            <AlertTriangle className="w-10 h-10 text-red-600 dark:text-red-400" />
           </div>
           <h2 className="text-xl font-display font-bold text-th-fg mb-3">Bir Sorun Oluştu</h2>
           <p className="text-th-fg-sub mb-6">{message}</p>
@@ -93,18 +93,16 @@ function CompareRow({ label, val1, val2, highlight }: { label: string; val1: str
 function CompareSection({
   title,
   icon: Icon,
-  iconColor,
   rows,
 }: {
   title: string
   icon: any
-  iconColor: string
   rows: { label: string; val1: string; val2: string; highlight?: boolean }[]
 }) {
   return (
     <div className="glass-card p-6">
       <h3 className="text-lg font-display font-bold text-th-fg mb-5 flex items-center justify-center gap-2">
-        <Icon className={cn('w-5 h-5', iconColor)} />
+        <Icon className="w-5 h-5 text-th-fg icon-accent" />
         {title}
       </h3>
       <div className="space-y-0">
@@ -301,7 +299,6 @@ function ComparisonResultContent() {
           <CompareSection
             title="Teknik Özellikler"
             icon={Zap}
-            iconColor="text-brand-500"
             rows={[
               { label: 'Motor', val1: data1.specs?.engine, val2: data2.specs?.engine },
               { label: 'Beygir Gücü', val1: data1.specs?.horsepower, val2: data2.specs?.horsepower, highlight: true },
@@ -319,7 +316,6 @@ function ComparisonResultContent() {
             <CompareSection
               title="Performans"
               icon={Gauge}
-              iconColor="text-blue-400"
               rows={[
                 { label: '0-100 km/h', val1: data1.performance?.acceleration_0_100, val2: data2.performance?.acceleration_0_100, highlight: true },
                 { label: 'Maks. Hız', val1: data1.performance?.top_speed, val2: data2.performance?.top_speed },
@@ -336,7 +332,7 @@ function ComparisonResultContent() {
           <AnimatedSection delay={0.1}>
             <div className="glass-card p-6">
               <h3 className="text-lg font-display font-bold text-th-fg mb-5 flex items-center justify-center gap-2">
-                <Shield className="w-5 h-5 text-green-400" />
+                <Shield className="w-5 h-5 text-th-fg icon-accent" />
                 Güvenlik (Euro NCAP)
               </h3>
               {/* Stars */}
@@ -366,7 +362,7 @@ function ComparisonResultContent() {
           <AnimatedSection delay={0.12}>
             <div className="glass-card p-6">
               <h3 className="text-lg font-display font-bold text-th-fg mb-5 flex items-center justify-center gap-2">
-                <TrendingUp className="w-5 h-5 text-brand-500" />
+                <TrendingUp className="w-5 h-5 text-th-fg icon-accent" />
                 Piyasa Değeri
               </h3>
               {/* Kaynak etiketleri */}
@@ -407,7 +403,6 @@ function ComparisonResultContent() {
           <CompareSection
             title="Bakım Bilgileri"
             icon={Settings}
-            iconColor="text-blue-400"
             rows={[
               { label: 'Yağ Tipi', val1: data1.maintenance?.oil_type, val2: data2.maintenance?.oil_type },
               { label: 'Yağ Kapasitesi', val1: data1.maintenance?.oil_capacity, val2: data2.maintenance?.oil_capacity },
@@ -420,7 +415,7 @@ function ComparisonResultContent() {
         <AnimatedSection delay={0.16}>
           <div className="glass-card p-6">
             <h3 className="text-lg font-display font-bold text-th-fg mb-5 flex items-center justify-center gap-2">
-              <AlertTriangle className="w-5 h-5 text-red-400" />
+              <AlertTriangle className="w-5 h-5 text-red-600 dark:text-red-400" />
               Kronik Sorunlar
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -545,7 +540,7 @@ export default function KarsilastirmaSonucPage() {
   return (
     <Suspense fallback={
       <div className="min-h-screen pt-24 pb-16 flex items-center justify-center">
-        <Loader2 className="w-10 h-10 text-brand-500 animate-spin" />
+        <Loader2 className="w-10 h-10 text-th-fg icon-accent animate-spin" />
       </div>
     }>
       <ComparisonResultContent />

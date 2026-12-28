@@ -114,7 +114,7 @@ export default function KarsilastirmaPage() {
         <AnimatedSection>
           <div className="text-center mb-12">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-500/10 border border-brand-500/20 mb-6">
-              <ArrowLeftRight className="w-4 h-4 text-brand-500" />
+              <ArrowLeftRight className="w-4 h-4 text-th-fg icon-accent" />
               <span className="text-sm font-semibold text-brand-500">Araç Karşılaştırma</span>
             </div>
             <h1 className="text-4xl md:text-5xl font-display font-extrabold mb-4">
@@ -173,8 +173,8 @@ export default function KarsilastirmaPage() {
                 whileHover={{ y: -4 }}
                 transition={{ duration: 0.2 }}
               >
-                <div className="w-10 h-10 rounded-xl bg-brand-500/10 border border-brand-500/20 flex items-center justify-center mx-auto mb-3">
-                  <cat.icon className="w-5 h-5 text-brand-500" />
+                <div className="w-10 h-10 flex items-center justify-center mx-auto mb-3">
+                  <cat.icon className="w-7 h-7 text-th-fg icon-accent" />
                 </div>
                 <h3 className="text-sm font-display font-bold text-th-fg mb-1">{cat.label}</h3>
                 <p className="text-[10px] text-th-fg-sub leading-relaxed">{cat.description}</p>
@@ -199,7 +199,7 @@ export default function KarsilastirmaPage() {
 
         {loading ? (
           <div className="flex justify-center py-16">
-            <Loader2 className="w-8 h-8 text-brand-500 animate-spin" />
+            <Loader2 className="w-8 h-8 text-th-fg icon-accent animate-spin" />
           </div>
         ) : filteredComparisons.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -227,8 +227,8 @@ export default function KarsilastirmaPage() {
                     {/* Cars */}
                     <div className="flex items-center gap-4 mb-4">
                       <div className="flex-1 text-center">
-                        <div className="w-12 h-12 rounded-xl bg-th-overlay/[0.05] flex items-center justify-center mx-auto mb-2">
-                          <Car className="w-6 h-6 text-brand-500/60" />
+                        <div className="w-12 h-12 flex items-center justify-center mx-auto mb-2">
+                          <Car className="w-7 h-7 text-th-fg icon-accent" />
                         </div>
                         <h3 className="text-sm font-display font-bold text-th-fg">
                           {formatBrandModel(comp.brand1, comp.model1.split(' ')[0])}
@@ -239,8 +239,8 @@ export default function KarsilastirmaPage() {
                       <div className="text-2xl font-display font-extrabold text-brand-500/30">vs</div>
 
                       <div className="flex-1 text-center">
-                        <div className="w-12 h-12 rounded-xl bg-th-overlay/[0.05] flex items-center justify-center mx-auto mb-2">
-                          <Car className="w-6 h-6 text-red-400/60" />
+                        <div className="w-12 h-12 flex items-center justify-center mx-auto mb-2">
+                          <Car className="w-7 h-7 text-th-fg icon-accent" />
                         </div>
                         <h3 className="text-sm font-display font-bold text-th-fg">
                           {formatBrandModel(comp.brand2, comp.model2.split(' ')[0])}

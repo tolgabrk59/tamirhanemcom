@@ -101,8 +101,8 @@ export default function Stats() {
                 }}
               >
                 {/* Icon */}
-                <div className="inline-flex items-center justify-center w-10 h-10 md:w-14 md:h-14 rounded-xl md:rounded-2xl bg-brand-500/10 border border-brand-500/15 mb-2 md:mb-4">
-                  <Icon className="w-5 h-5 md:w-6 md:h-6 text-brand-500" />
+                <div className="inline-flex items-center justify-center w-10 h-10 md:w-14 md:h-14 mb-2 md:mb-4">
+                  <Icon className="w-7 h-7 md:w-8 md:h-8 text-th-fg icon-accent" />
                 </div>
 
                 {/* Number */}

@@ -83,8 +83,8 @@ export default function HataBildirPage() {
       <div className="min-h-screen pt-24 pb-16 flex items-center justify-center">
         <AnimatedSection>
           <div className="glass-card p-8 md:p-12 max-w-md w-full text-center">
-            <div className="w-20 h-20 bg-brand-500/10 rounded-full flex items-center justify-center mx-auto mb-6">
-              <CheckCircle className="w-10 h-10 text-brand-500" />
+            <div className="w-20 h-20 flex items-center justify-center mx-auto mb-6">
+              <CheckCircle className="w-10 h-10 text-th-fg icon-accent" />
             </div>
             <h1 className="text-2xl font-display font-extrabold text-th-fg mb-3">
               Bildiriminiz Alındı!
@@ -134,8 +134,8 @@ export default function HataBildirPage() {
             {/* Header */}
             <div className="bg-brand-500/10 border-b border-brand-500/20 px-6 py-8 sm:px-8">
               <div className="flex items-center gap-4">
-                <div className="w-14 h-14 bg-brand-500 rounded-xl flex items-center justify-center">
-                  <Bug className="w-7 h-7 text-th-bg" />
+                <div className="w-14 h-14 flex items-center justify-center">
+                  <Bug className="w-7 h-7 text-th-fg icon-accent" />
                 </div>
                 <div>
                   <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-th-fg">

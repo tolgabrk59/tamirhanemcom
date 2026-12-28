@@ -335,7 +335,7 @@ export default function Header() {
                           >
                             <div className="bg-gradient-to-r from-brand-500/20 to-brand-500/5 px-4 py-2.5 border-b border-th-border/[0.06]">
                               <div className="flex items-center gap-2">
-                                <Icon className="w-4 h-4 text-brand-500" />
+                                <Icon className="w-4 h-4 text-th-fg icon-accent" />
                                 <h3 className="text-sm font-semibold text-brand-500 font-display">{menu.label}</h3>
                               </div>
                             </div>

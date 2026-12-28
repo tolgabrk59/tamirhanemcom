@@ -182,7 +182,7 @@ export default function GuvenilirlikPage() {
                         {/* Market Consensus */}
                         <div className="p-4 rounded-xl bg-brand-500/5 border border-brand-500/10">
                           <div className="flex items-center gap-2 mb-2">
-                            <MessageCircle className="w-4 h-4 text-brand-500" />
+                            <MessageCircle className="w-4 h-4 text-th-fg icon-accent" />
                             <span className="text-xs font-bold text-brand-500 uppercase">TR Piyasa Yorumu</span>
                           </div>
                           <p className="text-sm text-th-fg italic leading-relaxed">&quot;{brand.turkishMarketConsensus}&quot;</p>
@@ -192,7 +192,7 @@ export default function GuvenilirlikPage() {
                         <div className="space-y-4">
                           <div>
                             <div className="flex items-center gap-2 mb-2">
-                              <Check className="w-4 h-4 text-green-400" />
+                              <Check className="w-4 h-4 text-green-700 dark:text-green-400" />
                               <h4 className="text-xs font-bold text-green-400 uppercase">Artıları</h4>
                             </div>
                             <ul className="space-y-1">
@@ -206,7 +206,7 @@ export default function GuvenilirlikPage() {
                           </div>
                           <div>
                             <div className="flex items-center gap-2 mb-2">
-                              <AlertTriangle className="w-4 h-4 text-red-400" />
+                              <AlertTriangle className="w-4 h-4 text-red-600 dark:text-red-400" />
                               <h4 className="text-xs font-bold text-red-400 uppercase">Kronik Sorunlar</h4>
                             </div>
                             <ul className="space-y-1">
@@ -235,7 +235,7 @@ export default function GuvenilirlikPage() {
           <AnimatedSection delay={0.1}>
             <div className="glass-card p-6 md:p-8 h-full">
               <div className="flex items-center gap-2 mb-4">
-                <BarChart3 className="w-5 h-5 text-brand-500" />
+                <BarChart3 className="w-5 h-5 text-th-fg icon-accent" />
                 <h3 className="text-xl font-display font-bold text-th-fg">Bu Puanlar Neye Göre Verildi?</h3>
               </div>
               <p className="text-th-fg-sub text-sm leading-relaxed mb-6">

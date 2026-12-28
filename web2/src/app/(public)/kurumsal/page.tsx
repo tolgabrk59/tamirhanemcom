@@ -6,8 +6,6 @@ import {
   Building2,
   Target,
   Eye,
-  Rocket,
-  Brain,
   MapPin,
   CalendarCheck,
   BarChart3,
@@ -21,7 +19,8 @@ import {
   Globe,
   Users,
   Star,
-  Sparkles,
+  Lightbulb,
+  MessageCircle,
   MessageSquare,
   TrendingUp,
   Store,
@@ -41,7 +40,7 @@ export default function KurumsalPage() {
         <AnimatedSection>
           <div className="text-center">
             <div className="inline-flex items-center gap-2 bg-brand-500/10 border border-brand-500/20 px-4 py-2 rounded-full mb-6">
-              <Building2 className="w-4 h-4 text-brand-500" />
+              <Building2 className="w-4 h-4 text-th-fg icon-accent" />
               <span className="text-sm font-semibold text-brand-500">Kurumsal</span>
             </div>
             <h1 className="text-3xl md:text-5xl font-display font-extrabold mb-6">
@@ -85,7 +84,7 @@ export default function KurumsalPage() {
         <div className="grid lg:grid-cols-2 gap-8">
           <AnimatedSection delay={0.2}>
             <div className="glass-card p-8 h-full">
-              <Cpu className="w-10 h-10 text-brand-500 mb-4" />
+              <Cpu className="w-10 h-10 text-th-fg icon-accent mb-4" />
               <p className="text-th-fg-sub leading-relaxed mb-6">
                 Next AI Teknoloji ve Yazılım, yapay zekâ tabanlı dikey sektör çözümleri geliştiren
                 Türkiye merkezli bir teknoloji şirketidir.
@@ -105,14 +104,14 @@ export default function KurumsalPage() {
               <h3 className="font-display font-bold text-lg text-th-fg mb-5">Odak Noktaları</h3>
               <div className="space-y-4">
                 {[
-                  { icon: Brain, text: 'Yapay zekâ destekli karar sistemleri' },
+                  { icon: BarChart3, text: 'Yapay zekâ destekli karar sistemleri' },
                   { icon: Database, text: 'Büyük veri analitiği' },
                   { icon: Globe, text: 'SaaS platformları' },
-                  { icon: Sparkles, text: 'Sektöre özel AI modelleri' },
+                  { icon: Cpu, text: 'Sektöre özel AI modelleri' },
                 ].map((item) => (
                   <div key={item.text} className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-brand-500/10 border border-brand-500/20 flex items-center justify-center shrink-0">
-                      <item.icon className="w-5 h-5 text-brand-500" />
+                    <div className="w-10 h-10 flex items-center justify-center shrink-0">
+                      <item.icon className="w-7 h-7 text-th-fg icon-accent" />
                     </div>
                     <span className="text-th-fg font-medium">{item.text}</span>
                   </div>
@@ -130,8 +129,8 @@ export default function KurumsalPage() {
           <AnimatedSection delay={0.1}>
             <div className="glass-card p-8 h-full bg-gradient-to-br from-brand-500/5 to-transparent">
               <div className="flex items-center gap-3 mb-5">
-                <div className="w-12 h-12 rounded-xl bg-brand-500/15 flex items-center justify-center">
-                  <Eye className="w-6 h-6 text-brand-500" />
+                <div className="w-12 h-12 flex items-center justify-center">
+                  <Eye className="w-7 h-7 text-th-fg icon-accent" />
                 </div>
                 <h2 className="font-display text-2xl font-extrabold text-th-fg">Vizyonumuz</h2>
               </div>
@@ -153,8 +152,8 @@ export default function KurumsalPage() {
           <AnimatedSection delay={0.2}>
             <div className="glass-card p-8 h-full bg-gradient-to-br from-brand-500/5 to-transparent">
               <div className="flex items-center gap-3 mb-5">
-                <div className="w-12 h-12 rounded-xl bg-brand-500/15 flex items-center justify-center">
-                  <Target className="w-6 h-6 text-brand-500" />
+                <div className="w-12 h-12 flex items-center justify-center">
+                  <Target className="w-7 h-7 text-th-fg icon-accent" />
                 </div>
                 <h2 className="font-display text-2xl font-extrabold text-th-fg">Misyonumuz</h2>
               </div>
@@ -171,7 +170,7 @@ export default function KurumsalPage() {
                   'Daha kaliteli hizmet sunulmasını',
                 ].map((item) => (
                   <li key={item} className="flex items-center gap-2 text-th-fg-sub">
-                    <CheckCircle className="w-4 h-4 text-brand-500 shrink-0" />
+                    <CheckCircle className="w-4 h-4 text-th-fg icon-accent shrink-0" />
                     <span>{item}</span>
                   </li>
                 ))}
@@ -200,8 +199,8 @@ export default function KurumsalPage() {
           <AnimatedSection delay={0.1}>
             <div className="glass-card p-8 h-full">
               <div className="flex items-center gap-3 mb-6">
-                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-brand-400 to-brand-600 flex items-center justify-center">
-                  <Car className="w-6 h-6 text-th-bg" />
+                <div className="w-12 h-12 flex items-center justify-center">
+                  <Car className="w-7 h-7 text-th-fg icon-accent" />
                 </div>
                 <h3 className="font-display text-xl font-bold text-th-fg">Araç Sahipleri İçin</h3>
               </div>
@@ -211,12 +210,12 @@ export default function KurumsalPage() {
                   { icon: CalendarCheck, text: 'Online randevu oluşturma' },
                   { icon: BarChart3, text: 'Fiyat teklifi alma' },
                   { icon: Search, text: 'Servis karşılaştırma' },
-                  { icon: Brain, text: 'Yapay zekâ destekli arıza analizi' },
+                  { icon: MessageCircle, text: 'Yapay zekâ destekli arıza analizi' },
                   { icon: Database, text: 'Kronik sorun veritabanı' },
                   { icon: FileText, text: 'Dijital bakım geçmişi' },
                 ].map((item) => (
                   <div key={item.text} className="flex items-center gap-3">
-                    <item.icon className="w-4 h-4 text-brand-500 shrink-0" />
+                    <item.icon className="w-4 h-4 text-th-fg icon-accent shrink-0" />
                     <span className="text-th-fg-sub text-sm">{item.text}</span>
                   </div>
                 ))}
@@ -228,8 +227,8 @@ export default function KurumsalPage() {
           <AnimatedSection delay={0.2}>
             <div className="glass-card p-8 h-full">
               <div className="flex items-center gap-3 mb-6">
-                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-brand-400 to-brand-600 flex items-center justify-center">
-                  <Wrench className="w-6 h-6 text-th-bg" />
+                <div className="w-12 h-12 flex items-center justify-center">
+                  <Wrench className="w-7 h-7 text-th-fg icon-accent" />
                 </div>
                 <h3 className="font-display text-xl font-bold text-th-fg">Servisler İçin</h3>
               </div>
@@ -240,10 +239,10 @@ export default function KurumsalPage() {
                   { icon: CalendarCheck, text: 'Randevu takibi' },
                   { icon: Users, text: 'Müşteri kazanımı' },
                   { icon: TrendingUp, text: 'Performans istatistikleri' },
-                  { icon: Sparkles, text: 'Yapay zekâ destekli iş önerileri' },
+                  { icon: Lightbulb, text: 'Yapay zekâ destekli iş önerileri' },
                 ].map((item) => (
                   <div key={item.text} className="flex items-center gap-3">
-                    <item.icon className="w-4 h-4 text-brand-500 shrink-0" />
+                    <item.icon className="w-4 h-4 text-th-fg icon-accent shrink-0" />
                     <span className="text-th-fg-sub text-sm">{item.text}</span>
                   </div>
                 ))}
@@ -258,8 +257,8 @@ export default function KurumsalPage() {
         <AnimatedSection>
           <div className="glass-card p-8 md:p-10 bg-gradient-to-r from-brand-500/5 to-brand-500/10">
             <div className="flex items-center gap-3 mb-6">
-              <div className="w-12 h-12 rounded-xl bg-brand-500/15 flex items-center justify-center">
-                <Brain className="w-6 h-6 text-brand-500" />
+              <div className="w-12 h-12 flex items-center justify-center">
+                <Cpu className="w-7 h-7 text-th-fg icon-accent" />
               </div>
               <h2 className="font-display text-2xl md:text-3xl font-extrabold text-th-fg">Yapay Zekâ Altyapımız</h2>
             </div>
@@ -274,7 +273,7 @@ export default function KurumsalPage() {
                 'En olası ve mantıklı çözüm yollarını önerir',
               ].map((item, i) => (
                 <div key={i} className="flex items-start gap-3 bg-th-overlay/[0.03] border border-th-border/[0.06] rounded-xl p-4">
-                  <Sparkles className="w-5 h-5 text-brand-500 shrink-0 mt-0.5" />
+                  <CheckCircle className="w-5 h-5 text-th-fg icon-accent shrink-0 mt-0.5" />
                   <span className="text-th-fg text-sm font-medium">{item}</span>
                 </div>
               ))}
@@ -308,7 +307,7 @@ export default function KurumsalPage() {
                 'Gerçek problemleri çözüyoruz',
               ].map((item, i) => (
                 <div key={i} className="flex items-center gap-3 bg-brand-500/[0.04] border border-brand-500/10 rounded-xl p-4">
-                  <CheckCircle className="w-5 h-5 text-brand-500 shrink-0" />
+                  <CheckCircle className="w-5 h-5 text-th-fg icon-accent shrink-0" />
                   <span className="text-th-fg text-sm font-semibold">{item}</span>
                 </div>
               ))}
@@ -324,7 +323,7 @@ export default function KurumsalPage() {
       <section className="section-container mb-16">
         <AnimatedSection>
           <div className="glass-card p-8 md:p-10 text-center bg-gradient-to-br from-brand-500/5 to-transparent">
-            <Flag className="w-12 h-12 text-brand-500 mx-auto mb-4" />
+            <Flag className="w-12 h-12 text-th-fg icon-accent mx-auto mb-4" />
             <h2 className="font-display text-2xl md:text-3xl font-extrabold text-th-fg mb-4">
               Yerli Teknoloji, Yerli Vizyon
             </h2>

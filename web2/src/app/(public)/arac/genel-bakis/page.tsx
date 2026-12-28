@@ -71,21 +71,18 @@ const infoCards = [
     desc: 'Her aracın kendine has problemleri vardır. Aracınızın sık karşılaşılan arızalarını öğrenin.',
     icon: AlertTriangle,
     link: '/kronik-sorunlar',
-    color: 'text-red-400',
   },
   {
     title: 'Bakım Maliyetleri',
     desc: 'Yıllık ortalama bakım masrafları ve parça fiyatları hakkında bilgi edinin.',
     icon: DollarSign,
     link: '/teklif-al',
-    color: 'text-brand-500',
   },
   {
     title: 'Kullanıcı Yorumları',
     desc: 'Diğer araç sahiplerinin deneyimlerini ve tavsiyelerini okuyun.',
     icon: MessageSquare,
     link: '/incelemeler',
-    color: 'text-blue-400',
   },
 ]
 
@@ -318,7 +315,7 @@ export default function VehicleOverviewPage() {
             {/* Validation */}
             {isValidating && (
               <div className="flex items-center gap-2 p-3 rounded-xl bg-brand-500/10 border border-brand-500/20 mb-4">
-                <Loader2 className="w-4 h-4 text-brand-500 animate-spin" />
+                <Loader2 className="w-4 h-4 text-th-fg icon-accent animate-spin" />
                 <span className="text-sm text-brand-500">Araç bilgisi doğrulanıyor...</span>
               </div>
             )}
@@ -326,7 +323,7 @@ export default function VehicleOverviewPage() {
             {validationResult && !validationResult.valid && !isValidating && (
               <div className="p-4 rounded-xl bg-yellow-500/10 border border-yellow-500/20 mb-4">
                 <div className="flex items-start gap-3">
-                  <AlertTriangle className="w-5 h-5 text-yellow-400 shrink-0 mt-0.5" />
+                  <AlertTriangle className="w-5 h-5 text-amber-700 dark:text-yellow-400 shrink-0 mt-0.5" />
                   <div>
                     <h4 className="font-display font-bold text-yellow-400 mb-1">Geçersiz Yıl/Model Kombinasyonu</h4>
                     <p className="text-sm text-th-fg-sub">
@@ -344,7 +341,7 @@ export default function VehicleOverviewPage() {
 
             {validationResult && validationResult.valid && !isValidating && (
               <div className="flex items-center gap-2 p-3 rounded-xl bg-green-500/10 border border-green-500/20 mb-4">
-                <CheckCircle2 className="w-5 h-5 text-green-400" />
+                <CheckCircle2 className="w-5 h-5 text-green-700 dark:text-green-400" />
                 <span className="text-sm text-green-400">
                   Geçerli araç kombinasyonu
                   {validationResult.production_years && (
@@ -422,8 +419,8 @@ export default function VehicleOverviewPage() {
                 href={card.link}
                 className="glass-card p-6 h-full block group hover:-translate-y-1 hover:shadow-glow-sm transition-all duration-300 border-b-2 border-transparent hover:border-brand-500/40"
               >
-                <div className={cn('w-12 h-12 rounded-xl flex items-center justify-center bg-th-overlay/[0.05] mb-4', card.color)}>
-                  <card.icon className="w-6 h-6" />
+                <div className="w-12 h-12 flex items-center mb-4">
+                  <card.icon className="w-7 h-7 text-th-fg icon-accent" />
                 </div>
                 <h3 className="text-lg font-display font-bold text-th-fg mb-2 group-hover:text-brand-500 transition-colors">{card.title}</h3>
                 <p className="text-sm text-th-fg-sub">{card.desc}</p>

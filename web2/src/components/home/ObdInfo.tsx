@@ -65,8 +65,8 @@ export default function ObdInfo() {
                 const Icon = item.icon
                 return (
                   <div key={item.title} className="flex items-start gap-4">
-                    <div className="w-10 h-10 rounded-xl bg-brand-500/10 border border-brand-500/15 flex items-center justify-center flex-shrink-0">
-                      <Icon className="w-5 h-5 text-brand-500" />
+                    <div className="w-10 h-10 flex items-center justify-center flex-shrink-0">
+                      <Icon className="w-7 h-7 text-th-fg icon-accent" />
                     </div>
                     <div>
                       <h4 className="font-display font-bold text-th-fg mb-1">{item.title}</h4>

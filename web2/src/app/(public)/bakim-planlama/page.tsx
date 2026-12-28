@@ -199,7 +199,7 @@ export default function BakimPlanlamaPage() {
         <AnimatedSection delay={0.1}>
           <div className="glass-card p-6 md:p-8">
             <h2 className="text-xl font-display font-bold text-th-fg mb-6 flex items-center gap-2">
-              <Car className="w-5 h-5 text-brand-500" />
+              <Car className="w-5 h-5 text-th-fg icon-accent" />
               Aracınızın Bakım Planı
             </h2>
 
@@ -262,7 +262,7 @@ export default function BakimPlanlamaPage() {
             {showPlan && nextMaintenance && (
               <div className="p-4 rounded-xl bg-brand-500/5 border border-brand-500/15">
                 <div className="flex items-start gap-3">
-                  <AlertTriangle className="w-5 h-5 text-brand-500 flex-shrink-0 mt-0.5" />
+                  <AlertTriangle className="w-5 h-5 text-th-fg icon-accent flex-shrink-0 mt-0.5" />
                   <div>
                     <p className="text-sm text-th-fg font-medium">
                       Sonraki bakım: {nextMaintenance.km} KM veya{' '}
@@ -352,7 +352,7 @@ export default function BakimPlanlamaPage() {
                                 key={sidx}
                                 className="flex items-start gap-2 text-sm text-th-fg-sub"
                               >
-                                <CheckCircle className="w-4 h-4 text-green-400 mt-0.5 flex-shrink-0" />
+                                <CheckCircle className="w-4 h-4 text-green-700 dark:text-green-400 mt-0.5 flex-shrink-0" />
                                 {service}
                               </li>
                             ))}
@@ -404,8 +404,8 @@ export default function BakimPlanlamaPage() {
           {seasonalMaintenance.map((season, idx) => (
             <AnimatedSection key={season.season} delay={0.15 + idx * 0.08}>
               <div className="glass-card p-6 text-center h-full hover:-translate-y-1 hover:shadow-glow-sm transition-all duration-300">
-                <div className="w-14 h-14 rounded-2xl bg-brand-500/10 border border-brand-500/20 flex items-center justify-center mx-auto mb-4">
-                  <season.icon className="w-7 h-7 text-brand-500" />
+                <div className="w-14 h-14 flex items-center justify-center mx-auto mb-4">
+                  <season.icon className="w-7 h-7 text-th-fg icon-accent" />
                 </div>
                 <h3 className="text-lg font-display font-bold text-th-fg mb-4">
                   {season.season}
@@ -416,7 +416,7 @@ export default function BakimPlanlamaPage() {
                       key={tidx}
                       className="flex items-start gap-2 text-sm text-th-fg-sub"
                     >
-                      <CheckCircle className="w-4 h-4 text-green-400 mt-0.5 flex-shrink-0" />
+                      <CheckCircle className="w-4 h-4 text-green-700 dark:text-green-400 mt-0.5 flex-shrink-0" />
                       {task}
                     </li>
                   ))}
@@ -441,8 +441,8 @@ export default function BakimPlanlamaPage() {
           {benefits.map((benefit, idx) => (
             <AnimatedSection key={benefit.title} delay={0.15 + idx * 0.08}>
               <div className="glass-card p-6 text-center h-full hover:-translate-y-1 hover:shadow-glow-sm transition-all duration-300">
-                <div className="w-14 h-14 rounded-2xl bg-brand-500/10 border border-brand-500/20 flex items-center justify-center mx-auto mb-4">
-                  <benefit.icon className="w-7 h-7 text-brand-500" />
+                <div className="w-14 h-14 flex items-center justify-center mx-auto mb-4">
+                  <benefit.icon className="w-7 h-7 text-th-fg icon-accent" />
                 </div>
                 <h3 className="text-lg font-display font-bold text-th-fg mb-2">
                   {benefit.title}
@@ -458,7 +458,7 @@ export default function BakimPlanlamaPage() {
       <section className="section-container mb-12">
         <AnimatedSection delay={0.2}>
           <div className="glass-card p-8 md:p-12 text-center">
-            <Bell className="w-10 h-10 text-brand-500 mx-auto mb-4" />
+            <Bell className="w-10 h-10 text-th-fg icon-accent mx-auto mb-4" />
             <h3 className="text-2xl font-display font-extrabold text-th-fg mb-4">
               Bakım Hatırlatıcısı
             </h3>

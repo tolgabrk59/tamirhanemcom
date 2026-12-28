@@ -16,7 +16,6 @@ import {
 } from '@/components/icons'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import ResponsiveRow from '@/components/shared/ResponsiveRow'
-import { cn } from '@/lib/utils'
 
 const categories = [
   {
@@ -24,42 +23,36 @@ const categories = [
     description: 'Yağ değişimi, filtreler ve rutin kontroller hakkında her şey.',
     icon: Cog,
     href: '/arac/genel-bakis',
-    color: 'text-brand-500',
   },
   {
     title: 'Sorun Giderme',
     description: 'Motor ışığı, garip sesler ve sızıntılar ne anlama geliyor?',
     icon: AlertTriangle,
     href: '/ariza-rehberi',
-    color: 'text-red-400',
   },
   {
     title: 'Mevsimsel Bakım',
     description: 'Aracınızı kışa ve yaza hazırlamak için yapılması gerekenler.',
     icon: Sun,
     href: '/bakim-takvimi',
-    color: 'text-yellow-400',
   },
   {
     title: 'Lastik Rehberi',
     description: 'Doğru lastik seçimi, basınç kontrolü ve rot balans.',
     icon: Clock,
     href: '/arac/lastik-secimi',
-    color: 'text-blue-400',
   },
   {
     title: 'Sürüş İpuçları',
     description: 'Yakıt tasarrufu ve güvenli sürüş teknikleri.',
     icon: CheckCircle2,
     href: '/blog',
-    color: 'text-green-400',
   },
   {
     title: 'Kendin Yap (DIY)',
     description: 'Basit tamirler ve bakımları kendiniz nasıl yapabilirsiniz?',
     icon: Wrench,
     href: '/arac/workshop-kilavuzlari',
-    color: 'text-purple-400',
   },
 ]
 
@@ -152,8 +145,8 @@ export default function BakimTavsiyeleriPage() {
                 href={category.href}
                 className="glass-card p-6 h-full flex flex-col group hover:-translate-y-1 hover:shadow-glow-sm transition-all duration-300"
               >
-                <div className={cn('w-14 h-14 rounded-2xl flex items-center justify-center bg-th-overlay/[0.05] mb-5', category.color)}>
-                  <category.icon className="w-7 h-7" />
+                <div className="w-14 h-14 flex items-center mb-5">
+                  <category.icon className="w-7 h-7 text-th-fg icon-accent" />
                 </div>
                 <h3 className="text-lg font-display font-bold text-th-fg mb-2 group-hover:text-brand-500 transition-colors">
                   {category.title}
@@ -215,7 +208,7 @@ export default function BakimTavsiyeleriPage() {
             {faqs.map((faq, idx) => (
               <div key={idx} className="glass-card p-6 hover:-translate-y-0.5 hover:shadow-glow-sm transition-all duration-300">
                 <div className="flex items-start gap-3">
-                  <HelpCircle className="w-5 h-5 text-brand-500 shrink-0 mt-0.5" />
+                  <HelpCircle className="w-5 h-5 text-th-fg icon-accent shrink-0 mt-0.5" />
                   <div>
                     <h3 className="font-display font-bold text-th-fg mb-2">{faq.q}</h3>
                     <p className="text-sm text-th-fg-sub leading-relaxed">{faq.a}</p>

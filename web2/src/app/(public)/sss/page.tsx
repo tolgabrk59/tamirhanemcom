@@ -106,7 +106,7 @@ export default function SSSPage() {
         <AnimatedSection>
           <div className="text-center">
             <div className="inline-flex items-center gap-2 bg-brand-500/10 border border-brand-500/20 px-4 py-2 rounded-full mb-6">
-              <HelpCircle className="w-4 h-4 text-brand-500" />
+              <HelpCircle className="w-4 h-4 text-th-fg icon-accent" />
               <span className="text-sm font-semibold text-brand-500">
                 Yardım Merkezi
               </span>
@@ -181,7 +181,7 @@ export default function SSSPage() {
         {/* Still Have Questions */}
         <AnimatedSection delay={0.3}>
           <div className="mt-12 glass-card p-8 md:p-12 text-center border-brand-500/20">
-            <MessageSquare className="w-10 h-10 text-brand-500 mx-auto mb-4" />
+            <MessageSquare className="w-10 h-10 text-th-fg icon-accent mx-auto mb-4" />
             <h2 className="text-2xl font-display font-extrabold text-th-fg mb-4">
               Hâlâ sorunuz mu var?
             </h2>

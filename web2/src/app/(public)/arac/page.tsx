@@ -193,21 +193,18 @@ export default function AracPage() {
               title: 'Kronik Sorunlar',
               description: 'Araç modelinize özel bilinen sorunlar',
               count: kronikSorunlar.length,
-              color: 'text-red-400',
             },
             {
               icon: Wrench,
               title: 'Bakım Rehberi',
               description: 'Periyodik bakım programı ve tavsiyeleri',
               count: bakimProgrami.length,
-              color: 'text-brand-500',
             },
             {
               icon: Gauge,
               title: 'Teknik Özellikler',
               description: 'Motor, şanzıman ve performans verileri',
               count: specs.length,
-              color: 'text-blue-400',
             },
           ].map((card, index) => (
             <AnimatedSection key={card.title} delay={0.15 + index * 0.1}>
@@ -217,8 +214,8 @@ export default function AracPage() {
                 transition={{ duration: 0.2 }}
               >
                 <div className="flex items-start justify-between mb-4">
-                  <div className={cn('w-12 h-12 rounded-xl flex items-center justify-center bg-th-overlay/[0.05]', card.color)}>
-                    <card.icon className="w-6 h-6" />
+                  <div className="w-12 h-12 flex items-center">
+                    <card.icon className="w-7 h-7 text-th-fg icon-accent" />
                   </div>
                   <span className="badge-gold">{card.count}</span>
                 </div>
@@ -278,7 +275,7 @@ export default function AracPage() {
                         className="p-4 rounded-xl bg-th-overlay/[0.03] border border-th-border/5"
                       >
                         <div className="flex items-center gap-2 mb-2">
-                          <spec.icon className="w-4 h-4 text-brand-500" />
+                          <spec.icon className="w-4 h-4 text-th-fg icon-accent" />
                           <span className="text-xs text-th-fg-sub font-medium">{spec.label}</span>
                         </div>
                         <span className="text-lg font-display font-bold text-th-fg">{spec.value}</span>
@@ -367,7 +364,7 @@ export default function AracPage() {
                   {/* Artilar */}
                   <div className="p-5 rounded-xl bg-green-500/5 border border-green-500/10">
                     <div className="flex items-center gap-2 mb-4">
-                      <ThumbsUp className="w-5 h-5 text-green-400" />
+                      <ThumbsUp className="w-5 h-5 text-green-700 dark:text-green-400" />
                       <h4 className="font-display font-bold text-green-400">Artıları</h4>
                     </div>
                     <ul className="space-y-3">
@@ -383,7 +380,7 @@ export default function AracPage() {
                   {/* Eksiler */}
                   <div className="p-5 rounded-xl bg-red-500/5 border border-red-500/10">
                     <div className="flex items-center gap-2 mb-4">
-                      <ThumbsDown className="w-5 h-5 text-red-400" />
+                      <ThumbsDown className="w-5 h-5 text-red-600 dark:text-red-400" />
                       <h4 className="font-display font-bold text-red-400">Eksileri</h4>
                     </div>
                     <ul className="space-y-3">

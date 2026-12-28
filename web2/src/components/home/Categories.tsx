@@ -6,7 +6,7 @@ import {
   Wrench, Cog, Zap, Paintbrush, Circle, Thermometer, CircleDot, Wind,
   Droplets, ShieldCheck, Car, Battery, Gauge, Fuel, Radio, Eye,
   Hammer, Settings, Disc, Lightbulb, Snowflake, Flame, Lock,
-  ScanLine, Layers, Package, Sparkles, SquareStack,
+  ScanLine, Layers, Package, SquareStack,
 } from '@/components/icons'
 import type { LucideIcon } from '@/components/icons'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -37,7 +37,7 @@ const CATEGORY_ICON_MAP: Record<string, LucideIcon> = {
   'boya/kaporta': Paintbrush,
   'cam': Eye,
   'cam filmi': Eye,
-  'detaylı temizlik': Sparkles,
+  'detaylı temizlik': Droplets,
   // Lastik & Fren
   'lastik': Circle,
   'fren': CircleDot,
@@ -165,7 +165,7 @@ export default function Categories() {
         {/* Loading */}
         {loading && (
           <div className="flex items-center justify-center py-20">
-            <Loader2 className="w-8 h-8 text-brand-500 animate-spin" />
+            <Loader2 className="w-8 h-8 text-th-fg icon-accent animate-spin" />
           </div>
         )}
 
@@ -210,8 +210,8 @@ export default function Categories() {
                           )}
                         >
                           {/* Icon */}
-                          <div className="w-12 h-12 md:w-14 md:h-14 rounded-2xl bg-brand-500/10 border border-brand-500/15 flex items-center justify-center mb-5 group-hover:bg-brand-500/20 transition-colors duration-300">
-                            <Icon className="w-6 h-6 md:w-7 md:h-7 text-brand-500" />
+                          <div className="w-12 h-12 md:w-14 md:h-14 flex items-center mb-5">
+                            <Icon className="w-7 h-7 md:w-8 md:h-8 text-th-fg icon-accent" />
                           </div>
 
                           {/* Name */}

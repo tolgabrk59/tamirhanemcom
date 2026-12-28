@@ -51,8 +51,8 @@ export default function IncelemeDetayPage() {
       <div className="min-h-screen pt-24 pb-16 flex flex-col items-center justify-center">
         <AnimatedSection>
           <div className="text-center">
-            <div className="w-20 h-20 bg-brand-500/10 rounded-full flex items-center justify-center mx-auto mb-6">
-              <Loader2 className="w-10 h-10 text-brand-500 animate-spin" />
+            <div className="w-20 h-20 flex items-center justify-center mx-auto mb-6">
+              <Loader2 className="w-10 h-10 text-th-fg icon-accent animate-spin" />
             </div>
             <h2 className="text-xl font-display font-bold text-th-fg mb-3">Yönlendiriliyor...</h2>
             <p className="text-th-fg-sub text-sm">İnceleme sayfasına yönlendiriliyorsunuz.</p>
@@ -66,8 +66,8 @@ export default function IncelemeDetayPage() {
     <div className="min-h-screen pt-24 pb-16 flex items-center justify-center">
       <AnimatedSection>
         <div className="glass-card p-8 md:p-12 max-w-md w-full text-center">
-          <div className="w-16 h-16 bg-red-500/10 rounded-full flex items-center justify-center mx-auto mb-6">
-            <AlertTriangle className="w-8 h-8 text-red-400" />
+          <div className="w-16 h-16 flex items-center justify-center mx-auto mb-6">
+            <AlertTriangle className="w-10 h-10 text-red-600 dark:text-red-400" />
           </div>
           <h2 className="text-xl font-display font-bold text-th-fg mb-3">İnceleme Bulunamadı</h2>
           <p className="text-th-fg-sub mb-6">{error}</p>

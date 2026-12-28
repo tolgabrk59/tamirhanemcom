@@ -61,29 +61,25 @@ const seasonalMaintenance = [
   {
     season: 'İlkbahar',
     icon: Flower2,
-    color: 'text-pink-400',
-    bg: 'bg-pink-500/10 border-pink-500/20',
+    color: 'text-pink-700 dark:text-pink-400',
     tasks: ['Klima kontrolü', 'Polen filtresi', 'Yağmur suyu kanalları', 'Lastik kontrolü'],
   },
   {
     season: 'Yaz',
     icon: Sun,
-    color: 'text-orange-400',
-    bg: 'bg-orange-500/10 border-orange-500/20',
+    color: 'text-orange-700 dark:text-orange-400',
     tasks: ['Klima gazı', 'Motor soğutma', 'Akü kontrolü', 'Yaz lastikleri'],
   },
   {
     season: 'Sonbahar',
     icon: Leaf,
-    color: 'text-yellow-400',
-    bg: 'bg-yellow-500/10 border-yellow-500/20',
+    color: 'text-amber-700 dark:text-yellow-400',
     tasks: ['Silecek kontrolü', 'Sis farları', 'Fren kontrolü', 'Antifiriz seviyesi'],
   },
   {
     season: 'Kış',
     icon: Snowflake,
-    color: 'text-blue-400',
-    bg: 'bg-blue-500/10 border-blue-500/20',
+    color: 'text-blue-700 dark:text-blue-400',
     tasks: ['Kış lastikleri', 'Akü kapasitesi', 'Isıtma sistemi', 'Antifiriz yenileme'],
   },
 ]
@@ -206,7 +202,7 @@ export default function BakimTakvimiPage() {
                         <ul className="space-y-1.5">
                           {item.services.map((service, sidx) => (
                             <li key={sidx} className="flex items-start gap-2 text-xs text-th-fg-sub">
-                              <CheckCircle className="w-3.5 h-3.5 text-green-400 mt-0.5 shrink-0" />
+                              <CheckCircle className="w-3.5 h-3.5 text-green-700 dark:text-green-400 mt-0.5 shrink-0" />
                               {service}
                             </li>
                           ))}
@@ -246,14 +242,14 @@ export default function BakimTakvimiPage() {
           {seasonalMaintenance.map((season, idx) => (
             <AnimatedSection key={season.season} delay={0.17 + idx * 0.06}>
               <div className="glass-card p-6 text-center h-full">
-                <div className={cn('w-14 h-14 rounded-2xl border flex items-center justify-center mx-auto mb-4', season.bg)}>
+                <div className="w-14 h-14 flex items-center justify-center mx-auto mb-4">
                   <season.icon className={cn('w-7 h-7', season.color)} />
                 </div>
                 <h3 className="text-lg font-display font-bold text-th-fg mb-3">{season.season}</h3>
                 <ul className="space-y-2">
                   {season.tasks.map((task, tidx) => (
                     <li key={tidx} className="flex items-start gap-2 text-xs text-th-fg-sub text-left">
-                      <CheckCircle className="w-3.5 h-3.5 text-green-400 mt-0.5 shrink-0" />
+                      <CheckCircle className="w-3.5 h-3.5 text-green-700 dark:text-green-400 mt-0.5 shrink-0" />
                       {task}
                     </li>
                   ))}
@@ -276,8 +272,8 @@ export default function BakimTakvimiPage() {
           {benefits.map((benefit, idx) => (
             <AnimatedSection key={benefit.title} delay={0.22 + idx * 0.06}>
               <div className="glass-card p-6 text-center h-full">
-                <div className="w-14 h-14 rounded-2xl bg-brand-500/10 border border-brand-500/20 flex items-center justify-center mx-auto mb-4">
-                  <benefit.icon className="w-6 h-6 text-brand-500" />
+                <div className="w-14 h-14 flex items-center justify-center mx-auto mb-4">
+                  <benefit.icon className="w-7 h-7 text-th-fg icon-accent" />
                 </div>
                 <h3 className="text-lg font-display font-bold text-th-fg mb-2">{benefit.title}</h3>
                 <p className="text-xs text-th-fg-sub leading-relaxed">{benefit.desc}</p>
@@ -291,7 +287,7 @@ export default function BakimTakvimiPage() {
       <section className="section-container mb-12">
         <AnimatedSection delay={0.25}>
           <div className="glass-card p-8 md:p-12 text-center">
-            <Bell className="w-10 h-10 text-brand-500 mx-auto mb-4" />
+            <Bell className="w-10 h-10 text-th-fg icon-accent mx-auto mb-4" />
             <h3 className="text-2xl font-display font-extrabold text-th-fg mb-3">
               Bakım hatırlatıcısı almak ister misiniz?
             </h3>

@@ -655,8 +655,8 @@ export default function SarjIstasyonlariPage() {
                     >
                       {/* İcon */}
                       <div className={cn(viewMode === 'list' ? 'flex-shrink-0' : 'mb-4', 'relative')}>
-                        <div className="w-14 h-14 bg-brand-500/10 border border-brand-500/20 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform">
-                          <Zap className="w-7 h-7 text-brand-500" />
+                        <div className="w-14 h-14 flex items-center justify-center group-hover:scale-110 transition-transform">
+                          <Zap className="w-7 h-7 text-th-fg icon-accent" />
                         </div>
                         {station.distance && (
                           <div className="absolute -bottom-1 -right-1 bg-green-500/15 border border-green-500/25 text-green-400 text-[10px] font-bold px-1.5 py-0.5 rounded-full">
@@ -826,8 +826,8 @@ export default function SarjIstasyonlariPage() {
       {!loading && filteredStations.length === 0 && !error && (
         <section className="section-container mb-12">
           <div className="glass-card p-12 text-center">
-            <div className="w-20 h-20 rounded-2xl bg-brand-500/10 border border-brand-500/20 flex items-center justify-center mx-auto mb-6">
-              <Zap className="w-10 h-10 text-brand-500" />
+            <div className="w-20 h-20 flex items-center justify-center mx-auto mb-6">
+              <Zap className="w-10 h-10 text-th-fg icon-accent" />
             </div>
             <h3 className="text-xl font-display font-bold text-th-fg mb-3">
               {showOnlyFavorites
@@ -880,8 +880,8 @@ export default function SarjIstasyonlariPage() {
                 }}
                 className="glass-card p-6 w-full text-left hover:-translate-y-1 hover:shadow-glow-sm transition-all duration-300 group"
               >
-                <div className="w-12 h-12 rounded-xl bg-brand-500/10 border border-brand-500/20 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-                  <item.icon className="w-6 h-6 text-brand-500" />
+                <div className="w-12 h-12 flex items-center mb-4 group-hover:scale-110 transition-transform">
+                  <item.icon className="w-7 h-7 text-th-fg icon-accent" />
                 </div>
                 <h3 className="text-th-fg font-display font-bold text-lg">{item.title}</h3>
                 <p className="text-th-fg-sub text-sm mt-1">{item.desc}</p>

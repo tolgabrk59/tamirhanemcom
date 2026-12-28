@@ -107,7 +107,7 @@ export default function YedekParcaPage() {
         <AnimatedSection>
           <div className="text-center">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-500/10 border border-brand-500/20 mb-6">
-              <Cog className="w-4 h-4 text-brand-500" />
+              <Cog className="w-4 h-4 text-th-fg icon-accent" />
               <span className="text-sm font-semibold text-brand-500">Kapsamlı Parça Bilgisi</span>
             </div>
             <h1 className="text-4xl md:text-5xl font-display font-extrabold mb-4">
@@ -166,8 +166,8 @@ export default function YedekParcaPage() {
                   whileHover={{ y: -4 }}
                   transition={{ duration: 0.2 }}
                 >
-                  <div className="w-14 h-14 rounded-2xl bg-brand-500/10 border border-brand-500/20 flex items-center justify-center mb-4 group-hover:bg-brand-500/20 transition-colors">
-                    <category.icon className="w-7 h-7 text-brand-500" />
+                  <div className="w-14 h-14 flex items-center mb-4">
+                    <category.icon className="w-7 h-7 text-th-fg icon-accent" />
                   </div>
                   <h3 className="text-lg font-display font-bold text-th-fg mb-3 group-hover:text-brand-500 transition-colors">
                     {category.name}
@@ -216,8 +216,8 @@ export default function YedekParcaPage() {
                 transition={{ duration: 0.2 }}
               >
                 <div className="flex items-start justify-between mb-4">
-                  <div className="w-12 h-12 rounded-xl bg-brand-500/10 border border-brand-500/20 flex items-center justify-center group-hover:bg-brand-500/20 transition-colors">
-                    <Cog className="w-6 h-6 text-brand-500" />
+                  <div className="w-12 h-12 flex items-center">
+                    <Cog className="w-7 h-7 text-th-fg icon-accent" />
                   </div>
                   <span
                     className={cn(
@@ -313,8 +313,8 @@ export default function YedekParcaPage() {
                 whileHover={{ y: -4 }}
                 transition={{ duration: 0.2 }}
               >
-                <div className="w-12 h-12 rounded-xl bg-brand-500/10 border border-brand-500/20 flex items-center justify-center mb-4">
-                  <feature.icon className="w-6 h-6 text-brand-500" />
+                <div className="w-12 h-12 flex items-center mb-4">
+                  <feature.icon className="w-7 h-7 text-th-fg icon-accent" />
                 </div>
                 <h3 className="text-lg font-display font-bold text-th-fg mb-2">{feature.title}</h3>
                 <p className="text-sm text-th-fg-sub">{feature.description}</p>

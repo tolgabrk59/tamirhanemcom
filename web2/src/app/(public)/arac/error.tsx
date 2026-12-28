@@ -17,8 +17,8 @@ export default function AracError({
   return (
     <div className="flex min-h-[60vh] items-center justify-center px-4">
       <div className="glass-card mx-auto max-w-md p-8 text-center">
-        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-red-500/10">
-          <AlertTriangle className="h-7 w-7 text-red-400" />
+        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center">
+          <AlertTriangle className="h-7 w-7 text-red-600 dark:text-red-400" />
         </div>
         <h2 className="mb-2 font-display text-xl font-bold text-th-fg">
           Arac bilgileri yuklenemedi

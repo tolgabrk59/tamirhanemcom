@@ -168,8 +168,8 @@ function TeklifAlContent() {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center px-4 py-20">
         <div className="glass-card p-10 rounded-2xl max-w-md w-full text-center space-y-4">
-          <div className="w-16 h-16 rounded-full bg-green-500/15 flex items-center justify-center mx-auto">
-            <CheckCircle className="w-8 h-8 text-green-400" />
+          <div className="w-16 h-16 flex items-center justify-center mx-auto">
+            <CheckCircle className="w-10 h-10 text-green-700 dark:text-green-400" />
           </div>
           <h2 className="text-xl font-bold text-th-fg font-display">Teklif Talebiniz Alındı!</h2>
           <p className="text-th-fg-sub text-sm leading-relaxed">
@@ -215,7 +215,7 @@ function TeklifAlContent() {
 
         {!user && (
           <div className="mb-6 p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-start gap-3">
-            <AlertCircle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+            <AlertCircle className="w-5 h-5 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
             <div>
               <p className="text-sm text-amber-300 font-medium">Giriş yapmanız gerekiyor</p>
               <p className="text-xs text-amber-400/70 mt-0.5">Teklif almak için önce giriş yapın.</p>
@@ -228,7 +228,7 @@ function TeklifAlContent() {
           {/* ─── Araç Seçimi ─────────────────────── */}
           <div className="glass-card p-5 rounded-2xl space-y-4">
             <div className="flex items-center gap-2 mb-1">
-              <Car className="w-4 h-4 text-brand-400" />
+              <Car className="w-4 h-4 text-th-fg icon-accent" />
               <h3 className="text-sm font-semibold text-th-fg">Araç Seçimi</h3>
             </div>
             {loadingVehicles ? (
@@ -272,7 +272,7 @@ function TeklifAlContent() {
           {/* ─── Konum ──────────────────────────── */}
           <div className="glass-card p-5 rounded-2xl space-y-4">
             <div className="flex items-center gap-2 mb-1">
-              <MapPin className="w-4 h-4 text-brand-400" />
+              <MapPin className="w-4 h-4 text-th-fg icon-accent" />
               <h3 className="text-sm font-semibold text-th-fg">Konum</h3>
             </div>
             <div className="grid grid-cols-2 gap-3">
@@ -331,7 +331,7 @@ function TeklifAlContent() {
           <div className="glass-card p-5 rounded-2xl">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
-                <Wrench className="w-4 h-4 text-brand-400" />
+                <Wrench className="w-4 h-4 text-th-fg icon-accent" />
                 <h3 className="text-sm font-semibold text-th-fg">Hizmet Kategorisi</h3>
               </div>
               <span className="text-xs text-th-fg-muted">(Opsiyonel)</span>
@@ -360,7 +360,7 @@ function TeklifAlContent() {
           {/* ─── Kapsam ─────────────────────────── */}
           <div className="glass-card p-5 rounded-2xl space-y-4">
             <div className="flex items-center gap-2 mb-1">
-              <Tag className="w-4 h-4 text-brand-400" />
+              <Tag className="w-4 h-4 text-th-fg icon-accent" />
               <h3 className="text-sm font-semibold text-th-fg">Teklif Kapsamı</h3>
             </div>
             <div className="grid grid-cols-2 gap-3">
@@ -473,7 +473,7 @@ function TeklifAlContent() {
           {/* ─── Hata ───────────────────────────── */}
           {error && (
             <div className="flex items-start gap-2 p-3 rounded-xl bg-red-500/10 border border-red-500/20">
-              <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+              <AlertCircle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
               <span className="text-sm text-red-400">{error}</span>
             </div>
           )}

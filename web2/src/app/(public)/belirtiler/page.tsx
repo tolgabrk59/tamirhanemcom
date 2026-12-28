@@ -13,7 +13,7 @@ import {
   Wind,
   HelpCircle,
   ArrowRight,
-  Sparkles,
+  MessageCircle,
 } from '@/components/icons'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import ResponsiveRow from '@/components/shared/ResponsiveRow'
@@ -21,14 +21,14 @@ import { includesTr } from '@/lib/tr-text'
 import { cn } from '@/lib/utils'
 
 const categories = [
-  { id: 'motor', name: 'Motor Sorunları', icon: Wrench, color: 'text-red-400', bg: 'bg-red-500/10 border-red-500/20' },
-  { id: 'fren', name: 'Fren Sistemi', icon: Disc, color: 'text-orange-400', bg: 'bg-orange-500/10 border-orange-500/20' },
-  { id: 'elektrik', name: 'Elektrik', icon: Lightbulb, color: 'text-yellow-400', bg: 'bg-yellow-500/10 border-yellow-500/20' },
-  { id: 'sanziman', name: 'Şanzıman', icon: Cog, color: 'text-blue-400', bg: 'bg-blue-500/10 border-blue-500/20' },
-  { id: 'suspansiyon', name: 'Süspansiyon', icon: Car, color: 'text-green-400', bg: 'bg-green-500/10 border-green-500/20' },
-  { id: 'klima', name: 'Klima & Isıtma', icon: Snowflake, color: 'text-cyan-400', bg: 'bg-cyan-500/10 border-cyan-500/20' },
-  { id: 'egzoz', name: 'Egzoz Sistemi', icon: Wind, color: 'text-gray-400', bg: 'bg-gray-500/10 border-gray-500/20' },
-  { id: 'diger', name: 'Diğer', icon: HelpCircle, color: 'text-purple-400', bg: 'bg-purple-500/10 border-purple-500/20' },
+  { id: 'motor', name: 'Motor Sorunları', icon: Wrench },
+  { id: 'fren', name: 'Fren Sistemi', icon: Disc },
+  { id: 'elektrik', name: 'Elektrik', icon: Lightbulb },
+  { id: 'sanziman', name: 'Şanzıman', icon: Cog },
+  { id: 'suspansiyon', name: 'Süspansiyon', icon: Car },
+  { id: 'klima', name: 'Klima & Isıtma', icon: Snowflake },
+  { id: 'egzoz', name: 'Egzoz Sistemi', icon: Wind },
+  { id: 'diger', name: 'Diğer', icon: HelpCircle },
 ]
 
 const commonSymptoms = [
@@ -125,8 +125,8 @@ export default function BelirtilerPage() {
                   selectedCategory === cat.id && 'border-brand-500/40 shadow-glow-sm bg-brand-500/5'
                 )}
               >
-                <div className={cn('w-10 h-10 rounded-xl border flex items-center justify-center mx-auto mb-2', cat.bg)}>
-                  <cat.icon className={cn('w-5 h-5', cat.color)} />
+                <div className="w-10 h-10 flex items-center justify-center mx-auto mb-2">
+                  <cat.icon className="w-7 h-7 text-th-fg icon-accent" />
                 </div>
                 <div className="text-xs font-medium text-th-fg-sub">{cat.name}</div>
               </button>
@@ -164,8 +164,8 @@ export default function BelirtilerPage() {
                   >
                     <div className="flex items-start justify-between mb-3">
                       {cat && (
-                        <div className={cn('w-10 h-10 rounded-xl border flex items-center justify-center', cat.bg)}>
-                          <cat.icon className={cn('w-5 h-5', cat.color)} />
+                        <div className="w-10 h-10 flex items-center justify-center">
+                          <cat.icon className="w-7 h-7 text-th-fg icon-accent" />
                         </div>
                       )}
                       <span className={cn('px-3 py-1 rounded-full text-[10px] font-bold', sev.bg)}>
@@ -194,7 +194,7 @@ export default function BelirtilerPage() {
       <section className="section-container">
         <AnimatedSection delay={0.2}>
           <div className="glass-card p-8 md:p-12 text-center">
-            <Sparkles className="w-10 h-10 text-brand-500 mx-auto mb-4" />
+            <MessageCircle className="w-10 h-10 text-th-fg icon-accent mx-auto mb-4" />
             <h3 className="text-2xl font-display font-extrabold text-th-fg mb-3">
               Belirtinizi Bulamadınız mı?
             </h3>

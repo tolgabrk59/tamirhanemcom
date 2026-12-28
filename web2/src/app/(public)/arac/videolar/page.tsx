@@ -31,7 +31,6 @@ interface VideoCategory {
   title: string
   description: string
   icon: typeof Cog
-  color: string
   videos: Video[]
 }
 
@@ -41,7 +40,6 @@ const categories: VideoCategory[] = [
     title: 'Temel Bakım',
     description: 'Yağ değişimi, filtre değişimi ve rutin bakım işlemleri',
     icon: Cog,
-    color: 'text-brand-500',
     videos: [
       { id: '1', title: 'Evde Motor Yağı Değişimi Nasıl Yapılır?', youtubeId: 'O1hF25Cowv8', duration: '15:42', channel: 'ChrisFix TR' },
       { id: '2', title: 'Hava Filtresi Değişimi - Tüm Araçlar', youtubeId: 'KjHTMGBv0LA', duration: '8:23', channel: 'Oto Destekçim' },
@@ -54,7 +52,6 @@ const categories: VideoCategory[] = [
     title: 'Fren Sistemi',
     description: 'Balata, disk ve fren hidroliği bakımı',
     icon: Disc3,
-    color: 'text-red-400',
     videos: [
       { id: '5', title: 'Ön Fren Balatası Değişimi', youtubeId: 'HnYVL6kv7Vw', duration: '18:30', channel: 'ChrisFix TR' },
       { id: '6', title: 'Fren Diski Değişimi Rehberi', youtubeId: '6RQ9UabOyDQ', duration: '22:15', channel: 'Oto Destekçim' },
@@ -67,7 +64,6 @@ const categories: VideoCategory[] = [
     title: 'Elektrik Sistemi',
     description: 'Akü, ampul, sigorta ve elektrik arızaları',
     icon: Zap,
-    color: 'text-yellow-400',
     videos: [
       { id: '9', title: 'Araba Aküsü Nasıl Değiştirilir?', youtubeId: 'aS-6TQjF5Po', duration: '11:20', channel: 'Doğan Kabak' },
       { id: '10', title: 'Far Ampulü Değişimi (H7, H4, LED)', youtubeId: 'WEE21NyTqXU', duration: '9:45', channel: 'Otomobil Dünyam' },
@@ -80,7 +76,6 @@ const categories: VideoCategory[] = [
     title: 'Motor Bakımı',
     description: 'Buji, kayış, termostat ve motor parçaları',
     icon: Flame,
-    color: 'text-orange-400',
     videos: [
       { id: '13', title: 'Buji Değişimi ve Kontrolü', youtubeId: 'qCZP3UVoWGE', duration: '10:15', channel: 'ChrisFix TR' },
       { id: '14', title: 'V Kayış (Triger Kayışı) Değişimi', youtubeId: 'iJ3c3h9Lp8s', duration: '25:40', channel: 'Benzin TV' },
@@ -93,7 +88,6 @@ const categories: VideoCategory[] = [
     title: 'Süspansiyon',
     description: 'Amortisör, rotil, rot başı ve şasi parçaları',
     icon: ArrowUpDown,
-    color: 'text-blue-400',
     videos: [
       { id: '17', title: 'Ön Amortisör Değişimi', youtubeId: 'sT0RG3_owQY', duration: '28:15', channel: 'Doğan Kabak' },
       { id: '18', title: 'Rotil ve Rot Başı Değişimi', youtubeId: 'X7xAq4Y0M4c', duration: '19:45', channel: 'Oto Destekçim' },
@@ -106,7 +100,6 @@ const categories: VideoCategory[] = [
     title: 'Lastik ve Jant',
     description: 'Lastik değişimi, tamir ve bakımı',
     icon: CircleDot,
-    color: 'text-purple-400',
     videos: [
       { id: '21', title: 'Yolda Lastik Patlaması - Stepne Takma', youtubeId: 'joBmbh0AGSQ', duration: '12:40', channel: 'ChrisFix TR' },
       { id: '22', title: 'Lastik Tamir Kiti Kullanımı', youtubeId: 'QR3BkYQxVeE', duration: '8:15', channel: 'Otomobil Dünyam' },
@@ -233,8 +226,8 @@ export default function VideoContentPage() {
               <div className="glass-card overflow-hidden">
                 {/* Category Header */}
                 <div className="p-4 md:p-5 border-b border-th-border/10 flex items-center gap-3 md:gap-4">
-                  <div className={cn('w-10 h-10 rounded-xl bg-th-overlay/[0.05] flex items-center justify-center', category.color)}>
-                    <category.icon className="w-5 h-5" />
+                  <div className="w-10 h-10 flex items-center justify-center">
+                    <category.icon className="w-7 h-7 text-th-fg icon-accent" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <h2 className="text-lg font-display font-bold text-th-fg">{category.title}</h2>
@@ -268,7 +261,7 @@ export default function VideoContentPage() {
                             <VideoThumb youtubeId={video.youtubeId} title={video.title} />
                             <div className="absolute inset-0 bg-black/40 group-hover:bg-black/50 transition-colors flex items-center justify-center">
                               <div className="w-12 h-12 bg-brand-500 rounded-full flex items-center justify-center group-hover:scale-110 transition-transform shadow-glow-sm">
-                                <Play className="w-5 h-5 text-white fill-white ml-0.5" />
+                                <Play className="w-5 h-5 text-brand-950 fill-brand-950 ml-0.5" />
                               </div>
                             </div>
                             <div className="absolute bottom-2 right-2 bg-black/80 px-2 py-0.5 rounded text-white text-xs font-medium">
@@ -301,8 +294,8 @@ export default function VideoContentPage() {
         <AnimatedSection delay={0.3}>
           <div className="glass-card p-6 md:p-8 border-brand-500/20">
             <div className="flex items-start gap-4 mb-6">
-              <div className="w-12 h-12 rounded-2xl bg-brand-500/10 flex items-center justify-center shrink-0">
-                <Lightbulb className="w-6 h-6 text-brand-500" />
+              <div className="w-12 h-12 flex items-center justify-center shrink-0">
+                <Lightbulb className="w-7 h-7 text-th-fg icon-accent" />
               </div>
               <h3 className="text-xl font-display font-extrabold text-th-fg">Kendin Yap İpuçları</h3>
             </div>
@@ -314,7 +307,7 @@ export default function VideoContentPage() {
                 'Güvenlik ekipmanlarınızı (eldiven, gözlük) kullanmayı ihmal etmeyin',
               ].map((tip, i) => (
                 <div key={i} className="flex items-start gap-3">
-                  <CheckCircle2 className="w-5 h-5 text-green-400 shrink-0 mt-0.5" />
+                  <CheckCircle2 className="w-5 h-5 text-green-700 dark:text-green-400 shrink-0 mt-0.5" />
                   <p className="text-sm text-th-fg">{tip}</p>
                 </div>
               ))}

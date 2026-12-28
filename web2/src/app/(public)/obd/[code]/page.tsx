@@ -188,7 +188,7 @@ export default function ObdCodePage() {
         <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
         <section className="section-container">
           <div className="glass-card p-12 text-center">
-            <Loader2 className="w-8 h-8 text-brand-500 animate-spin mx-auto mb-4" />
+            <Loader2 className="w-8 h-8 text-th-fg icon-accent animate-spin mx-auto mb-4" />
             <p className="text-th-fg-sub">
               <span className="text-brand-500 font-display font-bold">{code}</span>{' '}
               kodu yükleniyor...
@@ -205,8 +205,8 @@ export default function ObdCodePage() {
         <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
         <section className="section-container">
           <div className="glass-card p-12 text-center">
-            <div className="w-16 h-16 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center mx-auto mb-6">
-              <AlertTriangle className="w-8 h-8 text-red-400" />
+            <div className="w-16 h-16 flex items-center justify-center mx-auto mb-6">
+              <AlertTriangle className="w-10 h-10 text-red-600 dark:text-red-400" />
             </div>
             <h1 className="text-2xl font-display font-extrabold text-th-fg mb-3">
               OBD Kodu Bulunamadı
@@ -295,7 +295,7 @@ export default function ObdCodePage() {
                 <div className="section-divider mb-6" />
                 <div className="mb-6">
                   <div className="flex items-center gap-2 mb-3">
-                    <Info className="w-5 h-5 text-brand-500" />
+                    <Info className="w-5 h-5 text-th-fg icon-accent" />
                     <h2 className="text-lg font-display font-bold text-th-fg">
                       Açıklama
                     </h2>
@@ -318,7 +318,7 @@ export default function ObdCodePage() {
             <AnimatedSection delay={0.1}>
               <div className="glass-card p-6 md:p-8 h-full">
                 <div className="flex items-center gap-2 mb-4">
-                  <AlertTriangle className="w-5 h-5 text-red-400" />
+                  <AlertTriangle className="w-5 h-5 text-red-600 dark:text-red-400" />
                   <h2 className="text-lg font-display font-bold text-th-fg">
                     Olası Nedenler
                   </h2>
@@ -342,7 +342,7 @@ export default function ObdCodePage() {
             <AnimatedSection delay={0.15}>
               <div className="glass-card p-6 md:p-8 h-full">
                 <div className="flex items-center gap-2 mb-4">
-                  <Wrench className="w-5 h-5 text-green-400" />
+                  <Wrench className="w-5 h-5 text-th-fg icon-accent" />
                   <h2 className="text-lg font-display font-bold text-th-fg">
                     Çözüm Önerileri
                   </h2>
@@ -369,7 +369,7 @@ export default function ObdCodePage() {
           <AnimatedSection delay={0.2}>
             <div className="glass-card p-6 md:p-8">
               <div className="flex items-center gap-2 mb-4">
-                <DollarSign className="w-5 h-5 text-brand-500" />
+                <DollarSign className="w-5 h-5 text-th-fg icon-accent" />
                 <h2 className="text-lg font-display font-bold text-th-fg">
                   Tahmini Maliyet
                 </h2>
@@ -399,7 +399,7 @@ export default function ObdCodePage() {
               href="/ai/ariza-tespit"
               className="glass-card p-5 text-center hover:-translate-y-1 hover:shadow-glow-sm transition-all duration-300 group"
             >
-              <ShieldAlert className="w-8 h-8 text-brand-500 mx-auto mb-3 group-hover:scale-110 transition-transform" />
+              <ShieldAlert className="w-8 h-8 text-th-fg icon-accent mx-auto mb-3 group-hover:scale-110 transition-transform" />
               <h3 className="text-sm font-display font-bold text-th-fg mb-1">
                 AI ile Teşhis
               </h3>
@@ -412,7 +412,7 @@ export default function ObdCodePage() {
               href="/servis-ara"
               className="glass-card p-5 text-center hover:-translate-y-1 hover:shadow-glow-sm transition-all duration-300 group"
             >
-              <Search className="w-8 h-8 text-brand-500 mx-auto mb-3 group-hover:scale-110 transition-transform" />
+              <Search className="w-8 h-8 text-th-fg icon-accent mx-auto mb-3 group-hover:scale-110 transition-transform" />
               <h3 className="text-sm font-display font-bold text-th-fg mb-1">
                 Servis Bul
               </h3>
@@ -425,7 +425,7 @@ export default function ObdCodePage() {
               href="/obd"
               className="glass-card p-5 text-center hover:-translate-y-1 hover:shadow-glow-sm transition-all duration-300 group"
             >
-              <Activity className="w-8 h-8 text-brand-500 mx-auto mb-3 group-hover:scale-110 transition-transform" />
+              <Activity className="w-8 h-8 text-th-fg icon-accent mx-auto mb-3 group-hover:scale-110 transition-transform" />
               <h3 className="text-sm font-display font-bold text-th-fg mb-1">
                 Diğer OBD Kodları
               </h3>

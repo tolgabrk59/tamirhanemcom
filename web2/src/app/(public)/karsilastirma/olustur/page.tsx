@@ -293,7 +293,7 @@ function ComparisonSelector({
         {/* Validation Status */}
         {isValidating && (
           <div className="flex items-center gap-2 p-3 rounded-xl bg-brand-500/10 border border-brand-500/20">
-            <Loader2 className="w-4 h-4 text-brand-500 animate-spin" />
+            <Loader2 className="w-4 h-4 text-th-fg icon-accent animate-spin" />
             <span className="text-sm text-brand-500">Araç bilgisi doğrulanıyor...</span>
           </div>
         )}
@@ -301,7 +301,7 @@ function ComparisonSelector({
         {validationResult && !validationResult.valid && !isValidating && (
           <div className="p-4 rounded-xl bg-yellow-500/10 border border-yellow-500/20">
             <div className="flex items-start gap-3">
-              <AlertTriangle className="w-5 h-5 text-yellow-400 shrink-0 mt-0.5" />
+              <AlertTriangle className="w-5 h-5 text-amber-700 dark:text-yellow-400 shrink-0 mt-0.5" />
               <div>
                 <h4 className="font-display font-bold text-yellow-400 text-sm mb-1">Geçersiz Yıl/Model Kombinasyonu</h4>
                 <p className="text-xs text-th-fg-sub">
@@ -319,7 +319,7 @@ function ComparisonSelector({
 
         {validationResult && validationResult.valid && !isValidating && (
           <div className="flex items-center gap-2 p-3 rounded-xl bg-green-500/10 border border-green-500/20">
-            <CheckCircle2 className="w-5 h-5 text-green-400" />
+            <CheckCircle2 className="w-5 h-5 text-green-700 dark:text-green-400" />
             <span className="text-sm text-green-400">
               Geçerli araç kombinasyonu
               {validationResult.production_years && (
@@ -364,7 +364,7 @@ export default function KarsilastirmaOlusturPage() {
         <AnimatedSection>
           <div className="text-center">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-500/10 border border-brand-500/20 mb-6">
-              <ArrowLeftRight className="w-4 h-4 text-brand-500" />
+              <ArrowLeftRight className="w-4 h-4 text-th-fg icon-accent" />
               <span className="text-sm font-semibold text-brand-500">Yeni Karşılaştırma</span>
             </div>
             <h1 className="text-4xl md:text-5xl font-display font-extrabold mb-4">
@@ -457,7 +457,7 @@ export default function KarsilastirmaOlusturPage() {
                   {car1.brand} {car1.model} ({car1.year}) vs {car2.brand} {car2.model} ({car2.year})
                 </p>
                 <div className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-yellow-500/10 border border-yellow-500/20">
-                  <Info className="w-4 h-4 text-yellow-400 shrink-0" />
+                  <Info className="w-4 h-4 text-amber-700 dark:text-yellow-400 shrink-0" />
                   <p className="text-xs text-yellow-400/90">
                     Karşılaştırma yapay zeka tarafından yapıldığı için 1-2 dakika sürebilir.
                   </p>
@@ -473,8 +473,8 @@ export default function KarsilastirmaOlusturPage() {
         <AnimatedSection delay={0.25}>
           <div className="glass-card p-6 md:p-8">
             <div className="flex items-start gap-4">
-              <div className="w-10 h-10 rounded-xl bg-brand-500/10 border border-brand-500/20 flex items-center justify-center shrink-0">
-                <Info className="w-5 h-5 text-brand-500" />
+              <div className="w-10 h-10 flex items-center justify-center shrink-0">
+                <Info className="w-7 h-7 text-th-fg icon-accent" />
               </div>
               <div>
                 <h3 className="text-base font-display font-bold text-th-fg mb-2">Nasıl Çalışır?</h3>

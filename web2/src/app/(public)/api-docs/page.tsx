@@ -156,7 +156,7 @@ export default function ApiDocsPage() {
         <AnimatedSection>
           <div className="text-center">
             <div className="inline-flex items-center gap-2 bg-brand-500/10 border border-brand-500/20 px-4 py-2 rounded-full mb-6">
-              <Code2 className="w-4 h-4 text-brand-500" />
+              <Code2 className="w-4 h-4 text-th-fg icon-accent" />
               <span className="text-sm font-semibold text-brand-500">
                 Geliştiriciler İçin
               </span>
@@ -179,7 +179,7 @@ export default function ApiDocsPage() {
             return (
               <AnimatedSection key={feature.title} delay={idx * 0.1}>
                 <div className="glass-card h-full p-6 text-center hover:-translate-y-1 hover:shadow-glow-sm transition-all duration-300">
-                  <Icon className="w-8 h-8 text-brand-500 mx-auto mb-3" />
+                  <Icon className="w-8 h-8 text-th-fg icon-accent mx-auto mb-3" />
                   <h3 className="font-display font-bold text-th-fg mb-1">
                     {feature.title}
                   </h3>
@@ -198,7 +198,7 @@ export default function ApiDocsPage() {
         <AnimatedSection delay={0.1}>
           <div className="glass-card p-6 md:p-8">
             <div className="flex items-center gap-3 mb-4">
-              <Code2 className="w-5 h-5 text-brand-500" />
+              <Code2 className="w-5 h-5 text-th-fg icon-accent" />
               <h2 className="text-xl font-display font-bold text-th-fg">
                 OpenAPI Spesifikasyonu
               </h2>
@@ -216,7 +216,7 @@ export default function ApiDocsPage() {
                 className="p-2 rounded-lg hover:bg-brand-500/10 transition-colors"
               >
                 {copiedPath === '/api/openapi.json' ? (
-                  <Check className="w-4 h-4 text-emerald-400" />
+                  <Check className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
                 ) : (
                   <Copy className="w-4 h-4 text-th-fg-muted" />
                 )}
@@ -275,7 +275,7 @@ export default function ApiDocsPage() {
                         className="p-1.5 rounded-lg hover:bg-brand-500/10 transition-colors sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100"
                       >
                         {copiedPath === ep.path ? (
-                          <Check className="w-3.5 h-3.5 text-emerald-400" />
+                          <Check className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
                         ) : (
                           <Copy className="w-3.5 h-3.5 text-th-fg-muted" />
                         )}
@@ -293,7 +293,7 @@ export default function ApiDocsPage() {
         <AnimatedSection delay={0.5}>
           <div className="glass-card p-6 border-amber-500/20">
             <div className="flex items-start gap-3">
-              <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+              <AlertTriangle className="w-5 h-5 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
               <div>
                 <h4 className="font-semibold text-amber-400 text-sm mb-1">
                   Geliştirme Aşamasında

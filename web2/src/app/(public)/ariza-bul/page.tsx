@@ -17,7 +17,6 @@ import {
 } from '@/components/icons'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import ResponsiveRow from '@/components/shared/ResponsiveRow'
-import { cn } from '@/lib/utils'
 import Link from 'next/link'
 
 const symptoms = [
@@ -28,7 +27,6 @@ const symptoms = [
     icon: AlertTriangle,
     relatedCodes: ['P0300', 'P0301', 'P0302'],
     possibleCauses: ['Buji arızası', 'Ateşleme bobini', 'Vakum kaçağı'],
-    color: 'text-red-400',
   },
   {
     id: 2,
@@ -37,7 +35,6 @@ const symptoms = [
     icon: Zap,
     relatedCodes: ['P0171', 'P0101', 'P0300'],
     possibleCauses: ['Yakıt sistemi sorunu', 'Hava filtresi tıkalı', 'Turbo arızası'],
-    color: 'text-yellow-400',
   },
   {
     id: 3,
@@ -46,7 +43,6 @@ const symptoms = [
     icon: AlertTriangle,
     relatedCodes: ['P0420', 'P0455', 'P0171'],
     possibleCauses: ['Çeşitli motor ve emisyon sorunları'],
-    color: 'text-orange-400',
   },
   {
     id: 4,
@@ -55,7 +51,6 @@ const symptoms = [
     icon: Fuel,
     relatedCodes: ['P0171', 'P0172', 'P0128'],
     possibleCauses: ['Oksijen sensörü', 'MAF sensörü', 'Termostat'],
-    color: 'text-green-400',
   },
   {
     id: 5,
@@ -64,7 +59,6 @@ const symptoms = [
     icon: Wind,
     relatedCodes: ['P0420', 'P0300'],
     possibleCauses: ['Zengin yakıt karışımı', 'Yağ yakma', 'Soğutma suyu kaçağı'],
-    color: 'text-blue-400',
   },
   {
     id: 6,
@@ -73,7 +67,6 @@ const symptoms = [
     icon: KeyRound,
     relatedCodes: ['P0340', 'P0335'],
     possibleCauses: ['Akü zayıf', 'Marş motoru', 'Yakıt pompası'],
-    color: 'text-purple-400',
   },
   {
     id: 7,
@@ -82,7 +75,6 @@ const symptoms = [
     icon: Volume2,
     relatedCodes: ['P0300', 'P0340'],
     possibleCauses: ['Rulman aşınması', 'Kayış gevşemesi', 'Egzoz kaçağı'],
-    color: 'text-pink-400',
   },
   {
     id: 8,
@@ -91,7 +83,6 @@ const symptoms = [
     icon: Thermometer,
     relatedCodes: ['P0128', 'P0217'],
     possibleCauses: ['Termostat arızası', 'Su pompası', 'Radyatör kaçağı'],
-    color: 'text-red-400',
   },
 ]
 
@@ -131,7 +122,7 @@ export default function ArizaBulPage() {
               <span className="text-th-fg">Arıza Bul</span>
             </nav>
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-500/10 border border-brand-500/20 mb-6">
-              <AlertTriangle className="w-4 h-4 text-brand-500" />
+              <AlertTriangle className="w-4 h-4 text-th-fg icon-accent" />
               <span className="text-sm font-semibold text-brand-500">Arıza Teşhis</span>
             </div>
             <h1 className="text-4xl md:text-5xl font-display font-extrabold mb-4">
@@ -161,8 +152,8 @@ export default function ArizaBulPage() {
                 whileHover={{ y: -4 }}
                 transition={{ duration: 0.2 }}
               >
-                <div className={cn('w-12 h-12 rounded-xl bg-th-overlay/[0.05] flex items-center justify-center mb-4', symptom.color)}>
-                  <symptom.icon className="w-6 h-6" />
+                <div className="w-12 h-12 flex items-center mb-4">
+                  <symptom.icon className="w-7 h-7 text-th-fg icon-accent" />
                 </div>
                 <h3 className="text-base font-display font-bold text-th-fg mb-2 group-hover:text-brand-500 transition-colors">
                   {symptom.title}

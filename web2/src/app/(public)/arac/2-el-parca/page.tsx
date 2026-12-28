@@ -10,8 +10,8 @@ export default function SecondHandPartsPage() {
       <section className="section-container w-full">
         <AnimatedSection>
           <div className="glass-card max-w-xl mx-auto p-8 md:p-12 text-center">
-            <div className="w-16 h-16 rounded-2xl bg-brand-500/10 flex items-center justify-center mx-auto mb-6">
-              <Wrench className="w-8 h-8 text-brand-500" />
+            <div className="w-16 h-16 flex items-center justify-center mx-auto mb-6">
+              <Wrench className="w-10 h-10 text-th-fg icon-accent" />
             </div>
             <h1 className="text-3xl md:text-4xl font-display font-extrabold text-th-fg mb-4">
               2. El Yedek Parça

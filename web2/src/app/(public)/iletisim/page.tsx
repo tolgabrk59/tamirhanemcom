@@ -132,8 +132,8 @@ export default function IletisimPage() {
       <div className="min-h-screen pt-24 pb-16 flex items-center justify-center">
         <AnimatedSection>
           <div className="glass-card p-8 md:p-12 max-w-md w-full text-center">
-            <div className="w-20 h-20 bg-brand-500/10 rounded-full flex items-center justify-center mx-auto mb-6">
-              <CheckCircle className="w-10 h-10 text-brand-500" />
+            <div className="w-20 h-20 flex items-center justify-center mx-auto mb-6">
+              <CheckCircle className="w-10 h-10 text-th-fg icon-accent" />
             </div>
             <h1 className="text-2xl font-display font-extrabold text-th-fg mb-3">
               Mesajınız Alındı!
@@ -162,7 +162,7 @@ export default function IletisimPage() {
         <AnimatedSection>
           <div className="text-center">
             <div className="inline-flex items-center gap-2 bg-brand-500/10 border border-brand-500/20 px-4 py-2 rounded-full mb-6">
-              <MessageSquare className="w-4 h-4 text-brand-500" />
+              <MessageSquare className="w-4 h-4 text-th-fg icon-accent" />
               <span className="text-sm font-semibold text-brand-500">
                 Bize Ulaşın
               </span>
@@ -312,8 +312,8 @@ export default function IletisimPage() {
             <AnimatedSection direction="right" delay={0.1}>
               <div className="glass-card p-6 md:p-8 border-brand-500/20">
                 <div className="flex items-center gap-3 mb-4">
-                  <div className="w-12 h-12 bg-brand-500/10 rounded-xl flex items-center justify-center">
-                    <Megaphone className="w-6 h-6 text-brand-500" />
+                  <div className="w-12 h-12 flex items-center justify-center">
+                    <Megaphone className="w-7 h-7 text-th-fg icon-accent" />
                   </div>
                   <h3 className="text-xl font-display font-bold text-th-fg">
                     Reklam ve İşbirlikleri
@@ -326,7 +326,7 @@ export default function IletisimPage() {
                 <div className="space-y-2 mb-5">
                   {['Banner Reklamları', 'Sponsorlu İçerikler', 'Marka Ortaklıkları'].map((item) => (
                     <div key={item} className="flex items-center gap-2 text-sm text-th-fg-sub">
-                      <CheckCircle className="w-4 h-4 text-brand-500 shrink-0" />
+                      <CheckCircle className="w-4 h-4 text-th-fg icon-accent shrink-0" />
                       {item}
                     </div>
                   ))}
@@ -352,8 +352,8 @@ export default function IletisimPage() {
                     const Icon = info.icon
                     return (
                       <div key={info.title} className="flex items-start gap-4">
-                        <div className="w-10 h-10 bg-brand-500/10 rounded-xl flex items-center justify-center shrink-0">
-                          <Icon className="w-5 h-5 text-brand-500" />
+                        <div className="w-10 h-10 flex items-center justify-center shrink-0">
+                          <Icon className="w-7 h-7 text-th-fg icon-accent" />
                         </div>
                         <div>
                           <h4 className="font-semibold text-th-fg text-sm">

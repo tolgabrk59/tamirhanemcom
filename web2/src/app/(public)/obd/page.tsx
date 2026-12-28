@@ -183,7 +183,7 @@ export default function OBDPage() {
               {/* Açıklama */}
               <div className="mb-8">
                 <div className="flex items-center gap-2 mb-3">
-                  <Info className="w-5 h-5 text-brand-500" />
+                  <Info className="w-5 h-5 text-th-fg icon-accent" />
                   <h3 className="text-lg font-display font-bold text-th-fg">Açıklama</h3>
                 </div>
                 <p className="text-th-fg leading-relaxed text-sm">
@@ -195,7 +195,7 @@ export default function OBDPage() {
                 {/* Olası Nedenler */}
                 <div>
                   <div className="flex items-center gap-2 mb-3">
-                    <AlertTriangle className="w-5 h-5 text-red-400" />
+                    <AlertTriangle className="w-5 h-5 text-red-600 dark:text-red-400" />
                     <h3 className="text-lg font-display font-bold text-th-fg">Olası Nedenler</h3>
                   </div>
                   <ol className="space-y-2.5">
@@ -213,7 +213,7 @@ export default function OBDPage() {
                 {/* Belirtiler */}
                 <div>
                   <div className="flex items-center gap-2 mb-3">
-                    <Search className="w-5 h-5 text-yellow-400" />
+                    <Search className="w-5 h-5 text-th-fg icon-accent" />
                     <h3 className="text-lg font-display font-bold text-th-fg">Belirtiler</h3>
                   </div>
                   <ul className="space-y-2.5">
@@ -230,7 +230,7 @@ export default function OBDPage() {
               {/* Tahmini Maliyet */}
               <div className="mb-8">
                 <div className="flex items-center gap-2 mb-3">
-                  <DollarSign className="w-5 h-5 text-brand-500" />
+                  <DollarSign className="w-5 h-5 text-th-fg icon-accent" />
                   <h3 className="text-lg font-display font-bold text-th-fg">Tahmini Maliyet</h3>
                 </div>
                 <div className="glass-card p-5">
@@ -249,7 +249,7 @@ export default function OBDPage() {
               {/* Related Codes */}
               <div>
                 <div className="flex items-center gap-2 mb-3">
-                  <Link2 className="w-5 h-5 text-brand-500" />
+                  <Link2 className="w-5 h-5 text-th-fg icon-accent" />
                   <h3 className="text-lg font-display font-bold text-th-fg">İlişkili Kodlar</h3>
                 </div>
                 <div className="flex flex-wrap gap-3">

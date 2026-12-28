@@ -185,15 +185,15 @@ export default function KronikSorunlarPage() {
             </p>
             <div className="flex flex-wrap gap-3 justify-center">
               <div className="glass-card px-4 py-2 inline-flex items-center gap-2 text-sm">
-                <MessageSquare className="w-4 h-4 text-brand-500" />
+                <MessageSquare className="w-4 h-4 text-th-fg icon-accent" />
                 <span className="text-th-fg-sub">15,000+ Şikayet</span>
               </div>
               <div className="glass-card px-4 py-2 inline-flex items-center gap-2 text-sm">
-                <Star className="w-4 h-4 text-brand-500" />
+                <Star className="w-4 h-4 text-th-fg icon-accent" />
                 <span className="text-th-fg-sub">Gerçek Kullanıcı Verileri</span>
               </div>
               <div className="glass-card px-4 py-2 inline-flex items-center gap-2 text-sm">
-                <DollarSign className="w-4 h-4 text-brand-500" />
+                <DollarSign className="w-4 h-4 text-th-fg icon-accent" />
                 <span className="text-th-fg-sub">Tahmini Maliyet</span>
               </div>
             </div>
@@ -328,7 +328,7 @@ export default function KronikSorunlarPage() {
                                 </span>
                               )}
                               {Number(problem.recall_count) > 0 && (
-                                <span className="text-[10px] px-2 py-0.5 rounded bg-purple-500/10 text-purple-400 border border-purple-500/20">
+                                <span className="text-[10px] px-2 py-0.5 rounded bg-th-overlay/[0.05] text-th-fg border border-th-border/20">
                                   Geri Çağırma
                                 </span>
                               )}
@@ -340,7 +340,7 @@ export default function KronikSorunlarPage() {
                             {/* Problem Description */}
                             <div className="p-4 rounded-xl bg-red-500/5 border border-red-500/10">
                               <div className="flex items-start gap-2">
-                                <FileWarning className="w-4 h-4 text-red-400 mt-0.5 shrink-0" />
+                                <FileWarning className="w-4 h-4 text-red-600 dark:text-red-400 mt-0.5 shrink-0" />
                                 <div>
                                   <h4 className="font-display font-bold text-th-fg text-sm mb-1">Sorun Açıklaması</h4>
                                   <p className="text-th-fg-sub text-sm leading-relaxed">{problem.title}</p>
@@ -352,7 +352,7 @@ export default function KronikSorunlarPage() {
                             {complaints.length > 0 && (
                               <div className="p-4 rounded-xl bg-brand-500/5 border border-brand-500/10">
                                 <div className="flex items-start gap-2">
-                                  <MessageSquare className="w-4 h-4 text-brand-500 mt-0.5 shrink-0" />
+                                  <MessageSquare className="w-4 h-4 text-th-fg icon-accent mt-0.5 shrink-0" />
                                   <div className="flex-1">
                                     <h4 className="font-display font-bold text-th-fg text-sm mb-2">Belirtiler / Şikayetler</h4>
                                     <ul className="space-y-1">
@@ -388,7 +388,7 @@ export default function KronikSorunlarPage() {
                                 )}
                                 {Number(problem.recall_count) > 0 && (
                                   <div className="glass-card px-4 py-2 text-center">
-                                    <div className="text-lg font-display font-bold text-purple-400">{problem.recall_count}</div>
+                                    <div className="text-lg font-display font-bold text-th-fg">{problem.recall_count}</div>
                                     <div className="text-[10px] text-th-fg-muted">Geri Çağırma</div>
                                   </div>
                                 )}
@@ -399,7 +399,7 @@ export default function KronikSorunlarPage() {
                             {problem.estimated_cost_band && (
                               <div className="p-4 rounded-xl bg-green-500/5 border border-green-500/10">
                                 <div className="flex items-center gap-2">
-                                  <DollarSign className="w-4 h-4 text-green-400" />
+                                  <DollarSign className="w-4 h-4 text-th-fg icon-accent" />
                                   <span className="font-display font-bold text-th-fg text-sm">Tahmini Maliyet:</span>
                                   <span className="text-green-400 font-semibold text-sm">{problem.estimated_cost_band}</span>
                                 </div>
@@ -432,8 +432,8 @@ export default function KronikSorunlarPage() {
                     type="button"
                     className="glass-card w-full h-full p-5 text-center hover:-translate-y-1 hover:shadow-glow-sm transition-all duration-300 group"
                   >
-                    <div className="w-12 h-12 rounded-xl bg-brand-500/10 border border-brand-500/20 flex items-center justify-center mx-auto mb-3">
-                      <Car className="w-6 h-6 text-brand-500" />
+                    <div className="w-12 h-12 flex items-center justify-center mx-auto mb-3">
+                      <Car className="w-7 h-7 text-th-fg icon-accent" />
                     </div>
                     <h3 className="font-display font-bold text-th-fg text-sm mb-1 group-hover:text-brand-500 transition-colors">
                       {brand.name}
@@ -456,7 +456,7 @@ export default function KronikSorunlarPage() {
                 {/* Yola Geri Don */}
                 <div>
                   <div className="flex items-center gap-2 mb-4 pb-3 border-b border-th-border/10">
-                    <Wrench className="w-4 h-4 text-brand-500" />
+                    <Wrench className="w-4 h-4 text-th-fg icon-accent" />
                     <h3 className="text-sm font-display font-bold text-th-fg">Yola Geri Dön</h3>
                   </div>
                   <ul className="space-y-3">
@@ -473,7 +473,7 @@ export default function KronikSorunlarPage() {
                 {/* Arac Arastir */}
                 <div>
                   <div className="flex items-center gap-2 mb-4 pb-3 border-b border-th-border/10">
-                    <BookOpen className="w-4 h-4 text-brand-500" />
+                    <BookOpen className="w-4 h-4 text-th-fg icon-accent" />
                     <h3 className="text-sm font-display font-bold text-th-fg">Araç Araştır</h3>
                   </div>
                   <ul className="space-y-3">
@@ -490,7 +490,7 @@ export default function KronikSorunlarPage() {
                 {/* Daha Fazlasi */}
                 <div>
                   <div className="flex items-center gap-2 mb-4 pb-3 border-b border-th-border/10">
-                    <Star className="w-4 h-4 text-brand-500" />
+                    <Star className="w-4 h-4 text-th-fg icon-accent" />
                     <h3 className="text-sm font-display font-bold text-th-fg">Daha Fazlası</h3>
                   </div>
                   <ul className="space-y-3">

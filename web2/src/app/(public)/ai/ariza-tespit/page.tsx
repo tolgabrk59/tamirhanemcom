@@ -170,8 +170,8 @@ export default function ArizaTespitPage() {
       <section className="section-container mb-12">
         <AnimatedSection>
           <div className="text-center">
-            <div className="w-16 h-16 rounded-2xl bg-brand-500/10 border border-brand-500/20 flex items-center justify-center mx-auto mb-6">
-              <Cpu className="w-8 h-8 text-brand-500" />
+            <div className="w-16 h-16 flex items-center justify-center mx-auto mb-6">
+              <Cpu className="w-10 h-10 text-th-fg icon-accent" />
             </div>
             <h1 className="text-4xl md:text-5xl font-display font-extrabold mb-4">
               AI Arıza <span className="text-gold">Tespiti</span>
@@ -190,8 +190,8 @@ export default function ArizaTespitPage() {
           {infoCards.map((card, index) => (
             <AnimatedSection key={card.title} delay={0.1 + index * 0.08}>
               <div className="glass-card p-6 h-full hover:-translate-y-1 hover:shadow-glow-sm transition-all duration-300">
-                <div className="w-12 h-12 rounded-xl bg-brand-500/10 border border-brand-500/20 flex items-center justify-center mb-4">
-                  <card.icon className="w-6 h-6 text-brand-500" />
+                <div className="w-12 h-12 flex items-center mb-4">
+                  <card.icon className="w-7 h-7 text-th-fg icon-accent" />
                 </div>
                 <h3 className="text-lg font-display font-bold text-th-fg mb-2">
                   {card.title}
@@ -211,8 +211,8 @@ export default function ArizaTespitPage() {
             {step === 'phone' && (
               <div className="p-8 md:p-12">
                 <div className="max-w-md mx-auto text-center">
-                  <div className="w-20 h-20 rounded-full bg-brand-500/10 border-2 border-brand-500 flex items-center justify-center mx-auto mb-6">
-                    <Phone className="w-10 h-10 text-brand-500" />
+                  <div className="w-20 h-20 flex items-center justify-center mx-auto mb-6">
+                    <Phone className="w-10 h-10 text-th-fg icon-accent" />
                   </div>
 
                   <h2 className="text-2xl md:text-3xl font-display font-extrabold text-th-fg mb-4">
@@ -276,7 +276,7 @@ export default function ArizaTespitPage() {
 
                   <div className="mt-8 pt-8 border-t border-th-border/10">
                     <div className="flex items-start gap-3 text-sm text-th-fg-sub text-left">
-                      <ShieldCheck className="w-5 h-5 text-brand-500 flex-shrink-0 mt-0.5" />
+                      <ShieldCheck className="w-5 h-5 text-th-fg icon-accent flex-shrink-0 mt-0.5" />
                       <p>
                         <strong className="text-th-fg">SMS ile Doğrulama:</strong>{' '}
                         Telefonunuza 6 haneli bir doğrulama kodu göndereceğiz.
@@ -291,8 +291,8 @@ export default function ArizaTespitPage() {
             {step === 'otp' && (
               <div className="p-8 md:p-12">
                 <div className="max-w-md mx-auto text-center">
-                  <div className="w-20 h-20 rounded-full bg-green-500/10 border-2 border-green-500 flex items-center justify-center mx-auto mb-6">
-                    <ShieldCheck className="w-10 h-10 text-green-500" />
+                  <div className="w-20 h-20 flex items-center justify-center mx-auto mb-6">
+                    <ShieldCheck className="w-10 h-10 text-green-700 dark:text-green-400" />
                   </div>
 
                   <h2 className="text-2xl md:text-3xl font-display font-extrabold text-th-fg mb-4">

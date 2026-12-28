@@ -119,7 +119,7 @@ test('IntroModal source: flags fetched only while open, no hardcoded promises, o
   assert.ok(src.includes("onClick={()=>finish('guest')}"), 'skip/close stays usable while pending')
   assert.ok(src.includes('{anyActive') && src.includes("'Hesap oluştur ve aracını ekle; hizmetler açıldığında hazır ol.'"), 'all-off final slide makes no booking claim')
   assert.ok(src.includes('anyActive:plan.services.some(s=>s.active)'), 'final slide is told whether anything is open')
-  assert.ok(src.includes("enabled?.includes('all') ? ['all'] : []") && src.includes("all: Sparkles"), 'sixth row bound to the all flag')
+  assert.ok(src.includes("enabled?.includes('all') ? ['all'] : []") && src.includes("all: LayoutGrid"), 'sixth row bound to the all flag')
   assert.ok(src.includes('go(currentSlide+1)') && src.includes("idx===currentSlide?'w-6 bg-brand-500'"), 'footer follows the clamped slide')
   assert.ok(src.includes("location.assign('/hizmet-sec')") && src.includes("'open-login-modal'") && src.includes("window.dispatchEvent(new Event('th-intro-finished'))"), 'guest/login/register navigation kept')
   assert.ok(src.includes("if (token() || localStorage.getItem(seenKey) || document.querySelector('[data-modal-card],dialog[open],[aria-modal=\"true\"]')) return"), 'first-visit guard kept')

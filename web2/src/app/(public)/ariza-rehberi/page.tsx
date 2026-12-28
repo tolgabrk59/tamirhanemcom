@@ -27,21 +27,21 @@ import Link from 'next/link'
 import ResponsiveRow from '@/components/shared/ResponsiveRow'
 
 const commonSymptoms = [
-  { name: 'Kalorifer Çalışmıyor', icon: Thermometer, color: 'text-red-400' },
-  { name: 'Klima Çalışmıyor', icon: Wind, color: 'text-blue-400' },
-  { name: 'Araç Yağ Sızdırıyor', icon: Droplets, color: 'text-yellow-400' },
-  { name: 'Anahtar Dönmüyor', icon: KeyRound, color: 'text-purple-400' },
-  { name: 'Motor Aşırı Isınıyor', icon: Thermometer, color: 'text-orange-400' },
-  { name: 'Rölanti Düzensiz', icon: Gauge, color: 'text-green-400' },
+  { name: 'Kalorifer Çalışmıyor', icon: Thermometer },
+  { name: 'Klima Çalışmıyor', icon: Wind },
+  { name: 'Araç Yağ Sızdırıyor', icon: Droplets },
+  { name: 'Anahtar Dönmüyor', icon: KeyRound },
+  { name: 'Motor Aşırı Isınıyor', icon: Thermometer },
+  { name: 'Rölanti Düzensiz', icon: Gauge },
 ]
 
 const warningLights = [
-  { name: 'Fren Uyarı Lambası', color: 'text-red-400' },
-  { name: 'Soğutma Suyu Seviye Lambası', color: 'text-blue-400' },
-  { name: 'Motor Sıcaklık Lambası', color: 'text-orange-400' },
-  { name: 'ABS Lambası', color: 'text-yellow-400' },
-  { name: 'Çekiş Kontrolü Lambası', color: 'text-green-400' },
-  { name: 'Gaz Kelebeği Lambası', color: 'text-purple-400' },
+  { name: 'Fren Uyarı Lambası', color: 'text-red-600 dark:text-red-400' },
+  { name: 'Soğutma Suyu Seviye Lambası', color: 'text-blue-700 dark:text-blue-400' },
+  { name: 'Motor Sıcaklık Lambası', color: 'text-orange-700 dark:text-orange-400' },
+  { name: 'ABS Lambası', color: 'text-amber-700 dark:text-yellow-400' },
+  { name: 'Çekiş Kontrolü Lambası', color: 'text-amber-700 dark:text-yellow-400' },
+  { name: 'Gaz Kelebeği Lambası', color: 'text-amber-700 dark:text-yellow-400' },
 ]
 
 const moreSymptoms = [
@@ -99,7 +99,7 @@ export default function ArizaRehberiPage() {
         <AnimatedSection>
           <div className="text-center max-w-3xl mx-auto">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-500/10 border border-brand-500/20 mb-6">
-              <AlertTriangle className="w-4 h-4 text-brand-500" />
+              <AlertTriangle className="w-4 h-4 text-th-fg icon-accent" />
               <span className="text-sm font-semibold text-brand-500">Arıza Teşhis</span>
             </div>
             <h1 className="text-4xl md:text-5xl font-display font-extrabold mb-4">
@@ -119,7 +119,7 @@ export default function ArizaRehberiPage() {
                   key={badge.label}
                   className="flex items-center gap-2 px-4 py-2 rounded-full bg-th-overlay/[0.05] border border-th-border/10 text-xs text-th-fg-sub"
                 >
-                  <badge.icon className="w-4 h-4 text-brand-500" />
+                  <badge.icon className="w-4 h-4 text-th-fg icon-accent" />
                   <span>{badge.label}</span>
                 </div>
               ))}
@@ -165,8 +165,8 @@ export default function ArizaRehberiPage() {
                       whileHover={{ y: -4 }}
                       transition={{ duration: 0.2 }}
                     >
-                      <div className="w-12 h-12 rounded-xl bg-orange-500/10 flex items-center justify-center mb-4">
-                        <AlertTriangle className="w-6 h-6 text-orange-400" />
+                      <div className="w-12 h-12 flex items-center mb-4">
+                        <AlertTriangle className="w-7 h-7 text-orange-700 dark:text-orange-400" />
                       </div>
                       <h3 className="text-base font-display font-bold text-th-fg mb-2 group-hover:text-brand-500 transition-colors">
                         Motor Kontrol Lambası Yanıyor
@@ -182,8 +182,8 @@ export default function ArizaRehberiPage() {
                       whileHover={{ y: -4 }}
                       transition={{ duration: 0.2 }}
                     >
-                      <div className="w-12 h-12 rounded-xl bg-red-500/10 flex items-center justify-center mb-4">
-                        <KeyRound className="w-6 h-6 text-red-400" />
+                      <div className="w-12 h-12 flex items-center mb-4">
+                        <KeyRound className="w-7 h-7 text-th-fg icon-accent" />
                       </div>
                       <h3 className="text-base font-display font-bold text-th-fg mb-2 group-hover:text-brand-500 transition-colors">
                         Araç Çalışmıyor
@@ -216,8 +216,8 @@ export default function ArizaRehberiPage() {
                         whileHover={{ y: -3 }}
                         transition={{ duration: 0.2 }}
                       >
-                        <div className={cn('w-10 h-10 rounded-xl bg-th-overlay/[0.05] flex items-center justify-center mx-auto mb-3', symptom.color)}>
-                          <symptom.icon className="w-5 h-5" />
+                        <div className="w-10 h-10 flex items-center justify-center mx-auto mb-3">
+                          <symptom.icon className="w-7 h-7 text-th-fg icon-accent" />
                         </div>
                         <h3 className="text-xs font-display font-bold text-th-fg group-hover:text-brand-500 transition-colors">
                           {symptom.name}
@@ -266,8 +266,8 @@ export default function ArizaRehberiPage() {
                         whileHover={{ y: -3 }}
                         transition={{ duration: 0.2 }}
                       >
-                        <div className={cn('w-10 h-10 rounded-full bg-th-overlay/[0.08] flex items-center justify-center mx-auto mb-3', light.color)}>
-                          <Eye className="w-5 h-5" />
+                        <div className="w-10 h-10 flex items-center justify-center mx-auto mb-3">
+                          <Eye className={cn('w-7 h-7', light.color)} />
                         </div>
                         <h3 className="text-[11px] font-display font-bold text-th-fg group-hover:text-brand-500 transition-colors">
                           {light.name}
@@ -325,8 +325,8 @@ export default function ArizaRehberiPage() {
             {/* Find a Shop Card */}
             <AnimatedSection delay={0.15}>
               <div className="glass-card p-6 border-brand-500/20">
-                <div className="w-12 h-12 rounded-xl bg-brand-500/10 flex items-center justify-center mb-4">
-                  <MapPin className="w-6 h-6 text-brand-500" />
+                <div className="w-12 h-12 flex items-center mb-4">
+                  <MapPin className="w-7 h-7 text-th-fg icon-accent" />
                 </div>
                 <h3 className="text-lg font-display font-bold text-th-fg mb-2">
                   Onaylı Servis Bul

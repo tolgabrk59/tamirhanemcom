@@ -54,7 +54,7 @@ const tireTypes = [
     title: 'Yaz Lastikleri',
     temp: '+7°C üzeri',
     icon: Sun,
-    color: 'text-yellow-400',
+    color: 'text-amber-700 dark:text-yellow-400',
     description: 'Sıcak havalarda optimum performans ve yakıt tasarrufu',
     pros: ['Düşük yuvarlanma direnci', 'Yüksek kavrama', 'Uzun ömür'],
     cons: ['Soğukta sertleşir', 'Karda tehlikeli'],
@@ -64,7 +64,7 @@ const tireTypes = [
     title: 'Kış Lastikleri',
     temp: '+7°C altı',
     icon: Snowflake,
-    color: 'text-blue-400',
+    color: 'text-blue-700 dark:text-blue-400',
     description: 'Kar, buz ve soğuk koşullarda maksimum güvenlik',
     pros: ['Kar ve buzda kavrama', 'Esnek karışım', 'Güvenli'],
     cons: ['Yazın hızlı aşınır', 'Yüksek yuvarlanma direnci'],
@@ -74,7 +74,7 @@ const tireTypes = [
     title: '4 Mevsim Lastikleri',
     temp: 'Her koşul',
     icon: Globe,
-    color: 'text-green-400',
+    color: 'text-green-700 dark:text-green-400',
     description: 'Yıl boyu kullanım için pratik ve ekonomik çözüm',
     pros: ['Tüm mevsimlerde kullanım', 'Tasarruf sağlar', 'Pratik'],
     cons: ['Uzman performansı yok', 'Aşırı koşullarda yetersiz'],
@@ -194,7 +194,7 @@ export default function TireSelectionPage() {
         <AnimatedSection delay={0.1}>
           <div className="glass-card p-6 md:p-8">
             <div className="flex items-center gap-3 mb-6">
-              <CircleDot className="w-6 h-6 text-brand-500" />
+              <CircleDot className="w-6 h-6 text-th-fg icon-accent" />
               <div>
                 <h2 className="text-lg font-display font-bold text-th-fg">Aracınızı Seçin</h2>
                 <p className="text-xs text-th-fg-sub">Doğru lastik boyutunu öğrenin</p>
@@ -237,9 +237,9 @@ export default function TireSelectionPage() {
               <label className="block text-xs text-th-fg-sub mb-3 font-medium">Lastik Tipi</label>
               <div className="grid grid-cols-3 gap-3">
                 {([
-                  { id: 'summer' as const, label: 'Yaz Lastiği', icon: Sun, color: 'text-yellow-400', activeColor: 'border-yellow-400/50 bg-yellow-400/10' },
-                  { id: 'winter' as const, label: 'Kış Lastiği', icon: Snowflake, color: 'text-blue-400', activeColor: 'border-blue-400/50 bg-blue-400/10' },
-                  { id: 'all_season' as const, label: '4 Mevsim', icon: Globe, color: 'text-green-400', activeColor: 'border-green-400/50 bg-green-400/10' },
+                  { id: 'summer' as const, label: 'Yaz Lastiği', icon: Sun, color: 'text-amber-700 dark:text-yellow-400', activeColor: 'border-yellow-400/50 bg-yellow-400/10' },
+                  { id: 'winter' as const, label: 'Kış Lastiği', icon: Snowflake, color: 'text-blue-700 dark:text-blue-400', activeColor: 'border-blue-400/50 bg-blue-400/10' },
+                  { id: 'all_season' as const, label: '4 Mevsim', icon: Globe, color: 'text-green-700 dark:text-green-400', activeColor: 'border-green-400/50 bg-green-400/10' },
                 ]).map((season) => (
                   <button
                     key={season.id}
@@ -275,7 +275,7 @@ export default function TireSelectionPage() {
               <div className="mt-6 space-y-6">
                 <div className="p-6 rounded-xl bg-brand-500/10 border border-brand-500/20">
                   <div className="flex items-start gap-4">
-                    <CheckCircle2 className="w-8 h-8 text-brand-500 shrink-0" />
+                    <CheckCircle2 className="w-8 h-8 text-th-fg icon-accent shrink-0" />
                     <div>
                       <p className="text-sm text-th-fg-sub mb-1">Önerilen Lastik Boyutu</p>
                       <p className="text-3xl font-display font-extrabold text-gold">{tireData.standard_size}</p>
@@ -357,21 +357,21 @@ export default function TireSelectionPage() {
                   <ResponsiveRow className="scroll-pl-4 md:scroll-pl-0" gridClassName="md:grid-cols-3" mobileItemClassName="w-[82%]">
                     <div className="glass-card p-4 h-full">
                       <div className="flex items-center gap-2 mb-2">
-                        <Sun className="w-5 h-5 text-yellow-400" />
+                        <Sun className="w-5 h-5 text-amber-700 dark:text-yellow-400" />
                         <h4 className="font-display font-bold text-th-fg text-sm">Yaz Önerisi</h4>
                       </div>
                       <p className="text-xs text-th-fg-sub leading-relaxed">{tireData.seasonal_recommendations.summer}</p>
                     </div>
                     <div className="glass-card p-4 h-full">
                       <div className="flex items-center gap-2 mb-2">
-                        <Snowflake className="w-5 h-5 text-blue-400" />
+                        <Snowflake className="w-5 h-5 text-blue-700 dark:text-blue-400" />
                         <h4 className="font-display font-bold text-th-fg text-sm">Kış Önerisi</h4>
                       </div>
                       <p className="text-xs text-th-fg-sub leading-relaxed">{tireData.seasonal_recommendations.winter}</p>
                     </div>
                     <div className="glass-card p-4 h-full">
                       <div className="flex items-center gap-2 mb-2">
-                        <Globe className="w-5 h-5 text-green-400" />
+                        <Globe className="w-5 h-5 text-green-700 dark:text-green-400" />
                         <h4 className="font-display font-bold text-th-fg text-sm">4 Mevsim Önerisi</h4>
                       </div>
                       <p className="text-xs text-th-fg-sub leading-relaxed">{tireData.seasonal_recommendations.all_season}</p>
@@ -382,7 +382,7 @@ export default function TireSelectionPage() {
                 {tireData.maintenance_tips?.length > 0 && (
                   <div className="glass-card p-5">
                     <div className="flex items-center gap-2 mb-3">
-                      <Lightbulb className="w-5 h-5 text-brand-500" />
+                      <Lightbulb className="w-5 h-5 text-th-fg icon-accent" />
                       <h4 className="font-display font-bold text-th-fg">Bakım Tavsiyeleri</h4>
                     </div>
                     <ul className="space-y-2">
@@ -476,7 +476,7 @@ export default function TireSelectionPage() {
                 <ul className="space-y-1.5">
                   {brand.features.map((f, i) => (
                     <li key={i} className="text-xs text-th-fg-sub flex items-center gap-2">
-                      <CheckCircle2 className="w-3 h-3 text-brand-500" />{f}
+                      <CheckCircle2 className="w-3 h-3 text-th-fg icon-accent" />{f}
                     </li>
                   ))}
                 </ul>

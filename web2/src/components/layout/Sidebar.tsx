@@ -7,7 +7,7 @@ import { usePathname } from 'next/navigation'
 import { SUPPORT } from '@/components/layout/legal'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  Home, Search, CalendarDays, Wrench, Bot, Zap, Bell, Tag,
+  Home, Search, CalendarDays, Wrench, MessageCircle, Zap, Bell, Tag,
   ChevronDown, User, X, Menu, Sun, Moon, Car, BookOpen, Building2, Phone, Store, LayoutDashboard, Coins, Settings,
 } from '@/components/icons'
 import type { LucideIcon } from '@/components/icons'
@@ -113,7 +113,7 @@ const megaMenus: Record<string, MegaMenuDef> = {
   },
   asistan: {
     title: 'AI Asistan',
-    icon: Bot,
+    icon: MessageCircle,
     columns: [{
       title: 'Yapay Zeka Araçları',
       items: [
@@ -489,7 +489,7 @@ export default function Sidebar() {
                       )}>
                         <div className="bg-gradient-to-r from-brand-500/25 to-brand-500/5 px-4 py-2.5 border-b border-th-border/[0.06]">
                           <div className="flex items-center gap-2">
-                            <Icon className="w-4 h-4 text-brand-500" />
+                            <Icon className="w-4 h-4 text-th-fg icon-accent" />
                             <h3 className="text-sm font-semibold text-brand-500 font-display">{menu.title}</h3>
                           </div>
                         </div>
@@ -577,9 +577,9 @@ export default function Sidebar() {
             prefetch={false}
             title="AI Soru Sor"
             aria-label="AI Soru Sor"
-            className="flex items-center justify-center w-12 h-12 rounded-full bg-gradient-to-br from-brand-950 to-brand-900 text-brand-500 ring-4 ring-brand-500 shadow-lg hover:scale-105 transition-transform"
+            className="flex items-center justify-center w-12 h-12 rounded-full bg-brand-950 text-brand-500 ring-4 ring-brand-500 shadow-lg hover:scale-105 transition-transform"
           >
-            <Bot className="w-6 h-6" />
+            <MessageCircle className="w-6 h-6" />
           </Link>
           {/* Balon: yalnızca üzerine gelince/odaklanınca, düğmenin solunda */}
           <div className="absolute right-full top-1/2 -translate-y-1/2 mr-3 pointer-events-none opacity-0 translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 group-focus-within:opacity-100 group-focus-within:translate-x-0 transition-all duration-200">

@@ -16,26 +16,11 @@ import { cityList, getDistrictsByCity } from '@/data/turkey-locations'
 
 // The four service cards follow the remote service flags; the parts card has no service mode yet.
 const quickCategories = [
-  {
-    label: 'Oto Yıkama', icon: Droplets, mode: 'car_wash' as ServiceMode,
-    gradient: 'radial-gradient(ellipse 150% 150% at 50% 50%, rgba(59,130,246,0.15) 0%, rgba(59,130,246,0.08) 40%, rgba(59,130,246,0.03) 70%, transparent 100%)',
-  },
-  {
-    label: 'Oto Sanayi', icon: Factory, mode: 'industrial' as ServiceMode,
-    gradient: 'radial-gradient(ellipse 150% 150% at 50% 50%, rgba(234,179,8,0.15) 0%, rgba(234,179,8,0.08) 40%, rgba(234,179,8,0.03) 70%, transparent 100%)',
-  },
-  {
-    label: 'Oto Sigorta', icon: ShieldCheck, mode: 'insurance' as ServiceMode,
-    gradient: 'radial-gradient(ellipse 150% 150% at 50% 50%, rgba(239,68,68,0.15) 0%, rgba(239,68,68,0.08) 40%, rgba(239,68,68,0.03) 70%, transparent 100%)',
-  },
-  {
-    label: 'Oto Kiralama', icon: CarFront, mode: 'car_rental' as ServiceMode,
-    gradient: 'radial-gradient(ellipse 150% 150% at 50% 50%, rgba(34,197,94,0.15) 0%, rgba(34,197,94,0.08) 40%, rgba(34,197,94,0.03) 70%, transparent 100%)',
-  },
-  {
-    label: '2. El Parça', icon: Recycle, mode: null,
-    gradient: 'radial-gradient(ellipse 150% 150% at 50% 50%, rgba(168,85,247,0.15) 0%, rgba(168,85,247,0.08) 40%, rgba(168,85,247,0.03) 70%, transparent 100%)',
-  },
+  { label: 'Oto Yıkama', icon: Droplets, mode: 'car_wash' as ServiceMode },
+  { label: 'Oto Sanayi', icon: Factory, mode: 'industrial' as ServiceMode },
+  { label: 'Oto Sigorta', icon: ShieldCheck, mode: 'insurance' as ServiceMode },
+  { label: 'Oto Kiralama', icon: CarFront, mode: 'car_rental' as ServiceMode },
+  { label: '2. El Parça', icon: Recycle, mode: null },
 ]
 
 const staggerContainer = {
@@ -513,7 +498,7 @@ export default function Hero() {
             transition={{ duration: 0.6, ease: 'easeOut' }}
             className="absolute inset-0 z-[1] pointer-events-none"
             style={{
-              background: quickCategories.find((c) => c.label === hoveredCategory)?.gradient,
+              background: 'radial-gradient(ellipse 150% 150% at 50% 50%, rgba(251,201,29,0.15) 0%, rgba(251,201,29,0.08) 40%, rgba(251,201,29,0.03) 70%, transparent 100%)',
             }}
             aria-hidden="true"
           />

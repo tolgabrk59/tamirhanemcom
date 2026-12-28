@@ -37,8 +37,8 @@ function LoadingState({ brand, model, year }: { brand: string; model: string; ye
     <div className="min-h-screen pt-24 pb-16 flex flex-col items-center justify-center">
       <AnimatedSection>
         <div className="text-center">
-          <div className="w-20 h-20 bg-brand-500/10 rounded-full flex items-center justify-center mx-auto mb-6">
-            <Loader2 className="w-10 h-10 text-brand-500 animate-spin" />
+          <div className="w-20 h-20 flex items-center justify-center mx-auto mb-6">
+            <Loader2 className="w-10 h-10 text-th-fg icon-accent animate-spin" />
           </div>
           <h2 className="text-2xl font-display font-extrabold text-th-fg mb-3">
             Araç Verileri Analiz Ediliyor...
@@ -62,8 +62,8 @@ function ErrorState({ message }: { message: string }) {
     <div className="min-h-screen pt-24 pb-16 flex items-center justify-center">
       <AnimatedSection>
         <div className="glass-card p-8 md:p-12 max-w-md w-full text-center">
-          <div className="w-16 h-16 bg-red-500/10 rounded-full flex items-center justify-center mx-auto mb-6">
-            <AlertTriangle className="w-8 h-8 text-red-400" />
+          <div className="w-16 h-16 flex items-center justify-center mx-auto mb-6">
+            <AlertTriangle className="w-10 h-10 text-red-600 dark:text-red-400" />
           </div>
           <h2 className="text-xl font-display font-bold text-th-fg mb-3">Bir Sorun Oluştu</h2>
           <p className="text-th-fg-sub mb-6">{message}</p>
@@ -92,7 +92,7 @@ function FuelCostCalculator({ fuelCost }: { fuelCost: any }) {
   return (
     <div className="glass-card p-6">
       <h3 className="text-lg font-display font-bold text-th-fg mb-5 flex items-center gap-2">
-        <Fuel className="w-5 h-5 text-brand-500" />
+        <Fuel className="w-5 h-5 text-th-fg icon-accent" />
         Yakıt Maliyeti Hesaplayıcı
       </h3>
       <div className="space-y-4">
@@ -146,7 +146,7 @@ function DepreciationChart({ depreciation }: { depreciation: any }) {
   return (
     <div className="glass-card p-6">
       <h3 className="text-lg font-display font-bold text-th-fg mb-2 flex items-center gap-2">
-        <TrendingDown className="w-5 h-5 text-red-400" />
+        <TrendingDown className="w-5 h-5 text-th-fg icon-accent" />
         Değer Kaybı Projeksiyonu
       </h3>
       {depreciation.current_value && (
@@ -189,7 +189,7 @@ function OBDCodes({ codes }: { codes: any[] }) {
   return (
     <div className="glass-card p-6">
       <h3 className="text-lg font-display font-bold text-th-fg mb-5 flex items-center gap-2">
-        <Cpu className="w-5 h-5 text-orange-400" />
+        <Cpu className="w-5 h-5 text-th-fg icon-accent" />
         Yaygın OBD-II Arıza Kodları
       </h3>
       <div className="space-y-2">
@@ -340,7 +340,7 @@ function VehicleAnalysisContent() {
             <AnimatedSection delay={0.05}>
               <div className="glass-card p-6">
                 <h3 className="text-lg font-display font-bold text-th-fg mb-5 flex items-center gap-2">
-                  <Zap className="w-5 h-5 text-brand-500" />
+                  <Zap className="w-5 h-5 text-th-fg icon-accent" />
                   Teknik Özellikler
                 </h3>
                 <div className="grid sm:grid-cols-2 gap-4">
@@ -366,7 +366,7 @@ function VehicleAnalysisContent() {
               <AnimatedSection delay={0.08}>
                 <div className="glass-card p-6">
                   <h3 className="text-lg font-display font-bold text-th-fg mb-5 flex items-center gap-2">
-                    <Gauge className="w-5 h-5 text-blue-400" />
+                    <Gauge className="w-5 h-5 text-th-fg icon-accent" />
                     Performans Verileri
                   </h3>
                   <div className="grid sm:grid-cols-3 gap-4">
@@ -393,7 +393,7 @@ function VehicleAnalysisContent() {
               <AnimatedSection delay={0.1}>
                 <div className="glass-card p-6">
                   <h3 className="text-lg font-display font-bold text-th-fg mb-5 flex items-center gap-2">
-                    <Shield className="w-5 h-5 text-green-400" />
+                    <Shield className="w-5 h-5 text-th-fg icon-accent" />
                     Güvenlik (Euro NCAP)
                   </h3>
                   <div className="flex items-center gap-4 mb-5">
@@ -412,14 +412,14 @@ function VehicleAnalysisContent() {
                   </div>
                   <div className="grid sm:grid-cols-2 gap-3">
                     {[
-                      { l: 'Yetişkin Yolcu', v: safety.adult_occupant, c: 'text-green-400' },
-                      { l: 'Çocuk Yolcu', v: safety.child_occupant, c: 'text-blue-400' },
-                      { l: 'Yaya Güvenliği', v: safety.pedestrian, c: 'text-yellow-400' },
-                      { l: 'Güvenlik Asistanı', v: safety.safety_assist, c: 'text-purple-400' },
+                      { l: 'Yetişkin Yolcu', v: safety.adult_occupant },
+                      { l: 'Çocuk Yolcu', v: safety.child_occupant },
+                      { l: 'Yaya Güvenliği', v: safety.pedestrian },
+                      { l: 'Güvenlik Asistanı', v: safety.safety_assist },
                     ].map((s) => (
                       <div key={s.l} className="flex items-center justify-between bg-th-overlay/[0.03] rounded-xl p-3 border border-th-border/[0.06]">
                         <span className="text-xs text-th-fg-sub">{s.l}</span>
-                        <span className={cn('text-sm font-bold', s.c)}>{s.v || '-'}</span>
+                        <span className="text-sm font-bold text-th-fg">{s.v || '-'}</span>
                       </div>
                     ))}
                   </div>
@@ -431,7 +431,7 @@ function VehicleAnalysisContent() {
             <AnimatedSection delay={0.12}>
               <div className="glass-card p-6">
                 <h3 className="text-lg font-display font-bold text-th-fg mb-5 flex items-center gap-2">
-                  <AlertTriangle className="w-5 h-5 text-red-400" />
+                  <AlertTriangle className="w-5 h-5 text-red-600 dark:text-red-400" />
                   Kronik Sorunlar
                 </h3>
                 <div className="space-y-3">
@@ -469,7 +469,7 @@ function VehicleAnalysisContent() {
             <AnimatedSection delay={0.16}>
               <div className="glass-card p-6">
                 <h3 className="text-lg font-display font-bold text-th-fg mb-5 flex items-center gap-2">
-                  <Settings className="w-5 h-5 text-blue-400" />
+                  <Settings className="w-5 h-5 text-th-fg icon-accent" />
                   Bakım Bilgileri
                 </h3>
                 <div className="grid sm:grid-cols-2 gap-4 mb-6">
@@ -506,7 +506,7 @@ function VehicleAnalysisContent() {
               <AnimatedSection delay={0.18}>
                 <div className="glass-card p-6">
                   <h3 className="text-lg font-display font-bold text-th-fg mb-5 flex items-center gap-2">
-                    <Droplets className="w-5 h-5 text-cyan-400" />
+                    <Droplets className="w-5 h-5 text-th-fg icon-accent" />
                     Sıvı &amp; Akü Bilgileri
                   </h3>
                   <div className="grid sm:grid-cols-2 gap-4">
@@ -584,7 +584,7 @@ function VehicleAnalysisContent() {
               <AnimatedSection delay={0.12} direction="right">
                 <div className="glass-card p-6">
                   <h3 className="text-lg font-display font-bold text-th-fg mb-5 flex items-center gap-2">
-                    <TrendingUp className="w-5 h-5 text-brand-500" />
+                    <TrendingUp className="w-5 h-5 text-th-fg icon-accent" />
                     Piyasa Değeri
                   </h3>
                   <div className="space-y-3">
@@ -608,7 +608,7 @@ function VehicleAnalysisContent() {
               <AnimatedSection delay={0.14} direction="right">
                 <div className="glass-card p-6">
                   <h3 className="text-lg font-display font-bold text-th-fg mb-2 flex items-center gap-2">
-                    <Wrench className="w-5 h-5 text-brand-500" />
+                    <Wrench className="w-5 h-5 text-th-fg icon-accent" />
                     Yıllık Bakım Maliyeti
                   </h3>
                   {annualCost.total && (
@@ -665,7 +665,7 @@ function VehicleAnalysisContent() {
               <AnimatedSection delay={0.2} direction="right">
                 <div className="glass-card p-6">
                   <h3 className="text-lg font-display font-bold text-th-fg mb-5 flex items-center gap-2">
-                    <Car className="w-5 h-5 text-purple-400" />
+                    <Car className="w-5 h-5 text-th-fg icon-accent" />
                     Rakip Araçlar
                   </h3>
                   <div className="space-y-3">
@@ -702,7 +702,7 @@ export default function VehicleAnalysisPage() {
   return (
     <Suspense fallback={
       <div className="min-h-screen pt-24 pb-16 flex items-center justify-center">
-        <Loader2 className="w-10 h-10 text-brand-500 animate-spin" />
+        <Loader2 className="w-10 h-10 text-th-fg icon-accent animate-spin" />
       </div>
     }>
       <VehicleAnalysisContent />

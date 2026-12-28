@@ -3,7 +3,7 @@
 import {
   User, Building2, ShieldCheck, BarChart3,
   FileText, PhoneCall, CreditCard, CalendarCheck,
-  Receipt, Rocket,
+  Receipt, Users,
 } from '@/components/icons'
 import type { LucideIcon } from '@/components/icons'
 import Link from 'next/link'
@@ -32,7 +32,7 @@ const OWNER_BENEFITS: BenefitItem[] = [
 ]
 
 const SERVICE_BENEFITS: BenefitItem[] = [
-  { icon: Rocket, title: 'Yeni Müşteriler', desc: 'Binlerce araç sahibine ulaşın' },
+  { icon: Users, title: 'Yeni Müşteriler', desc: 'Binlerce araç sahibine ulaşın' },
   { icon: CalendarCheck, title: 'Dijital Randevu Sistemi', desc: 'Online randevu yönetimi' },
   { icon: Receipt, title: 'Hızlı Tahsilat', desc: 'Güvenli ödeme altyapısı' },
   { icon: ShieldCheck, title: 'Ücretsiz Kayıt', desc: 'Başlangıç ücreti yok' },
@@ -65,8 +65,8 @@ function BenefitColumn({
     <div className="glass-card p-6 md:p-8 h-full flex flex-col">
       {/* Header */}
       <div className="flex items-center gap-3 mb-6">
-        <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-brand-400 to-brand-600 flex items-center justify-center">
-          <HeaderIcon className="w-6 h-6 text-th-bg" />
+        <div className="w-12 h-12 flex items-center justify-center">
+          <HeaderIcon className="w-7 h-7 text-th-fg icon-accent" />
         </div>
         <h3 className="font-display text-xl md:text-2xl font-bold text-th-fg">{title}</h3>
       </div>
@@ -77,8 +77,8 @@ function BenefitColumn({
           const Icon = item.icon
           return (
             <div key={item.title} className="flex items-start gap-3">
-              <div className="w-8 h-8 rounded-lg bg-brand-500/10 flex items-center justify-center flex-shrink-0 mt-0.5">
-                <Icon className="w-4 h-4 text-brand-500" />
+              <div className="w-8 h-8 flex items-center justify-center flex-shrink-0 mt-0.5">
+                <Icon className="w-5 h-5 text-th-fg icon-accent" />
               </div>
               <div>
                 <p className="font-semibold text-th-fg">{item.title}</p>
@@ -112,7 +112,7 @@ export default function Benefits() {
         {/* Header */}
         <AnimatedSection className="text-center mb-8 md:mb-16">
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-500/10 border border-brand-500/20 mb-6">
-            <ShieldCheck className="w-4 h-4 text-brand-500" />
+            <ShieldCheck className="w-4 h-4 text-th-fg icon-accent" />
             <span className="text-brand-500 text-sm font-semibold">TamirHanem Onaylı</span>
           </div>
           <h2 className="font-display text-3xl md:text-5xl font-extrabold mb-4">
