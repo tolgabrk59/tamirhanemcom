@@ -229,7 +229,7 @@ function QuestionList({selected, accountId}: {selected: Business | null; account
               <p className="!text-[15px] !font-bold !text-th-fg">{empty.title}</p>
               {empty.subtitle && <p className="mt-1 !text-xs !text-th-fg-sub"><span className="md:hidden">{empty.subtitle}</span><span className="hidden md:inline">{empty.wide}</span></p>}
             </div> : <div className="grid gap-2.5 md:grid-cols-2 md:items-start lg:grid-cols-1 xl:grid-cols-2">
-              {visible.map(q => <article key={q.id} className="min-w-0 break-words rounded-[14px] border border-emerald-500/15 bg-white p-3 shadow-sm dark:bg-th-bg">
+              {visible.map(q => <article key={q.id} className="min-w-0 break-words rounded-[14px] border border-emerald-500/15 bg-white p-3 shadow-sm dark:bg-th-bg lg:border-th-border/20 lg:shadow-none">
                 <div className="flex items-center gap-3">
                   <AccountPhoto src={pictureUrl(q.service?.ProfilePicture)} icon={CarFront} className="size-[50px]" />
                   <div className="min-w-0 flex-1">

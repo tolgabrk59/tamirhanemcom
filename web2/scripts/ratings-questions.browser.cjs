@@ -86,7 +86,8 @@ async function run(browser,origin,width){
     if(!owner)step('CUSTOMER')
     await fits(url); assert.equal(await main.locator('article').count(),owner?6:5)
     await layout(region('Profil Özeti'),region('Soru ve Yanıtlar')); const s=await box(region('Ara ve Filtrele')),l=await box(region('Soru ve Yanıtlar')); if(width<1024)assert.ok(l.y>=s.y+s.height); if(width===390)assert.ok(s.y>=(await box(region('Profil Özeti'))).y+100)
-    for(const [n,c,z] of [['Profil Özeti','rgb(245, 158, 11)','14px'],['Ara ve Filtrele','rgb(59, 130, 246)','14px'],['Soru ve Yanıtlar','rgb(16, 185, 129)','15px']])await look(main.getByRole('heading',{name:n,exact:true}),[c,z])
+    for(const [n,c,z] of [['Profil Özeti','rgb(245, 158, 11)','14px'],['Ara ve Filtrele','rgb(59, 130, 246)','14px'],['Soru ve Yanıtlar',width>=1024?'rgb(4, 120, 87)':'rgb(16, 185, 129)','15px']])await look(main.getByRole('heading',{name:n,exact:true}),[c,z])
+    assert.equal(await region('Soru ve Yanıtlar').evaluate(n=>getComputedStyle(n).backgroundColor),width>=1024?'rgb(255, 255, 255)':'rgba(220, 252, 231, 0.95)','list ground: green below 1024 only')
     await shot('sorular-'+who); assert.equal(await ask().count(),owner?0:1)
     // The questions pages are sub pages: below lg no tab bar is drawn (panelTabs.ts isTabBarPath); the FAB stays inside the screen, above the bar when there is one.
     if(width<1024&&!owner){

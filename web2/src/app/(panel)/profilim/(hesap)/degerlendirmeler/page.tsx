@@ -32,7 +32,7 @@ interface Like {
 
 type Tab = 'ratings' | 'likes'
 
-const ROW = 'min-w-0 rounded-xl border border-emerald-500/15 bg-white p-2.5 shadow-sm dark:bg-th-bg'
+const ROW = 'min-w-0 rounded-xl border border-emerald-500/15 bg-white p-2.5 shadow-sm dark:bg-th-bg lg:border-th-border/20 lg:shadow-none'
 
 /** Outline with the left half filled, like the mobile star-half-full. */
 function HalfStar({ className }: { className?: string }) {

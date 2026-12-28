@@ -116,11 +116,11 @@ export function ProfileSummary({ name, image, icon, subtitle, stats, children }:
   )
 }
 
-/** Mobile green list section around the white rows. */
+/** Mobile green list section around the white rows; from lg the ground is the card colour and only the title stays green (a darker one: 4.5:1 on white). */
 export function ListSection({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section aria-label={title} className="min-w-0 rounded-2xl border border-emerald-500/30 bg-[rgba(220,252,231,0.95)] px-4 py-3.5 shadow-[0_8px_18px_rgba(16,185,129,0.08)] dark:bg-emerald-500/10">
-      <h2 className="mb-3 !text-[15px] !font-bold !text-emerald-500">{title}</h2>
+    <section aria-label={title} className="min-w-0 rounded-2xl border border-emerald-500/30 bg-[rgba(220,252,231,0.95)] px-4 py-3.5 shadow-[0_8px_18px_rgba(16,185,129,0.08)] dark:bg-emerald-500/10 lg:border-th-border/10 lg:bg-white lg:shadow-sm lg:dark:bg-th-bg">
+      <h2 className="mb-3 !text-[15px] !font-bold !text-emerald-500 lg:!text-emerald-700 lg:dark:!text-emerald-400">{title}</h2>
       {children}
     </section>
   )

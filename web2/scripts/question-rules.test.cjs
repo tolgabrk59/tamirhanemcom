@@ -120,6 +120,19 @@ test('mobileTitle: 20px, never cut, and no phone gap for the hidden back link; t
  }
 })
 
+test('gorsel 6: the list ground is green below lg and the card colour from lg; the title stays green, a thin line parts the rows',()=>{
+ const read=file=>require('node:fs').readFileSync(srcFile(file),'utf8')
+ const [,ground,title]=/export function ListSection[\s\S]*?<section [^>]*className="([^"]*)"[^>]*>\s*<h2 className="([^"]*)"/.exec(read('src/components/account/AccountPage.tsx'))
+ const has=(classes,...names)=>{for(const name of names)assert.ok(classes.split(' ').includes(name),name)}
+ has(ground,'border-emerald-500/30','bg-[rgba(220,252,231,0.95)]','dark:bg-emerald-500/10','lg:bg-white','lg:dark:bg-th-bg','lg:border-th-border/10')
+ has(title,'!text-emerald-500','lg:!text-emerald-700','lg:dark:!text-emerald-400')
+ const row=/ROW = '([^']*)'/.exec(read('src/app/profilim/degerlendirmeler/page.tsx'))[1],card=/<article key=\{q\.id\} className="([^"]*)"/.exec(read('src/components/shared/Questions.tsx'))[1]
+ for(const classes of [row,card])has(classes,'border','border-emerald-500/15','bg-white','dark:bg-th-bg','lg:border-th-border/20')
+ // The account panel colours in globals.css are for h2, h3, p, labels and links: none gives a section or an article a ground.
+ const css=read('src/app/globals.css')
+ assert.doesNotMatch(css,/\[data-account-panel\] (section|article)/)
+})
+
 // ---- The page ----
 const catalog=[
  {id:12,name:'Yıkama',location:'Çorlu',rating:4.56,ratingCount:8,picture:'https://mock.invalid/a.png'},
