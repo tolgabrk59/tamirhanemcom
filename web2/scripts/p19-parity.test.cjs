@@ -209,3 +209,28 @@ test('P19-13 favoriteApi: the default failure of the favorite routes reads "Favo
     assert.ok(api.includes(call) && route.includes(call), 'a default call stays: ' + call)
   }
 })
+
+test('P20-6 /profilim/randevular from lg: the list column is 26rem beside the detail (visits and offers), the row is 16 px padded and its date and price share a line', () => {
+  const list = read(appPath('profilim/randevular/AppointmentList.tsx'))
+  // Both split grids, and only they: the phone and the tablet have no split (split and offerSplit need the lg query).
+  const columns = 'lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]'
+  assert.equal(list.split('<div className="grid items-start gap-4 ' + columns + '">').length - 1, 2, 'the visit list and the offer list take the same column')
+  assert.ok(!list.includes('20rem'), 'the old narrow column is gone')
+  assert.match(list, /const split = wide && !pastView && !embedded && !showingOffers\n/, 'the row list exists from lg only')
+  assert.match(list, /const offerSplit = !!\(offers && wide && offers\.length\)\n/)
+  // The width is read from the source, every split grid of the file: at 1024 px the page is 1024 - 80 (rail) - 48 (page
+  // padding) = 896 px wide, and the detail keeps what the list column and the 16 px gap leave. It must stay at least as
+  // wide as the card of the phone (358 px at 390), so a wider list column fails here.
+  const widths = [...list.matchAll(/lg:grid-cols-\[minmax\(0,([\d.]+)rem\)_minmax\(0,1fr\)\]/g)].map(found => Number(found[1]))
+  assert.deepEqual(widths, [26, 26], 'two split grids, both read')
+  for (const rem of widths) assert.ok(1024 - 80 - 48 - rem * 16 - 16 >= 390 - 32, 'the detail keeps at least the width of the phone card at 1024')
+  const row = list.slice(list.indexOf('const rowsColumn = split && ('), list.indexOf('const offerCards ='))
+  assert.match(row, /dark:focus-visible:ring-offset-th-bg lg:p-4'\}>/, '16 px padding')
+  // The offer row beside its detail has the same padding as the visit row; the cards themselves (the detail, the empty
+  // state) keep 20 px.
+  const rowButtons = [...list.matchAll(/<button type="button"[^>]*aria-current=[\s\S]*?className=\{panel \+ ' w-full text-left [^']*'\}>/g)].map(found => found[0])
+  assert.equal(rowButtons.length, 2, 'the visit row and the offer row')
+  for (const button of rowButtons) assert.match(button, / lg:p-4'\}>$/, 'both rows are 16 px padded from lg')
+  assert.match(row, /<span className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm lg:text-base">\s*<span className="min-w-0">\s*\{a\.appointmentDate\?\.slice\(0, 10\)\.split\('-'\)\.reverse\(\)\.join\('\.'\)\} · \{a\.timeSlot\} · \{a\.vehicleBrand\} \{a\.vehicleModel\}\s*<\/span>\s*<span className="ml-auto text-th-fg-muted">\s*\{owner \? a\.serviceName : a\.price > 0 \? a\.price\.toLocaleString\('tr-TR'\) \+ ' ₺' : labels\[a\.paid\]\}\s*<\/span>\s*<\/span>/,
+    'the date line and the price (owner: the business) in one wrapping row, the same texts in the same order, the second on the right')
+})

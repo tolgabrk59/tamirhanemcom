@@ -283,9 +283,9 @@ async function twoColumns(page) {
   await page.keyboard.press('Enter')
   await paneIs(page, third)
   // A live refresh keeps the page where the reader left it: only a new choice (or a width change)
-  // brings the chosen row into view. Short viewport so the list scrolls; the chosen row is scrolled out.
+  // brings the chosen row into view. Short viewport so the list scrolls; the chosen row is scrolled out (five rows of about 100 px).
   const size = page.viewportSize()
-  await page.setViewportSize({ width: size.width, height: 480 })
+  await page.setViewportSize({ width: size.width, height: 360 })
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
   const outOfView = await page.evaluate(id => {
     const box = document.getElementById('appointment-row-' + id).getBoundingClientRect()

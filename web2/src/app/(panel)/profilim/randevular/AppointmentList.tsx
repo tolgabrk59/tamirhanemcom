@@ -1917,16 +1917,19 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
           <button type="button" id={'appointment-row-' + a.id} data-appointment={a.id}
             aria-current={a.id === chosen?.id ? 'true' : undefined} onClick={() => pick(a.id)}
             onKeyDown={event => move(event, index)}
-            className={panel + ' w-full text-left aria-[current=true]:border-[#FFC507] aria-[current=true]:bg-[#FFC507]/15 dark:aria-[current=true]:bg-[#FFC507]/10 aria-[current=true]:ring-2 aria-[current=true]:ring-[#FFC507] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-th-bg lg:p-5'}>
+            className={panel + ' w-full text-left aria-[current=true]:border-[#FFC507] aria-[current=true]:bg-[#FFC507]/15 dark:aria-[current=true]:bg-[#FFC507]/10 aria-[current=true]:ring-2 aria-[current=true]:ring-[#FFC507] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-th-bg lg:p-4'}>
             <span className="flex items-center justify-between gap-2">
               <strong className="min-w-0 break-words">{owner ? a.customerName || 'Müşteri #' + a.id : a.serviceName || 'Oto Yıkama Servisi'}</strong>
               <b className="shrink-0 text-brand-500">{durumEtiketi(shownStatus(a, !!owner, now), !!owner)}</b>
             </span>
-            <span className="block text-sm lg:text-base">
-              {a.appointmentDate?.slice(0, 10).split('-').reverse().join('.')} · {a.timeSlot} · {a.vehicleBrand} {a.vehicleModel}
-            </span>
-            <span className="block text-sm lg:text-base text-th-fg-muted">
-              {owner ? a.serviceName : a.price > 0 ? a.price.toLocaleString('tr-TR') + ' ₺' : labels[a.paid]}
+            {/* The wider column holds the date and the price (owner: the business) on one line; a long pair wraps, the second part still on the right. */}
+            <span className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm lg:text-base">
+              <span className="min-w-0">
+                {a.appointmentDate?.slice(0, 10).split('-').reverse().join('.')} · {a.timeSlot} · {a.vehicleBrand} {a.vehicleModel}
+              </span>
+              <span className="ml-auto text-th-fg-muted">
+                {owner ? a.serviceName : a.price > 0 ? a.price.toLocaleString('tr-TR') + ' ₺' : labels[a.paid]}
+              </span>
             </span>
           </button>
         </li>
@@ -1982,12 +1985,12 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
         <p role="status">{busy || refreshing || historyActions.busy ? <Loader size="small" label="Güncelleniyor…" status={false} /> : historyActions.message || msg || (!offers.length ? 'Geçmiş servis teklifi yok.' : '')}</p>
         {offers.length > 1 && <button type="button" className="min-h-11 lg:min-h-12 underline" disabled={busy || historyActions.busy}
           onClick={() => hideOffers(offers.map(a => a.id))}>Tümünü geçmişten kaldır</button>}
-        {offerSplit && chosenOffer ? <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+        {offerSplit && chosenOffer ? <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
         <ul aria-label="Teklif listesi" className="space-y-2">
           {offers.map(a => <li key={a.id}>
             <button type="button" id={'appointment-row-' + a.id} data-appointment={a.id}
               aria-current={a.id === chosenOffer.id ? 'true' : undefined} onClick={() => pick(a.id)}
-              className={panel + ' w-full text-left aria-[current=true]:border-[#FFC507] aria-[current=true]:bg-[#FFC507]/15 dark:aria-[current=true]:bg-[#FFC507]/10 aria-[current=true]:ring-2 aria-[current=true]:ring-[#FFC507] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 lg:p-5'}>
+              className={panel + ' w-full text-left aria-[current=true]:border-[#FFC507] aria-[current=true]:bg-[#FFC507]/15 dark:aria-[current=true]:bg-[#FFC507]/10 aria-[current=true]:ring-2 aria-[current=true]:ring-[#FFC507] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 lg:p-4'}>
               <span className="flex items-center justify-between gap-2">
                 <strong className="min-w-0 break-words">{a.customerName || 'Müşteri #' + a.id}</strong>
                 <b className="shrink-0 text-brand-500">{money(a.offerPrice)}</b>
@@ -2003,7 +2006,7 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
         </div>
         </div> : <div className='grid gap-4 md:grid-cols-2 md:items-start'>{offerCards(offers, false)}</div>}
       </> : listEmpty ? <>{statusLine}{emptyList}</> : split
-        ? <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+        ? <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
             {rowsColumn}
             <div aria-label="Seçili randevu" className="lg:sticky lg:top-0 lg:max-h-dvh lg:overflow-y-auto">
               {statusLine}
