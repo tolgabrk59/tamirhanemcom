@@ -88,7 +88,7 @@ const row = (id, date, patch = {}) => ({
   id, serviceId: 12, serviceName: 'Servis ' + id, status: 'Tamamlandı', appointmentDate: date, timeSlot: '10:00-11:00',
   panelSlot: { date, timeSlot: '10:00-11:00' }, createdAt: date + 'T07:00:00Z', services: [], slots: [], issue: 'none', ...patch,
 })
-async function openList({ rows = [], owner = false, view = 'history', url = 'https://example.org/profilim/randevular/gecmis', fail = false, failRatings = false }) {
+async function openList({ rows = [], owner = false, view = 'history', url = 'https://example.org/profilim/randevular/gecmis', fail = false, failRatings = false, wide = false, stubs = {} }) {
   const slots = [], effects = []
   let at = 0, inside = false, dirty = false
   const own = make => { const i = at++; return slots[i] ??= make() }
@@ -125,11 +125,13 @@ async function openList({ rows = [], owner = false, view = 'history', url = 'htt
     '../teklifler/useOfferHistory': { useOfferHistory: () => ({ busy: false, message: '', hide() {} }) }, '../teklifler/OfferInfo': { default: blank },
     './RatingDialog': { default: blank }, './DamageReport': { default: blank }, './CustomerTrust': { default: blank },
     './TrustBadge': { loadTrust: async () => ({ profiles: {}, partial: false }) },
-    './PaymentStatus': { PaymentRow: blank, PaymentStrip: blank, primePayments: async () => {} },
+    './PaymentStatus': { PaymentRow: blank, PaymentStrip: blank, primePayments: async () => {} }, ...stubs,
   }, {
     window: win, location, document: { ...win, getElementById: () => null }, localStorage: { getItem: () => null },
     history: { replaceState: (_state, _title, next) => { location.href = new URL(next, location).href } },
     setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
+    // wide: the (min-width: 1024px) query of the list matches; without it there is no matchMedia, as on the server.
+    matchMedia: wide ? () => ({ matches: true, addEventListener() {}, removeEventListener() {} }) : undefined,
     Date: class extends Date { constructor(...args) { args.length ? super(...args) : super(NOW) } static now() { return NOW } },
   })
   const session = { account: { id: 14, services: owner ? [{ id: 12, name: 'Oto', service_type: 'car_wash' }] : [], service: owner ? { id: 12, name: 'Oto', service_type: 'car_wash' } : null }, error: '', setSelected() {} }
