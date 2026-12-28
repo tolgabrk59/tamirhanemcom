@@ -275,16 +275,38 @@ test('support ways (WhatsApp, Hata Bildir, Hatalı Park) come from one shared co
   assert.doesNotMatch(sidebar, /https:\/\/wa\.me\//, 'the sidebar no longer carries the literal number')
   for (const key of ['whatsapp', 'wrongPark', 'report']) assert.match(sidebar, new RegExp('href=\\{SUPPORT\\.' + key + '\\}'), 'sidebar reads SUPPORT.' + key)
   const shell = read(srcPath('src/components/panel/PanelShell.tsx'))
-  assert.match(shell, /<nav aria-label="Destek"[^>]*>\s*<a href=\{SUPPORT\.whatsapp\}[^>]*>WhatsApp Destek<\/a>/)
+  assert.match(shell, /<nav aria-label="Destek" className="lg:hidden [^>]*>\s*<a href=\{SUPPORT\.whatsapp\}[^>]*>WhatsApp Destek<\/a>/)
   assert.match(shell, /<Link href=\{SUPPORT\.wrongPark\}[^>]*>Hatalı Park Bildirimi<\/Link>/)
   assert.match(shell, /<Link href=\{SUPPORT\.report\}[^>]*>Hata Bildir<\/Link>/)
+})
+
+test('P21-1 the panel footer from lg: support pills on top, small grey rows under them; below lg legal, support, company as before', () => {
+  const shell = read(srcPath('src/components/panel/PanelShell.tsx'))
+  assert.doesNotMatch(shell, /^'use client'/m)
+  const footer = shell.slice(shell.indexOf('<footer'), shell.indexOf('</footer>'))
+  const navs = [...footer.matchAll(/<nav aria-label="([^"]*)"(?: className="([^"]*)")?>([\s\S]*?)<\/nav>/g)].map(([, name, classes = '', body]) => ({ name, classes, body }))
+  assert.deepEqual(navs.map(nav => nav.name), ['Destek', 'Yasal', 'Destek'], 'the reading order is the drawn order: no CSS order')
+  assert.doesNotMatch(footer, /\border-(first|last|\d)/)
+  const [pills, legal, phone] = navs
+  // Exactly one support row is drawn at any width; the other is display:none and out of the Tab order.
+  assert.match(pills.classes, /^hidden lg:flex /)
+  assert.match(phone.classes, /^lg:hidden flex flex-wrap items-center justify-center gap-x-3 gap-y-1\.5$/, 'the phone row is the old one')
+  assert.equal(legal.classes, 'max-lg:!mt-0', 'the hidden row adds no gap on the phone')
+  const targets = body => [...body.matchAll(/href=\{SUPPORT\.(\w+)\}/g)].map(match => match[1])
+  assert.deepEqual([targets(pills.body), targets(phone.body)], [['whatsapp', 'wrongPark', 'report'], ['whatsapp', 'wrongPark', 'report']])
+  assert.match(shell, /const pill = 'inline-flex min-h-11 [^']*focus-visible:outline-2/, '44px, visible focus')
+  for (const [icon, color, label] of [['MessageCircle', 'green', 'WhatsApp Destek'], ['CircleParking', 'amber', 'Hatalı Park Bildirimi'], ['TriangleAlert', 'red', 'Hata Bildir']]) {
+    assert.match(pills.body, new RegExp("cn\\(pill, 'border-" + color + '-300 bg-' + color + '-100 text-' + color + '-800 hover:bg-' + color + '-200 dark:[^\']*dark:text-' + color + '-300 [^\']*\'\\)\\}>\\s*<' + icon + ' aria-hidden [^>]*/>' + label + '\\s*</'), label)
+    assert.ok(phone.body.includes('>' + label + '</'), label + ' on the phone')
+  }
+  assert.doesNotMatch(phone.body, /pill|aria-hidden/)
 })
 
 test('P20-9 the panel footer from xl: three rows (legal links, support links, company · registry · copyright); below xl the five lines stay', () => {
   const shell = read(srcPath('src/components/panel/PanelShell.tsx'))
   const footer = shell.slice(shell.indexOf('<footer'), shell.indexOf('</footer>'))
-  // The rows of the footer box: two navigations and the one box of the three lines.
-  assert.match(footer, /^<footer className="[^"]* text-center space-y-2 text-\[11px\] text-th-fg-muted">\s*<nav aria-label="Yasal">[\s\S]*?<\/nav>\s*<nav aria-label="Destek"[\s\S]*?<\/nav>\s*\{\/\*[^\n]*\*\/\}\s*<div className="([^"]*)">\s*<p>\{COMPANY\.name\}<\/p>\s*<p className="text-\[10px\] ([^"]*)">\{COMPANY\.registry\}<\/p>\s*<p className="([^"]*)">&copy; <CopyrightYear initialYear=\{new Date\(\)\.getFullYear\(\)\} \/> Next AI Teknoloji · TamirHanem\. Tüm hakları saklıdır\.<\/p>\s*<\/div>\s*$/, 'every text, link list and the year stay, in the same order')
+  // The rows of the footer box: the lg pills, two navigations and the one box of the three lines.
+  assert.match(footer, /^<footer className="[^"]* text-center space-y-2 text-\[11px\] text-th-fg-muted lg:text-th-fg-sub">[\s\S]*?<\/nav>[\s\S]*?<nav aria-label="Yasal"[^>]*>[\s\S]*?<\/nav>\s*<nav aria-label="Destek"[\s\S]*?<\/nav>\s*\{\/\*[^\n]*\*\/\}\s*<div className="([^"]*)">\s*<p>\{COMPANY\.name\}<\/p>\s*<p className="text-\[10px\] ([^"]*)">\{COMPANY\.registry\}<\/p>\s*<p className="([^"]*)">&copy; <CopyrightYear initialYear=\{new Date\(\)\.getFullYear\(\)\} \/> Next AI Teknoloji · TamirHanem\. Tüm hakları saklıdır\.<\/p>\s*<\/div>\s*$/, 'every text, link list and the year stay, in the same order')
   const [, box, registry, copyright] = /<div className="([^"]*)">\s*<p>\{COMPANY\.name\}<\/p>\s*<p className="text-\[10px\] ([^"]*)">[^\n]*\n\s*<p className="([^"]*)">&copy;/.exec(footer)
   // Below xl the box only repeats the footer's own gap (space-y-2), so the three lines stand as they did. Not from lg: the
   // one line needs about 1048 px and the content is narrower than that until about 1176 px, where it wrapped behind a dot.

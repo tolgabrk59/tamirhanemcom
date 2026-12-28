@@ -1,10 +1,12 @@
 import Link from 'next/link'
 import { Suspense } from 'react'
+import { CircleParking, MessageCircle, TriangleAlert } from 'lucide-react'
 import CopyrightYear from '@/components/layout/CopyrightYear'
 import { COMPANY, LEGAL_LINKS, SUPPORT } from '@/components/layout/legal'
 import PanelHeader from './PanelHeader'
 import PanelNav, { PanelTabBar, PublicSiteLink } from './PanelNav'
 import PanelRail from './PanelRail'
+import { cn } from '@/lib/utils'
 
 // Rail width (PanelRail.RAIL_WIDTH, w-20): the content clears it with lg:pl-20 below.
 
@@ -36,20 +38,37 @@ export default function PanelShell({ children }: { children: React.ReactNode }) 
   )
 }
 
+const pill = 'inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current'
+const legalLink = 'hover:text-th-fg-sub lg:hover:text-th-fg transition-colors'
+
 function PanelFooter() {
   return (
-    <footer className="max-md:group-has-[[data-full-screen]]/shell:hidden mx-auto w-full max-w-6xl px-4 md:px-6 xl:px-8 py-6 text-center space-y-2 text-[11px] text-th-fg-muted">
-      <nav aria-label="Yasal">
+    <footer className="max-md:group-has-[[data-full-screen]]/shell:hidden mx-auto w-full max-w-6xl px-4 md:px-6 xl:px-8 py-6 text-center space-y-2 text-[11px] text-th-fg-muted lg:text-th-fg-sub">
+      {/* The support links stand twice, one of them display:none at every width: on top as pills from lg, under the
+          legal links as text below it. CSS order would leave the Tab order behind the eye on one of the two. */}
+      <nav aria-label="Destek" className="hidden lg:flex flex-wrap items-center justify-center gap-2.5 pb-2">
+        <a href={SUPPORT.whatsapp} target="_blank" rel="noopener noreferrer" className={cn(pill, 'border-green-300 bg-green-100 text-green-800 hover:bg-green-200 dark:border-green-500/40 dark:bg-green-500/15 dark:text-green-300 dark:hover:bg-green-500/25')}>
+          <MessageCircle aria-hidden className="size-4 shrink-0" />WhatsApp Destek
+        </a>
+        <Link href={SUPPORT.wrongPark} prefetch={false} className={cn(pill, 'border-amber-300 bg-amber-100 text-amber-800 hover:bg-amber-200 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-300 dark:hover:bg-amber-500/25')}>
+          <CircleParking aria-hidden className="size-4 shrink-0" />Hatalı Park Bildirimi
+        </Link>
+        <Link href={SUPPORT.report} prefetch={false} className={cn(pill, 'border-red-300 bg-red-100 text-red-800 hover:bg-red-200 dark:border-red-500/40 dark:bg-red-500/15 dark:text-red-300 dark:hover:bg-red-500/25')}>
+          <TriangleAlert aria-hidden className="size-4 shrink-0" />Hata Bildir
+        </Link>
+      </nav>
+      {/* max-lg: the hidden row above is still a sibling, so space-y would push this first visible one down. */}
+      <nav aria-label="Yasal" className="max-lg:!mt-0">
         <ul className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5">
           {LEGAL_LINKS.map(link => (
             <li key={link.href}>
-              <Link href={link.href} prefetch={false} className="hover:text-th-fg-sub transition-colors">{link.label}</Link>
+              <Link href={link.href} prefetch={false} className={legalLink}>{link.label}</Link>
             </li>
           ))}
           <PublicSiteLink />
         </ul>
       </nav>
-      <nav aria-label="Destek" className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5">
+      <nav aria-label="Destek" className="lg:hidden flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5">
         <a href={SUPPORT.whatsapp} target="_blank" rel="noopener noreferrer" className="hover:text-th-fg-sub transition-colors">WhatsApp Destek</a>
         <Link href={SUPPORT.wrongPark} prefetch={false} className="hover:text-th-fg-sub transition-colors">Hatalı Park Bildirimi</Link>
         <Link href={SUPPORT.report} prefetch={false} className="hover:text-th-fg-sub transition-colors">Hata Bildir</Link>
