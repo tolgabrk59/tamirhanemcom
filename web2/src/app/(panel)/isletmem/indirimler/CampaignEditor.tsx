@@ -393,7 +393,7 @@ function CampaignForm({ page, campaign, service }: { page: { title: string; subt
             <label className="rounded-xl border border-th-border/30 px-2.5 pt-2">
               <span className="block text-xs lg:text-sm font-bold text-th-fg-sub">BAŞLANGIÇ</span>
               <span className="flex items-center gap-2">
-                <CalendarDays aria-hidden className="hidden size-4 shrink-0 text-[#FFC507] sm:block" />
+                <CalendarDays aria-hidden className="hidden size-4 shrink-0 text-th-fg icon-accent sm:block" />
                 <input className="min-h-11 lg:min-h-12 w-full min-w-0 flex-1 bg-transparent text-sm lg:text-base dark:[color-scheme:dark]" name="from" type="date" required min={isNew ? defaultCampaignDates().from : undefined}
                   defaultValue={campaignDay(campaign.start_date)} />
               </span>
@@ -402,7 +402,7 @@ function CampaignForm({ page, campaign, service }: { page: { title: string; subt
             <label className="rounded-xl border border-th-border/30 px-2.5 pt-2">
               <span className="block text-xs lg:text-sm font-bold text-th-fg-sub">BİTİŞ</span>
               <span className="flex items-center gap-2">
-                <CalendarDays aria-hidden className="hidden size-4 shrink-0 text-[#FFC507] sm:block" />
+                <CalendarDays aria-hidden className="hidden size-4 shrink-0 text-th-fg icon-accent sm:block" />
                 <input className="min-h-11 lg:min-h-12 w-full min-w-0 flex-1 bg-transparent text-sm lg:text-base dark:[color-scheme:dark]" name="to" type="date" required min={preview.from}
                   defaultValue={campaignDay(campaign.end_date)} />
               </span>
