@@ -748,7 +748,7 @@ test('DamageReport card shows server status over a stale local note and the list
   assert.match(list, /if \(damage && !damage\.isResolved\) return <DamageReview/)
   assert.match(list, /return <Link[^\n]*href=\{'\/randevu\?serviceId=' \+ a\.serviceId[^\n]*\n[^\n]*\n\s+Yeniden Al/)
   const review = list.slice(list.indexOf('function DamageReview('), list.indexOf('const terminal ='))
-  assert.match(review, /<button type="button" className=\{btn\} aria-expanded=\{open\} onClick=\{\(\) => setOpen\(value => !value\)\}>/)
+  assert.match(review, /<button type="button" className=\{plain \? btn \+ plainLg : btn\} aria-expanded=\{open\} onClick=\{\(\) => setOpen\(value => !value\)\}>/)
   assert.match(review, /Kalan süre: \$\{status\.remainingLabel\}/)
   assert.match(review, /status\.isDisputed \? 'İtiraz İncelemede' : expired \? 'Yanıt Süresi Doldu' : 'İnceleme Süreci'/)
   assert.match(review, /Servisin maksimum yanıt süresi doldu\./)

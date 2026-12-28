@@ -95,7 +95,13 @@ const text = async locator => (await locator.innerText()).replace(/\s+/g, ' ').t
 
 async function removal(page, state, width, name, id, scope) {
   const card = page.locator('#appointment-' + id)
-  const press = () => card.getByRole('button', { name: 'Geçmişten kaldır', exact: true }).click()
+  // Görsel 3: from lg the removal is in the "⋯" menu of the card.
+  const press = async () => {
+    if (width < 1024) return card.getByRole('button', { name: 'Geçmişten kaldır', exact: true }).click()
+    assert.equal(await card.getByRole('button', { name: 'Geçmişten kaldır', exact: true }).count(), 0)
+    await card.getByRole('button', { name: 'Diğer işlemler', exact: true }).click()
+    await card.getByRole('menuitem', { name: 'Geçmişten kaldır', exact: true }).click()
+  }
   const dialog = page.getByRole('alertdialog')
   await press()
   await dialog.getByRole('heading', { name: 'Randevuyu Kaldır', exact: true }).waitFor()

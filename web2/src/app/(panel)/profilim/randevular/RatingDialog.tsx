@@ -5,8 +5,9 @@ import {Star} from 'lucide-react'
 import {api,field} from '@/lib/mobil'
 import {ratingBody} from '@/lib/review-checks'
 
+// kutu: the width of the block in the row of the card (default: the whole row).
 // plain: the PastOffers screen — stars, optional comment, "Değerlendir"; no quick tags, no off-platform report.
-type Props={owner:boolean;id:number;service:number;user:number;name:string;given?:number;received?:number;allowed:boolean;disabled:boolean;saved:(n:number)=>void;plain?:boolean}
+type Props={owner:boolean;id:number;service:number;user:number;name:string;given?:number;received?:number;allowed:boolean;disabled:boolean;saved:(n:number)=>void;plain?:boolean;kutu?:string}
 const stars=[1,2,3,4,5]
 // Mobile PastAppointments quick tags: sent in front of the comment as "tags. comment".
 export const QUICK_TAGS=['Zamanında','Özenli iş','Güler yüzlü','Temiz alan','Fiyat uygun']
@@ -16,7 +17,7 @@ function Score({value,blue=false}:{value:number;blue?:boolean}){
     {stars.map(n=><Star key={n} size={16} fill={n<=value?'currentColor':'none'}/>)}
   </span>
 }
-export default function RatingDialog({owner,id,service,user,name,given,received,allowed,disabled,saved,plain=false}:Props){
+export default function RatingDialog({owner,id,service,user,name,given,received,allowed,disabled,saved,plain=false,kutu='w-full'}:Props){
   const dialog=useRef<HTMLDialogElement>(null)
   const sending=useRef(false)
   const [busy,setBusy]=useState(false)
@@ -35,7 +36,7 @@ export default function RatingDialog({owner,id,service,user,name,given,received,
   const subtitle=plain?name:owner?`${name||'Müşteri'} hakkında değerlendirmenizi yapın`:`${name||'Servis'} hizmetini değerlendirin`
   const labels=owner?['Sorunlu Müşteri','Zor Müşteri','Normal','İyi Müşteri','Mükemmel Müşteri!']:['Çok Kötü','Kötü','Orta','İyi','Mükemmel!']
   if(!given&&!received&&!allowed)return null
-  return <div className="w-full space-y-2 text-sm">
+  return <div className={kutu+' space-y-2 text-sm'}>
     {owner&&!!received&&<div className="flex items-center gap-2">Aldığınız Puan: <Score value={received}/></div>}
     {given?<div className="flex flex-wrap items-center gap-2 rounded-xl bg-slate-50 p-3 font-semibold text-slate-700">
       <Score value={given} blue={owner}/>{owner?'Müşteri Değerlendirildi':'Değerlendirildi'}

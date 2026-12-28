@@ -315,6 +315,11 @@ module.exports = async function runRebookTransfer(browser, origin, width, state)
       assert.equal(await link(21, OTHER).getAttribute('href'), '/randevu?telafi=21')
       assert.equal(await telafiLinks(21).count(), 2)
     })
+    // Görsel 3: from lg the card has one filled button; below lg both links are filled.
+    await check('eligible: the filled links', async () => {
+      const filled = name => link(21, name).evaluate(node => getComputedStyle(node).backgroundColor === 'rgb(255, 197, 7)')
+      assert.deepEqual([await filled(SAME), await filled(OTHER)], [true, width < 1024])
+    })
     await check('eligible: both links render inside the viewport', async () => {
       for (const name of [SAME, OTHER]) {
         const target = link(21, name)

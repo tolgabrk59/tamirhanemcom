@@ -522,11 +522,11 @@ test('AppointmentList: no flag read; a past wash appointment always rebooks with
   assert.ok(start > rows, 'the block lives inside the rows')
   const block = list.slice(start, list.indexOf('</Link>', start) + '</Link>'.length)
   assert.ok(!/washOpen|enabled/.test(block), 'no flag gate precedes the link')
-  const render = new Function(transpile('function __f(a, done, owner, h, Link, btn, confirm){' + block + '}',
+  const render = new Function(transpile('function __f(a, done, owner, h, Link, btn, plainLg, confirm){' + block + '}',
     { jsx: ts.JsxEmit.React, jsxFactory: 'h' }) + ';return __f')()
   const h = (type, props, ...children) => ({ type, props, children })
   const rebook = (row, done = true, owner = false) => {
-    const node = render(row, done, owner, h, 'Link', 'btn', () => true)
+    const node = render(row, done, owner, h, 'Link', 'btn', '', () => true)
     return node ? node.props.href : null
   }
   const washRow = { serviceId: 12, serviceName: 'Parlak Yıkama', serviceKeys: ['dis_yikama', 'ic_yikama'] }

@@ -152,6 +152,12 @@ const group = page => page.getByRole('group', { name: 'Randevu durumu' })
 const chip = (page, label) => group(page).getByRole('button', { name: new RegExp('^' + label.replace(/[/?]/g, '\\$&') + ' \\(') })
 const wide = width => width >= 1024
 const rowsOf = (page, width) => page.locator(wide(width) ? '[id^="appointment-row-"]' : 'article[id^="appointment-"]')
+// Görsel 3: from lg "Arşivle" and "Geçmişten kaldır" of a finished visit are in the "⋯" menu; below it they are buttons of the card.
+const moreOf = (scope, width, name) => scope.getByRole('button', { name: wide(width) ? 'Diğer işlemler' : name, exact: true })
+const pickAction = async (scope, width, name) => {
+  await moreOf(scope, width, name).click()
+  if (wide(width)) await scope.getByRole('menuitem', { name, exact: true }).click()
+}
 const rowButton = (page, id) => page.locator('#appointment-row-' + id)
 const articles = page => page.locator('article[id^="appointment-"]')
 const domOrder = page => page.locator('[id^="appointment-row-"]').evaluateAll(nodes => nodes.map(node => Number(node.dataset.appointment)))
@@ -206,6 +212,44 @@ async function chipsAndFilters(page, width, labels) {
   }
 }
 
+// Görsel 3, a finished visit from lg: one filled button, the menu with its keys, and an open form that leaves its neighbours alone.
+async function desktopActions(page, card) {
+  const more = card.getByRole('button', { name: 'Diğer işlemler', exact: true })
+  const menu = card.getByRole('menu', { name: 'Diğer işlemler' })
+  await card.getByRole('button', { name: 'Değerlendir', exact: true }).waitFor()
+  const filled = await card.locator('button, a, summary').evaluateAll(nodes => nodes
+    .filter(node => node.checkVisibility() && getComputedStyle(node).backgroundColor === 'rgb(255, 197, 7)').map(node => node.textContent.trim()))
+  assert.deepEqual(filled, ['Değerlendir'], 'one filled yellow button')
+  const focus = () => page.evaluate(() => document.activeElement?.getAttribute('aria-label') || document.activeElement?.textContent.trim())
+  await more.focus()
+  for (const key of ['Enter', 'Space']) {
+    await page.keyboard.press(key)
+    await menu.waitFor()
+    assert.equal(await more.getAttribute('aria-expanded'), 'true')
+    assert.deepEqual(await menu.getByRole('menuitem').allInnerTexts(), ['Arşivle'])
+    assert.equal(await focus(), 'Arşivle', key + ': the first entry takes the focus')
+    await page.keyboard.press('Escape')
+    await menu.waitFor({ state: 'detached' })
+    assert.equal(await focus(), 'Diğer işlemler', 'Escape: back on the button')
+  }
+  await more.click()
+  await menu.waitFor()
+  await card.locator('strong').first().click()
+  await menu.waitFor({ state: 'detached' })
+  assert.equal(await more.getAttribute('aria-expanded'), 'false', 'a press elsewhere closes it')
+  const rebook = card.getByText('Yeniden Al', { exact: true })
+  const height = async locator => Math.round((await locator.boundingBox()).height)
+  const before = [await height(rebook), await height(more)]
+  const summary = card.locator('summary').filter({ hasText: 'Not Ekle' })
+  await summary.click()
+  await card.locator('textarea[name=note]').waitFor()
+  const after = [await height(rebook), await height(more)]
+  assert.ok(after.every((value, i) => value <= before[i]) && Math.max(...after) <= 52, 'the open form does not stretch its neighbours: ' + before + ' -> ' + after)
+  const [form, row] = await summary.evaluate(node => [node.parentElement, node.parentElement.parentElement].map(item => Math.round(item.getBoundingClientRect().width)))
+  assert.ok(row - form <= 1, 'the open form takes the whole row: ' + form + ' of ' + row)
+  await summary.click()
+}
+
 async function customerChips(page, width) {
   await chipsAndFilters(page, width, ['Tümü (5)', 'Yaklaşan (1)', 'Onaylı (1)', 'Red/İptal (3)', 'Geçmiş (1)'])
   for (const [name, ids] of [['Tümü', [1, 2, 3, 4, 5]], ['Yaklaşan', [1]], ['Onaylı', [1]], ['Red/İptal', [3, 4, 5]], ['Geçmiş', [2]]]) {
@@ -216,7 +260,8 @@ async function customerChips(page, width) {
   await chip(page, 'Geçmiş').click()
   const card = page.locator('#appointment-2')
   await card.getByText('Yeniden Al', { exact: true }).waitFor()
-  for (const text of ['Not Ekle', 'Arşivle']) assert.equal(await card.getByText(text, { exact: true }).count(), 1, text)
+  for (const text of wide(width) ? ['Not Ekle'] : ['Not Ekle', 'Arşivle']) assert.equal(await card.getByText(text, { exact: true }).count(), 1, text)
+  if (wide(width)) await desktopActions(page, card)
   assert.equal(await card.getByText('Geçmişten kaldır', { exact: true }).count(), 0, 'hiding is a history-page action')
   await chip(page, 'Tümü').click()
   await settles(page, width, [1, 2, 3, 4, 5])
@@ -454,10 +499,10 @@ module.exports = async function run(browser, origin, width) {
     const sentBefore = writes.length
     await page.evaluate(() => window.dispatchEvent(new Event('th-appointment-refresh')))
     await page.getByRole('status').filter({ hasText: 'Güncelleniyor' }).first().waitFor()
-    const archive = page.locator('#appointment-3').getByRole('button', { name: 'Arşivle', exact: true })
-    assert.equal(await archive.isEnabled(), true, 'the action button stays enabled during a refresh')
+    const archive = page.locator('#appointment-3')
+    assert.equal(await moreOf(archive, width, 'Arşivle').isEnabled(), true, 'the action button stays enabled during a refresh')
     page.once('dialog', dialog => dialog.accept())
-    await archive.click()
+    await pickAction(archive, width, 'Arşivle')
     for (const end = Date.now() + 10000; !writes.slice(sentBefore).includes('POST appointments/3/archive') && Date.now() < end;)
       await page.waitForTimeout(50)
     assert.ok(writes.slice(sentBefore).includes('POST appointments/3/archive'), 'the action request left while the refresh waited')
@@ -492,7 +537,7 @@ module.exports = async function run(browser, origin, width) {
     await page.evaluate(() => window.dispatchEvent(new Event('th-appointment-refresh')))
     await page.getByRole('status').filter({ hasText: 'Güncelleniyor' }).first().waitFor()
     page.once('dialog', dialog => dialog.dismiss())
-    await rated.getByRole('button', { name: 'Arşivle', exact: true }).click()
+    await pickAction(rated, width, 'Arşivle')
     await page.waitForTimeout(100)
     releaseCancel()
     hold.promise = null
@@ -549,9 +594,17 @@ module.exports = async function run(browser, origin, width) {
     // The linked visit opens in its detail window: the confirmation of "Geçmişten kaldır" is drawn in it, not behind it.
     const detail = page.getByRole('dialog', { name: 'Randevu detayı #14' })
     await detail.waitFor()
-    const remove = detail.getByRole('button', { name: 'Geçmişten kaldır', exact: true })
+    const remove = () => pickAction(detail, width, 'Geçmişten kaldır')
+    if (split) {
+      // Escape closes the menu alone; the detail window under it stays.
+      await moreOf(detail, width, '').click()
+      await detail.getByRole('menu').waitFor()
+      await page.keyboard.press('Escape')
+      await detail.getByRole('menu').waitFor({ state: 'detached' })
+      assert.ok(await detail.evaluate(node => node.open), 'the detail stays open after Escape in the menu')
+    }
     const confirmBox = page.getByRole('alertdialog')
-    await remove.click()
+    await remove()
     await confirmBox.waitFor()
     assert.equal(await detail.locator('[role=alertdialog]').count(), 1, 'the confirmation is inside the open detail')
     assert.equal(await confirmBox.getByRole('heading').innerText(), 'Randevuyu Kaldır')
@@ -561,7 +614,7 @@ module.exports = async function run(browser, origin, width) {
     await page.waitForTimeout(200)
     assert.ok(await detail.evaluate(node => node.open), 'the detail stays open after Escape in the confirmation')
     assert.ok(!writes.includes('POST appointments/14/hide-history'))
-    await remove.click()
+    await remove()
     await confirmBox.getByRole('button', { name: 'Kaldır', exact: true }).click()
     await page.locator('#appointment-14').waitFor({ state: 'detached' })
     assert.ok(writes.includes('POST appointments/14/hide-history'), 'the confirmed removal is sent')
@@ -572,16 +625,17 @@ module.exports = async function run(browser, origin, width) {
     await page.goto(origin + '/profilim/randevular', { waitUntil: 'domcontentloaded' })
     await group(page).waitFor()
     const box = page.getByRole('alertdialog')
-    const archiveOf = (id, scope = page) => scope.locator('#appointment-' + id).getByRole('button', { name: 'Arşivle', exact: true })
+    const archiveOf = (id, scope = page) => pickAction(scope.locator('#appointment-' + id), width, 'Arşivle')
+    const origin = 'button:' + (split ? 'Diğer işlemler' : 'Arşivle')
     const active = () => page.evaluate(() => {
       const node = document.activeElement
-      return node?.getAttribute('role') === 'alertdialog' ? 'window' : node?.tagName === 'BUTTON' ? 'button:' + node.textContent.trim() : node?.id || node?.tagName
+      return node?.getAttribute('role') === 'alertdialog' ? 'window' : node?.tagName === 'BUTTON' ? 'button:' + (node.textContent.trim() || node.getAttribute('aria-label')) : node?.id || node?.tagName
     })
     const idle = () => page.waitForFunction(() => !document.body.innerText.includes('Güncelleniyor'))
     const archive = async (id, title) => {
       if (split && !(await page.locator('#appointment-' + id).count())) await rowButton(page, id).click()
       page.once('dialog', dialog => dialog.accept())
-      await archiveOf(id).click()
+      await archiveOf(id)
       await box.waitFor()
       assert.equal(await box.getByRole('heading').innerText(), title)
     }
@@ -602,12 +656,12 @@ module.exports = async function run(browser, origin, width) {
     assert.equal(await active(), 'button:Tamam', 'a redraw of the list leaves the focus on Tamam')
     await page.keyboard.press('Enter')
     await box.waitFor({ state: 'detached' })
-    assert.equal(await active(), 'button:Arşivle', 'Enter on Tamam: back on the button that started the action')
+    assert.equal(await active(), origin, 'Enter on Tamam: back on the button that started the action')
     // Escape in the list.
     await archive(2, 'Arşivlenemedi')
     await page.keyboard.press('Escape')
     await box.waitFor({ state: 'detached' })
-    assert.equal(await active(), 'button:Arşivle', 'Escape: back on the button that started the action')
+    assert.equal(await active(), origin, 'Escape: back on the button that started the action')
     if (!split) {
       // Inside the detail window: Escape and Tamam close the result alone, the detail stays and keeps the focus.
       await idle()
@@ -617,7 +671,7 @@ module.exports = async function run(browser, origin, width) {
       for (const how of ['Escape', 'Tamam']) {
         await idle()
         page.once('dialog', dialog => dialog.accept())
-        await archiveOf(2, detail).click()
+        await archiveOf(2, detail)
         await box.waitFor()
         assert.equal(await detail.locator('[role=alertdialog]').count(), 1, 'the result is drawn inside the open detail')
         if (how === 'Escape') await page.keyboard.press('Escape')
@@ -625,7 +679,7 @@ module.exports = async function run(browser, origin, width) {
         await box.waitFor({ state: 'detached' })
         await page.waitForTimeout(200)
         assert.equal(await detail.count() && await detail.evaluate(node => node.open), true, 'the detail stays open after ' + how)
-        assert.equal(await active(), 'button:Arşivle', how + ': back on the button inside the detail')
+        assert.equal(await active(), origin, how + ': back on the button inside the detail')
         assert.ok(await page.evaluate(() => !!document.activeElement.closest('dialog[open]')), 'the focus is inside the detail')
       }
       await detail.getByRole('button', { name: 'Kapat' }).click()

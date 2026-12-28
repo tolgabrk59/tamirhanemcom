@@ -341,3 +341,97 @@ test('legal routes: the seven slugs, public canonical, links stay in the panel',
   // E20: before the API answers each row shows the bundled version and date, as on mobile.
   assert.equal([...html.matchAll(/Sürüm v\d\.\d • \d{4}-\d{2}-\d{2}/g)].length, LEGAL_DOCUMENTS.length)
 })
+
+// Görsel 3: from lg a finished visit has its rating first, outlined secondary buttons, and "Arşivle" / "Geçmişten kaldır" in the "⋯" menu.
+test('görsel 3: the actions of a finished visit from lg, and the same buttons as before below lg', async () => {
+  const url = 'https://example.org/profilim/randevular'
+  const at = (html, ...parts) => parts.map(part => html.indexOf(part))
+  const inOrder = list => list.every((value, i) => value >= 0 && (!i || value > list[i - 1]))
+  const seen = { './RatingDialog': { default: ({ kutu }) => React.createElement('i', null, 'PUAN ' + kutu) } }
+  const actionsOf = html => html.slice(html.indexOf('id="appointment-1"'))
+  for (const [view, address] of [[null, url], ['history', url + '/gecmis']]) {
+    const rows = [row(1, '2026-12-05', { status: view ? 'İptal' : 'Tamamlandı' })]
+    const phone = actionsOf((await openList({ rows, view, url: address, stubs: seen })).html)
+    assert.ok(inOrder(at(phone, ...(view ? [] : ['>Sorun Bildir<']), '>Arşivle</button>', ...(view ? ['>Geçmişten kaldır</button>'] : []), '>Not Ekle<', ...(view ? [] : ['PUAN undefined']), 'Yeniden Al</a>')), 'below lg the old order: ' + view)
+    assert.doesNotMatch(phone, /Diğer işlemler/)
+    const desk = actionsOf((await openList({ rows, view, url: address, wide: true, stubs: seen })).html)
+    assert.ok(inOrder(at(desk, ...(view ? [] : ['PUAN undefined']), 'Yeniden Al</a>', '>Not Ekle<', ...(view ? [] : ['>Sorun Bildir<']), 'aria-label="Diğer işlemler"')), 'from lg the new order: ' + view)
+    assert.doesNotMatch(desk, /Arşivle|Geçmişten kaldır/, 'the closed menu keeps nothing hidden in the page')
+    assert.match(desk, /<button type="button" aria-label="Diğer işlemler" title="Diğer işlemler" aria-haspopup="menu" aria-expanded="false"/)
+    // The form buttons only gained lg classes.
+    for (const html of [phone, desk]) assert.match(html, /<details class="group lg:min-w-0 lg:open:basis-full"><summary class="cursor-pointer p-3( lg:\S+)+">Not Ekle</)
+  }
+  // The business: rating, then the menu beside it. An unfinished visit keeps its buttons and has no menu.
+  const owner = actionsOf((await openList({ rows: [row(1, '2026-12-05')], owner: true, url: url + '/gecmis', wide: true, stubs: seen })).html)
+  assert.ok(inOrder(at(owner, 'PUAN min-w-0 flex-1 basis-56', 'aria-label="Diğer işlemler"')))
+  const pending = { rows: [row(1, '2026-12-28', { status: 'Beklemede' })], owner: true, view: null, url }
+  const buttons = html => [...actionsOf(html).matchAll(/<button[^>]*class="([^"]*)"[^>]*>(Onayla|Reddet)</g)].map(found => found.slice(1))
+  const [small, large] = [buttons((await openList(pending)).html), buttons((await openList({ ...pending, wide: true })).html)]
+  assert.equal(small.length, 2)
+  assert.deepEqual(large, small, 'Onayla and Reddet: same order, same colours')
+  assert.doesNotMatch((await openList({ ...pending, wide: true })).html, /Diğer işlemler/)
+})
+
+test('görsel 3: the "⋯" menu: focus, arrows, Escape, Tab, a press elsewhere, and the action starts with the focus on the button', async () => {
+  const { createRenderer } = require('./_render.cjs')
+  const doc = Object.assign(new EventTarget(), { activeElement: null })
+  const r = createRenderer({ globals: { document: doc } })
+  const { default: CardMenu } = r.load(appPath('profilim/randevular/CardMenu.tsx'))
+  const log = []
+  const picks = ['Arşivle', 'Geçmişten kaldır'].map(text => ({ text, onPick: () => log.push(text + ' @' + doc.activeElement.name) }))
+  const node = name => ({ name, focus() { doc.activeElement = this } })
+  const trigger = node('⋯'), entries = [node('0'), node('1')]
+  const box = { querySelectorAll: () => entries, contains: target => target === trigger || entries.includes(target) }
+  const menu = () => r.find(item => item.props.role === 'menu').length
+  const button = () => r.find(item => item.props['aria-haspopup'] === 'menu')[0]
+  const wire = () => { button().props.ref.current = trigger; r.find(item => item.type === 'div' && item.props.onKeyDown)[0].props.ref.current = box }
+  const key = async name => {
+    const event = { key: name, prevented: false, stopped: false, preventDefault() { this.prevented = true }, stopPropagation() { this.stopped = true } }
+    r.find(item => item.type === 'div' && item.props.onKeyDown)[0].props.onKeyDown(event); await r.settle(); return event
+  }
+  const open = async () => { button().props.onClick(); await r.settle(); assert.equal(menu(), 1) }
+  r.set(React.createElement(CardMenu, { items: picks, disabled: false })); await r.settle(); wire()
+  assert.equal(button().props['aria-expanded'], false)
+  await open()
+  assert.equal(button().props['aria-expanded'], true)
+  assert.equal(doc.activeElement.name, '0', 'the first entry takes the focus')
+  for (const [name, want] of [['ArrowDown', '1'], ['ArrowDown', '0'], ['ArrowUp', '1'], ['Home', '0'], ['End', '1']]) { await key(name); assert.equal(doc.activeElement.name, want, name) }
+  const escape = await key('Escape')
+  assert.deepEqual([escape.prevented, escape.stopped, menu(), doc.activeElement.name], [true, true, 0, '⋯'])
+  assert.equal((await key('Escape')).prevented, false, 'closed: Escape is not its key')
+  await open()
+  const tab = await key('Tab')
+  assert.deepEqual([tab.prevented, menu(), doc.activeElement.name], [false, 0, '⋯'])
+  await open()
+  doc.dispatchEvent(new Event('pointerdown')); await r.settle()
+  assert.equal(menu(), 0, 'a press elsewhere closes it')
+  await open()
+  r.press('Geçmişten kaldır'); await r.settle()
+  assert.deepEqual([log, menu()], [['Geçmişten kaldır @⋯'], 0])
+  r.set(React.createElement(CardMenu, { items: picks, disabled: true, pending: true })); await r.settle()
+  assert.deepEqual([button().props.disabled, button().props['aria-busy']], [true, true])
+  r.set(React.createElement(CardMenu, { items: [], disabled: false })); await r.settle()
+  assert.equal(r.text(), ''); assert.equal(r.find(item => item.type === 'button').length, 0, 'no empty menu')
+})
+
+test('görsel 3: a cancelled visit with a free rebooking keeps one filled button from lg: the refund and the other business are outlined', async () => {
+  const url = 'https://example.org/profilim/randevular'
+  const deadline = Date.parse('2099-01-01T00:00:00Z')
+  const base = row(1, '2026-12-05', { status: 'Reddedildi', refund: 'eligible', refundOption: { method: 'wallet', until: null } })
+  const stubs = { 'next/link': { default: ({ href, className, children }) => React.createElement('a', { href, className }, children) } }
+  const outlined = async (patch, wide) => {
+    const { html } = await openList({ rows: [{ ...base, ...patch }], view: null, url, wide, stubs })
+    const card = html.slice(html.indexOf('id="appointment-1"'))
+    return Object.fromEntries([...card.matchAll(/<(?:a|button)\b[^>]*class="([^"]*)"[^>]*>(Cüzdana iade talebi|Ücretsiz Yeniden Randevu Al|Başka Servisten Al)</g)]
+      .map(([, look, text]) => [text, look.includes('lg:!bg-transparent')]))
+  }
+  for (const wide of [false, true]) {
+    assert.deepEqual(await outlined({ telafi: { deadline, all: true, amount: 350, source: 'telafi_red' } }, wide),
+      { 'Cüzdana iade talebi': true, 'Ücretsiz Yeniden Randevu Al': false, 'Başka Servisten Al': true })
+    assert.deepEqual(await outlined({ telafi: { deadline, all: true, amount: 350, source: 'servis_iptal' } }, wide),
+      { 'Cüzdana iade talebi': true, 'Ücretsiz Yeniden Randevu Al': false })
+    // Without the right (none, or its time is over) the refund is the filled button.
+    for (const telafi of [null, { deadline: 1, all: true, amount: 350, source: 'servis_iptal' }])
+      assert.deepEqual(await outlined({ telafi }, wide), { 'Cüzdana iade talebi': false })
+  }
+})

@@ -21,6 +21,7 @@ import { api, login, token, useAccount, mobileButton as btn, field, panel } from
 import { ownerReviewChecks } from '@/lib/review-checks'
 import RatingDialog from './RatingDialog'
 import DamageReport from './DamageReport'
+import CardMenu from './CardMenu'
 import {
   damageReportStatus, damageStatusFields, readDamageNotes,
   type DamageRecordStatus, type DamageReportNote, type DamageReportStatus,
@@ -149,15 +150,26 @@ function appointmentConfirmation(
   return [heading, ...warnings, question].join('\n\n')
 }
 
+// From lg a card has one filled button; the others are outlined. plainLg turns a filled button into one; the two forms ("Not Ekle",
+// "Sorun Bildir") are drawn as such a button and take the whole row while they are open. Below lg none of it applies.
+const plainLg = ' lg:border lg:border-th-border/40 lg:!bg-transparent lg:!px-4 lg:!text-th-fg lg:shadow-none lg:hover:!bg-th-fg/5 lg:dark:border-th-border/40 lg:dark:!bg-transparent lg:dark:!text-th-fg lg:dark:hover:!bg-th-fg/5'
+const formLg = 'group lg:min-w-0 lg:open:basis-full'
+const formButtonLg = ' lg:flex lg:min-h-11 lg:w-fit lg:list-none lg:items-center lg:rounded-xl lg:border lg:border-th-border/40 lg:px-4 lg:py-2 lg:font-semibold lg:text-th-fg lg:hover:bg-th-fg/5 lg:group-open:mb-2 lg:group-open:bg-th-fg/5 lg:[&::-webkit-details-marker]:hidden'
+// An open form or question must not stretch (or centre) the buttons of its row.
+const openTop = ' lg:[&:has(>details[open])]:items-start'
+// The order of the last actions on a finished visit from lg: the rating (the filled button) first, the "⋯" menu at the end of its row.
+const finishedOrder = ['puan', 'puanlandi', 'yeniden', 'not', 'sorun', 'diger', 'hasar']
+const finishedRank = (part: React.ReactElement) => (finishedOrder.indexOf(String(part.key)) + 100) % 100
+
 // Mobile AppointmentDetailModals 5099-5130: while a damage report is unresolved the rebook action is
 // replaced by "İnceleme", which opens the review state (remaining time or the expiry explanation).
-function DamageReview({ status }: { status: DamageReportStatus }) {
+function DamageReview({ status, plain }: { status: DamageReportStatus; plain?: boolean }) {
   const [open, setOpen] = useState(false)
   const expired = status.isExpired && !status.isDisputed
   const title = status.isDisputed ? 'İtiraz İncelemede' : expired ? 'Yanıt Süresi Doldu' : 'İnceleme Süreci'
   return (
     <>
-      <button type="button" className={btn} aria-expanded={open} onClick={() => setOpen(value => !value)}>
+      <button type="button" className={plain ? btn + plainLg : btn} aria-expanded={open} onClick={() => setOpen(value => !value)}>
         İnceleme{open ? ' · Kapat' : ''}
       </button>
       {open && (
@@ -329,14 +341,14 @@ function IssueReport({ busy, submit, initiallyOpen, leadGen }: { busy: boolean; 
   const trimmed = description.trim()
   const ready = !busy && trimmed.length >= ISSUE_MIN_LENGTH && description.length <= ISSUE_MAX_LENGTH
   return (
-    <details ref={details} onToggle={event => {
+    <details ref={details} className={formLg} onToggle={event => {
       if (event.currentTarget.open) return
       setDescription('')
       setCategory('service_quality')
       setOffPlatform(false)
     }}>
       {/* Texts of the mobile IssueReportModal (title and subtitle 74, notice 95-97, send button 188). */}
-      <summary className="cursor-pointer p-3">Sorun Bildir</summary>
+      <summary className={'cursor-pointer p-3' + formButtonLg}>Sorun Bildir</summary>
       <p className="px-2 text-sm lg:text-base">Yaşadığınız sorunu detaylı olarak açıklayın</p>
       <p className="p-2 text-sm lg:text-base">{leadGen
         ? 'Bildiriminiz risk inceleme ekibine iletilir. Otomatik tamamlama inceleme sonuçlanana kadar durdurulur.'
@@ -1268,12 +1280,12 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
             }
           }
         }
-        function button(key: string, title: string, body?: object, chosen?: ProposalSlot) {
+        function button(key: string, title: string, body?: object, chosen?: ProposalSlot, look = '') {
           const transition=key==='accept'||key==='matchDate'||key==='reject'
           const pending=busy && pendingAction===a.id+'/'+(chosen?'Randevuyu Onayla · '+slotLabel(chosen):title)
           const tone=key==='reject'?'!bg-red-100 !text-red-800':'!bg-green-100 !text-green-800'
           return (
-            <button key={title} className={transition?btn+' gap-2 '+tone:btn} disabled={busy} aria-busy={pending}
+            <button key={title} className={transition?btn+' gap-2 '+tone:btn+look} disabled={busy} aria-busy={pending}
               onClick={() => act(key, chosen?'Randevuyu Onayla · '+slotLabel(chosen):title, body, chosen)}>
               {pending && <RefreshCw aria-hidden="true" className="size-4 animate-spin"/>}
               {title}
@@ -1290,6 +1302,15 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
           {several && i > 0 && <span className="rounded bg-th-overlay/10 px-1.5 text-xs lg:text-sm font-bold text-th-fg-sub">Alternatif</span>}
           {i === 0 && (several ? <span className="sr-only">Tercihiniz · </span> : 'Tercihiniz · ')}{slotLabel(slot)}
         </p>
+        // From lg a finished visit puts its rating first and its secondary actions in the "⋯" menu. The parts are keyed, so a form being
+        // filled in keeps its text when the window crosses lg.
+        const tidy = wide && done
+        const inOrder = (parts: React.ReactElement[]) => tidy ? [...parts].sort((x, y) => finishedRank(x) - finishedRank(y)) : parts
+        const canArchive = done && !(owner ? a.archivedByService : a.archivedByUser), archiveBody = { scope: owner ? 'service' : 'user' }
+        // Mobile hides a visit from the past page only (PastAppointments 444); the list offers "Arşivle".
+        const canHide = done && pastView && (owner || !finished(a) || reviewable[a.id] === false)
+        // An open free rebooking is the filled button of its card; the refund and the other business are outlined from lg.
+        const rebook = !owner && !!a.telafi && a.telafi.deadline > now && !['completed', 'requested'].includes(a.refund) ? a.telafi : null
         const actions = (<>
               {owner && s === 'Beklemede' && (
                 a.primary ? button('matchDate','Onayla',datePayload(a.primary,false),a.primary) : button('accept','Onayla')
@@ -1449,18 +1470,17 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
                   (a.refundOption.method === 'card' ? 'Karta' : 'Cüzdana') +
                     ' iade talebi' +
                     (a.percent != null ? ' · %' + a.percent : ''),
+                  undefined, undefined, rebook ? plainLg : '',
                 )}
-              {!owner &&
-                !!a.telafi && a.telafi.deadline > now &&
-                !['completed', 'requested'].includes(a.refund) && (
+              {rebook && (
                   <>
-                    <Link className={btn} href={a.telafi.source === 'servis_iptal'
+                    <Link className={btn} href={rebook.source === 'servis_iptal'
                       ? '/randevu?telafi=' + a.id
                       : '/randevu?serviceId=' + a.serviceId + '&telafi=' + a.id}>
                       Ücretsiz Yeniden Randevu Al
                     </Link>
-                    {a.telafi.all && a.telafi.source !== 'servis_iptal' && (
-                      <Link className={btn} href={'/randevu?telafi=' + a.id}>
+                    {rebook.all && rebook.source !== 'servis_iptal' && (
+                      <Link className={btn + plainLg} href={'/randevu?telafi=' + a.id}>
                         Başka Servisten Al
                       </Link>
                     )}
@@ -1476,7 +1496,8 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
                   open (only "Sorun Bildir" hides, 4348) and sends confirm-completion; the web asks its usual question first (2163-2203). */}
               {!owner && !receiveFirst && !a.completedByUser &&
                 ['Araç Hazır','Tamamlama Bekleniyor'].includes(s) && button('confirm-completion','Tamamla')}
-              {delivery.showIssue && !receiveFirst &&
+              {inOrder([
+              <Fragment key="sorun">{delivery.showIssue && !receiveFirst &&
                 [
                   'Onaylandı',
                   'İşlem Başladı',
@@ -1487,9 +1508,9 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
                 (!a.issue || a.issue === 'none') && (
                   <IssueReport key={scope + '/' + a.id} busy={busy} leadGen={a.leadGen} initiallyOpen={issueTarget===scope+'/'+a.id}
                     submit={body => act('report-issue', 'Sorun Bildir', body)} />
-                )}
-              {/* Distinct from the general issue report: vehicle damage within 48h of completion (app HasarBildirimModal). */}
-              {!owner && ['Tamamlandı', 'Ödeme Bekliyor'].includes(s) && (
+                )}</Fragment>,
+              // Distinct from the general issue report: vehicle damage within 48h of completion (app HasarBildirimModal).
+              <Fragment key="hasar">{!owner && ['Tamamlandı', 'Ödeme Bekliyor'].includes(s) && (
                 <DamageReport key={'hasar/' + String(account?.id ?? 0) + '/' + a.id} busy={busy} notify={notice}
                   userId={Number(account?.id || 0)}
                   appointment={{ id: a.id, status: s, noShowMarked: a.noShowMarked, completedDate: a.completedDate, updatedAt: a.updatedAt,
@@ -1507,8 +1528,8 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
                     if (damageGen.current !== started) return
                     void reload()
                   }} />
-              )}
-              {(owner ? canServiceCancel(s, minutes) : canCustomerCancel(s, minutes)) &&
+              )}</Fragment>,
+              <Fragment key="iptal">{(owner ? canServiceCancel(s, minutes) : canCustomerCancel(s, minutes)) &&
                 !a.delivered &&
                 !a.received &&
                 (() => {
@@ -1591,17 +1612,22 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
                       </form>
                     </details>
                   )
-                })()}
-              {owner && approved && !canServiceCancel(s, minutes) && !a.delivered && !a.received && (
+                })()}</Fragment>,
+              <Fragment key="iptal-kapali">{owner && approved && !canServiceCancel(s, minutes) && !a.delivered && !a.received && (
                 <p className="text-sm lg:text-base">Randevuya 30 dakikadan az kaldığı için işletme iptali kapalı.</p>
-              )}
-              {done && !(owner?a.archivedByService:a.archivedByUser) && button("archive","Arşivle",{scope:owner?"service":"user"})}
-              {/* Mobile hides a visit from the past page only (PastAppointments 444); the list offers "Arşivle". */}
-              {done && pastView && (owner || !finished(a) || reviewable[a.id] === false) &&
-                <button type="button" className={btn} disabled={busy} onClick={()=>setHideTarget(a)}>Geçmişten kaldır</button>}
-              {done && !owner && (
-                <details>
-                  <summary className="cursor-pointer p-3">{a.pastnote ? 'Notu Düzenle' : 'Not Ekle'}</summary>
+              )}</Fragment>,
+              <Fragment key="diger">{tidy
+                ? <CardMenu disabled={busy} pending={busy && pendingAction === a.id + '/Arşivle'} items={[
+                    ...(canArchive ? [{ text: 'Arşivle', onPick: () => void act('archive', 'Arşivle', archiveBody) }] : []),
+                    ...(canHide ? [{ text: 'Geçmişten kaldır', onPick: () => setHideTarget(a) }] : []),
+                  ]} />
+                : <>
+                  {canArchive && button('archive', 'Arşivle', archiveBody)}
+                  {canHide && <button type="button" className={btn} disabled={busy} onClick={()=>setHideTarget(a)}>Geçmişten kaldır</button>}
+                </>}</Fragment>,
+              <Fragment key="not">{done && !owner && (
+                <details className={formLg}>
+                  <summary className={'cursor-pointer p-3' + formButtonLg}>{a.pastnote ? 'Notu Düzenle' : 'Not Ekle'}</summary>
                   <form
                     className="space-y-2"
                     onSubmit={async (e) => {
@@ -1627,13 +1653,13 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
                     <button className={btn} disabled={busy}>Kaydet</button>
                   </form>
                 </details>
-              )}
-              {s==='Tamamlandı'&&!a.noShowMarked&&!( !owner&&reviewable[a.id]===false)&&<RatingDialog key={account.id+'-'+a.id+'-'+owner?.id}
+              )}</Fragment>,
+              <Fragment key="puan">{s==='Tamamlandı'&&!a.noShowMarked&&!( !owner&&reviewable[a.id]===false)&&<RatingDialog key={account.id+'-'+a.id+'-'+owner?.id}
                 owner={!!owner} id={a.id} service={a.serviceId} user={account.id}
                 name={(owner?a.customerName:a.serviceName)||''} given={given[a.id]} received={received[a.id]}
-                allowed={reviewable[a.id]===true} disabled={busy}
-                saved={value=>{generation.current++;setGiven(prev=>({...prev,[a.id]:value}));setReviewable(prev=>({...prev,[a.id]:false}));showResult(a.id, actionResult('review', { owner: !!owner })!);requestRefresh(scope)}} />}
-              {s==='Tamamlandı'&&!a.noShowMarked&&!owner&&reviewable[a.id]===false&&
+                allowed={reviewable[a.id]===true} disabled={busy} kutu={tidy && owner ? 'min-w-0 flex-1 basis-56' : undefined}
+                saved={value=>{generation.current++;setGiven(prev=>({...prev,[a.id]:value}));setReviewable(prev=>({...prev,[a.id]:false}));showResult(a.id, actionResult('review', { owner: !!owner })!);requestRefresh(scope)}} />}</Fragment>,
+              <Fragment key="puanlandi">{s==='Tamamlandı'&&!a.noShowMarked&&!owner&&reviewable[a.id]===false&&
                 <div className="flex flex-wrap items-center gap-2 rounded-xl bg-slate-50 p-3 text-sm lg:text-base font-semibold text-slate-700">
                   {given[a.id]>0 ? <>
                     <span className="inline-flex" role="img" aria-label={given[a.id]+' / 5'} style={{color:'#E5B000'}}>
@@ -1641,8 +1667,8 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
                     </span>
                     <span>{given[a.id]}/5</span><span>Değerlendirildi</span>
                   </> : <span>Puanlandı</span>}
-                </div>}
-              {(() => {
+                </div>}</Fragment>,
+              <Fragment key="yeniden">{(() => {
                 // Same gate as the mobile actions: completed and not transferred (damageReportForActions).
                 const replaced = typeof a.replacedByAppointment === 'object' && a.replacedByAppointment ? a.replacedByAppointment.id : a.replacedByAppointment
                 const damage = !owner && ['Tamamlandı', 'Ödeme Bekliyor'].includes(s) &&
@@ -1657,13 +1683,14 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
                       now,
                     )
                   : null
-                if (damage && !damage.isResolved) return <DamageReview key={'inceleme/' + String(account?.id ?? 0) + '/' + a.id} status={damage} />
+                if (damage && !damage.isResolved) return <DamageReview key={'inceleme/' + String(account?.id ?? 0) + '/' + a.id} status={damage} plain={done} />
                 if (!done || owner || !a.serviceId) return null
-                return <Link className={btn + ' border border-blue-200 !bg-blue-50 !text-blue-600 dark:border-blue-500/30 dark:!bg-blue-500/10 dark:!text-blue-200'} href={'/randevu?serviceId=' + a.serviceId + (a.serviceKeys?.length ? '&hizmet=' + encodeURIComponent(a.serviceKeys.join(',')) : '')}
+                return <Link className={btn + ' border border-blue-200 !bg-blue-50 !text-blue-600 dark:border-blue-500/30 dark:!bg-blue-500/10 dark:!text-blue-200' + plainLg} href={'/randevu?serviceId=' + a.serviceId + (a.serviceKeys?.length ? '&hizmet=' + encodeURIComponent(a.serviceKeys.join(',')) : '')}
                   onClick={(e) => { if (!confirm('Yeniden Randevu\n' + (a.serviceName || 'Oto Yıkama'))) e.preventDefault() }}>
                   Yeniden Al
                 </Link>
-              })()}
+              })()}</Fragment>,
+              ])}
         </>)
         return (
           <Fragment key={a.id}>
@@ -1756,10 +1783,10 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
               <div className="flex flex-wrap items-center gap-2 pb-3">
                 <FisFiyat a={a} etiket={odemeEtiketleri(a, labels)} />
                 {/* mobile 652-665: one row of 34 px buttons, 12 px padding, 12 px text. Here the 44 px touch target stays (min-h-11); the padding and the text follow the phone. */}
-                <div className="ml-auto flex flex-wrap items-center gap-1.5 text-[12px] [&_button]:px-3 [&_a]:px-3">{actions}</div>
+                <div className={'ml-auto flex flex-wrap items-center gap-1.5 text-[12px] [&_button]:px-3 [&_a]:px-3' + openTop + (owner ? '' : ' lg:ml-0 lg:w-full')}>{actions}</div>
               </div>
             ) : (
-              <div className="flex flex-wrap gap-2">{actions}</div>
+              <div className={'flex flex-wrap gap-2' + openTop}>{actions}</div>
             )}
           </article>
           </AppointmentDetail>
