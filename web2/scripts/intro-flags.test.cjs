@@ -12,7 +12,7 @@ function load(file, fetch) {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
   }).outputText)
   const resolve = name => name.startsWith('.') ? load(path.join(path.dirname(file), name), fetch)
-    : name === '@/components/icons' ? require('./_icons.cjs') : name.startsWith('@/') ? load(srcPath('src/' + name.slice(2)), fetch) : require(name)
+    : name === '@/components/icons' ? require('./_icons.cjs') : name === '@/components/icons/mobil' ? require('./_mobile-icons.cjs') : name.startsWith('@/') ? load(srcPath('src/' + name.slice(2)), fetch) : require(name)
   const out = {}
   new Function('exports', 'require', 'fetch', 'process', js.get(file))(out, resolve, fetch, { env: { STRAPI_API_URL: 'https://fixture.invalid/api' } })
   return out
@@ -114,13 +114,13 @@ test('IntroModal source: flags fetched only while open, no hardcoded promises, o
   assert.match(src, /if\(enabled===undefined \|\| resumed\.current \|\| current===null\)return\s+resumed\.current=true/, 'saved step applied once, after resolution')
   assert.ok(src.includes('const count=slidesFor(enabled).length') && src.includes('step<count)setCurrent(step)'), 'deferred step is clamped to the resolved deck')
   assert.ok(src.includes('{!pending && slides.map('), 'no slide dots before the flags resolve')
-  assert.match(src, /\{pending \? <p role="status"[\s\S]*?<Loader size="small" label="Hizmetler yükleniyor…" status=\{false\} \/>\s*<\/p> : <button type="button" className="flex w-full[^>]*onClick=\{\(\)=>last\?finish\('register'\):go\(currentSlide\+1\)\}>\s*\{slide\.cta\}\{last && <ChevronRight size=\{17\}\/>\}\s*<\/button>\}/, 'no button before the flags resolve, only the shared spinner with the sr-only label; afterwards the slide\'s own label, the forward arrow on the last slide')
+  assert.match(src, /\{pending \? <p role="status"[\s\S]*?<Loader size="small" label="Hizmetler yükleniyor…" status=\{false\} \/>\s*<\/p> : <button type="button" className="flex w-full[^>]*onClick=\{\(\)=>last\?finish\('register'\):go\(currentSlide\+1\)\}>\s*\{slide\.cta\}\{last && <IonArrowForward size=\{20\}\/>\}\s*<\/button>\}/, 'no button before the flags resolve, only the shared spinner with the sr-only label; afterwards the slide\'s own label, the forward arrow on the last slide')
   assert.ok(src.includes('!pending && last && <p'), 'login link only on a resolved last slide')
   assert.ok(src.includes("onClick={()=>finish('guest')}"), 'skip/close stays usable while pending')
   assert.ok(src.includes('{anyActive') && src.includes("'Hesap oluştur ve aracını ekle; hizmetler açıldığında hazır ol.'"), 'all-off final slide makes no booking claim')
   assert.ok(src.includes('anyActive:plan.services.some(s=>s.active)'), 'final slide is told whether anything is open')
-  assert.ok(src.includes("enabled?.includes('all') ? ['all'] : []") && src.includes("all: LayoutGrid"), 'sixth row bound to the all flag')
-  assert.ok(src.includes('go(currentSlide+1)') && src.includes("idx===currentSlide?'w-6 bg-brand-500'"), 'footer follows the clamped slide')
+  assert.ok(src.includes("enabled?.includes('all') ? ['all'] : []") && src.includes("all: MciViewGrid"), 'sixth row bound to the all flag')
+  assert.ok(src.includes('go(currentSlide+1)') && src.includes("idx===currentSlide?'w-6 bg-brand-500 max-lg:w-2 max-lg:bg-[#FFC507]'"), 'footer follows the clamped slide')
   assert.ok(src.includes("location.assign('/hizmet-sec')") && src.includes("'open-login-modal'") && src.includes("window.dispatchEvent(new Event('th-intro-finished'))"), 'guest/login/register navigation kept')
   assert.ok(src.includes("if (token() || localStorage.getItem(seenKey) || document.querySelector('[data-modal-card],dialog[open],[aria-modal=\"true\"]')) return"), 'first-visit guard kept')
   const chrome = fs.readFileSync('src/components/layout/ClientChrome.tsx', 'utf8')
@@ -143,9 +143,9 @@ test('P19 intro footer: each slide carries the app\'s own button (Keşfet / Deva
   assert.deepEqual([introCta('journey'), introCta('wash'), introCta('how'), introCta('campaigns'), introCta('start')], ['Keşfet', 'Devam Et', 'Anladım', 'Devam Et', 'Haydi Başlayalım'], 'the app\'s button per slide (Onboarding.tsx:4024, 4036)')
   assert.deepEqual(introPlan(enabledModes([])).slides.map(introCta), ['Keşfet', 'Devam Et', 'Anladım', 'Devam Et', 'Haydi Başlayalım'], 'the full deck, in order')
   assert.deepEqual(introPlan(enabledModes([...serviceModes])).slides.map(introCta), ['Keşfet', 'Haydi Başlayalım'], 'wash closed: journey, then start')
-  assert.match(src, /\{slide\.cta\}\{last && <ChevronRight size=\{17\}\/>\}/, 'the last slide carries the forward arrow')
+  assert.match(src, /\{slide\.cta\}\{last && <IonArrowForward size=\{20\}\/>\}/, 'the last slide carries the forward arrow')
   assert.ok(src.includes("last?finish('register'):go(currentSlide+1)"), 'the last slide goes on to the register tab')
-  assert.match(src, /<button type="button" onClick=\{\(\)=>finish\('guest'\)\}[^>]*>\s*Geç <X size=\{16\}\/>/, '"Geç" stays in the header')
+  assert.match(src, /<button type="button" onClick=\{\(\)=>finish\('guest'\)\} className="[^"]*">\s*Geç <X size=\{16\}\/>/, '"Geç" stays in the header')
   assert.ok(src.includes("go(currentSlide+(event.key==='ArrowRight'?1:-1))"), 'the arrow keys still move both ways')
   assert.ok(src.includes('{!pending && slides.map(') && src.includes('aria-current={idx===currentSlide}'), 'the dots stay')
 })
@@ -275,6 +275,7 @@ function mountIntro({ path = '/', stored = {} } = {}) {
     'next/navigation': { usePathname: () => location.pathname },
     'framer-motion': { motion: { div: 'div' }, useReducedMotion: () => false },
     '@/components/icons': new Proxy({}, { get: (_, name) => 'svg-' + String(name) }),
+    '@/components/icons/mobil': new Proxy({}, { get: (_, name) => 'svg-' + String(name) }),
     '@/lib/utils': { cn: (...parts) => parts.filter(Boolean).join(' ') },
     '@/lib/mobil': { api: () => { reads.push(1); return new Promise(resolve => { answer = resolve }) }, token: () => JSON.parse(store.get('th_user') || '{}').jwt || '' },
     '@/lib/serviceMode': load('src/lib/serviceMode'),

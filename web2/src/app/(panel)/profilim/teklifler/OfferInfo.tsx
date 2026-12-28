@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { MciCalendarClock, MciCarInfo, MciChevronDown, MciChevronUp, MciInformationOutline, MciInformationVariant } from '@/components/icons/mobil'
 import type { OfferDetails } from '@/lib/pastOffer'
 import { money } from '@/lib/paymentStatus'
 
@@ -16,6 +17,10 @@ function dateTime(value: string, allDay = false) {
 }
 const km = (value: string) => value && Number.isFinite(Number(value)) ? Number(value).toLocaleString('tr-TR') + ' km' : value
 type Entry = [string, string]
+/** Mobile PastOffers.tsx detail sections; one colour, no tinted box per section. */
+const SECTION_ICONS: Record<string, typeof MciCarInfo> = {
+  'Genel Bilgiler': MciInformationOutline, 'Araç Bilgileri': MciCarInfo, 'Tarih Bilgileri': MciCalendarClock, 'Ek Bilgiler': MciInformationVariant,
+}
 export default function OfferInfo({ info, name, owner = false, category, note }: {
   info: OfferDetails; name: string; owner?: boolean; category: string; note?: string
 }) {
@@ -23,10 +28,11 @@ export default function OfferInfo({ info, name, owner = false, category, note }:
   const car = info.vehicle
   function section(title: string, entries: Entry[]) {
     const open = active === title
-    return <div className="border-t border-th-border/15">
-      <button type="button" className="flex min-h-12 w-full items-center justify-between text-left font-bold"
+    const Icon = SECTION_ICONS[title], Chevron = open ? MciChevronUp : MciChevronDown
+    return <div className={'border-t border-th-border/15 max-lg:mb-2 max-lg:rounded-[14px] max-lg:border max-lg:px-3 ' + (open ? 'max-lg:border-[#FFC507] max-lg:bg-white dark:max-lg:bg-th-overlay/5' : 'max-lg:border-transparent max-lg:bg-[#FCFAF7]/60 dark:max-lg:bg-th-overlay/5')}>
+      <button type="button" className="flex min-h-12 w-full items-center gap-2 text-left font-bold max-lg:text-sm max-lg:font-semibold"
         aria-expanded={open} onClick={() => expand(open ? '' : title)}>
-        {title}<span aria-hidden>{open ? '−' : '+'}</span>
+        {Icon && <Icon aria-hidden size={16} className="shrink-0 text-th-fg-sub lg:hidden" />}<span className="flex-1">{title}</span><Chevron aria-hidden size={18} className="shrink-0 text-th-fg-sub" />
       </button>
       {open && <dl className="space-y-3 pb-4 text-sm">
         {entries.map(([label, value]) => <div className="grid grid-cols-[2fr_3fr] gap-3" key={label}>

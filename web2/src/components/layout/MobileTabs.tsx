@@ -202,7 +202,7 @@ function PanelItem({ tab, selected, center, owner, count, quick }: { tab: PanelT
         <span className={cn('relative flex flex-col items-center gap-1.5 text-[#5A5A5A] motion-safe:transition-transform', selected && 'font-bold motion-safe:scale-[1.08]')}>
           <span className="relative">
             <Icon size={26} color="#5A5A5A" />
-            {count > 0 && <TabBadge count={count} className="-top-1.5 left-4" />}
+            {count > 0 && <TabBadge count={count} className="-top-1.5 -right-1" />}
           </span>
           <span>{tab.title}</span>
         </span>

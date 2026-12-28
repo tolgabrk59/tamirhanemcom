@@ -9,7 +9,8 @@
 // window is drawn through a portal to the body, so a click inside it is not a click on the consent label it came from.
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { AlertCircle, ExternalLink, Loader2, X } from '@/components/icons'
+import { ExternalLink, Loader2 } from '@/components/icons'
+import { MciAlertCircle, MciClose } from '@/components/icons/mobil'
 
 export type LegalPage = { title: string; version: string; meta: string; body: string }
 
@@ -152,7 +153,7 @@ export default function LegalReader({ href, title, version, onClose }: ReaderPro
             aria-label="Kapat"
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-th-fg-muted transition-colors hover:bg-th-overlay/8 hover:text-th-fg"
           >
-            <X className="h-4 w-4" />
+            <MciClose className="h-5 w-5 lg:h-4 lg:w-4" />
           </button>
         </div>
         {state === 'loading' && (
@@ -168,7 +169,7 @@ export default function LegalReader({ href, title, version, onClose }: ReaderPro
         )}
         {state === 'other' && (
           <p role="status" className="flex items-start gap-2 p-6 text-sm text-th-fg-sub">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-800 dark:text-brand-500" />
+            <MciAlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-800 dark:text-brand-500" />
             <span>
               Elinizdeki metin {page?.version} sürümünde; istenen sürüm {version}. Güncel metni bağlantıdan açın: {openElsewhere}
             </span>
@@ -176,7 +177,7 @@ export default function LegalReader({ href, title, version, onClose }: ReaderPro
         )}
         {state === 'failed' && (
           <p role="status" className="flex items-start gap-2 p-6 text-sm text-th-fg-sub">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-800 dark:text-brand-500" />
+            <MciAlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-800 dark:text-brand-500" />
             <span>
               Metin yüklenemedi. Bağlantıdan açabilirsiniz: {openElsewhere}
             </span>

@@ -1,6 +1,6 @@
 'use client'
 import {useRef,useState,useEffect} from 'react'
-import {Medal, ShieldCheck, Star, Trophy, X} from '@/components/icons'
+import {IonClose,IonMedal,IonShieldCheckmark,IonStar,IonTrophy} from '@/components/icons/mobil'
 import {api} from '@/lib/mobil'
 import {labels,trustLevel,type Trust} from './TrustBadge'
 import {Loader} from '@/components/shared/Loader'
@@ -43,18 +43,18 @@ export default function CustomerTrust({service,profile:p}:{service:number;profil
     {p&&<>
       <button type="button" aria-label={'Müşteri güven puanı '+value} aria-haspopup="dialog" onClick={show}
         className="inline-flex items-center gap-1 rounded-full px-3 py-2 text-sm font-bold" style={{color,backgroundColor:color+'15'}}>
-        <ShieldCheck size={15}/>{value}
+        <IonShieldCheckmark size={15}/>{value}
       </button>
       <dialog ref={dialog} aria-label="Müşteri güven puanı" className="fixed inset-0 m-auto max-h-[85dvh] w-[92vw] max-w-sm rounded-3xl bg-white p-0 text-[#5A5A5A] backdrop:bg-slate-900/50"
         onClick={e=>{if(e.target===e.currentTarget)dialog.current?.close()}}
         onClose={()=>{request.current++;setOpen(false);setScore(0);setReviews(null)}}>
         <div className="relative space-y-4 p-4">
-          <button type="button" aria-label="Pencereyi kapat" onClick={()=>dialog.current?.close()} className="absolute right-3 top-2 rounded-full bg-slate-100 p-2"><X size={16}/></button>
+          <button type="button" aria-label="Pencereyi kapat" onClick={()=>dialog.current?.close()} className="absolute right-3 top-2 rounded-full bg-slate-100 p-2"><IonClose size={16}/></button>
           <div className="flex items-center gap-3 pr-6">
             <strong className="grid size-16 shrink-0 place-items-center rounded-full border-[3px] text-2xl" style={{color,borderColor:color,backgroundColor:color+'08'}}>{score}</strong>
             <div><h2 className="font-extrabold">{label}</h2><p className="text-xs text-slate-500">Güven Puanı</p>
               <div className="mt-1 flex flex-wrap gap-1">{p.badges.map((badge,i)=>{
-                const Icon=badge==='gold'?Trophy:badge==='reliable'?ShieldCheck:Medal
+                const Icon=badge==='gold'?IonTrophy:badge==='reliable'?IonShieldCheckmark:IonMedal
                 return labels[badge]&&<span key={i} className="inline-flex items-center gap-1 rounded-full bg-slate-50 px-2 py-1 text-xs font-bold" style={{color:badge==='gold'?'#F59E0B':badge==='reliable'?'#10B981':'#64748B'}}><Icon size={12}/>{labels[badge]}</span>
               })}</div>
             </div>
@@ -65,7 +65,7 @@ export default function CustomerTrust({service,profile:p}:{service:number;profil
           </div>
           {failed?<p role="alert">Bilgi bulunamadı. <button type="button" className="underline" onClick={show}>Tekrar dene</button></p>
             :!reviews?<Loader label="Yükleniyor…" className="flex justify-center" />:reviews.count>0?<div className="rounded-xl bg-slate-50 p-3 text-sm">
-              <div className="flex items-center gap-2"><Star size={16} fill="#F59E0B" color="#F59E0B"/><strong>{reviews.average}</strong> ({reviews.count} değerlendirme)</div>
+              <div className="flex items-center gap-2"><IonStar size={16} color="#F59E0B"/><strong>{reviews.average}</strong> ({reviews.count} değerlendirme)</div>
               {reviews.comment&&<blockquote className="mt-2 break-words italic">“{reviews.comment}”</blockquote>}
             </div>:null}
           <button type="button" className="min-h-11 w-full rounded-xl bg-[#FFC507] font-bold" onClick={()=>dialog.current?.close()}>Kapat</button>

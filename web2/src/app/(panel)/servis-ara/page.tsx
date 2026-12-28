@@ -6,27 +6,13 @@ import { useState, useEffect, useCallback, useMemo, useRef, Suspense } from 'rea
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { motion } from 'framer-motion'
+import { List, Loader2 } from '@/components/icons'
 import {
-  Search,
-  MapPin,
-  Star,
-  ChevronLeft,
-  ChevronRight,
-  Loader2,
-  AlertCircle,
-  SlidersHorizontal,
-  Shield,
-  Truck,
-  X,
-  Wrench,
-  ChevronDown as ChevronDownIcon,
-  LayoutGrid,
-  List,
-  LocateFixed,
-  Map as MapIcon,
-  Heart,
-  Navigation,
-} from '@/components/icons'
+  IonAlertCircleOutline, IonCheckbox, IonHeart, IonHeartOutline, IonLocation, IonPricetag, IonRefresh, IonSquareOutline, IonStar,
+  MciCarWash, MciCarWrench, MciChevronDown as ChevronDownIcon, MciChevronLeft, MciChevronRight, MciClose, MciCrosshairsGps, MciCrosshairsQuestion, MciFilterVariant,
+  MciMagnify, MciMapMarker, MciMapMarkerRadius, MciMapOutline, MciNavigationVariant, MciShieldCheck, MciStar, MciTag, MciTowTruck, MciWifiOff,
+  MciViewGrid, type LucideIcon,
+} from '@/components/icons/mobil'
 import Image from 'next/image'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import { cn } from '@/lib/utils'
@@ -40,7 +26,7 @@ import { token, useAccount } from '@/lib/mobil'
 import { useServiceMode } from '@/components/ServiceMode'
 import { bookableModes, type ServiceMode } from '@/lib/serviceMode'
 import ServiceMap from '@/components/service-search/ServiceMap'
-import WashCard from '@/components/service-search/WashCard'
+import WashCard, { phoneCard, phoneChip, phoneChipOff, phoneChipOn } from '@/components/service-search/WashCard'
 import TopRated from '@/components/service-search/TopRated'
 import { SERVICE_LABELS } from '@/lib/washCatalog'
 import { categoryMatchesType as categoryMatchesTypeShared, classifyCategoryType, keepFreeResult, bookingTipFor } from '@/lib/serviceCategory'
@@ -147,7 +133,8 @@ function ServiceCard({
   const detail = '/servis-ara/'+service.id+(bookingTip ? '?tip='+encodeURIComponent(bookingTip) : '')+(washKey ? (bookingTip ? '&' : '?')+'hizmet='+encodeURIComponent(washKey) : '')
   const price = startingPrice(service.car_wash_pricing as Parameters<typeof startingPrice>[0])
   const saved = favorite.favorites.has(service.id)
-  const actions = <div className="mt-auto space-y-2 border-t border-th-border/10 pt-2">
+  const Heart = saved ? IonHeart : IonHeartOutline
+  const actions = <div className="mt-auto space-y-2 border-t border-th-border/10 pt-2 max-lg:border-[#EFEFF2] dark:max-lg:border-th-border/10">
     {showWash && <div className="flex flex-wrap items-center gap-2 text-xs lg:text-sm text-th-fg-sub">
       <strong className="text-emerald-700 dark:text-emerald-400">{price != null ? 'Başlangıç '+formatMoney(Number(price)) : 'Fiyat serviste belirlenir'}</strong>
       {!!service.discountPercent && <span className="rounded-md bg-red-600 px-2 py-1 text-white">%{service.discountPercent} İndirim</span>}
@@ -155,17 +142,17 @@ function ServiceCard({
       {service.amenities?.map(label=><span className="rounded-md bg-th-overlay/5 px-1.5 py-1" key={label}>{label}</span>)}
     </div>}
     <div className="flex flex-wrap items-center gap-2 text-xs lg:text-sm font-semibold">
-      {route && <a href={route} target="_blank" rel="noreferrer" className="flex min-h-10 items-center gap-1"><Navigation size={14}/>Yol tarifi</a>}
+      {route && <a href={route} target="_blank" rel="noreferrer" className="flex min-h-10 items-center gap-1"><MciNavigationVariant size={14} aria-hidden/>Yol tarifi</a>}
       <button onClick={()=>onDetailClick(service)} className="hidden min-h-10 items-center px-1 underline lg:inline-flex">Detay</button>
       {favorite.loaded && <button type="button" aria-label={service.name+' favori'} aria-pressed={saved} disabled={favorite.busy.has(service.id)}
-        className="ml-auto grid size-10 place-items-center rounded-full text-rose-600 disabled:opacity-50" onClick={()=>void favorite.toggle(service.id)}>
-        <Heart size={18} fill={saved?'currentColor':'none'}/></button>}
+        className="ml-auto grid size-10 max-lg:size-11 place-items-center rounded-full text-rose-600 disabled:opacity-50" onClick={()=>void favorite.toggle(service.id)}>
+        <Heart size={20} className="lg:size-[18px]" aria-hidden/></button>}
     </div>
-    <div className="flex flex-wrap gap-2 text-xs lg:text-sm font-semibold">
-      <Link href={detail} className="flex min-h-11 lg:min-h-12 flex-1 items-center justify-center rounded-xl border border-th-border/20 px-2">Detayları Gör</Link>
+    <div className="flex flex-wrap gap-2 text-sm max-lg:font-extrabold font-semibold">
+      <Link href={detail} className="flex min-h-12 flex-1 items-center justify-center rounded-2xl lg:rounded-xl border border-th-border/20 max-lg:border-[1.5px] max-lg:border-mobile-brand px-2">Detayları Gör</Link>
       {booking.bookable && !service.ornek_isletme ?
-        <BookingLink href={'/randevu?serviceId='+service.id+(bookingTip?'&tip='+encodeURIComponent(bookingTip):'')+(washKey?'&hizmet='+encodeURIComponent(washKey):'')} className="flex min-h-11 lg:min-h-12 flex-1 items-center justify-center rounded-xl bg-[#FFC507] px-2 text-slate-900">Randevu Al</BookingLink> :
-        <button disabled className="min-h-11 lg:min-h-12 flex-1 rounded-xl bg-th-overlay/5 px-2 text-th-fg-sub">{service.ornek_isletme?'Örnek İşletme':booking.badge || 'Uygun değil'}</button>}
+        <BookingLink href={'/randevu?serviceId='+service.id+(bookingTip?'&tip='+encodeURIComponent(bookingTip):'')+(washKey?'&hizmet='+encodeURIComponent(washKey):'')} className="flex min-h-12 flex-1 items-center justify-center rounded-2xl lg:rounded-xl bg-[#FFC507] max-lg:bg-gradient-to-br max-lg:from-[#FFD32E] max-lg:to-[#FFC507] px-2 text-slate-900 max-lg:text-[#4A4A4A]">Randevu Al</BookingLink> :
+        <button disabled className="min-h-12 flex-1 rounded-2xl lg:rounded-xl bg-th-overlay/5 px-2 text-th-fg-sub">{service.ornek_isletme?'Örnek İşletme':booking.badge || 'Uygun değil'}</button>}
     </div>
   </div>
 
@@ -189,13 +176,13 @@ function ServiceCard({
             />
           ) : (
             <div className="absolute inset-0 bg-gradient-to-br from-th-bg-alt to-th-bg-alt flex items-center justify-center">
-              <Wrench className="w-8 h-8 text-th-fg-muted" />
+              <MciCarWrench className="w-8 h-8 text-th-fg-muted max-lg:size-[52px]" aria-hidden />
             </div>
           )}
           {service.is_official_service && (
             <div className="absolute top-2 left-2">
               <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-semibold bg-brand-500/20 text-brand-400 border border-brand-500/30 backdrop-blur-md">
-                <Shield className="w-2.5 h-2.5" />
+                <MciShieldCheck className="w-2.5 h-2.5" aria-hidden />
                 Yetkili
               </span>
             </div>
@@ -210,7 +197,7 @@ function ServiceCard({
                 <Link href={detail}>{service.name}</Link>
               </h3>
               {service.provides_roadside_assistance && (
-                <Truck className="w-3.5 h-3.5 shrink-0 text-th-fg icon-accent" />
+                <MciTowTruck className="w-3.5 h-3.5 shrink-0 text-th-fg" role="img" aria-label="Yol yardımı" />
               )}
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
@@ -233,12 +220,12 @@ function ServiceCard({
 
           <div className="flex flex-wrap items-center gap-4 text-sm lg:text-base mb-3">
             <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-th-fg-sub">
-              <MapPin className="w-3.5 h-3.5 shrink-0" />
+              <MciMapMarker className="w-3.5 h-3.5 shrink-0" aria-hidden />
               <span className="truncate">{service.location || service.address}</span>
               {distanceText && <span className="shrink-0 text-th-fg">· {distanceText} · {service.driveDuration}</span>}
             </div>
             <div className="flex items-center gap-1 shrink-0">
-              <Star className="w-3.5 h-3.5 text-brand-500 fill-brand-500" />
+              <MciStar className="w-3.5 h-3.5 text-brand-500" aria-hidden />
               <span className="text-sm lg:text-base font-semibold text-th-fg">{ratingLabel(service.rating, service.rating_count)}</span>
               {!!service.rating_count && ratingLabel(service.rating, service.rating_count) !== 'Yeni' && (
                 <span className="text-xs lg:text-sm text-th-fg-muted">({service.rating_count})</span>
@@ -258,7 +245,7 @@ function ServiceCard({
                 <button
                   type="button"
                   onClick={() => setShowAllCats(true)}
-                  className="inline-flex items-center gap-1 text-[11px] text-brand-400 hover:text-brand-300 transition-colors"
+                  className="inline-flex items-center gap-1 text-[11px] text-brand-400 max-lg:min-h-8 max-lg:font-semibold max-lg:text-[#8A6A00] dark:max-lg:text-mobile-brand hover:text-brand-300 transition-colors"
                 >
                   +{hiddenCount} daha
                   <ChevronDownIcon className="w-3 h-3" />
@@ -276,12 +263,12 @@ function ServiceCard({
   // ── GRID VIEW ──
   return (
     <motion.div
-      className="glass-card overflow-hidden h-full flex flex-col"
+      className={'glass-card overflow-hidden h-full flex flex-col max-lg:!rounded-3xl ' + phoneCard}
       whileHover={{ y: -4 }}
       transition={{ duration: 0.2 }}
     >
       {/* Service Image */}
-      <div className="relative w-full h-36 bg-th-bg-alt overflow-hidden">
+      <div className="relative w-full h-44 lg:h-36 bg-th-bg-alt overflow-hidden">
         {service.pic ? (
           <Image
             src={service.pic}
@@ -292,7 +279,7 @@ function ServiceCard({
           />
         ) : (
           <div className="absolute inset-0 bg-gradient-to-br from-th-bg-alt to-th-bg-alt flex items-center justify-center">
-            <Wrench className="w-8 h-8 text-th-fg-muted" />
+            <MciCarWrench className="w-8 h-8 text-th-fg-muted max-lg:size-[52px]" aria-hidden />
           </div>
         )}
         {/* Status badge */}
@@ -311,7 +298,7 @@ function ServiceCard({
         {service.is_official_service && (
           <div className="absolute top-2 left-2">
             <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-semibold bg-brand-500/20 text-brand-400 border border-brand-500/30 backdrop-blur-md">
-              <Shield className="w-2.5 h-2.5" />
+              <MciShieldCheck className="w-2.5 h-2.5" aria-hidden />
               Yetkili
             </span>
           </div>
@@ -321,11 +308,11 @@ function ServiceCard({
       {/* Card Content */}
       <div className="p-4 flex flex-col flex-1">
         <div className="flex items-center gap-1.5 mb-1.5">
-          <h3 className="text-sm lg:text-base font-display font-bold text-th-fg truncate">
+          <h3 className="text-[19px] leading-6 tracking-tight lg:text-base lg:tracking-normal font-display font-extrabold lg:font-bold text-th-fg truncate">
             <Link href={detail}>{service.name}</Link>
           </h3>
           {service.provides_roadside_assistance && (
-            <Truck className="w-3.5 h-3.5 shrink-0 text-th-fg icon-accent" />
+            <MciTowTruck className="w-3.5 h-3.5 shrink-0 text-th-fg" role="img" aria-label="Yol yardımı" />
           )}
         </div>
         {service.ornek_isletme && (
@@ -335,14 +322,14 @@ function ServiceCard({
         )}
 
         <div className="flex items-center gap-1.5 text-th-fg-sub text-xs lg:text-sm mb-2">
-          <MapPin className="w-3 h-3 shrink-0" />
+          <MciMapMarker className="w-3 h-3 shrink-0" aria-hidden />
           <span className="truncate">{service.location || service.address}</span>
           {distanceText && <span className="shrink-0 text-th-fg">· {distanceText} · {service.driveDuration}</span>}
         </div>
 
         {/* Rating */}
         <div className="flex items-center gap-1.5 mb-3">
-            <Star className="w-3.5 h-3.5 text-brand-500 fill-brand-500" />
+            <MciStar className="w-3.5 h-3.5 text-brand-500" aria-hidden />
             <span className="text-xs lg:text-sm font-semibold text-th-fg">{ratingLabel(service.rating,service.rating_count)}</span>
             {!!service.rating_count && ratingLabel(service.rating,service.rating_count) !== 'Yeni' && (
               <span className="text-[10px] text-th-fg-muted">({service.rating_count})</span>
@@ -361,7 +348,7 @@ function ServiceCard({
               <button
                 type="button"
                 onClick={() => setShowAllCats(true)}
-                className="inline-flex items-center gap-0.5 text-[10px] text-brand-400 hover:text-brand-300 transition-colors"
+                className="inline-flex items-center gap-0.5 text-[10px] text-brand-400 max-lg:min-h-8 max-lg:font-semibold max-lg:text-[#8A6A00] dark:max-lg:text-mobile-brand hover:text-brand-300 transition-colors"
               >
                 +{hiddenCount} daha
                 <ChevronDownIcon className="w-2.5 h-2.5" />
@@ -781,11 +768,11 @@ function ServisAraContent() {
 
   // The filter form of the search page; on the nearby landing the same form opens in a window.
   const filterForm = (sheet = false) => (
-    <form onSubmit={handleSubmit} className={sheet ? '' : 'glass-card p-6 md:p-8'}>
+    <form onSubmit={handleSubmit} className={sheet ? '' : 'glass-card max-lg:!rounded-3xl p-4 lg:p-8'}>
       <div className={sheet ? 'grid grid-cols-1 gap-3 sm:grid-cols-2' : 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-7 gap-3'}>
         {/* Search Input */}
         <div className={cn('relative', !sheet && 'md:col-span-2')}>
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-th-fg-sub" />
+          <MciMagnify className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-th-fg-sub" />
           <input
             type="text"
             placeholder="Servis adı veya hizmet ara..."
@@ -797,7 +784,7 @@ function ServisAraContent() {
 
         {/* Category Type Select */}
         <div className="relative">
-          <Wrench className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-th-fg-sub pointer-events-none z-10" />
+          <MciCarWrench className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-th-fg-sub pointer-events-none z-10" />
           <select
             value={selectedCategoryType}
             onChange={(e) => {
@@ -849,7 +836,7 @@ function ServisAraContent() {
 
         {/* City Select */}
         <div className="relative">
-          <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-th-fg-sub pointer-events-none z-10" />
+          <MciMapMarker className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-th-fg-sub pointer-events-none z-10" />
           <select value={selectedCity} onChange={(e) => { setSelectedCity(e.target.value); setSelectedDistrict('') }}
             className="input-dark pl-8 pr-7 appearance-none cursor-pointer text-xs lg:text-sm">
             <option value="">İl</option>
@@ -864,7 +851,7 @@ function ServisAraContent() {
 
         {/* District Select */}
         <div className="relative">
-          <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-th-fg-muted pointer-events-none z-10" />
+          <MciMapMarker className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-th-fg-muted pointer-events-none z-10" />
           <select value={selectedDistrict} onChange={(e) => setSelectedDistrict(e.target.value)} disabled={!selectedCity}
             className={cn('input-dark pl-8 pr-7 appearance-none cursor-pointer text-xs lg:text-sm', !selectedCity && 'opacity-50 cursor-not-allowed')}>
             <option value="">
@@ -898,16 +885,16 @@ function ServisAraContent() {
       </div>
 
       {/* Extra Filters & Search Button */}
-      <div className="mt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-3">
+      <div className="mt-6 max-lg:mt-4 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-3 max-lg:gap-x-2">
           {/* Open Only Toggle */}
           <button
             type="button"
             onClick={() => setShowOpenOnly(!showOpenOnly)}
             className={cn(
-              'inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs lg:text-sm font-medium transition-all border',
+              phoneChip, 'inline-flex items-center gap-2 px-3 py-1.5 rounded-lg max-lg:rounded-full text-xs lg:text-sm font-medium transition-all border',
               showOpenOnly
-                ? 'bg-green-500/10 border-green-500/30 text-green-400'
+                ? 'bg-green-500/10 border-green-500/30 text-green-400 max-lg:text-emerald-700 dark:max-lg:text-emerald-400'
                 : 'bg-th-overlay/[0.03] border-th-border/[0.06] text-th-fg-sub hover:border-th-border/10'
             )}
           >
@@ -922,13 +909,13 @@ function ServisAraContent() {
 
           {washKey && (
             <button type="button" onClick={() => setWashKey('')} aria-label={SERVICE_LABELS[washKey] + ' filtresini kaldır'}
-              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs lg:text-sm font-medium border bg-brand-500/10 border-brand-500/30 text-brand-400">
+              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs lg:text-sm font-medium border bg-brand-500/10 border-brand-500/30 text-brand-400 max-lg:text-[#8A6A00] dark:max-lg:text-mobile-brand max-lg:rounded-full">
               {SERVICE_LABELS[washKey]} ×
             </button>
           )}
           <button type="button" onClick={() => setOnlyDiscount(!onlyDiscount)} aria-pressed={onlyDiscount}
-            className={cn('inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs lg:text-sm font-medium transition-all border',
-              onlyDiscount ? 'bg-brand-500/10 border-brand-500/30 text-brand-400' : 'bg-th-overlay/[0.03] border-th-border/[0.06] text-th-fg-sub hover:border-th-border/10')}>
+            className={cn(phoneChip, 'inline-flex items-center gap-2 px-3 py-1.5 rounded-lg max-lg:rounded-full text-xs lg:text-sm font-medium transition-all border',
+              onlyDiscount ? 'bg-brand-500/10 border-brand-500/30 text-brand-400 max-lg:text-[#8A6A00] dark:max-lg:text-mobile-brand' : 'bg-th-overlay/[0.03] border-th-border/[0.06] text-th-fg-sub hover:border-th-border/10')}>
             Sadece indirimli
           </button>
 
@@ -937,19 +924,19 @@ function ServisAraContent() {
             type="button"
             onClick={() => setShowOfficialOnly(!showOfficialOnly)}
             className={cn(
-              'inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs lg:text-sm font-medium transition-all border',
+              phoneChip, 'inline-flex items-center gap-2 px-3 py-1.5 rounded-lg max-lg:rounded-full text-xs lg:text-sm font-medium transition-all border',
               showOfficialOnly
-                ? 'bg-brand-500/10 border-brand-500/30 text-brand-400'
+                ? 'bg-brand-500/10 border-brand-500/30 text-brand-400 max-lg:text-[#8A6A00] dark:max-lg:text-mobile-brand'
                 : 'bg-th-overlay/[0.03] border-th-border/[0.06] text-th-fg-sub hover:border-th-border/10'
             )}
           >
-            <Shield className="w-3 h-3" />
+            <MciShieldCheck className="w-3 h-3 max-lg:size-3.5" aria-hidden />
             Yetkili Servis
           </button>
 
           {/* Sort */}
           <div className="flex items-center gap-1 text-xs lg:text-sm text-th-fg-muted">
-            <SlidersHorizontal className="w-3 h-3" />
+            <MciFilterVariant className="w-3 h-3 max-lg:size-3.5" aria-hidden />
             <select
               aria-label="Sıralama"
               value={sortBy}
@@ -975,13 +962,13 @@ function ServisAraContent() {
             disabled={geoState === 'asking'}
             aria-pressed={!!userLocation}
             className={cn(
-              'inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs lg:text-sm font-medium transition-all border',
+              phoneChip, 'inline-flex items-center gap-2 px-3 py-1.5 rounded-lg max-lg:rounded-full text-xs lg:text-sm font-medium transition-all border',
               userLocation
-                ? 'bg-brand-500/10 border-brand-500/30 text-brand-400'
+                ? 'bg-brand-500/10 border-brand-500/30 text-brand-400 max-lg:text-[#8A6A00] dark:max-lg:text-mobile-brand'
                 : 'bg-th-overlay/[0.03] border-th-border/[0.06] text-th-fg-sub hover:border-th-border/10'
             )}
           >
-            {geoState === 'asking' ? <Loader2 className="w-3 h-3 animate-spin" /> : <LocateFixed className="w-3 h-3" />}
+            {geoState === 'asking' ? <Loader2 className="w-3 h-3 animate-spin" /> : <MciCrosshairsGps className="w-3 h-3 max-lg:size-3.5" aria-hidden />}
             {userLocation ? 'Konum kullanılıyor' : geoState === 'denied' ? 'Konum izni yok' : 'Konumumu kullan'}
           </button>
 
@@ -990,15 +977,15 @@ function ServisAraContent() {
             <button
               type="button"
               onClick={clearFilters}
-              className="inline-flex items-center gap-1 px-2 py-1 text-xs lg:text-sm text-red-400 hover:text-red-300 transition-colors"
+              className="inline-flex items-center gap-1 px-2 py-1 text-xs lg:text-sm text-red-400 max-lg:min-h-11 max-lg:text-red-700 dark:max-lg:text-red-400 hover:text-red-300 transition-colors"
             >
-              <X className="w-3 h-3" />
+              <MciClose className="w-3 h-3 max-lg:size-3.5" aria-hidden />
               Temizle
             </button>
           )}
         </div>
 
-        <button type="submit" className="btn-gold px-10 py-3 text-sm lg:text-base shrink-0" disabled={loading}>
+        <button type="submit" className="btn-gold px-10 py-3 text-sm lg:text-base shrink-0 max-lg:min-h-12 max-lg:w-full max-lg:!rounded-2xl max-lg:text-[15px] max-lg:!font-extrabold" disabled={loading}>
           {loading ? (
             <>
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -1006,7 +993,7 @@ function ServisAraContent() {
             </>
           ) : (
             <>
-              <Search className="w-4 h-4" />
+              <MciMagnify className="w-4 h-4" />
               Ara
             </>
           )}
@@ -1029,22 +1016,25 @@ function ServisAraContent() {
       setSortBy(key)
       if (key === 'distance' && !userLocation && geoState !== 'asking') requestLocation()
     }
-    const chip = (active: boolean) => cn('min-h-10 shrink-0 whitespace-nowrap rounded-full border px-4 text-sm lg:text-base font-semibold',
-      active ? 'border-[#FFC507] bg-[#FFC507] text-slate-900' : 'border-th-border/20 bg-th-bg text-th-fg-sub')
-    const chips = (options: [SortKey, string][]) => options.map(([key, text]) =>
-      <button key={key} type="button" aria-pressed={sortBy === key} onClick={() => pickSort(key)} className={chip(sortBy === key)}>{text}</button>)
+    const chip = (active: boolean) => cn(phoneChip, 'min-h-10 shrink-0 whitespace-nowrap rounded-full border px-4 text-sm lg:text-base font-semibold',
+      active ? 'border-[#FFC507] bg-[#FFC507] text-slate-900 ' + phoneChipOn : 'border-th-border/20 bg-th-bg text-th-fg-sub ' + phoneChipOff)
+    // CarWashServiceList.tsx sortButton: a grey pill without a border, yellow when chosen.
+    const washChip = (active: boolean) => cn(chip(active), active ? 'max-lg:border-[#FFC507]/30 max-lg:bg-[#FFD32E]' : 'max-lg:border-transparent max-lg:bg-[#F5F7FB] max-lg:text-[#4B5563] dark:max-lg:border-transparent dark:max-lg:bg-th-overlay/5 dark:max-lg:text-th-fg-sub')
+    const chips = (options: [SortKey, string, LucideIcon][], look = chip) => options.map(([key, text, Icon]) =>
+      <button key={key} type="button" aria-pressed={sortBy === key} onClick={() => pickSort(key)} className={look(sortBy === key)}><Icon size={14} className="shrink-0 lg:hidden" aria-hidden />{text}</button>)
     const discounted = targets.filter(s => discounts[s.id]).length
     const byDistance = view === 'near' ? sortServices(processedServices, 'distance') : []
     const nearest = byDistance[0]?.distance
     const mappable = byDistance.some(validPoint)
-    const notice = (heading: string, text?: string, action?: React.ReactNode) => (
-      <div className="rounded-2xl border border-th-border/20 bg-th-bg p-8 text-center">
+    const notice = (Icon: LucideIcon, heading: string, text?: string, action?: React.ReactNode) => (
+      <div className="rounded-2xl border border-th-border/20 bg-th-bg p-8 text-center max-lg:border-0 max-lg:bg-transparent max-lg:py-10">
+        <Icon size={48} className="mx-auto mb-4 text-th-fg-muted lg:hidden" aria-hidden />
         <h2 className="text-lg font-bold text-th-fg">{heading}</h2>
-        {text && <p className="mt-2 text-th-fg-sub">{text}</p>}
+        {text && <p className="mt-2 text-th-fg-sub max-lg:text-sm">{text}</p>}
         {action && <div className="mt-4">{action}</div>}
       </div>
     )
-    const retry = (text: string) => <button type="button" onClick={() => void handleSearch()} className="btn-gold px-6 py-2 text-sm lg:text-base">{text}</button>
+    const retry = (text: string) => <button type="button" onClick={() => void handleSearch()} className="btn-gold px-6 py-2 text-sm lg:text-base max-lg:min-h-11 max-lg:gap-2.5 max-lg:!rounded-[14px] max-lg:px-7"><IonRefresh size={16} className="lg:hidden" aria-hidden />{text}</button>
     const spinner = (text: string) => (
       <div role="status" className="flex flex-col items-center gap-3 py-16 text-th-fg-sub"><Loader label={text} status={false} /></div>
     )
@@ -1052,33 +1042,34 @@ function ServisAraContent() {
     return (
       <PanelPage variant="grid" back title={title} wrapTitle={view === 'near'} subtitle={subtitle} actions={view === 'near' && (<>
         {/* The list comes first like mobile (nearbyservices.tsx:774-846); the filters open in a window */}
-        <button type="button" onClick={() => setFiltersOpen(true)} aria-label="Filtreler" aria-haspopup="dialog" className="flex min-h-11 lg:min-h-12 items-center gap-2 rounded-xl border border-th-border/20 px-3 text-sm lg:text-base font-semibold text-th-fg">
-          <SlidersHorizontal size={18} aria-hidden /><span className="hidden sm:inline">Filtreler</span>
+        <button type="button" onClick={() => setFiltersOpen(true)} aria-label="Filtreler" aria-haspopup="dialog" className="flex min-h-11 lg:min-h-12 items-center gap-2 rounded-xl border border-th-border/20 px-3 text-sm lg:text-base font-semibold text-th-fg max-lg:rounded-full max-lg:border-white/30 max-lg:bg-white/25 max-lg:px-[11px] max-lg:text-[#4A4A4A]">
+          <MciFilterVariant size={22} className="lg:size-[18px]" aria-hidden /><span className="hidden lg:inline">Filtreler</span>
         </button>
         {mappable && !pending && (
-          <button type="button" onClick={() => setMapOpen(true)} aria-label="Haritada görüntüle" className="flex min-h-11 lg:min-h-12 items-center gap-2 rounded-xl border border-th-border/20 px-3 text-sm lg:text-base font-semibold text-th-fg">
-            <MapIcon size={18} aria-hidden /><span className="hidden sm:inline">Haritada görüntüle</span>
+          <button type="button" onClick={() => setMapOpen(true)} aria-label="Haritada görüntüle" className="flex min-h-11 lg:min-h-12 items-center gap-2 rounded-xl border border-th-border/20 px-3 text-sm lg:text-base font-semibold text-th-fg max-lg:rounded-full max-lg:border-white/30 max-lg:bg-white/25 max-lg:px-[11px] max-lg:text-[#4A4A4A]">
+            <MciMapOutline size={22} className="lg:size-[18px]" aria-hidden /><span className="hidden lg:inline">Haritada görüntüle</span>
           </button>
         )}
       </>)}>
         {favorite.message && <p role="status" className="mb-3 text-sm lg:text-base">{favorite.message}</p>}
 
         {view === 'wash' && <>
-          <div className="mb-4 flex items-center gap-2 overflow-x-auto pb-1" role="group" aria-label="Sıralama">
-            <span className="shrink-0 text-sm lg:text-base font-semibold text-th-fg-sub">Sırala:</span>
-            {chips([['rating', 'Puan'], ['distance', 'Yakınlık'], ['discount', 'İndirim']])}
+          {/* CarWashServiceList.tsx filterSection: a white strip under the title bar */}
+          <div className={cn('mb-4 flex items-center gap-2 overflow-x-auto pb-1 max-lg:-mx-4 max-lg:border-b max-lg:border-slate-400/20 max-lg:bg-white max-lg:px-4 max-lg:py-3.5 max-lg:[scrollbar-width:none] md:max-lg:-mx-6 md:max-lg:px-6 dark:max-lg:bg-th-bg', !favorite.message && 'max-lg:-mt-4')} role="group" aria-label="Sıralama">
+            <span className="shrink-0 text-sm lg:text-base font-semibold text-th-fg-sub max-lg:mr-1 max-lg:text-[13px]">Sırala:</span>
+            {chips([['rating', 'Puan', IonStar], ['distance', 'Yakınlık', IonLocation], ['discount', 'İndirim', IonPricetag]], washChip)}
             {(discounted > 0 || onlyDiscount) && (
-              <button type="button" aria-pressed={onlyDiscount} onClick={() => setOnlyDiscount(!onlyDiscount)} className={chip(onlyDiscount)}>Sadece İndirimli ({discounted})</button>
+              <button type="button" aria-pressed={onlyDiscount} onClick={() => setOnlyDiscount(!onlyDiscount)} className={cn(washChip(onlyDiscount), onlyDiscount && 'max-lg:border-red-500/20 max-lg:bg-red-500/10 max-lg:text-red-700 dark:max-lg:text-red-400')}>{onlyDiscount ? <IonCheckbox size={18} className="shrink-0 lg:hidden" aria-hidden /> : <IonSquareOutline size={18} className="shrink-0 lg:hidden" aria-hidden />}Sadece İndirimli ({discounted})</button>
             )}
           </div>
           {sortBy === 'distance' && geoState === 'denied' && !userLocation && <p role="status" className="mb-4 text-sm lg:text-base text-th-fg-sub">Konum alınamadı. Yakınlığa göre sıralamak için konum izni verin.</p>}
           {pending ? spinner('Servisler yükleniyor...')
-            : error ? notice('Bir Hata Oluştu', error, retry('Tekrar Dene'))
-            : !targets.length ? notice((label || 'Oto Yıkama') + ' Bulunamadı', label
+            : error ? notice(IonAlertCircleOutline, 'Bir Hata Oluştu', error, retry('Tekrar Dene'))
+            : !targets.length ? notice(MciCarWash, (label || 'Oto Yıkama') + ' Bulunamadı', label
                 ? label + ' hizmeti sunan oto yıkama servisi henüz bulunmamaktadır.' : 'Yakınınızda oto yıkama servisi henüz bulunmamaktadır.')
-            : !count ? notice('İndirimli Servis Bulunamadı', (label || 'Oto Yıkama') + ' kategorisinde şu an indirimli servis bulunmamaktadır.',
+            : !count ? notice(MciCarWash, 'İndirimli Servis Bulunamadı', (label || 'Oto Yıkama') + ' kategorisinde şu an indirimli servis bulunmamaktadır.',
                 <button type="button" onClick={() => setOnlyDiscount(false)} className="btn-gold px-6 py-2 text-sm lg:text-base">Tüm Servisleri Göster</button>)
-            : <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3">
+            : <div className="grid grid-cols-2 gap-3 lg:gap-4 lg:grid-cols-3">
                 {processedServices.map(service => <WashCard key={service.id} variant="wash" service={service} bookingTip={tipOf(service.id)} washKey={washKey} favorite={favorite} />)}
               </div>}
         </>}
@@ -1091,21 +1082,23 @@ function ServisAraContent() {
           </div>}
           <div className="min-w-0">
             {!userLocation && (
-              <button type="button" onClick={requestLocation} disabled={geoState === 'asking'} aria-live="polite" className="mb-4 flex w-full items-center gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-left text-th-fg lg:p-5">
-                {geoState === 'asking' ? <Loader2 className="h-6 w-6 shrink-0 animate-spin" aria-hidden /> : <LocateFixed className="h-6 w-6 shrink-0" aria-hidden />}
-                <span><strong className="block text-sm lg:text-base">{geoState === 'asking' ? 'Konumunuz bulunuyor…' : geoState === 'denied' ? 'Konum alınamadı' : 'Mesafeleri görmek için dokunun'}</strong>
-                  <span className="text-xs lg:text-sm text-th-fg-sub">{geoState === 'asking' ? 'Size en yakın yıkamacıları sıralayalım' : geoState === 'denied' ? 'Tarayıcınızın konum iznini kontrol edip tekrar dokunun' : 'Konumunuzu açın, en yakınları sıralayalım'}</span></span>
+              <button type="button" onClick={requestLocation} disabled={geoState === 'asking'} aria-live="polite" className="mb-4 flex w-full items-center gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-left text-th-fg max-lg:mb-0 max-lg:gap-2.5 max-lg:border-[#FFC507]/45 max-lg:bg-[#FFF6D6] max-lg:p-3 dark:max-lg:bg-brand-500/10 lg:p-5">
+                {/* konumIkon: a yellow disc; from lg the icon stands alone */}
+                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#FFC507] text-[#5A5A5A] lg:contents" aria-hidden>{geoState === 'asking' ? <MciCrosshairsQuestion className="size-[18px] lg:size-6 lg:shrink-0 lg:text-th-fg" /> : <MciCrosshairsGps className="size-[18px] lg:size-6 lg:shrink-0 lg:text-th-fg" />}</span>
+                <span className="max-lg:flex-1"><strong className="block text-[13px] max-lg:font-extrabold lg:text-base">{geoState === 'asking' ? 'Konumunuz bulunuyor…' : geoState === 'denied' ? 'Konum alınamadı' : 'Mesafeleri görmek için dokunun'}</strong>
+                  <span className="text-[11px] lg:text-sm text-th-fg-sub max-lg:text-th-fg">{geoState === 'asking' ? 'Size en yakın yıkamacıları sıralayalım' : geoState === 'denied' ? 'Tarayıcınızın konum iznini kontrol edip tekrar dokunun' : 'Konumunuzu açın, en yakınları sıralayalım'}</span></span>
+                {geoState === 'denied' && <MciChevronRight size={20} className="shrink-0 lg:hidden" aria-hidden />}
               </button>
             )}
-            <div className="mb-4 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Sıralama">
-              {chips([['distance', 'En yakın'], ['rating', 'En yüksek puan'], ['price', 'En uygun fiyat']])}
+            <div className={cn('mb-4 flex gap-2 overflow-x-auto pb-1 max-lg:-mx-4 max-lg:mb-0 max-lg:px-4 max-lg:py-3.5 max-lg:[scrollbar-width:none]', userLocation && mappable && !pending && 'max-lg:-mt-3')} role="group" aria-label="Sıralama">
+              {chips([['distance', 'En yakın', MciMapMarkerRadius], ['rating', 'En yüksek puan', MciStar], ['price', 'En uygun fiyat', MciTag]])}
             </div>
-            {pending ? <div role="status" aria-label="Servisler yükleniyor" className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                {[1, 2, 3, 4].map(i => <div key={i} className="h-80 animate-pulse rounded-3xl bg-th-overlay/5" />)}
+            {pending ? <div role="status" aria-label="Servisler yükleniyor" className="grid grid-cols-1 gap-3 lg:gap-4 md:grid-cols-2">
+                {[1, 2, 3, 4].map(i => <div key={i} className="h-44 lg:h-80 animate-pulse rounded-[18px] lg:rounded-3xl bg-th-overlay/5" />)}
               </div>
-              : error ? notice('Bir Hata Oluştu', error, retry('Tekrar Dene'))
-              : !count ? notice('Oto Yıkama Bulunamadı', 'Yakınınızda aktif oto yıkama bulunmuyor')
-              : <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+              : error ? notice(IonAlertCircleOutline, 'Bir Hata Oluştu', error, retry('Tekrar Dene'))
+              : !count ? notice(MciCarWash, 'Oto Yıkama Bulunamadı', 'Yakınınızda aktif oto yıkama bulunmuyor')
+              : <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid-cols-1 lg:gap-4 xl:grid-cols-2">
                   {processedServices.map((service, index) => <WashCard key={service.id} variant="near" service={service} index={index} sortBy={sortBy}
                     bookingTip={tipOf(service.id)} washKey={washKey} favorite={favorite} />)}
                 </div>}
@@ -1114,7 +1107,7 @@ function ServisAraContent() {
 
         {view === 'top' && <>
           {pending && spinner('Servisler yükleniyor...')}
-          {!pending && error && notice('Servisler yüklenemedi. İnternet bağlantınızı kontrol edin.', undefined, retry('Tekrar dene'))}
+          {!pending && error && notice(MciWifiOff, 'Servisler yüklenemedi. İnternet bağlantınızı kontrol edin.', undefined, retry('Tekrar dene'))}
           {/* Mounted while the list loads so the reviews are requested next to it. */}
           <div hidden={pending || !!error}><TopRated services={processedServices} hasLocation={!!userLocation} geoState={geoState} onRequestLocation={requestLocation} tipOf={tipOf} washKey={washKey} /></div>
         </>}
@@ -1126,16 +1119,16 @@ function ServisAraContent() {
   return (
     <PanelPage variant="grid">
       {/* Background glow */}
-      <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
+      <div className="glow-dot w-72 h-72 lg:w-96 lg:h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
 
       {/* Page Header */}
-      <section className="mb-12">
+      <section className="mb-5 lg:mb-12">
         <AnimatedSection>
           <div className="text-center">
-            <h1 className="text-4xl md:text-5xl font-display font-bold mb-4">
+            <h1 className="text-2xl lg:text-5xl font-display font-bold mb-1 lg:mb-4">
               Servis <span className="text-gold">Ara</span>
             </h1>
-            <p className="text-th-fg-sub text-lg max-w-2xl mx-auto">
+            <p className="text-th-fg-sub text-sm lg:text-lg max-w-2xl mx-auto">
               Aracın için en uygun ve güvenilir servisi bul, hızlıca randevu al.
             </p>
           </div>
@@ -1143,7 +1136,7 @@ function ServisAraContent() {
       </section>
 
       {/* Search & Filter Section */}
-      <section className="mb-12">
+      <section className="mb-6 lg:mb-12">
         <AnimatedSection delay={0.1}>
           {filterForm(false)}
         </AnimatedSection>
@@ -1163,7 +1156,7 @@ function ServisAraContent() {
         {error && !loading && (
           <AnimatedSection>
             <div className="glass-card p-12 text-center">
-              <AlertCircle className="w-12 h-12 text-red-400 mx-auto mb-4" />
+              <IonAlertCircleOutline className="w-12 h-12 text-red-400 mx-auto mb-4 max-lg:text-th-fg-muted" aria-hidden />
               <h3 className="text-xl font-display font-bold text-th-fg mb-2">Bir hata oluştu</h3>
               <p className="text-th-fg-sub mb-6">{error}</p>
               <button onClick={handleSearch} className="btn-gold px-6 py-2 text-sm lg:text-base">
@@ -1198,7 +1191,7 @@ function ServisAraContent() {
                     )}
                     title="Grid görünüm"
                   >
-                    <LayoutGrid className="w-4 h-4" />
+                    <MciViewGrid className="w-4 h-4" />
                   </button>
                   <button
                     type="button"
@@ -1247,7 +1240,7 @@ function ServisAraContent() {
             {processedServices.length === 0 && (
               <AnimatedSection>
                 <div className="glass-card p-12 text-center">
-                  <Search className="w-12 h-12 text-th-fg-muted mx-auto mb-4" />
+                  <MciMagnify className="w-12 h-12 text-th-fg-muted mx-auto mb-4" />
                   <h3 className="text-xl font-display font-bold text-th-fg mb-2">
                     Sonuç bulunamadı
                   </h3>
@@ -1269,7 +1262,7 @@ function ServisAraContent() {
                     disabled={currentPage === 1}
                     className="w-10 h-10 rounded-xl flex items-center justify-center border border-th-border/10 text-th-fg-sub hover:border-brand-500/30 hover:text-brand-500 transition-all disabled:opacity-30 disabled:cursor-not-allowed"
                   >
-                    <ChevronLeft className="w-4 h-4" />
+                    <MciChevronLeft className="w-4 h-4" />
                   </button>
 
                   {Array.from({ length: Math.min(totalPages, 5) }, (_, i) => {
@@ -1314,7 +1307,7 @@ function ServisAraContent() {
                     disabled={currentPage === totalPages}
                     className="w-10 h-10 rounded-xl flex items-center justify-center border border-th-border/10 text-th-fg-sub hover:border-brand-500/30 hover:text-brand-500 transition-all disabled:opacity-30 disabled:cursor-not-allowed"
                   >
-                    <ChevronRight className="w-4 h-4" />
+                    <MciChevronRight className="w-4 h-4" />
                   </button>
                 </div>
 
@@ -1330,7 +1323,7 @@ function ServisAraContent() {
         {!loading && !error && !hasSearched && (
           <AnimatedSection>
             <div className="glass-card p-12 text-center">
-              <Search className="w-12 h-12 text-th-fg-muted mx-auto mb-4" />
+              <MciMagnify className="w-12 h-12 text-th-fg-muted mx-auto mb-4" />
               <h3 className="text-xl font-display font-bold text-th-fg mb-2">Servis Aramaya Başla</h3>
               <p className="text-th-fg-sub">
                 Filtreleri kullanarak veya doğrudan arayarak servis bulabilirsiniz.

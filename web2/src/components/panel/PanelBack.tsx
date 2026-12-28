@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowLeft, ChevronLeft } from '@/components/icons'
+import { MciArrowLeft } from '@/components/icons/mobil'
 import { cn } from '@/lib/utils'
 import { useGoBack } from '@/components/panel/useGoBack'
 
@@ -16,8 +16,8 @@ export default function PanelBack({ onClick, phone }: { onClick?: () => void; ph
       onClick={onClick ?? goBack}
       className={cn('items-center lg:size-11 lg:shrink-0 lg:justify-center lg:text-th-fg', phone ? 'flex gap-2 text-th-fg-muted hover:text-th-fg text-sm font-semibold transition-colors duration-200 group' : 'hidden lg:flex')}
     >
-      {phone && <ArrowLeft aria-hidden className="w-4 h-4 group-hover:-translate-x-1 transition-transform duration-200 lg:hidden" />}
-      <ChevronLeft aria-hidden className="hidden size-5 lg:block" />
+      {phone && <MciArrowLeft aria-hidden className="w-6 h-6 group-hover:-translate-x-1 transition-transform duration-200 lg:hidden" />}
+      <MciArrowLeft aria-hidden className="hidden size-6 lg:block" />
       <span className="lg:sr-only">Geri</span>
     </button>
   )

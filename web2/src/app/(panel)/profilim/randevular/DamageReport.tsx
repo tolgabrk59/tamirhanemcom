@@ -367,7 +367,7 @@ export default function DamageReport({ appointment, userId, busy, notify, onSubm
         if (!event.currentTarget.open) setFeedback(null)
       }}
     >
-      <summary className="cursor-pointer py-3 font-semibold text-amber-700 dark:text-amber-300">
+      <summary className="cursor-pointer py-3 font-semibold text-amber-700 dark:text-amber-300 max-lg:flex max-lg:min-h-11 max-lg:list-none max-lg:items-center max-lg:justify-center max-lg:rounded-xl max-lg:border max-lg:border-[#FED7AA] max-lg:bg-[#FFF7ED] max-lg:py-2 max-lg:text-[11px] max-lg:font-extrabold dark:max-lg:border-amber-500/30 dark:max-lg:bg-amber-500/10 max-lg:[&::-webkit-details-marker]:hidden">
         Araçta Hasar Bildir
       </summary>
       <p className="text-sm">

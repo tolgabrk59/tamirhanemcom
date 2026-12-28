@@ -122,10 +122,12 @@ test('madde 7: below lg the Fırsatlar chips take the sizes of the app and keep 
   // EmptyState: circle 72 (#FFF8E1), title 17/700, subtitle 13 with 19 line height, no box.
   assert.match(list,/min-h-\[calc\(100dvh-19rem\)\] flex-col items-center justify-center px-10 py-8 text-center lg:min-h-0 lg:block lg:p-5 /,'centred in the tab, no box')
   assert.match(list,/size-\[72px\] place-items-center rounded-full bg-\[#FFF8E1\][^"]*lg:hidden/,'the pale yellow circle')
-  assert.match(list,/<Tag size=\{32\}\/><span className="absolute left-1\/2 top-1\/2 h-\[2px\] w-\[42px\][^"]*-rotate-45 rounded-full bg-current"\/>/,'the tag with a slash over it')
+  // 2026-12-28 (p23): the app's tag-offoutline is one icon now (Mci), not a Solar tag with a drawn slash.
+  assert.match(list,/<MciTagOffOutline size=\{32\}\/>/,'the tag with a slash over it')
   assert.match(list,/<strong className="block text-\[17px\] font-bold lg:text-base">\{empty\.title\}<\/strong>/,'the title')
   assert.match(list,/<p className="mt-1\.5 text-\[13px\] leading-\[19px\] text-th-fg-sub lg:mt-3 lg:text-base lg:leading-normal">\{empty\.subtitle\}<\/p>/,'the subtitle')
-  assert.doesNotMatch(list.slice(list.indexOf(') : empty ? ('),list.indexOf(') : (\n        <div className="grid gap-3')),/panel \+/,'the empty state draws no panel box')
+  // 2026-12-28 (p23): the card grid gap is 10px on the phone and 12px from lg; the end marker of the slice follows the source.
+  assert.doesNotMatch(list.slice(list.indexOf(') : empty ? ('),list.indexOf(') : (\n        <div className="grid gap-2.5 lg:gap-3')),/panel \+/,'the empty state draws no panel box')
   // From lg the box is the old panel: radius, line, white, 20px padding.
   assert.match(list,/lg:rounded-2xl lg:border lg:border-mobile-line lg:bg-white lg:shadow-\[0_8px_24px_rgba\(90,90,90,0\.06\)\] dark:lg:border-th-border\/30 dark:lg:bg-th-bg'/)
 })

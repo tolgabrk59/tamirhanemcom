@@ -3,7 +3,8 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { Suspense } from 'react'
-import { LogIn, Moon, Sun, User } from '@/components/icons'
+import { Moon, Sun } from '@/components/icons'
+import { IonPerson, MciLogin } from '@/components/icons/mobil'
 import { ASSISTANT_IMAGE, TabBadge, tabLabel } from '@/components/layout/MobileTabs'
 import NotificationBell from '@/components/layout/NotificationBell'
 import { useTitleBell } from '../../app/(panel)/isletmem/titleBell'
@@ -88,11 +89,11 @@ function Rail() {
         </button>
         {account ? (
           <Link href="/profilim" prefetch={false} className={cn(button, 'h-11 hover:bg-white/20')} aria-label="Hesabım">
-            <User size={18} color={ACTIVE_ICON} />
+            <IonPerson size={18} color={ACTIVE_ICON} />
           </Link>
         ) : !checking || error ? (
           <button type="button" data-tour="login" className={cn(button, 'h-11 hover:bg-white/20')} onClick={login} aria-label="Giriş Yap">
-            <LogIn size={18} color={ACTIVE_ICON} />
+            <MciLogin size={18} color={ACTIVE_ICON} />
           </button>
         ) : (
           // Session still being checked: keep the slot so the layout does not jump.

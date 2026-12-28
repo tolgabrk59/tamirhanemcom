@@ -1,7 +1,7 @@
 'use client'
 
 import { useLayoutEffect, useRef, useState } from 'react'
-import { X } from '@/components/icons'
+import { IonClose } from '@/components/icons/mobil'
 import Image from 'next/image'
 import StoryPreview, { type PreviewText } from './StoryPreview'
 
@@ -49,7 +49,7 @@ export default function StoryDesigner({ open, initial, text, description, rows, 
             <p className="text-sm text-th-fg-sub">Story için otomatik tasarım</p>
           </div>
           <button type="button" aria-label="Kapat" onClick={onClose} className="-mr-1 grid size-11 place-items-center text-th-fg-sub">
-            <X aria-hidden className="size-5" />
+            <IonClose aria-hidden className="size-5" />
           </button>
         </div>
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-4">

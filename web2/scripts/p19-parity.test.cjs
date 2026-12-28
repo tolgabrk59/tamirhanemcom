@@ -13,7 +13,8 @@ test('P19-1 /randevu: the mobile header "Oto Yıkama Randevusu" + "Adım N/M" fr
   // The tall hero (display title + sentence) is gone; the panel page carries the title like every other panel page.
   assert.ok(!page.includes('Randevu <span className="text-gold">Al</span>'), 'no display title')
   assert.ok(!page.includes('Aracın için en uygun servise hızlıca randevu oluştur.'), 'no sentence under the title')
-  const header = '<PanelPage variant="split" aside={priceSummary} className="overflow-x-clip pb-28" title={wash ? \'Oto Yıkama Randevusu\' : \'Randevu Al\'} subtitle={index < 0 ? \'\' : `Adım ${index + 1}/${visibleSteps.length}`}>'
+  // Phone parity: the className grows with the price summary (the summary lines the page edges below lg); title and subtitle are the same.
+  const header = '<PanelPage variant="split" aside={priceSummary} className={\'overflow-x-clip pb-28\' + (priceSummary ? \' max-lg:-mx-4 max-lg:px-4 md:max-lg:-mx-6 md:max-lg:px-6\' : \'\')} title={wash ? \'Oto Yıkama Randevusu\' : \'Randevu Al\'} subtitle={index < 0 ? \'\' : `Adım ${index + 1}/${visibleSteps.length}`}>'
   assert.ok(page.includes(header), 'the panel page carries the mobile title and "Adım N/M"')
   // A step the entry hides (index -1, e.g. the provider step of a fixed entry) is not "Adım 1/N": the subline stays empty.
   assert.ok(!page.includes('Math.max(index, 0)'), 'no "Adım 1/N" for a hidden step')
@@ -128,15 +129,17 @@ test('P19-7 PanelPage subtitle reads like the AccountPage one: text-th-fg-sub, 4
   const panel = read(srcFile('src/components/panel/PanelPage.tsx'))
   const account = read(srcFile('src/components/account/AccountPage.tsx'))
   const subtitle = 'text-sm lg:text-base text-th-fg-sub'
+  // AccountPage keeps "!" on its run: the [data-account-panel] p rule of globals.css must stay under it.
+  const accountSubtitle = 'text-sm lg:!text-base !text-th-fg-sub'
   // Below lg the subtitle stands on the yellow bar in #4A4A4A (the app's GlobalHeader); 5.59:1 on #FFC507. #5A5A5A,
   // the tab icons' colour, is 4.35:1 there: too little for 14px text.
-  assert.match(account, /\{subtitle && <p className=\{cn\('text-sm lg:text-base text-th-fg-sub', PHONE_SUB, 'max-lg:text-\[#4A4A4A\]'\)\}>\{subtitle\}<\/p>\}/, 'AccountPage is the reference')
+  assert.match(account, /\{subtitle && <p className=\{cn\('text-sm lg:!text-base !text-th-fg-sub', PHONE_SUB, 'max-lg:!text-\[#4A4A4A\]'\)\}>\{subtitle\}<\/p>\}/, 'AccountPage is the reference')
   assert.match(panel, /\{subtitle && <p className=\{cn\('text-sm lg:text-base text-th-fg-sub', titled && cn\(PHONE_SUB, PHONE_TITLE\)\)\}>\{subtitle\}<\/p>\}/, 'the PanelPage subtitle takes th-fg-sub; lg:text-base is the desktop step')
   const bar = read(srcFile('src/components/panel/phoneBar.ts'))
   assert.match(bar, /export const PHONE_TITLE = 'max-lg:text-\[#4A4A4A\]'/, 'the phone bar colour')
-  assert.match(bar, /export const PHONE_SUB = 'max-lg:line-clamp-2 max-lg:leading-5'/, 'on the bar the subtitle takes two lines: it is not cut with dots')
+  assert.match(bar, /export const PHONE_SUB = '[^']*max-lg:line-clamp-2[^']*'/, 'on the bar the subtitle takes two lines: it is not cut with dots')
   assert.ok(panel.includes(subtitle), 'the class run starts the same in both')
-  assert.ok(account.includes("cn('" + subtitle + "', PHONE_SUB"), 'AccountPage: the run starts the p, the phone colour follows')
+  assert.ok(account.includes("cn('" + accountSubtitle + "', PHONE_SUB"), 'AccountPage: the run starts the p, the phone colour follows')
   assert.ok(contrast('#4A4A4A', '#FFC507') >= 4.5, 'phone bar: #4A4A4A on the darkest end of the yellow')
   assert.ok(!panel.includes('text-th-fg-muted'), 'no muted subtitle left in PanelPage')
   // globals.css: panel light --th-fg-sub 107 114 128 on --th-bg 250 251 252; dark --th-fg-sub 148 163 184 on --th-bg 10 10 18.
@@ -184,7 +187,8 @@ test('P19-10 /profilim/randevular: the delay box of the mobile customer card (Ca
   assert.ok(rules.includes('export function delayRemainingLabel(ms: number) {'), 'the "MM:SS" badge of the delay box')
   assert.ok(rules.includes('if (seconds && row.delay && !row.delivered && start <= now && now < noShow) include(Math.floor(now / 1000) * 1000 + 1000)'), 'nextVisitChange: the next whole second while the box counts')
   assert.ok(list.includes('const next = nextVisitChange(rows, current, !document.hidden)'), 'the seconds step runs on a visible page only')
-  assert.ok(list.includes('<strong className="block font-semibold uppercase">{title}</strong>'), 'the title reads in capitals (buyukHarf, trText.ts 5-6)')
+  // The title reads in capitals, in the status tone of the card (TON_YAZI) and bolder on the phone.
+  assert.ok(list.includes("<strong className={'block font-semibold uppercase max-lg:font-extrabold ' + TON_YAZI}>{title}</strong>"), 'the title reads in capitals (buyukHarf, trText.ts 5-6)')
   assert.ok(list.includes('{!owner && !pastView && <CustomerStatusBox a={a} status={String(displayStatus)} hasIssue={hasIssue} now={now} reveal={setRevealId} />}'), 'the box stays out of the business card and the history page')
   assert.equal((list.match(/setInterval\(/g) || []).length, 3, 'no new timer for the box: the setInterval calls of the file stay at three')
   // The live list no longer repeats the expired title as a line under the box; the history page, which has no box, keeps it.

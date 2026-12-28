@@ -625,8 +625,8 @@ test('disabled booking CTA is never empty: a closed or unresolved type shows "Ş
   const panel=fs.readFileSync('src/components/service-search/ServiceDetailPanel.tsx','utf8')
   const detailExpr=detail.match(/const ctaLabel = ([^\r\n]+)/)[1]
   assert.equal(detailExpr,"ornekIsletme ? 'Örnek İşletme' : waiting ? 'Yükleniyor…' : !typeOpen ? 'Şu anda açık değil' : bookingInfo.shortLabel || 'Uygun değil'")
-  // 2026-12-28 phone view: the bar's buttons are 52px high with a 16px radius and 24px icons below lg (mobile fabContainer); from lg the card's 48px, 12px and 16px.
-  assert.match(detail,/<button type="button" disabled aria-disabled="true" title=\{[^\r\n]*?\} className="flex min-h-\[52px\] lg:min-h-12 items-center justify-center gap-2 lg:gap-1\.5 lg:px-2 py-3 rounded-2xl lg:rounded-xl font-bold text-sm lg:text-base lg:leading-tight bg-th-overlay\/20 text-th-fg-muted cursor-not-allowed"><CalendarX className="w-6 h-6 lg:w-4 lg:h-4 lg:shrink-0" \/>\{ctaLabel\}<\/button>/,'the disabled detail CTA renders the label; the flag-pending busy state is gone with the wash gate')
+  // 2026-12-28 phone view: the bar's buttons are 52px high with a 16px radius and 20px icons (the mobile set) below lg (mobile fabContainer); from lg the card's 48px, 12px and 16px.
+  assert.match(detail,/<button type="button" disabled aria-disabled="true" title=\{[^\r\n]*?\} className="flex min-h-\[52px\] lg:min-h-12 items-center justify-center gap-2 lg:gap-1\.5 lg:px-2 py-3 rounded-2xl lg:rounded-xl font-bold text-sm lg:text-base lg:leading-tight bg-th-overlay\/20 text-th-fg-muted cursor-not-allowed"><MciCalendarRemoveOutline className="w-5 h-5 lg:w-4 lg:h-4 lg:shrink-0" aria-hidden \/>\{ctaLabel\}<\/button>/,'the disabled detail CTA renders the label; the flag-pending busy state is gone with the wash gate')
   const detailLabel=(...a)=>evalTS('return '+detailExpr,['ornekIsletme','typeOpen','bookingInfo','waiting'])(...a)
   const bookable={bookable:true,shortLabel:null}
   assert.equal(detailLabel(false,false,bookable),'Şu anda açık değil','unresolved or closed type: the closed label')

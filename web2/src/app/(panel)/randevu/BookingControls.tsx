@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { Clock, Gift, Medal, Tag } from '@/components/icons'
+import { IonClose, IonExitOutline, IonGift, MciClockFast, MciMedal, MciStarCircle, MciTag, MciTrashCan, MciTrashCanOutline, MciTrophy } from '@/components/icons/mobil'
 import type { Campaign, WashStatus } from '@/lib/wash'
 import type { ActiveRight } from './TelafiReminder'
 import Link from 'next/link'
@@ -35,6 +35,7 @@ export function BookingGate({ login, cancel, payment }: { login: () => void; can
 export function BookingConfirm({ title, text, cancelLabel, confirmLabel, onCancel, onConfirm }: {
   title: string; text: string; cancelLabel: string; confirmLabel: string; onCancel: () => void; onConfirm: () => void
 }) {
+  const clear = confirmLabel === 'Temizle'
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const node = dialog.current
@@ -42,12 +43,13 @@ export function BookingConfirm({ title, text, cancelLabel, confirmLabel, onCance
     node.showModal()
   }, [])
   return <dialog ref={dialog} onCancel={event => { event.preventDefault(); onCancel() }} aria-labelledby="booking-confirm"
-    className="m-auto w-[min(400px,90vw)] rounded-3xl bg-th-bg p-6 text-center text-th-fg shadow-xl backdrop:bg-slate-900/50">
-    <h2 id="booking-confirm" className="text-xl font-bold">{title}</h2>
-    <p className="my-5 text-sm text-th-fg-sub">{text}</p>
-    <div className="flex justify-between">
-      <button className="btn-ghost px-4 py-3" onClick={onCancel}>{cancelLabel}</button>
-      <button className="rounded-xl bg-gradient-to-r from-[#EF4444] to-[#DC2626] px-5 py-3 font-bold text-white" onClick={onConfirm}>{confirmLabel}</button>
+    className="m-auto w-[min(400px,90vw)] rounded-3xl bg-th-bg p-6 text-center text-th-fg shadow-xl backdrop:bg-slate-900/50 max-lg:max-w-[320px] max-lg:bg-th-bg-alt">
+    <span aria-hidden className={'mx-auto mb-4 grid size-16 place-items-center rounded-full lg:hidden ' + (clear ? 'bg-[#FEE2E2] text-[#EF4444]' : 'bg-[#FEF3C7] text-[#D97706]')}>{clear ? <MciTrashCanOutline size={32} /> : <IonExitOutline size={32} />}</span>
+    <h2 id="booking-confirm" className="text-xl font-bold max-lg:text-lg">{title}</h2>
+    <p className="my-5 text-sm text-th-fg-sub max-lg:my-2 max-lg:mb-5 max-lg:text-[13px]">{text}</p>
+    <div className="flex justify-between max-lg:gap-3">
+      <button className="btn-ghost px-4 py-3 max-lg:flex-1 max-lg:!rounded-xl max-lg:!border-transparent max-lg:!bg-[#F3F4F6] max-lg:text-sm max-lg:font-semibold max-lg:!text-[#5A5A5A]" onClick={onCancel}>{cancelLabel}</button>
+      <button className="rounded-xl bg-gradient-to-r from-[#EF4444] to-[#DC2626] px-5 py-3 font-bold text-white max-lg:inline-flex max-lg:flex-1 max-lg:items-center max-lg:justify-center max-lg:gap-1.5 max-lg:!bg-[#DC2626] max-lg:bg-none max-lg:text-sm max-lg:font-semibold" onClick={onConfirm}>{clear ? <MciTrashCan size={18} className="lg:hidden" aria-hidden /> : <IonClose size={18} className="lg:hidden" aria-hidden />}{confirmLabel}</button>
     </div>
   </dialog>
 }
@@ -87,7 +89,7 @@ export function RightOption({ right, free, amount, business }: {
   const locked = !free && right.source === 'gec_iptal'
   return <div className="space-y-2 rounded-2xl border border-emerald-400/50 p-3 text-sm">
     <div className="flex flex-wrap justify-between gap-2 font-bold">
-      <span>{free || locked ? 'Ücretsiz randevu hakkın' : 'Telafi kredin'}</span>
+      <span><IonGift size={14} className="mr-1.5 inline text-[#059669] lg:hidden" aria-hidden />{free || locked ? 'Ücretsiz randevu hakkın' : 'Telafi kredin'}</span>
       <span>{free || locked ? 'Ücretsiz' : money(right.credit)}</span>
     </div>
     <p>{free || locked ? `${scope} için` : `${money(right.credit)} kredi`}{expiry}</p>
@@ -110,7 +112,8 @@ export function PriceOptions({ offers, applicable, status, selected, automatic, 
       const loyalty = kind === 'loyalty'
       const happy = kind === 'happy_hours'
       const first = kind === 'first_wash'
-      const Icon = loyalty ? Medal : happy ? Clock : first || id === -1 ? Gift : Tag
+      // Mobile getCardIconName (CarWashAppointment.tsx, renderDiscountSelectionModal): one icon per campaign type.
+      const Icon = loyalty ? MciMedal : happy ? MciClockFast : first ? MciStarCircle : id === -1 ? MciTrophy : MciTag
       const target = Number(status?.loyaltyCampaign?.loyalty_wash_count) || 5
       const current = Math.max(0, Number(status?.total_washes || 0)) % target
       const title = loyalty ? 'Müdavim İndirimi' : happy ? 'Fırsat Saati' : id === -1 ? 'Hediye Yıkama Hakkı' : row?.title || 'İndirimsiz'
@@ -124,7 +127,7 @@ export function PriceOptions({ offers, applicable, status, selected, automatic, 
         : id === -1 ? 'Bu serviste kullanabileceğin hediye hakkın var' : ''
       return <label key={id} className={`flex items-start gap-2 rounded-2xl border p-3 ${selected === id ? 'border-brand-500 bg-brand-500/10' : 'border-th-border/20'} ${disabled ? 'opacity-70' : 'cursor-pointer'}`}>
         <input type="radio" name="campaign" className="mt-1 accent-amber-500" value={id} disabled={disabled} checked={selected === id} onChange={() => choose(id)} />
-        <Icon size={18} className="mt-0.5 shrink-0 text-th-fg icon-accent"/>
+        <Icon size={18} className="mt-0.5 shrink-0 text-th-fg"/>
         <span className="min-w-0 flex-1 space-y-1 break-words">
           <span className="flex flex-wrap justify-between gap-1 font-semibold">{title}
             {badge && <span className="rounded-lg bg-th-bg-alt px-2">{badge}</span>}

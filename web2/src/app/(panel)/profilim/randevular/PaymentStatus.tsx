@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { api, token } from '@/lib/mobil'
+import { IonCheckmark, IonChevronForward, IonCloseCircle, IonPause, MciCashFast, MciCreditCardCheckOutline, MciCreditCardOutline, MciTicketPercentOutline, MciTimerSand } from '@/components/icons/mobil'
 import {
   CANCEL_BANDS, CARD_REFUND_TEXT, COMPLETION_STATES, appointmentSteps, completionDeadline, completionRules, isLeadGen, money, rate,
   refundState, remainingText, stepState, stepTime, stripBadge, stripText, stripTone, stripVisible, matchesPaymentRole, ownerHasNoPayment,
@@ -140,6 +141,7 @@ export function PaymentStrip({ a, band }: { a: PaymentCard; band: string }) {
       {stripVisible(a, data) && (
         <button type="button" data-payment-strip onClick={event => openPayment(event.currentTarget)} aria-label={'Ödeme ve iade: ' + text}
           className={'flex w-full items-center gap-3 rounded-2xl border p-3 text-left ' + tones[stripTone(data)]}>
+          <MciCreditCardCheckOutline size={15} className="shrink-0 lg:hidden" aria-hidden />
           <span className="min-w-0 flex-1">
             <strong className="block text-xs tracking-wide">ÖDEME VE İADE</strong>
             <span className="block text-sm text-th-fg-sub">{text}</span>
@@ -150,11 +152,11 @@ export function PaymentStrip({ a, band }: { a: PaymentCard; band: string }) {
               <b className="tabular-nums">{badge.value}</b>
             </span>
           ) : (
-            <span aria-hidden>›</span>
+            <IonChevronForward size={16} aria-hidden />
           )}
         </button>
       )}
-      <button type="button" className="text-sm underline" data-payment-detail onClick={event => openPayment(event.currentTarget)}>Ödeme ve iade detayı</button>
+      <button type="button" className="text-sm underline max-lg:min-h-11 max-lg:text-xs max-lg:font-semibold" data-payment-detail onClick={event => openPayment(event.currentTarget)}>Ödeme ve iade detayı</button>
       {open && <PaymentDialog a={a} band={band} role="musteri" onClose={() => setOpen(false)} />}
     </>
   )
@@ -176,11 +178,12 @@ export function PaymentRow({ a }: { a: PaymentCard }) {
     <>
       <button type="button" onClick={() => setOpen(true)} aria-label={'Ödeme durumu: ' + (data?.baslik || '')}
         className="flex w-full items-center gap-3 rounded-2xl border border-th-border/30 p-3 text-left">
+        <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-[11px] bg-[#F7F7F8] dark:bg-white/10 lg:hidden"><MciCashFast size={18} /></span>
         <span className="min-w-0 flex-1">
-          <strong className="block">Ödeme durumu</strong>
+          <strong className="block max-lg:text-[13.5px] max-lg:font-extrabold">Ödeme durumu</strong>
           <span className={'block truncate text-sm ' + (data?.asama === 'durduruldu' ? 'text-red-500' : 'text-th-fg-sub')}>{data?.baslik || <Loader size="small" label="Yükleniyor…" />}</span>
         </span>
-        <span aria-hidden>›</span>
+        <IonChevronForward size={18} className="shrink-0 text-th-fg-sub" aria-hidden />
       </button>
       {dialog}
     </>
@@ -197,7 +200,7 @@ function Steps({ steps, row }: { steps: PaymentStep[]; row?: boolean }) {
         return (
           <li key={s.key} aria-label={s.label + ', ' + stepState(s.durum) + (time ? ', ' + time : '')} className={row ? 'text-center' : 'flex gap-3'}>
             <span className={'inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] ' + dot(s.durum)}>
-              {s.durum === 'tamam' ? '✓' : s.durum === 'durdu' ? 'Ⅱ' : s.durum === 'aktif' ? <span className="h-2 w-2 animate-pulse rounded-full bg-[#FFC107]" /> : ''}
+              {s.durum === 'tamam' ? <IonCheckmark size={12} aria-hidden /> : s.durum === 'durdu' ? <IonPause size={10} aria-hidden /> : s.durum === 'aktif' ? <span className="h-2 w-2 animate-pulse rounded-full bg-[#FFC107]" /> : ''}
             </span>
             <span className="min-w-0">
               <span className={'block text-sm ' + (s.durum === 'aktif' ? 'font-bold' : s.durum === 'bekliyor' ? 'text-th-fg-sub' : s.durum === 'durdu' ? 'text-red-500' : '')}>{s.label}</span>
@@ -217,6 +220,7 @@ function Countdown({ target, label }: { target: string; label: string }) {
   const text = useCountdown(target) || '—'
   return (
     <p role="timer" aria-label={label + ': ' + text} className="inline-flex items-center gap-2 rounded-full border border-th-border/40 px-3 py-1 text-sm">
+      <MciTimerSand size={14} className="lg:hidden" aria-hidden />
       <span>{label}</span>
       <b className="tabular-nums">{text}</b>
     </p>
@@ -359,7 +363,7 @@ export function PaymentDialog({ a, role, onClose, band = '' }: { a: PaymentCard;
             <h2 className="text-lg font-bold">{title}</h2>
             <p className="text-sm text-th-fg-sub">Randevu #{a.id}</p>
           </div>
-          <button type="button" aria-label="Kapat" className="px-2 text-2xl leading-none" onClick={onClose}>×</button>
+          <button type="button" aria-label="Kapat" className="px-2 text-2xl leading-none max-lg:grid max-lg:size-11 max-lg:place-items-center max-lg:text-[#B5B5B5]" onClick={onClose}><IonCloseCircle size={26} className="lg:hidden" aria-hidden /><span aria-hidden className="max-lg:hidden">×</span></button>
         </header>
         {loading && !data && <Loader label="Yükleniyor…" className="flex justify-center" />}
         {error && !data && (
@@ -405,7 +409,7 @@ export function PaymentDialog({ a, role, onClose, band = '' }: { a: PaymentCard;
                   <p className="text-sm text-white/70">Ödenen</p>
                   <p className="text-2xl font-extrabold tabular-nums">{data.tutarlar ? money(data.tutarlar.odenen) : '—'}</p>
                 </div>
-                <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">{data.odemeAraci === 'kredi' ? 'Platform kredisi' : 'Kart'}</span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">{data.odemeAraci === 'kredi' ? <MciTicketPercentOutline size={13} className="lg:hidden" aria-hidden /> : <MciCreditCardOutline size={13} className="lg:hidden" aria-hidden />}{data.odemeAraci === 'kredi' ? 'Platform kredisi' : 'Kart'}</span>
               </div>
               <strong className="block">{data.baslik}</strong>
               <p className="text-sm text-white/80">{data.aciklama}</p>

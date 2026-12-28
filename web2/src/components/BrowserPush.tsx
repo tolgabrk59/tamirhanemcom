@@ -1,6 +1,6 @@
 'use client'
 import {useEffect,useState} from 'react'
-import {BellRing,CircleCheck} from '@/components/icons'
+import { MciBellRing, MciCheckCircle } from '@/components/icons/mobil'
 import {api,mobileButton,panel,token} from '@/lib/mobil'
 
 const ownerKey='th-browser-push-owner'
@@ -113,7 +113,7 @@ export function BrowserPush({id,onSubscription,tag}:{id:number;onSubscription?:(
   }
   const retryButton=message==='Bildirim servisine ulaşılamadı.'&&<button type="button" className="min-h-11 underline" onClick={()=>{setMessage('');setRetry(v=>v+1)}}>Tekrar dene</button>
   if(onSubscription)return <div data-suggestion="bildirim" className="flex flex-wrap items-center gap-3 border-t border-th-border/10 pt-3">
-    <span aria-hidden className={'grid size-10 shrink-0 place-items-center '+(enabled?'text-emerald-600 dark:text-emerald-400':'text-th-fg icon-accent')}>{enabled?<CircleCheck size={28}/>:<BellRing size={28}/>}</span>
+    <span aria-hidden className={'grid size-10 shrink-0 place-items-center '+(enabled?'text-emerald-600 dark:text-emerald-400':'text-th-fg')}>{enabled?<MciCheckCircle size={28}/>:<MciBellRing size={28}/>}</span>
     <div className="min-w-40 flex-1">
       {tag&&<span className="block text-xs font-bold tracking-wide text-th-fg-sub">{enabled?'TAMAMLANDI':tag}</span>}
       <strong>Bildirimleri açın</strong>
@@ -123,7 +123,7 @@ export function BrowserPush({id,onSubscription,tag}:{id:number;onSubscription?:(
     </div>
     {key&&!enabled&&<button type="button" disabled={busy} className={mobileButton} onClick={toggle}>İzin ver</button>}
   </div>
-  return <section className={panel}><h2 className="font-bold">Bu tarayıcıdaki bildirimler</h2>
+  return <section className={panel}><h2 className="font-bold max-lg:!text-base">Bu tarayıcıdaki bildirimler</h2>
     <p className="text-sm">Bildirim içeriği kilit ekranında gizli kalır. Ayrıntılar için bildirime dokunun.</p>
     {(key||enabled)&&<button type="button" disabled={busy} className={mobileButton} onClick={toggle}>{enabled?'Bu cihazda kapat':'Tarayıcı bildirimlerini aç'}</button>}
     {message&&<p role="status">{message}</p>}

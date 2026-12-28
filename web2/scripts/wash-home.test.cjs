@@ -35,9 +35,10 @@ test('no city select, search button, marketing block or waitlist; one hidden h1'
 test('the tour targets moved to the shell: bell and login in the header and in the rail', () => {
   for (const name of ['PanelHeader', 'PanelRail']) {
     const text = read(srcPath('src/components/panel/' + name + '.tsx'))
-    // The header's wrapper is a 40px slot now (three fixed places under a titled row); the rail keeps inline-flex.
+    // The header's wrapper is a 40px slot now (three fixed places under a titled row), drawn as the app's bordered
+    // round button on the yellow ground; the rail keeps inline-flex.
     assert.match(text, name === 'PanelHeader'
-      ? /const slot = 'flex w-10 h-10 shrink-0 items-center justify-center'[\s\S]*account && !titleBell && <span data-tour="notification" className=\{cn\(slot, TITLED_BELL\)\}><NotificationBell account=\{account\} compact \/><\/span>/
+      ? /const slot = 'flex w-10 h-10 shrink-0 items-center justify-center'[\s\S]*account && !titleBell && <span data-tour="notification" className=\{cn\(slot, 'rounded-full border border-white\/30 bg-white\/25', TITLED_BELL\)\}><NotificationBell account=\{account\} compact \/><\/span>/
       : /account && !titleBell && <span data-tour="notification" className="inline-flex"><NotificationBell account=\{account\} compact \/><\/span>/, name)
     assert.match(text, /<button type="button" data-tour="login"[^>]*onClick=\{login\}/, name)
   }
@@ -651,8 +652,9 @@ test('flash story → booking: a guest is never asked; a session change while th
 
 test('the region card on the phone: the 44px icon seat stands beside the text, top edges level, radius 20, no coloured icon box', () => {
   const extra = read(appPath('oto-yikama/MobileExtras.tsx'))
-  assert.match(extra, /className=\{panel\+' !border-amber-400\/50 !rounded-\[20px\] lg:!rounded-2xl'\}/)
-  assert.match(extra, /<div className="flex items-start gap-3">\s*<span className="grid size-11 shrink-0 place-items-center lg:self-center"><MapPin size=\{28\} className="text-th-fg icon-accent"\/><\/span>/)
+  // 2026-12-28 (p23): the phone card carries the app's BolgeHaberKarti colours under lg (from lg the web panel as before); the icon is the app's own (Mci).
+  assert.match(extra, /className=\{panel\+' !border-amber-400\/50 !rounded-\[20px\] lg:!rounded-2xl[^']*'\}/)
+  assert.match(extra, /<div className="flex items-start gap-3">\s*<span className="grid size-11 shrink-0 place-items-center lg:self-center"><MciMapMarkerPlus size=\{28\} className="[^"]*" aria-hidden\/><\/span>/)
   assert.match(extra, /<h2 className="text-\[15\.5px\] leading-snug font-extrabold lg:text-base lg:leading-normal lg:font-bold">Bölgenizdeki işletmeler ekleniyor<\/h2>/)
   assert.match(extra, /<p className="mt-1 text-\[12\.5px\] leading-\[18px\] text-th-fg-sub lg:mt-0 lg:text-sm lg:leading-5">\{joined && visibility==='open'/)
 })

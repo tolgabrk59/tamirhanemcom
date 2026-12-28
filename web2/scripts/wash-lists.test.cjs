@@ -542,7 +542,7 @@ test('near view: location banner, order, rank badge, map summary, shops without 
   // wrapTitle still lets it take a second line from lg; below lg it is the app's bar title, which is cut (PanelPage PHONE_BAR).
   const nearTitle = view.page.find(n => n.type === 'h1')[0].props.className.split(' ')
   assert.equal(nearTitle.includes('truncate'), false, 'from lg the title wraps beside the map button')
-  assert.ok(nearTitle.includes('max-lg:line-clamp-2') && nearTitle.includes('max-lg:text-lg'), 'on the phone bar it is the 18px title on two lines at most, not cut with dots')
+  assert.ok(nearTitle.includes('max-lg:line-clamp-2') && nearTitle.includes('max-lg:text-xl'), 'on the phone bar it is the 20px title (the app\'s, PHONE_H1) on two lines at most, not cut with dots')
   assert.match(view.text(), /13 oto yıkama bulundu/)
   assert.match(view.text(), /Konumunuz bulunuyor…Size en yakın yıkamacıları sıralayalım/)
   const map = () => view.page.find(n => n.type === 'map-stub')[0].props
@@ -701,7 +701,10 @@ test('search view: the closed wash flag still blocks a wash search; form, paging
   const detail = view.page.find(n => n.type === 'button' && view.page.text(n) === 'Detay')[0]
   assert.match(detail.props.className, /hidden .*lg:inline-flex/, 'below lg the card links straight to the detail page')
   assert.ok(!view.page.find(n => n.type === 'a').some(n => String(n.props.href).startsWith('tel:')))
-  assert.deepEqual(plain(view.page.find(n => /section-container/.test(n.props.className || ''))), [])
+  // The renderer's nodes carry their parents (a cycle): the offending classes are printed, not the nodes.
+  // (PanelPage's own lg:[&_.section-container] rule names the class inside a selector: not a section of this page.)
+  const boxed = view.page.find(n => /(^|\s)section-container(\s|$)/.test(n.props.className || '')).map(n => n.type + '.' + (n.props.className || '').split(' ').slice(0, 4).join(' '))
+  assert.deepEqual(boxed, [])
 })
 
 // P19, mobile nearbyservices.tsx: siralama starts as 'yakin'; the rating box of an unrated service reads "Yeni" over "Puan".

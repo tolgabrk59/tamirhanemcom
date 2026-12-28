@@ -2,10 +2,17 @@
 
 // Mobile reference: app/(tabs)/Assistant.tsx. The conversation lives in memory only and no history is sent.
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { CalendarDays, Car, Check, CheckCheck, Heart, Loader2, MapPin, Paperclip, Send, Tag, Video, Wallet, Wrench, X, type LucideIcon } from '@/components/icons'
+import { Loader2, type LucideIcon } from '@/components/icons'
+import {
+  IonAttach, IonCalendar, IonCar, IonCheckmark, IonCheckmarkDone, IonClose, IonConstruct, IonHeart, IonLocation, IonPricetag, IonSend, IonVideocam, IonWallet,
+  MciAccountLock, MciArrowLeft,
+} from '@/components/icons/mobil'
 import { api, login, token } from '@/lib/mobil'
 import { ASSISTANT_IMAGE, QUICK_EVENT, QUICK_PANEL_ID } from '@/components/layout/MobileTabs'
 import PanelPage from '@/components/panel/PanelPage'
+import { PHONE_BACK, PHONE_BAR, PHONE_BLEED, PHONE_H1, PHONE_SUB, PHONE_TITLE, PHONE_TITLE_BLOCK, phonePullTop } from '@/components/panel/phoneBar'
+import { useGoBack } from '@/components/panel/useGoBack'
+import { cn } from '@/lib/utils'
 import { Loader } from '@/components/shared/Loader'
 import { AI_CONSENT_TEXT, AI_CONSENT_TITLE, hasAiConsent, setAiConsent } from '@/lib/aiConsent'
 import { useStoredServiceType } from '@/components/ServiceMode'
@@ -37,13 +44,13 @@ type Message = {
 
 /** Mobile Assistant.tsx getQuickMessages: calendar, car, pricetag, location, heart, wallet. */
 const QUICK_ICONS: Record<string, LucideIcon> = {
-  '1': CalendarDays, '2': Car, '3': Tag, '4': MapPin, '5': Heart, '6': Wallet,
+  '1': IonCalendar, '2': IonCar, '3': IonPricetag, '4': IonLocation, '5': IonHeart, '6': IonWallet,
 }
 const STATUS_TEXT = { sending: 'Gönderiliyor', sent: 'Gönderildi', delivered: 'İletildi' } as const
 
 /** The page fills the phone screen (see "Phone column" below); the window in hizmet-sec keeps its own box. */
 function Frame({ compact, children }: { compact: boolean; children: ReactNode }) {
-  return compact ? children : <div className="flex h-[calc(100dvh_-_121px_-_env(safe-area-inset-bottom)_-_2rem)] flex-col md:contents [&>div]:flex [&>div]:h-full [&>div]:min-h-0 [&>div]:flex-col [&>div]:md:h-auto lg:[&>div]:flex-auto">{children}</div>
+  return compact ? children : <div className="flex h-[calc(100dvh_-_65px_-_env(safe-area-inset-bottom)_-_2rem)] flex-col md:contents [&>div]:flex [&>div]:h-full [&>div]:min-h-0 [&>div]:flex-col [&>div]:md:h-auto lg:[&>div]:flex-auto">{children}</div>
 }
 
 function session(): { id: number; phone: string } | null {
@@ -107,7 +114,7 @@ function Avatar({ className }: { className: string }) {
 /** A video shows a labelled tile like the app's "Video" placeholder (Assistant.tsx:560-563); browsers cannot decode HEIC/HEIF either, so those get a tile too. */
 function Thumb({ item, className }: { item: ChatMedia; className: string }) {
   if (item.type === 'video')
-    return <span className={className + ' rounded-xl border border-th-border/40 bg-th-bg-alt flex flex-col items-center justify-center gap-0.5 text-[10px] text-th-fg-sub'}><Video aria-hidden size={16} /><span>Video</span></span>
+    return <span className={className + ' rounded-xl border border-th-border/40 bg-th-bg-alt flex flex-col items-center justify-center gap-0.5 text-[10px] text-th-fg-sub'}><IonVideocam aria-hidden size={16} /><span>Video</span></span>
   if (RAW_IMAGE_TYPES.includes(item.mimeType))
     return <span className={className + ' rounded-xl border border-th-border/40 bg-th-bg-alt flex items-center justify-center text-xs text-th-fg-sub'}>HEIC görsel</span>
   // eslint-disable-next-line @next/next/no-img-element
@@ -118,6 +125,7 @@ const closeQuick = () => window.dispatchEvent(new CustomEvent(QUICK_EVENT, { det
 const dialog = 'w-full max-w-md rounded-2xl bg-th-bg border border-th-border/30 p-6 space-y-4'
 
 export default function AssistantChat({compact=false,onLogin}:{compact?:boolean;onLogin?:()=>void}) {
+  const goBack = useGoBack()
   const [messages, setMessages] = useState<Message[]>([{ id: '1', text: ASSISTANT_GREETING, type: 'ai' }])
   const [input, setInput] = useState('')
   const [media, setMedia] = useState<ChatMedia[]>([])
@@ -329,27 +337,27 @@ export default function AssistantChat({compact=false,onLogin}:{compact?:boolean;
   const body = <>
     <Frame compact={compact}>
     <div className={compact?'space-y-3':'space-y-4'}>
-        {!compact && <header>
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <h1 className="text-2xl font-bold text-th-fg">TamirHanem Asistan</h1>
-              <p className="text-th-fg-sub text-sm">Size nasıl yardımcı olabilirim?</p>
-            </div>
-            <Avatar className="mt-1 size-9" />
+        {/* Below lg the app's yellow bar (GlobalHeader); its right end holds the panel's own bell, so the bot stands there from lg. */}
+        {!compact && <header data-panel-title="" className={cn('lg:flex lg:items-start lg:justify-between lg:gap-3', PHONE_BAR, PHONE_BLEED, phonePullTop([]))}>
+          <button type="button" onClick={goBack} aria-label="Geri" className={PHONE_BACK}><MciArrowLeft size={24} aria-hidden /></button>
+          <div className={PHONE_TITLE_BLOCK}>
+            <h1 className={cn('text-2xl font-bold text-th-fg', PHONE_H1, PHONE_TITLE)}>TamirHanem Asistan</h1>
+            <p className={cn('text-th-fg-sub text-sm', PHONE_SUB, PHONE_TITLE)}>Size nasıl yardımcı olabilirim?</p>
           </div>
+          <Avatar className="mt-1 size-9 max-lg:hidden" />
         </header>}
         {!compact && accountId === 0 && <GuestBanner className="mb-4 lg:mb-0" />}
 
-        <div className={'rounded-2xl border border-th-border/30 p-4 space-y-3 overflow-y-auto '+(compact?'h-[42dvh]':'min-h-0 flex-1 border-t-4 border-t-[#FFC507] md:flex-none md:min-h-[320px] md:max-h-[60vh] md:border-t md:border-t-th-border/30 lg:flex-[1_0_0px] lg:min-h-[240px] lg:max-h-none')} aria-live="polite">
+        <div className={'rounded-2xl border border-th-border/30 p-4 space-y-3 overflow-y-auto '+(compact?'h-[42dvh]':'min-h-0 flex-1 md:flex-none md:min-h-[320px] md:max-h-[60vh] max-md:rounded-none max-md:border-0 max-md:px-0 max-md:py-1 lg:flex-[1_0_0px] lg:min-h-[240px] lg:max-h-none')} aria-live="polite">
           {messages.map((m) => (
-            <div key={m.id} className={'flex gap-2 md:gap-3 ' + (m.type === 'user' ? 'justify-end' : 'justify-start')}>
-              {m.type === 'ai' && <Avatar className="mt-1 size-9" />}
+            <div key={m.id} className={'flex gap-2 max-lg:mb-1 max-lg:items-center md:gap-3 ' + (m.type === 'user' ? 'justify-end' : 'justify-start')}>
+              {m.type === 'ai' && <Avatar className="size-10 bg-[#FFD32E] lg:mt-1 lg:size-9 lg:bg-transparent" />}
               <div className={'flex min-w-0 flex-col ' + (m.type === 'user' ? 'items-end' : 'items-start')}>
               <div
                 className={
                   // Mobile Assistant.tsx messageBubble: at most 75% of the screen width, a long message wraps.
-                  'max-w-[75%] rounded-2xl px-4 py-2 text-sm whitespace-pre-wrap break-words ' +
-                  (m.type === 'user' ? 'bg-[#FFC507] text-[#353535]' : m.isError ? 'bg-red-500/10 border border-red-500/30 text-th-fg' : 'bg-th-border/10 text-th-fg')
+                  'max-w-[75%] rounded-2xl px-4 py-2 text-sm whitespace-pre-wrap break-words max-lg:max-w-[min(100%,75vw)] max-lg:rounded-[18px] max-lg:py-3 max-lg:text-[15px] max-lg:leading-[22px] ' +
+                  (m.type === 'user' ? 'bg-[#FFC507] text-[#353535] max-lg:font-medium' : m.isError ? 'bg-red-500/10 border border-red-500/30 text-th-fg' : 'bg-th-border/10 text-th-fg max-lg:border max-lg:border-[#FFC507]/20 max-lg:bg-mobile-line-soft dark:max-lg:bg-th-overlay/10')
                 }
               >
                 {m.text ? <p>{splitBold(m.text).map((part, i) => (part.bold ? <strong key={i}>{part.text}</strong> : <span key={i}>{part.text}</span>))}</p> : null}
@@ -363,14 +371,14 @@ export default function AssistantChat({compact=false,onLogin}:{compact?:boolean;
                 )}
               </div>
               {m.tool && (
-                <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-th-border/30 px-2 py-0.5 text-xs text-th-fg-sub">
-                  <Wrench className="w-3 h-3" />
+                <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-th-border/30 px-2 py-0.5 text-xs text-th-fg-sub max-lg:border-transparent max-lg:bg-[#FFC507] max-lg:px-2.5 max-lg:py-1 max-lg:text-[11px] max-lg:font-semibold max-lg:text-[#353535]">
+                  <IonConstruct className="w-3 h-3" />
                   {m.tool}
                 </span>
               )}
               {m.type === 'user' && m.status && (
                 <span data-status className="mt-1 flex items-center justify-end gap-1 text-xs text-th-fg-sub">
-                  {m.status === 'sending' ? <Check className="w-3.5 h-3.5" /> : <CheckCheck className="w-3.5 h-3.5 text-emerald-600" />}
+                  {m.status === 'sending' ? <IonCheckmark className="w-3.5 h-3.5" /> : <IonCheckmarkDone className={'w-3.5 h-3.5' + (m.status === 'delivered' ? ' text-[#4CAF50]' : '')} />}
                   {STATUS_TEXT[m.status]}
                 </span>
               )}
@@ -379,10 +387,10 @@ export default function AssistantChat({compact=false,onLogin}:{compact?:boolean;
           ))}
           {loading && (
             <div className="flex gap-2 md:gap-3" data-status>
-              <Avatar className="mt-1 size-9" />
-              <div className="flex items-center gap-3 rounded-2xl bg-th-border/10 px-4 py-3 text-sm text-th-fg-sub">
+              <Avatar className="size-10 bg-[#FFD32E] lg:mt-1 lg:size-9 lg:bg-transparent" />
+              <div className="flex items-center gap-3 rounded-2xl bg-th-border/10 px-4 py-3 text-sm text-th-fg-sub max-lg:flex-col max-lg:items-start max-lg:gap-2 max-lg:rounded-[18px] max-lg:border max-lg:border-[#FFC507]/20 max-lg:bg-mobile-line-soft max-lg:text-[13px] max-lg:italic dark:max-lg:bg-th-overlay/10">
                 <span aria-hidden className="flex gap-1">
-                  {[0, 1, 2].map((dot) => <span key={dot} className="size-2 animate-bounce rounded-full bg-th-fg-sub motion-reduce:animate-none" style={{ animationDelay: dot * 150 + 'ms' }} />)}
+                  {[0, 1, 2].map((dot) => <span key={dot} className="size-2 animate-bounce rounded-full bg-th-fg-sub max-lg:bg-[#FFC507] motion-reduce:animate-none" style={{ animationDelay: dot * 150 + 'ms' }} />)}
                 </span>
                 {ASSISTANT_TYPING}
               </div>
@@ -405,8 +413,8 @@ export default function AssistantChat({compact=false,onLogin}:{compact?:boolean;
               <div key={i} className="relative">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <Thumb item={item} className="w-16 h-16" />
-                <button type="button" aria-label={item.type === 'video' ? 'Videoyu kaldır' : 'Görseli kaldır'} disabled={busy} onClick={() => {cancelQuick();setMedia(media.filter((_, n) => n !== i))}} className="absolute -top-2 -right-2 rounded-full bg-red-500 text-white p-0.5">
-                  <X className="w-3 h-3" />
+                <button type="button" aria-label={item.type === 'video' ? 'Videoyu kaldır' : 'Görseli kaldır'} disabled={busy} onClick={() => {cancelQuick();setMedia(media.filter((_, n) => n !== i))}} className="absolute -top-2 -right-2 rounded-full bg-red-500 text-white p-0.5 before:absolute before:-inset-3 before:content-[''] max-lg:p-1">
+                  <IonClose className="size-4 lg:size-3" />
                 </button>
               </div>
             ))}
@@ -415,7 +423,7 @@ export default function AssistantChat({compact=false,onLogin}:{compact?:boolean;
         {converting && <Loader size="small" label="Medya hazırlanıyor…" />}
         {notice && <p role="alert" className="text-sm text-red-500">{notice}</p>}
 
-        <div className="flex items-end gap-2">
+        <div className={'flex items-end gap-2' + (compact ? '' : ' max-md:-mx-4 max-md:-mb-4 max-md:gap-2.5 max-md:border-t-4 max-md:border-[#FFC507] max-md:bg-white max-md:px-3 max-md:py-3 dark:max-md:bg-th-bg')}>
           <input
             ref={picker}
             disabled={busy}
@@ -429,12 +437,12 @@ export default function AssistantChat({compact=false,onLogin}:{compact?:boolean;
               void pick(files)
             }}
           />
-          {!compact && <button type="button" aria-label="Görsel ekle" disabled={busy} onClick={() => {cancelQuick();picker.current?.click()}} className="p-3 rounded-xl border border-th-border/40 text-th-fg disabled:opacity-50">
-            <Paperclip className="w-5 h-5" />
+          {!compact && <button type="button" aria-label="Görsel ekle" disabled={busy} onClick={() => {cancelQuick();picker.current?.click()}} className="p-3 rounded-xl border border-th-border/40 text-th-fg disabled:opacity-50 max-lg:grid max-lg:size-11 max-lg:shrink-0 max-lg:place-items-center max-lg:rounded-full max-lg:border-0 max-lg:bg-[#FFC507] max-lg:p-0 max-lg:text-[#353535]">
+            <IonAttach className="size-[26px] lg:size-5" />
           </button>}
           <textarea
             aria-label="Mesajınız"
-            className="flex-1 min-w-0 rounded-xl border border-th-border/40 bg-th-bg text-th-fg p-3 resize-none"
+            className="flex-1 min-w-0 rounded-xl border border-th-border/40 bg-th-bg text-th-fg p-3 resize-none max-lg:max-h-[100px] max-lg:min-h-11 max-lg:rounded-[22px] max-lg:border-2 max-lg:border-[#FFC507]/30 max-lg:px-4 max-lg:py-2 max-lg:text-[15px] max-lg:[field-sizing:content]"
             rows={2}
             value={input}
             maxLength={MAX_TEXT}
@@ -449,8 +457,8 @@ export default function AssistantChat({compact=false,onLogin}:{compact?:boolean;
               }
             }}
           />
-          <button type="button" aria-label="Gönder" disabled={!canSend(input, media.length, busy)} onClick={() => void send()} className="shrink-0 p-3 rounded-full bg-[#FFC507] text-[#353535] disabled:opacity-50 md:rounded-xl">
-            {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5" />}
+          <button type="button" aria-label="Gönder" disabled={!canSend(input, media.length, busy)} onClick={() => void send()} className="grid size-11 shrink-0 place-items-center rounded-full bg-[#FFC507] text-[#353535] disabled:opacity-50 lg:rounded-xl">
+            {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <IonSend className="size-[22px] lg:size-5" />}
           </button>
         </div>
       </div>
@@ -458,20 +466,20 @@ export default function AssistantChat({compact=false,onLogin}:{compact?:boolean;
 
       {quickOpen && <>
         <div className="md:hidden fixed inset-0 z-30 bg-black/40" onClick={closeQuick} />
-        <div id={QUICK_PANEL_ID} role="dialog" aria-labelledby="assistant-quick-title" className="md:hidden fixed inset-x-4 bottom-[calc(65px+env(safe-area-inset-bottom)+32px)] z-30 max-h-[60dvh] overflow-y-auto rounded-2xl border border-th-border/30 bg-th-bg p-4 space-y-3 shadow-lg">
+        <div id={QUICK_PANEL_ID} role="dialog" aria-labelledby="assistant-quick-title" className="md:hidden fixed inset-x-4 bottom-[calc(65px+env(safe-area-inset-bottom)+32px)] z-30 max-h-[60dvh] overflow-y-auto rounded-[20px] border-2 border-[#FFC507]/30 bg-white p-4 space-y-3 shadow-lg dark:bg-th-bg">
           <div className="flex items-start gap-2">
             <span aria-hidden className="w-11" />
             <div className="flex-1 text-center">
-              <h2 id="assistant-quick-title" className="text-lg font-bold text-th-fg">Hızlı Mesajlar</h2>
-              <p className="text-sm text-th-fg-sub">Aşağıdaki seçeneklerden birini seçebilirsiniz</p>
+              <h2 id="assistant-quick-title" className="text-[15px] font-bold text-th-fg">Hızlı Mesajlar</h2>
+              <p className="text-[11px] font-medium text-th-fg-sub">Aşağıdaki seçeneklerden birini seçebilirsiniz</p>
             </div>
-            <button type="button" aria-label="Kapat" onClick={closeQuick} className="grid size-11 shrink-0 place-items-center rounded-full text-[#FFC507] hover:bg-black/5"><X size={20} /></button>
+            <button type="button" aria-label="Kapat" onClick={closeQuick} className="grid size-11 shrink-0 place-items-center rounded-full text-[#FFC507]"><span className="grid size-8 place-items-center rounded-full bg-[#FFC507]/[0.125]"><IonClose aria-hidden size={20} /></span></button>
           </div>
           <div className="grid grid-cols-1 gap-2">
             {quickMessages(mode).map((q, i) => {
               const Icon = QUICK_ICONS[q.id]
-              return <button key={q.id} type="button" autoFocus={i === 0} disabled={busy} onClick={() => { closeQuick(); void quick(q.message) }} className="flex min-h-11 items-center gap-3 rounded-xl border border-th-border/40 px-3 py-2 text-sm text-th-fg disabled:opacity-50 hover:border-[#FFC507]">
-                <span className="grid size-9 shrink-0 place-items-center">{Icon ? <Icon size={26} className="text-th-fg icon-accent" /> : null}</span>
+              return <button key={q.id} type="button" autoFocus={i === 0} disabled={busy} onClick={() => { closeQuick(); void quick(q.message) }} className="flex min-h-11 items-center gap-2.5 rounded-xl border-2 border-[#FFC507]/20 bg-mobile-bg px-2.5 py-2 text-[13px] font-semibold text-th-fg disabled:opacity-50 hover:border-[#FFC507] dark:bg-th-overlay/5">
+                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#FFC507]/[0.125]">{Icon ? <Icon size={18} className="text-[#FFC507]" /> : null}</span>
                 <span className="text-left">{q.text}</span>
               </button>
             })}
@@ -481,12 +489,13 @@ export default function AssistantChat({compact=false,onLogin}:{compact?:boolean;
 
       {showLogin && (
         <div className={overlay} role="dialog" aria-modal="true" aria-labelledby="assistant-login-title">
-          <div className={dialog + ' text-center'}>
-            <h2 id="assistant-login-title" className="text-lg font-bold text-th-fg">Giriş Yapmanız Gerekiyor</h2>
-            <p className="text-th-fg-sub">TamirHanem AI Asistan özelliğini kullanabilmek için giriş yapmalısınız.</p>
+          <div className={dialog + ' text-center max-lg:rounded-3xl max-lg:border-0 max-lg:bg-gradient-to-b max-lg:from-[#FFD32E] max-lg:to-[#FFC507]'}>
+            <span aria-hidden className="mx-auto grid size-20 place-items-center rounded-full bg-white/30 text-[#4A4A4A] lg:hidden"><MciAccountLock size={40} /></span>
+            <h2 id="assistant-login-title" className="text-lg font-bold text-th-fg max-lg:text-[22px] max-lg:leading-7 max-lg:text-[#4A4A4A]">Giriş Yapmanız Gerekiyor</h2>
+            <p className="text-th-fg-sub max-lg:text-[15px] max-lg:font-medium max-lg:leading-[22px] max-lg:text-[#4A4A4A]">TamirHanem AI Asistan özelliğini kullanabilmek için giriş yapmalısınız.</p>
             <div className="flex flex-col gap-2">
-              <button type="button" className="btn-gold px-6 py-3 text-sm justify-center" onClick={() => { setShowLogin(false); onLogin?.(); login() }}>Giriş Yap</button>
-              <button type="button" className="btn-ghost px-6 py-3 text-sm justify-center" onClick={() => setShowLogin(false)}>İptal</button>
+              <button type="button" className="btn-gold px-6 py-3 text-sm justify-center max-lg:rounded-[20px] max-lg:!bg-white max-lg:!bg-none max-lg:text-base max-lg:font-bold max-lg:!text-[#4A4A4A]" onClick={() => { setShowLogin(false); onLogin?.(); login() }}>Giriş Yap</button>
+              <button type="button" className="btn-ghost px-6 py-3 text-sm justify-center max-lg:rounded-[20px] max-lg:!border-transparent max-lg:!bg-white/20 max-lg:text-[15px] max-lg:font-semibold max-lg:!text-[#4A4A4A]" onClick={() => setShowLogin(false)}>İptal</button>
             </div>
           </div>
         </div>

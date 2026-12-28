@@ -186,13 +186,17 @@ test('E25: the history card is a receipt: date block, TR plate badge, chips with
 test('E25: the history tab draws the receipt; the other tabs keep their card and every action stays', () => {
   const list = read(appPath('profilim/randevular/AppointmentList.tsx'))
   has(list, /import FisKarti, \{ DurumHapi, FisAyirici, FisFiyat \} from '\.\/FisKarti'/, 'the import')
-  // The generic header stays for the other tabs; the history tab draws the receipt header instead.
-  has(list, /\{pastView \? <FisKarti a=\{a\} owner=\{!!owner\} status=\{String\(delivery\.status \|\| displayStatus\)\} \/> : \(\s*<div className="flex flex-wrap items-center gap-x-2 gap-y-1">\s*<strong className="min-w-0 flex-1 break-words">/, 'the receipt header replaces the generic one in the history tab')
+  // The generic header stays for the other tabs; the history tab draws the receipt header instead. Below lg the other tabs
+  // draw the phone card (RandevuKarti) since the phone-parity pass; from lg it is the generic header as before.
+  has(list, /\{pastView \? <FisKarti a=\{a\} owner=\{!!owner\} status=\{String\(delivery\.status \|\| displayStatus\)\} \/> : !wide \? \(\s*<RandevuKarti a=\{a\} owner=\{!!owner\} status=\{String\(displayStatus\)\}/, 'the receipt header replaces the generic one in the history tab; the phone card below lg')
+  has(list, /\) : \(\s*<div className="flex flex-wrap items-center gap-x-2 gap-y-1">\s*<strong className="min-w-0 flex-1 break-words">/, 'the generic header from lg')
   has(list, /<\/div>\s*\)\}\s*\{owner && profiles\[a\.mine\] && <CustomerTrust/, 'the generic header closes before the rest of the card')
   // Before the actions: the perforation, then the price beside the actions in one row.
-  has(list, /\{pastView && <FisAyirici \/>\}\s*\{pastView \? \(\s*<div className="flex flex-wrap items-center gap-2 pb-3">\s*<FisFiyat a=\{a\} etiket=\{odemeEtiketleri\(a, labels\)\} \/>\s*(?:\{\/\*[\s\S]*?\*\/\}\s*)?<div className=\{'ml-auto flex flex-wrap items-center gap-1\.5 text-\[12px\] \[&_button\]:px-3 \[&_a\]:px-3' \+ openTop \+ \(owner \? '' : ' lg:ml-0 lg:w-full'\)\}>\{actions\}<\/div>\s*<\/div>\s*\) : \(\s*<div className=\{'flex flex-wrap gap-2' \+ openTop\}>\{actions\}<\/div>\s*\)\}/, 'perforation, then price and actions in one row; the action buttons take the phone padding and text size (652-665), the 44 px target stays')
+  // Phone parity: below lg the actions of a finished visit fill the row at its end, and icon-only buttons keep their 44 px (YALNIZ_SIMGE).
+  has(list, /\{pastView && <FisAyirici \/>\}\s*\{pastView \? \(\s*<div className="flex flex-wrap items-center gap-2 pb-3">\s*<FisFiyat a=\{a\} etiket=\{odemeEtiketleri\(a, labels\)\} \/>\s*(?:\{\/\*[\s\S]*?\*\/\}\s*)?<div className=\{'ml-auto flex flex-wrap items-center gap-1\.5 text-\[12px\] \[&_button\]:px-3 \[&_a\]:px-3' \+ openTop \+ \(owner \? '' : ' lg:ml-0 lg:w-full' \+ \(done \? ' max-lg:w-full max-lg:justify-end' : ''\)\) \+ YALNIZ_SIMGE\}>\{actions\}<\/div>\s*<\/div>\s*\) : \(\s*<div className=\{'flex flex-wrap gap-2' \+ openTop\}>\{actions\}<\/div>\s*\)\}/, 'perforation, then price and actions in one row; the action buttons take the phone padding and text size (652-665), the 44 px target stays')
   // The receipt notches are cut by the card itself (mobile 583: overflow hidden), so the history card clips; the others do not.
-  has(list, /className=\{panel\+' focus:ring-2 focus:ring-brand-500 lg:p-5'\+\(pastView\?' overflow-hidden':''\)\}/, 'the history card clips the perforation notches')
+  // Phone parity: the other cards take the app's rounded card below lg; the history card clips the perforation notches as before.
+  has(list, /className=\{panel\+' focus:ring-2 focus:ring-brand-500 lg:p-5'\+\(pastView\?' overflow-hidden':' max-lg:rounded-3xl'\)\}/, 'the history card clips the perforation notches')
   has(list, /const actions = \(\s*<>\s*\{owner && s === 'Beklemede' && \(/, 'the actions are the same JSX as before, held in one variable')
   // Every action of the history card is still there.
   for (const text of ['Geçmişten kaldır', 'Yeniden Al', '<RatingDialog', '<PaymentStrip', '>Değerlendirildi<', '>Puanlandı<']) assert.ok(list.includes(text), text)
@@ -323,9 +327,11 @@ test('E25 review: under the service name the customer card shows the short addre
   has(read(appPath('profilim/randevular/AppointmentList.tsx')), /\n\s+serviceAddress\?: string\n/, 'the appointment type has serviceAddress')
 })
 
-test('E25 review: the photo stand-in is the two-tone drops icon without a disc', () => {
+test('E25 review: the photo stand-in is the mobile car-wash icon without a disc', () => {
   const card = read(appPath('profilim/randevular/FisKarti.tsx'))
-  has(card, /<span aria-hidden className="grid size-\[30px\] shrink-0 place-items-center"><Droplets size=\{26\} className="text-th-fg icon-accent" \/><\/span>/, 'the 30px place without a disc')
+  // Mobile 314-320, 547: the business photo or its stand-in, the app's car-wash in its blue (#3B8FD9) without the blue disc.
+  has(card, /<span aria-hidden className="grid size-\[30px\] shrink-0 place-items-center"><MciCarWash size=\{24\} className="text-\[#3B8FD9\]" \/><\/span>/, 'the 30px place without a disc')
+  assert.ok(!card.includes('<Droplets'), 'no lucide stand-in is left')
   assert.ok(!/bg-\[#FFC507\]\/60|#5FB3F9\]/.test(card), 'the gold and the blue stand-ins are gone')
 })
 
@@ -410,20 +416,21 @@ test('E53: the master card is the golden gradient with a bell that swings on cha
   has(page, /<span className=\{'grid size-12 shrink-0 place-items-center motion-safe:transition-transform motion-safe:duration-300 ' \+ \(prefs\.masterEnabled \? 'motion-safe:scale-110' : 'motion-safe:rotate-\[15deg\] motion-safe:scale-90'\)\}>/, 'the bell, without a disc')
   // The account panel paints every label text-th-fg-sub (globals.css:647-649), a rule the section's text utility cannot beat: the label sets its own colour.
   has(page, /<label className="flex items-center gap-3 cursor-pointer" style=\{\{ color: prefs\.masterEnabled \? '#1A1A1A' : '#FFFFFF' \}\}>/, 'the label itself carries the card colour')
-  has(page, /\{prefs\.masterEnabled \? <BellRing className="size-9" aria-hidden \/> : <BellOff className="size-9" aria-hidden \/>\}/, 'bell on, bell off')
-  // 224-229: the category icon, without a disc: two tones when on, grey when off.
-  has(page, /<span aria-hidden className=\{'grid size-\[38px\] shrink-0 place-items-center ' \+ \(on \? 'text-th-fg icon-accent' : 'text-th-fg-sub'\)\}>/, 'the category icon')
+  // The app's icons (components/icons/mobil): the bell 30px on the phone, 36px from lg.
+  has(page, /\{prefs\.masterEnabled \? <MciBellRing className="size-\[30px\] lg:size-9" aria-hidden \/> : <MciBellOff className="size-\[30px\] lg:size-9" aria-hidden \/>\}/, 'bell on, bell off')
+  // 224-229: the category icon; on the phone in the app's tinted disc (gold when on, grey when off), from lg without a disc as before.
+  has(page, /<span aria-hidden className=\{'grid size-\[38px\] shrink-0 place-items-center rounded-full ' \+ \(on \? 'text-\[#FFC507\] max-lg:bg-\[#FFC507\]\/15 lg:text-th-fg' : 'text-th-fg-sub max-lg:bg-mobile-line-soft dark:max-lg:bg-th-overlay\/10'\)\}>/, 'the category icon')
   const icons = /const CATEGORY_ICONS: Record<string, LucideIcon> = \{([^}]+)\}/.exec(page)
   assert.ok(icons, 'the icon map')
   const { visibleCategories } = load(srcPath('src/lib/prefsRules.ts'))
   for (const owner of [false, true]) for (const { id } of visibleCategories(true, owner)) assert.match(icons[1], new RegExp('\\b' + id + ':'), 'an icon for ' + id + (owner ? ' (owner)' : ''))
-  // mobile 93, 105, 117, 128, 138, 169: calendar-clock, car-clock, car-wrench, tag-heart, cog-counterclockwise, cash-check.
-  assert.match(icons[1], /appointments: CalendarClock,/)
-  assert.match(icons[1], /vehicle_reminders: Car,/)
-  assert.match(icons[1], /service_updates: Wrench,/)
-  assert.match(icons[1], /promotions: Tag,/)
-  assert.match(icons[1], /spare_parts: Cog,/)
-  assert.match(icons[1], /system: BadgeDollarSign,/)
+  // mobile 93, 105, 117, 128, 138, 169: the app's own icons now.
+  assert.match(icons[1], /appointments: MciCalendarClock,/)
+  assert.match(icons[1], /vehicle_reminders: MciCarClock,/)
+  assert.match(icons[1], /service_updates: MciCarWrench,/)
+  assert.match(icons[1], /promotions: MciTagHeart,/)
+  assert.match(icons[1], /spare_parts: MciCogCounterclockwise,/)
+  assert.match(icons[1], /system: MciCashCheck,/)
 })
 
 test('E53: the text of the master card reads at 4.5:1 or more on both ends of its gradient, in both states', () => {

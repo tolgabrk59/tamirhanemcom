@@ -1,8 +1,9 @@
 'use client'
 import { useEffect, useState } from 'react'
-import { Tag } from '@/components/icons'
+import { IonPricetag } from '@/components/icons/mobil'
 import { api, panel } from '@/lib/mobil'
 import { formatMoney } from '@/lib/homeRules'
+import { cn } from '@/lib/utils'
 import { longDate } from '@/lib/campaignRules'
 
 export type ServiceDiscount = {
@@ -36,14 +37,14 @@ export default function ServiceDiscountList({ id, className = '' }: { id: number
     return () => { active = false }
   }, [id])
   if (!rows.length) return null
-  return <section aria-label="İndirimler" className={[panel, className].filter(Boolean).join(' ')}>
+  return <section aria-label="İndirimler" className={cn(panel, className)}>
     <h2 className="mb-3 text-base font-bold text-th-fg">İndirimler</h2>
     <ul className="grid gap-2 md:grid-cols-2">
       {rows.map(row => {
         const price = netPrice(row)
-        return <li key={row.id} className="space-y-2 rounded-2xl border border-th-border/20 bg-th-bg p-3">
+        return <li key={row.id} className="space-y-2 rounded-2xl border border-th-border/20 bg-th-bg p-3 max-lg:border-0 max-lg:bg-white max-lg:p-4 max-lg:shadow-[0_6px_16px_rgba(90,90,90,0.08)] dark:max-lg:border dark:max-lg:bg-th-bg">
           <p className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-2 py-1 text-xs font-bold text-white">
-            <Tag size={11} aria-hidden />{row.discountType === 'percentage' ? '%' + row.discountValue + ' indirim' : formatMoney(row.discountValue) + ' indirim'}
+            <IonPricetag size={10} aria-hidden />{row.discountType === 'percentage' ? '%' + row.discountValue + ' indirim' : formatMoney(row.discountValue) + ' indirim'}
           </p>
           <h3 className="font-semibold break-words text-th-fg">{row.title}</h3>
           {(row.category || price !== null || row.endDate) && <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-th-fg-sub">

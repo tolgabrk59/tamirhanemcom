@@ -3,7 +3,10 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { ArrowRight, CalendarDays, Check, CircleCheck, Info, X } from '@/components/icons'
+import {
+  IonCheckmark, IonClose, MciArrowRight, MciAutoFix, MciCalendarEnd, MciCalendarStart, MciCheckCircle, MciClock, MciCurrencyTry, MciGift, MciImagePlus, MciInformationOutline, MciMedal, MciPercent,
+  MciTag, type LucideIcon,
+} from '@/components/icons/mobil'
 import {
   CAMPAIGN_TYPES, amountInput, amountText, parseAmount, campaignDay, campaignPayload, campaignPrices, campaignTime, canAddCampaignService, defaultCampaignDates, mediaUrl,
   upperTr, validateCampaign, type CampaignInput,
@@ -106,6 +109,8 @@ const WEEKDAYS: Record<string, string> = {
   monday: 'Pzt', tuesday: 'Sal', wednesday: 'Çar', thursday: 'Per', friday: 'Cum', saturday: 'Cmt', sunday: 'Paz',
 }
 
+/** types/washHomeCampaign.ts:109 CAMPAIGN_TYPE_INFO; drawn on the phone, bare in the colour of the type (no gradient behind them: user decision). */
+const TYPE_ICONS: Record<string, LucideIcon> = { first_wash: MciGift, loyalty: MciMedal, happy_hours: MciClock, vip_package: MciTag }
 const DISMISSED = 'dismissedCampaignTypeInfos'
 /** Unreadable or foreign data counts as nothing dismissed. */
 function dismissedHelp(): string[] {
@@ -250,23 +255,25 @@ function CampaignForm({ page, campaign, service }: { page: { title: string; subt
     })
   }
 
-  const section = 'space-y-2 ' + panel
+  const section = 'space-y-2 ' + panel + ' max-lg:[&>h2]:!text-base'
   const tile = 'relative flex min-h-14 items-center rounded-xl border px-3 py-1.5 text-sm lg:text-base font-semibold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-th-fg'
   // Important ink: the owner panel's own colour for label would win.
-  const radioTile = (checked: boolean | undefined) => tile + (checked ? ' border-[#FFC507] bg-[#FFF5CC] !text-mobile-ink' : ' border-th-border/30')
+  const radioTile = (checked: boolean | undefined) => tile + (checked ? ' border-[#FFC507] bg-[#FFF5CC] !text-mobile-ink max-lg:border-[1.5px]' : ' border-th-border/30 max-lg:border-[1.5px] max-lg:border-transparent max-lg:bg-[#F5F6FA] dark:border-th-border/30 dark:bg-transparent') + ' max-lg:rounded-[14px] max-lg:px-3.5'
+  /** The mark of a chosen tile: a plain tick from lg, on the yellow dot of the app below it. */
+  const tick = 'ml-auto size-4 text-mobile-ink max-lg:absolute max-lg:right-2.5 max-lg:top-2.5 max-lg:size-5 max-lg:rounded-full max-lg:bg-mobile-brand max-lg:p-1'
   const hint = (checked: boolean) => 'text-xs lg:text-sm' + (checked ? '' : ' text-th-fg-sub')
   return (
     <>
     <BusinessPage variant="form" {...page} aside={aside}>
       {payment === 'off' && (
-        <div className="mb-4 flex gap-2.5 rounded-2xl border border-[#FDE68A] bg-[#FFFBEB] p-3 text-[#92400E] dark:bg-brand-500/10 dark:text-amber-400 lg:p-4">
-          <Info aria-hidden className="size-5 shrink-0" />
-          <span className="text-sm lg:text-base">Online ödeme kapalıyken indirimler randevu fiyatını bilgilendirme amaçlı gösterir; tahsilat serviste yapılır.</span>
+        <div className="mb-4 flex gap-2.5 rounded-2xl border border-[#FDE68A] bg-[#FFFBEB] p-3 text-[#92400E] dark:bg-brand-500/10 dark:text-amber-400 max-lg:gap-2 max-lg:rounded-xl lg:p-4">
+          <MciInformationOutline aria-hidden className="size-5 shrink-0 max-lg:size-[18px]" />
+          <span className="text-sm lg:text-base max-lg:text-xs max-lg:font-semibold max-lg:leading-[17px]">Online ödeme kapalıyken indirimler randevu fiyatını bilgilendirme amaçlı gösterir; tahsilat serviste yapılır.</span>
         </div>
       )}
-      <div className={panel + ' lg:p-5'} role="progressbar" aria-label="İndirim Hazırlığı" aria-valuenow={progress.done} aria-valuemax={progress.total} aria-valuemin={0}>
-        <div className="flex items-center justify-between text-sm lg:text-base font-bold"><span>İndirim Hazırlığı</span><span>{progress.done}/{progress.total}</span></div>
-        <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-th-border/20">
+      <div className={panel + ' max-lg:rounded-[14px] max-lg:p-3.5 lg:p-5'} role="progressbar" aria-label="İndirim Hazırlığı" aria-valuenow={progress.done} aria-valuemax={progress.total} aria-valuemin={0}>
+        <div className="flex items-center justify-between text-sm lg:text-base font-bold max-lg:text-[13px] max-lg:font-extrabold"><span>İndirim Hazırlığı</span><span>{progress.done}/{progress.total}</span></div>
+        <div className="mt-1.5 h-2 max-lg:h-1.5 overflow-hidden rounded-full bg-th-border/20">
           <div className="h-full rounded-full bg-[#FFC507]" style={{ width: Math.round(progress.done / progress.total * 100) + '%' }} />
         </div>
       </div>
@@ -274,18 +281,22 @@ function CampaignForm({ page, campaign, service }: { page: { title: string; subt
         <section className={section}>
           <h2 className="font-bold">İndirim Türü</h2>
           <div className="grid grid-cols-2 gap-2.5">
-            {(type === 'discount' ? [['discount', 'Eski indirim'], ...CAMPAIGN_TYPES] : CAMPAIGN_TYPES).map(([key, label]) => (
-              <label key={key} className={radioTile(type === key)}>
+            {(type === 'discount' ? [['discount', 'Eski indirim'], ...CAMPAIGN_TYPES] : CAMPAIGN_TYPES).map(([key, label]) => {
+              const Icon = TYPE_ICONS[key] ?? MciTag
+              return (
+              <label key={key} className={radioTile(type === key) + ' max-lg:flex-col max-lg:justify-center max-lg:py-4 max-lg:text-center'}>
                 <input type="radio" name="campaign_type" value={key} checked={type === key} onChange={() => setType(key)} className="sr-only"
                   // A click, not a change: the chosen card opens its help again.
                   onClick={() => { if (CAMPAIGN_TYPE_HELP[key] && !dismissedHelp().includes(key)) setHelp({ type: key, dontRemind: false }) }} />
-                <span className="min-w-0">
+                <Icon aria-hidden size={22} className="mb-2 lg:hidden" style={{ color: CAMPAIGN_TYPE_INFO[key]?.gradientColors[0] }} />
+                <span className="min-w-0 max-lg:max-w-full">
                   <span className="block truncate font-bold">{label}</span>
                   <span className={'block ' + hint(type === key)}>{CAMPAIGN_TYPE_DESCRIPTIONS[key] || 'Türü değiştirmediğiniz sürece eski indirim türü korunur.'}</span>
                 </span>
-                {type === key && <Check aria-hidden className="ml-auto size-4 text-mobile-ink" />}
+                {type === key && <IonCheckmark aria-hidden className={tick} />}
               </label>
-            ))}
+              )
+            })}
           </div>
         </section>
         <section className={section}>
@@ -319,8 +330,8 @@ function CampaignForm({ page, campaign, service }: { page: { title: string; subt
               return (
                 <label key={k} className={radioTile(chosen)}>
                   <input type="checkbox" name="services" value={k} defaultChecked={campaign.applicable_car_wash_services?.includes(k)} className="sr-only" />
-                  <span className="min-w-0">{v}</span>
-                  {chosen && <Check aria-hidden className="ml-auto size-4 text-mobile-ink" />}
+                  <span className="min-w-0 max-lg:pr-[18px] max-lg:text-[13px]">{v}</span>
+                  {chosen && <IonCheckmark aria-hidden className={tick} />}
                 </label>
               )
             })}
@@ -333,8 +344,9 @@ function CampaignForm({ page, campaign, service }: { page: { title: string; subt
           <h2 className="font-bold">İndirim Ayarları</h2>
           <div role="radiogroup" aria-label="İndirim tipi" className="grid grid-cols-2 gap-2">
             {([['percentage', 'Yüzde'], ['fixed_amount', 'Sabit Tutar']] as const).map(([key, label]) => (
-              <label key={key} className={radioTile(preview.type === key)}>
+              <label key={key} className={radioTile(preview.type === key) + ' max-lg:justify-center max-lg:gap-2'}>
                 <input type="radio" name="discount_type" value={key} defaultChecked={campaign.discount_type === key || (!campaign.discount_type && key === 'percentage')} className="sr-only" />
+                {key === 'percentage' ? <MciPercent aria-hidden size={18} className="lg:hidden" /> : <MciCurrencyTry aria-hidden size={18} className="lg:hidden" />}
                 {label}
               </label>
             ))}
@@ -390,20 +402,20 @@ function CampaignForm({ page, campaign, service }: { page: { title: string; subt
         <section className={section}>
           <h2 className="font-bold">Tarih Aralığı</h2>
           <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
-            <label className="rounded-xl border border-th-border/30 px-2.5 pt-2">
-              <span className="block text-xs lg:text-sm font-bold text-th-fg-sub">BAŞLANGIÇ</span>
+            <label className="rounded-xl border border-th-border/30 px-2.5 pt-2 max-lg:rounded-[14px] max-lg:border-transparent max-lg:bg-[#F5F6FA] dark:border-th-border/30 dark:bg-transparent">
+              <span className="block text-xs lg:text-sm font-bold text-th-fg-sub max-lg:text-[10px] max-lg:font-semibold max-lg:tracking-wide">BAŞLANGIÇ</span>
               <span className="flex items-center gap-2">
-                <CalendarDays aria-hidden className="hidden size-4 shrink-0 text-th-fg icon-accent sm:block" />
-                <input className="min-h-11 lg:min-h-12 w-full min-w-0 flex-1 bg-transparent text-sm lg:text-base dark:[color-scheme:dark]" name="from" type="date" required min={isNew ? defaultCampaignDates().from : undefined}
+                <MciCalendarStart aria-hidden className="hidden size-4 shrink-0 text-th-fg sm:block" />
+                <input className="min-h-11 lg:min-h-12 w-full min-w-0 flex-1 bg-transparent text-sm lg:text-base max-lg:text-[13px] max-lg:font-bold dark:[color-scheme:dark]" name="from" type="date" required min={isNew ? defaultCampaignDates().from : undefined}
                   defaultValue={campaignDay(campaign.start_date)} />
               </span>
             </label>
-            <ArrowRight aria-hidden className="size-4 text-th-fg-sub" />
-            <label className="rounded-xl border border-th-border/30 px-2.5 pt-2">
-              <span className="block text-xs lg:text-sm font-bold text-th-fg-sub">BİTİŞ</span>
+            <MciArrowRight aria-hidden className="size-4 text-th-fg-sub" />
+            <label className="rounded-xl border border-th-border/30 px-2.5 pt-2 max-lg:rounded-[14px] max-lg:border-transparent max-lg:bg-[#F5F6FA] dark:border-th-border/30 dark:bg-transparent">
+              <span className="block text-xs lg:text-sm font-bold text-th-fg-sub max-lg:text-[10px] max-lg:font-semibold max-lg:tracking-wide">BİTİŞ</span>
               <span className="flex items-center gap-2">
-                <CalendarDays aria-hidden className="hidden size-4 shrink-0 text-th-fg icon-accent sm:block" />
-                <input className="min-h-11 lg:min-h-12 w-full min-w-0 flex-1 bg-transparent text-sm lg:text-base dark:[color-scheme:dark]" name="to" type="date" required min={preview.from}
+                <MciCalendarEnd aria-hidden className="hidden size-4 shrink-0 text-th-fg sm:block" />
+                <input className="min-h-11 lg:min-h-12 w-full min-w-0 flex-1 bg-transparent text-sm lg:text-base max-lg:text-[13px] max-lg:font-bold dark:[color-scheme:dark]" name="to" type="date" required min={preview.from}
                   defaultValue={campaignDay(campaign.end_date)} />
               </span>
             </label>
@@ -413,14 +425,16 @@ function CampaignForm({ page, campaign, service }: { page: { title: string; subt
           <h2 className="font-bold">Story Görünümü *</h2>
           <p className="text-sm lg:text-base text-th-fg-sub">Otomatik oluşturun veya kendi görselinizi yükleyin</p>
           <div className="grid grid-cols-2 gap-2.5">
-            <button type="button" className={radioTile(story.mode === 'auto')} onClick={() => showDesigner(true)}>
-              <span className="min-w-0 text-left">
+            <button type="button" className={radioTile(story.mode === 'auto') + ' max-lg:flex-col max-lg:justify-center max-lg:py-6'} onClick={() => showDesigner(true)}>
+              <MciAutoFix aria-hidden size={32} className="mb-2.5 text-amber-600 lg:hidden" />
+              <span className="min-w-0 text-left max-lg:text-center">
                 <span className="block font-bold">Otomatik</span>
                 <span className={'block ' + hint(story.mode === 'auto')}>Arka plan ve stil seç</span>
               </span>
             </button>
-            <button type="button" className={radioTile(story.mode === 'file')} onClick={() => fileInput.current?.click()}>
-              <span className="min-w-0 text-left">
+            <button type="button" className={radioTile(story.mode === 'file') + ' max-lg:flex-col max-lg:justify-center max-lg:py-6'} onClick={() => fileInput.current?.click()}>
+              <MciImagePlus aria-hidden size={32} className="mb-2.5 text-amber-600 lg:hidden" />
+              <span className="min-w-0 text-left max-lg:text-center">
                 <span className="block font-bold">Yükle</span>
                 <span className={'block ' + hint(story.mode === 'file')}>Kendi görselini ekle</span>
               </span>
@@ -433,13 +447,13 @@ function CampaignForm({ page, campaign, service }: { page: { title: string; subt
               if (file) setStory({ mode: 'file', url: URL.createObjectURL(file), file })
             }} />
           {story.mode !== 'none' && (
-            <div className="flex items-center justify-between rounded-xl bg-th-border/10 px-3 py-2 text-sm lg:text-base">
+            <div className="flex items-center justify-between rounded-xl bg-th-border/10 px-3 py-2 text-sm lg:text-base max-lg:border max-lg:border-[#BBF7D0] max-lg:bg-[#F0FDF4] max-lg:text-[13px] max-lg:text-emerald-700 dark:bg-emerald-500/10 dark:max-lg:text-emerald-400">
               <span className="inline-flex items-center gap-1.5 font-semibold">
-                <Check aria-hidden className="size-4 text-emerald-600 dark:text-emerald-400" />
+                <MciCheckCircle aria-hidden className="size-4 max-lg:size-[18px] text-emerald-600 dark:text-emerald-400" />
                 {story.mode === 'file' ? 'Görsel yüklendi' : story.mode === 'saved' ? 'Kayıtlı görünüm' : 'Görünüm oluşturuldu'}
               </span>
               <button type="button" className="inline-flex min-h-11 lg:min-h-12 items-center gap-1 px-2 font-bold text-red-600 dark:text-red-400" onClick={() => setStory({ mode: 'none' })}>
-                <X aria-hidden className="size-3.5" /> Temizle
+                <IonClose aria-hidden className="size-3.5" /> Temizle
               </button>
             </div>
           )}
@@ -452,8 +466,8 @@ function CampaignForm({ page, campaign, service }: { page: { title: string; subt
           <h2 id="campaign-terms" className="font-bold">Şartlar ve Koşullar</h2>
           <textarea aria-labelledby="campaign-terms" className={field + ' lg:min-h-12 lg:text-base'} name="terms_conditions" defaultValue={campaign.terms_conditions} placeholder="İndirim şartları (opsiyonel)" />
         </section>
-        <button className={btn + ' w-full'} disabled={busy}>
-          <CircleCheck aria-hidden className="mr-1 inline size-5" />
+        <button className={btn + ' w-full max-lg:min-h-14 max-lg:rounded-2xl max-lg:text-base max-lg:font-bold'} disabled={busy}>
+          <MciCheckCircle aria-hidden className="mr-1 inline size-5" />
           {isNew ? 'İndirimi Oluştur' : 'İndirimi Güncelle'}
         </button>
       </form>
@@ -461,7 +475,7 @@ function CampaignForm({ page, campaign, service }: { page: { title: string; subt
         <BottomSheet title={CAMPAIGN_TYPE_INFO[help.type]?.subtitle ?? 'Bilgi'} onClose={closeHelp}>
           <div className="text-center">
             <span className="mx-auto grid size-14 place-items-center">
-              <Info aria-hidden className="size-10 text-th-fg icon-accent" />
+              <MciInformationOutline aria-hidden className="size-10 text-th-fg" />
             </span>
             <p className="mt-2 text-sm lg:text-base text-th-fg">{CAMPAIGN_TYPE_HELP[help.type]}</p>
             <label className="mt-1 inline-flex min-h-11 lg:min-h-12 items-center gap-2 text-sm lg:text-base">

@@ -2,7 +2,11 @@
 // Mobile reference: app/(user)/OdemeTakibi.tsx "Bekleyen" tab and components/payment/OdemeTakibiKartlari.tsx.
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
-import { ArrowUpRight, Banknote, BellRing, CalendarClock, CarFront, Check, CheckCircle, ChevronDown, CreditCard, LockKeyhole, LockOpen, MessageSquareText, ShieldHalf, Ticket, type LucideIcon } from '@/components/icons'
+import {
+  IonChevronDown, MciArrowTopRight, MciBellOutline, MciBellRingOutline, MciCalendarBlankOutline, MciCalendarClockOutline, MciCarOutline, MciCardTextOutline, MciCarSide, MciCashFast,
+  MciCellphoneMessage, MciCheck, MciCheckCircle, MciCheckCircleOutline, MciCreditCardOutline, MciLockCheckOutline, MciLockOpenVariantOutline, MciPhoneOutline, MciPound, MciShieldHalfFull,
+  MciTicketPercentOutline, MciWalletOutline, type LucideIcon,
+} from '@/components/icons/mobil'
 import { api, panel, mobileButton as btn } from '@/lib/mobil'
 import { appointmentTimeLabel, earningsSlot, pendingDeadline, calcEarnings, pendingAction, type Earnings, type PendingAppointment } from '@/lib/earningsRules'
 import { money, remainingText } from '@/lib/paymentStatus'
@@ -32,7 +36,9 @@ const STATUS: Record<string, { label: string; tone: Tone }> = {
   'Tarih Belirlendi': { label: 'TARİH ÖNERDİNİZ', tone: 'sky' },
 }
 const focus = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500'
-const second = focus + ' inline-flex min-h-11 lg:min-h-12 items-center justify-center gap-1.5 rounded-xl border border-th-border/25 px-3 text-sm lg:text-base font-semibold hover:border-brand-500'
+const second = focus + ' inline-flex min-h-11 lg:min-h-12 items-center justify-center gap-1.5 rounded-xl border border-th-border/25 px-3 text-sm lg:text-base font-semibold hover:border-brand-500 max-lg:min-h-[46px] max-lg:flex-1 max-lg:whitespace-nowrap max-lg:rounded-[15px] max-lg:border-mobile-line max-lg:px-2.5 max-lg:text-[13px] max-lg:font-extrabold dark:border-th-border/25'
+/** The yellow button beside it, same measures on the phone (OdemeTakibiKartlari.tsx btn). */
+const first = ' max-lg:min-h-[46px] max-lg:flex-1 max-lg:whitespace-nowrap max-lg:rounded-[15px] max-lg:px-2.5 max-lg:text-[13px] max-lg:font-extrabold'
 
 /** 21 Ara Pzt · 10:00–10:30 */
 export function slotText(slot?: { date?: string; timeSlot?: string } | null, startOnly = false) {
@@ -47,11 +53,11 @@ export const carText = (a?: { vehicleBrand?: string; vehicleModel?: string } | n
 
 export function CardFrame({ tone, label, side, children }: { tone: Tone; label: string; side?: string; children: ReactNode }) {
   return (
-    <article className={cn(panel, 'min-w-0 space-y-0 overflow-hidden p-0')}>
-      <div data-tone={tone} className={cn('flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 px-4 py-2.5 text-xs lg:text-sm font-bold', TONES[tone])}>
-        <span>{label}</span>{side && <span className="font-semibold tabular-nums">{side}</span>}
+    <article className={cn(panel, 'min-w-0 space-y-0 overflow-hidden p-0 max-lg:rounded-3xl max-lg:shadow-[0_10px_18px_rgba(100,116,139,0.12)]')}>
+      <div data-tone={tone} className={cn('flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 px-4 py-2.5 text-xs lg:text-sm font-bold max-lg:py-[11px]', TONES[tone])}>
+        <span className="max-lg:flex max-lg:items-center max-lg:gap-2 max-lg:font-extrabold max-lg:tracking-wide"><span aria-hidden className="size-2 rounded-full bg-current lg:hidden" />{label}</span>{side && <span className="font-semibold tabular-nums">{side}</span>}
       </div>
-      <div className="space-y-3 p-4">{children}</div>
+      <div className="space-y-3 p-4 max-lg:space-y-3.5">{children}</div>
     </article>
   )
 }
@@ -59,12 +65,12 @@ export function CardFrame({ tone, label, side, children }: { tone: Tone; label: 
 export function Identity({ tone, name, id, car, service, plate }: { tone: Tone; name: string; id?: number; car?: string; service?: string; plate?: string }) {
   return (
     <div className="flex items-center gap-3">
-      <span aria-hidden className="grid size-14 shrink-0 place-items-center text-th-fg icon-accent"><CarFront size={36} /></span>
+      <span aria-hidden className="grid size-14 shrink-0 place-items-center text-th-fg max-lg:size-9"><MciCarSide size={36} className="max-lg:size-7" /></span>
       <div className="min-w-0 flex-1 space-y-1">
-        <div className="flex items-center gap-2"><strong className="min-w-0 truncate">{name}</strong>{id != null && <span className="shrink-0 rounded-md bg-th-overlay/[0.025] px-1.5 text-xs lg:text-sm text-th-fg-sub">#{id}</span>}</div>
-        {car && <span className="block truncate text-sm lg:text-base text-th-fg-sub">{car}</span>}
+        <div className="flex items-center gap-2"><strong className="min-w-0 truncate max-lg:flex-1 max-lg:font-extrabold">{name}</strong>{id != null && <span className="shrink-0 rounded-md max-lg:rounded-lg max-lg:bg-gray-100 max-lg:px-2 max-lg:py-0.5 max-lg:text-[11px] max-lg:font-bold dark:max-lg:bg-th-overlay/10 bg-th-overlay/[0.025] px-1.5 text-xs lg:text-sm text-th-fg-sub">#{id}</span>}</div>
+        {car && <span className="block truncate text-sm lg:text-base text-th-fg-sub max-lg:text-xs max-lg:font-medium">{car}</span>}
         <div className="flex flex-wrap items-center gap-1.5">
-          {service && <span className={cn('rounded-md px-2 py-0.5 text-xs lg:text-sm font-bold', TONES[tone])}>{service.toLocaleUpperCase('tr-TR')}</span>}
+          {service && <span className={cn('rounded-md px-2 py-0.5 text-xs lg:text-sm font-bold max-lg:text-[11px] max-lg:font-extrabold', TONES[tone])}>{service.toLocaleUpperCase('tr-TR')}</span>}
           <Plate plate={plate} />
         </div>
       </div>
@@ -75,10 +81,10 @@ export function Identity({ tone, name, id, car, service, plate }: { tone: Tone; 
 /** The last row is the amount that counts. */
 export function Breakdown({ rows, children }: { rows: [string, string][]; children?: ReactNode }) {
   return (
-    <div className="space-y-2 rounded-xl bg-th-overlay/[0.025] p-3 text-sm lg:text-base">
-      <dl className="space-y-1.5 tabular-nums">
+    <div className="space-y-2 rounded-xl bg-th-overlay/[0.025] p-3 text-sm lg:text-base max-lg:rounded-2xl max-lg:px-3.5 max-lg:text-[13px]">
+      <dl className="space-y-1.5 tabular-nums max-lg:space-y-2">
         {rows.map(([label, value], i) => (
-          <div key={label} className={cn('flex justify-between gap-3', i === rows.length - 1 ? 'font-bold' : 'text-th-fg-sub')}><dt>{label}</dt><dd className="shrink-0">{value}</dd></div>
+          <div key={label} className={cn('flex justify-between gap-3', i === rows.length - 1 ? 'font-bold' : 'text-th-fg-sub')}><dt>{label}</dt><dd className={cn('shrink-0', i === rows.length - 1 ? 'max-lg:text-[19px] max-lg:font-extrabold max-lg:leading-6' : 'max-lg:font-bold')}>{value}</dd></div>
         ))}
       </dl>
       {children}
@@ -88,32 +94,32 @@ export function Breakdown({ rows, children }: { rows: [string, string][]; childr
 
 export function DetailToggle({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   return (
-    <button type="button" aria-expanded={open} onClick={onToggle} className={cn(focus, 'inline-flex min-h-11 lg:min-h-12 items-center gap-1 rounded-lg text-sm lg:text-base font-semibold text-th-fg-sub')}>
-      {open ? 'Detayları gizle' : 'Detayları gör'}<ChevronDown aria-hidden size={16} className={cn('transition-transform', open && 'rotate-180')} />
+    <button type="button" aria-expanded={open} onClick={onToggle} className={cn(focus, 'inline-flex min-h-11 lg:min-h-12 items-center gap-1 rounded-lg text-sm lg:text-base font-semibold text-th-fg-sub max-lg:text-xs max-lg:font-bold')}>
+      {open ? 'Detayları gizle' : 'Detayları gör'}<IonChevronDown aria-hidden size={16} className={cn('transition-transform max-lg:size-[15px]', open && 'rotate-180')} />
     </button>
   )
 }
 
 export function Details({ visit, slot, method, children }: { visit?: Visit | null; slot: string; method?: string | null; children?: ReactNode }) {
-  const facts: [string, string | undefined][] = [
-    ['Randevu', slot], ['Araç', carText(visit)], ['Plaka', visit?.vehiclePlate?.toUpperCase()], ['Telefon', visit?.customerPhone],
-    ['Ödeme', method === 'wallet' ? 'Platform kredisi' : method === 'card' ? 'Kart' : 'Serviste'], ['Randevu no', visit ? '#' + visit.id : ''],
+  const facts: [string, string | undefined, LucideIcon][] = [
+    ['Randevu', slot, MciCalendarClockOutline], ['Araç', carText(visit), MciCarOutline], ['Plaka', visit?.vehiclePlate?.toUpperCase(), MciCardTextOutline], ['Telefon', visit?.customerPhone, MciPhoneOutline],
+    ['Ödeme', method === 'wallet' ? 'Platform kredisi' : method === 'card' ? 'Kart' : 'Serviste', MciWalletOutline], ['Randevu no', visit ? '#' + visit.id : '', MciPound],
   ]
   return (
-    <div className="space-y-2 rounded-xl bg-th-overlay/[0.025] p-3 text-sm lg:text-base">
+    <div className="space-y-2 rounded-xl bg-th-overlay/[0.025] p-3 text-sm lg:text-base max-lg:rounded-none max-lg:border-t max-lg:border-mobile-line max-lg:bg-transparent max-lg:px-0 max-lg:pb-0 max-lg:pt-2.5 max-lg:text-xs dark:border-th-border/20">
       {visit?.serviceItems?.map((item, i) => <div key={i} className="flex justify-between gap-3"><span>{item.name}</span><span className="shrink-0 tabular-nums">{item.price > 0 ? money(item.price) : 'Ücretsiz'}</span></div>)}
-      {facts.map(([label, value]) => value && <div key={label} className="flex justify-between gap-3"><span className="text-th-fg-sub">{label}</span><span className="min-w-0 break-words text-right">{value}</span></div>)}
+      {facts.map(([label, value, Icon]) => value && <div key={label} className="flex justify-between gap-3"><span className="flex items-center gap-2 text-th-fg-sub max-lg:font-semibold"><Icon aria-hidden size={15} className="shrink-0 lg:hidden" />{label}</span><span className="min-w-0 break-words text-right max-lg:text-[13px] max-lg:font-bold">{value}</span></div>)}
       {children}
     </div>
   )
 }
 
 export function PaymentButton({ primary, disabled, onClick }: { primary?: boolean; disabled?: boolean; onClick: () => void }) {
-  return <button type="button" disabled={disabled} onClick={onClick} className={cn(primary ? btn : second, primary && 'gap-1.5 px-3 text-sm lg:text-base')}><Banknote aria-hidden size={16} />Ödeme durumu</button>
+  return <button type="button" disabled={disabled} onClick={onClick} className={cn(primary ? btn : second, primary && 'gap-1.5 px-3 text-sm lg:text-base' + first)}><MciCashFast aria-hidden size={16} />Ödeme durumu</button>
 }
 /** Without a visit there is nothing to open: a disabled button stays in its place. */
 export function VisitLink({ id }: { id?: number }) {
-  const content = <><ArrowUpRight aria-hidden size={16} />Randevuyu aç</>
+  const content = <><MciArrowTopRight aria-hidden size={16} />Randevuyu aç</>
   return id ? <Link href={'/profilim/randevular?appointmentId=' + id} className={second}>{content}</Link>
     : <button type="button" disabled className={second + ' disabled:opacity-50'}>{content}</button>
 }
@@ -121,9 +127,9 @@ export function VisitLink({ id }: { id?: number }) {
 export function Empty({ Icon, title, text }: { Icon: LucideIcon; title: string; text: string }) {
   return (
     <div className={cn(panel, 'py-10 text-center')}>
-      <Icon aria-hidden size={44} className="mx-auto text-th-fg icon-accent [&.lucide-star]:fill-mobile-brand" />
-      <strong className="block">{title}</strong>
-      <p>{text}</p>
+      <Icon aria-hidden size={44} className="mx-auto text-th-fg-sub max-lg:size-14" />
+      <strong className="block max-lg:!mt-4 max-lg:text-[17px]">{title}</strong>
+      <p className="max-lg:!mt-2 max-lg:!text-[13px] max-lg:!text-th-fg-sub">{text}</p>
     </div>
   )
 }
@@ -195,7 +201,7 @@ export default function EarningsPending({ rows, failed, change, onCompleted }: {
 
   // Its own box: the spacing of the tab would move the windows from their place.
   return <div>
-    {!rows.length ? !failed && <Empty Icon={CalendarClock} title="Bekleyen randevu yok" text="Onaylanmış randevularınız burada görünecek" /> : (
+    {!rows.length ? !failed && <Empty Icon={MciCalendarBlankOutline} title="Bekleyen randevu yok" text="Onaylanmış randevularınız burada görünecek" /> : (
       <div className="grid gap-4 md:grid-cols-2 md:items-start">
         {rows.map(row => (
           <PendingCard key={row.id} row={row} now={now} busy={busy} reminded={reminded.includes(row.id)}
@@ -217,10 +223,10 @@ type Reply = {
 }
 
 function guarantee({ level, label, minimum, hoursLeft }: Earnings): [LucideIcon, string] {
-  if (level === 'tam') return [LockKeyhole, 'Müşteri artık iptal edemez; hakediş kesinleşti.']
-  if (hoursLeft === 999) return [LockOpen, label]
-  if (level === 'yok') return [LockOpen, 'Randevuya 24 saatten fazla var; müşteri ücretsiz iptal edebilir.']
-  return [ShieldHalf, label + ' ' + money(minimum)]
+  if (level === 'tam') return [MciLockCheckOutline, 'Müşteri artık iptal edemez; hakediş kesinleşti.']
+  if (hoursLeft === 999) return [MciLockOpenVariantOutline, label]
+  if (level === 'yok') return [MciLockOpenVariantOutline, 'Randevuya 24 saatten fazla var; müşteri ücretsiz iptal edebilir.']
+  return [MciShieldHalfFull, label + ' ' + money(minimum)]
 }
 
 function PendingCard({ row, now, busy, reminded, onComplete, onRemind, onPayment }: {
@@ -236,7 +242,7 @@ function PendingCard({ row, now, busy, reminded, onComplete, onRemind, onPayment
   const left = earnings.hoursLeft === 999 ? 'Tarih belirsiz' : appointmentTimeLabel(earnings.hoursLeft)
   const names = row.services.filter(Boolean)
   const [Guard, guard] = guarantee(earnings)
-  const method: [LucideIcon, string] = row.paymentMethod === 'wallet' ? [Ticket, 'Kredi'] : row.paymentMethod === 'card' ? [CreditCard, 'Kart'] : [Banknote, 'Serviste']
+  const method: [LucideIcon, string] = row.paymentMethod === 'wallet' ? [MciTicketPercentOutline, 'Kredi'] : row.paymentMethod === 'card' ? [MciCreditCardOutline, 'Kart'] : [MciWalletOutline, 'Serviste']
   const Method = method[0]
   return (
     <CardFrame tone={earnings.hoursLeft <= 0 && !waiting ? 'red' : status.tone} label={status.label} side={[slotText(slot, true), left].filter(Boolean).join(' · ')}>
@@ -248,9 +254,9 @@ function PendingCard({ row, now, busy, reminded, onComplete, onRemind, onPayment
         [earnings.credit ? 'Fatura tutarınız (KDV dahil)' : 'Size kalacak', money(earnings.expected)],
       ]}>
         <div className="flex items-start gap-2 border-t border-th-border/10 pt-2 text-xs lg:text-sm text-th-fg-sub">
-          <Guard aria-hidden size={15} className="shrink-0" />
+          <Guard aria-hidden size={15} className="shrink-0 max-lg:size-3.5" />
           <span className="min-w-0 flex-1">{guard}</span>
-          <span className="inline-flex shrink-0 items-center gap-1"><Method aria-hidden size={13} />{method[1]}</span>
+          <span className="inline-flex shrink-0 items-center gap-1 max-lg:rounded-lg max-lg:border max-lg:border-mobile-line max-lg:bg-white max-lg:px-[7px] max-lg:py-0.5 max-lg:text-[11px] max-lg:font-bold dark:border-th-border/20 dark:bg-transparent"><Method aria-hidden size={13} />{method[1]}</span>
         </div>
       </Breakdown>
       {deadline !== null && (
@@ -261,12 +267,12 @@ function PendingCard({ row, now, busy, reminded, onComplete, onRemind, onPayment
       )}
       <div className="flex flex-wrap gap-2">
         {action === 'complete' && (
-          <button type="button" className={btn + ' gap-1.5 text-sm lg:text-base'} disabled={!!busy} onClick={onComplete}><CheckCircle aria-hidden size={16} />{busy === row.id ? 'Tamamlanıyor…' : 'Tamamla'}</button>
+          <button type="button" className={btn + ' gap-1.5 text-sm lg:text-base' + first} disabled={!!busy} onClick={onComplete}><MciCheckCircleOutline aria-hidden size={16} />{busy === row.id ? 'Tamamlanıyor…' : 'Tamamla'}</button>
         )}
         {action === 'remind' && (
           // Not disabled once sent: the closed window gives the focus back to this button. It only opens the result.
-          <button type="button" className={btn + ' gap-1.5 text-sm lg:text-base'} disabled={!!busy} aria-disabled={reminded || undefined} onClick={onRemind}>
-            {reminded ? <Check aria-hidden size={16} /> : <BellRing aria-hidden size={16} />}{reminded ? 'Hatırlatıldı' : 'Müşteriye hatırlat'}
+          <button type="button" className={btn + ' gap-1.5 text-sm lg:text-base' + first} disabled={!!busy} aria-disabled={reminded || undefined} onClick={onRemind}>
+            {reminded ? <MciCheck aria-hidden size={16} /> : <MciBellRingOutline aria-hidden size={16} />}{reminded ? 'Hatırlatıldı' : 'Müşteriye hatırlat'}
           </button>
         )}
         <PaymentButton primary={action === 'status'} onClick={onPayment} />
@@ -297,7 +303,7 @@ function ReminderDialog({ id, sent, busy, error, close, send }: {
     <dialog
       ref={ref}
       aria-labelledby="earnings-reminder-title"
-      className="m-auto w-[92vw] max-w-sm rounded-2xl bg-th-bg text-th-fg backdrop:bg-black/50"
+      className="m-auto w-[92vw] max-w-sm rounded-2xl max-lg:rounded-3xl bg-th-bg text-th-fg backdrop:bg-black/50"
       onCancel={event => { event.preventDefault(); if (!busy) close() }}
       onClose={event => {
         // The browser may close a dialog on a second Escape without asking.
@@ -308,7 +314,7 @@ function ReminderDialog({ id, sent, busy, error, close, send }: {
       onClick={event => { if (!busy && event.target === event.currentTarget) close() }}
     >
       <div className="space-y-4 p-5 text-sm lg:text-base">
-        <span aria-hidden className={cn('mx-auto grid size-14 place-items-center', sent ? 'text-emerald-600 dark:text-emerald-400' : 'text-th-fg icon-accent')}>{sent ? <CheckCircle size={40} /> : <BellRing size={40} />}</span>
+        <span aria-hidden className={cn('mx-auto grid size-14 place-items-center', sent ? 'text-emerald-600 dark:text-emerald-400' : 'text-th-fg max-lg:text-blue-600 dark:max-lg:text-blue-400')}>{sent ? <MciCheckCircle size={40} className="max-lg:size-11" /> : <MciBellRingOutline size={40} className="max-lg:size-7" />}</span>
         <h3 id="earnings-reminder-title" className="text-center text-lg font-bold" aria-live="polite">
           {sent ? 'Hatırlatma Gönderildi' : 'Müşteriye Hatırlat'}
         </h3>
@@ -318,8 +324,8 @@ function ReminderDialog({ id, sent, busy, error, close, send }: {
           <p>Müşteri onaylarsa randevu hemen tamamlanır; ödemeniz 24 saat sonra aktarılır.</p>
           <button type="button" className={btn + ' w-full'} onClick={close}>Tamam</button>
         </> : <>
-          <div className="flex items-center gap-2"><MessageSquareText aria-hidden size={18} />SMS ile bildirim gönderilecek</div>
-          <div className="flex items-center gap-2"><BellRing aria-hidden size={18} />Push bildirim gönderilecek</div>
+          <div className="flex items-center gap-2"><MciCellphoneMessage aria-hidden size={18} />SMS ile bildirim gönderilecek</div>
+          <div className="flex items-center gap-2"><MciBellOutline aria-hidden size={18} />Push bildirim gönderilecek</div>
           <p>Müşteri onay verirse randevu hemen tamamlanır; ödemeniz 24 saatlik itiraz süresinden sonra hesabınıza aktarılır.</p>
           {error && <div role="alert" className="font-medium text-red-700 dark:text-red-400">{error}</div>}
           <div className="flex justify-end gap-3">

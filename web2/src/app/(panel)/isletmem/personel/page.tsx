@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useState } from 'react'
-import { CircleAlert, Plus, RefreshCw } from '@/components/icons'
+import { MciAlertCircleOutline, MciPlus, MciRefresh } from '@/components/icons/mobil'
 import { api } from '@/lib/mobil'
 import { panel } from '@/lib/mobil'
 import { Loader as LoadingSpinner } from '@/components/shared/Loader'
@@ -40,12 +40,12 @@ export default function Staff() {
   })
   const actions = <>
     <button type="button" aria-label="Yenile" disabled={busy || reading || serviceState === 'loading'} onClick={() => void refresh()}
-      className="grid size-11 place-items-center rounded-xl text-th-fg disabled:opacity-50">
-      <RefreshCw aria-hidden className="size-5" />
+      className="grid size-11 place-items-center rounded-xl text-th-fg disabled:opacity-50 max-lg:rounded-full max-lg:bg-white/25 max-lg:text-[#4A4A4A]">
+      <MciRefresh aria-hidden className="size-5" />
     </button>
     <button type="button" aria-label={role + ' Ekle'} disabled={busy || loading || failed} onClick={() => openForm(true)}
-      className="grid size-11 place-items-center rounded-xl bg-mobile-brand text-mobile-ink disabled:opacity-50">
-      <Plus aria-hidden className="size-5" />
+      className="grid size-11 place-items-center rounded-xl bg-mobile-brand text-mobile-ink disabled:opacity-50 max-lg:rounded-full max-lg:bg-white/25">
+      <MciPlus aria-hidden className="size-5 max-lg:size-6" />
     </button>
   </>
   return (
@@ -62,7 +62,7 @@ export default function Staff() {
       )}
       {failed && (
         <div role="alert" className={panel + ' mx-auto max-w-sm text-center lg:p-5'}>
-          <CircleAlert aria-hidden className="mx-auto size-12 text-red-600 dark:text-red-400" />
+          <MciAlertCircleOutline aria-hidden className="mx-auto size-12 text-red-600 dark:text-red-400" />
           <p className="mt-2">{error || 'İşletme bilgileri alınamadı.'}</p>
           <button type="button" className="mt-3 inline-flex min-h-11 lg:min-h-12 items-center justify-center rounded-xl bg-mobile-brand px-4 font-bold text-mobile-ink lg:px-5" onClick={() => void refresh()}>
             Tekrar Dene

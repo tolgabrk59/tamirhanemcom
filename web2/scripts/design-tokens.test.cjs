@@ -93,7 +93,7 @@ test('the eight double-shell wrappers no longer pad; the title icon has no box',
     assert.doesNotMatch(text, /min-h-screen bg-th-bg pt-20 pb-24 lg:pb-8 lg:pl-16/, file)
     assert.doesNotMatch(text, /\bpt-20\b|\blg:pl-16\b/, file + ' no second top/left padding')
   }
-  assert.match(read(files[0]), /<div className="bg-th-bg">[^<]*<PanelPage variant="list" className="animate-fade-in">/)
+  assert.match(read(files[0]), /<div className="bg-th-bg">[^<]*<PanelPage variant="list" className="animate-fade-in"[^>]*>/)
   assert.match(read(srcPath('src/components/account/AccountPage.tsx')), /<section data-account-panel className="bg-th-bg">/)
   // The title icon is gone with its box: the app's GlobalHeader carries none beside the title, and the phone title is that bar.
   const account = read(srcPath('src/components/account/AccountPage.tsx'))

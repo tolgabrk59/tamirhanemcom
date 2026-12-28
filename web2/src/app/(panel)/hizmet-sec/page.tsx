@@ -3,7 +3,11 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ArrowRight, CarFront, Check, ChevronRight, Droplets, Grid2X2, Loader2, MessageCircle, Search, ShieldCheck, Star, Truck, Wrench, X } from '@/components/icons'
+import { Loader2 } from '@/components/icons'
+import {
+  MciApps, MciArrowRight, MciCar, MciCarKey, MciCarWash, MciCarWrench, MciCalendarCheck, MciCheckBold, MciChevronRight, MciCloseCircle, MciMagnifyClose, MciPercentCircle,
+  MciRobotHappyOutline, MciShieldCheck, MciSprayBottle, MciStarOutline, MciStore, MciTowTruck, type LucideIcon,
+} from '@/components/icons/mobil'
 import { api, mobileButton, token, useAccount } from '@/lib/mobil'
 import { serviceDestination, serviceModes, type ServiceMode } from '@/lib/serviceMode'
 import { generalEnabled, localChoices, personalResults, serviceNames, type SelectionData } from '@/lib/serviceSelection'
@@ -15,7 +19,23 @@ import AssistantChat from '@/components/AssistantChat'
 import { homeCategories, type HomeCategory } from '@/lib/homeRules'
 import PanelPage from '@/components/panel/PanelPage'
 
-const icons={car_wash:Droplets,industrial:Wrench,roadside:Truck,car_rental:CarFront,insurance:ShieldCheck,all:Grid2X2}
+// Mobile SERVICE_TYPE_CONFIGS: icon, its tone and the pale tile behind it.
+const icons:Record<ServiceMode,{icon:LucideIcon;tone:string;tile:string}>={
+  car_wash:{icon:MciCarWash,tone:'text-[#FFC507]',tile:'bg-[#FFC507]/[0.07]'},
+  industrial:{icon:MciCarWrench,tone:'text-[#3B82F6]',tile:'bg-[#3B82F6]/[0.07]'},
+  roadside:{icon:MciTowTruck,tone:'text-[#EF4444]',tile:'bg-[#EF4444]/[0.07]'},
+  car_rental:{icon:MciCarKey,tone:'text-[#8B5CF6]',tile:'bg-[#8B5CF6]/[0.07]'},
+  insurance:{icon:MciShieldCheck,tone:'text-[#F59E0B]',tile:'bg-[#F59E0B]/[0.07]'},
+  all:{icon:MciApps,tone:'text-[#FFC507]',tile:'bg-[#FFC507]/[0.07]'},
+}
+// Result rows without a picture (mobile performGlobalSearch).
+const rowIcons:Record<string,{icon:LucideIcon;tone:string}>={
+  'SERVİSLER':{icon:MciStore,tone:'bg-[#3B82F6]/[0.08] text-[#3B82F6]'},
+  'RANDEVULARIM':{icon:MciCalendarCheck,tone:'bg-[#10B981]/[0.08] text-[#10B981]'},
+  'ARAÇLARIM':{icon:MciCar,tone:'bg-[#8B5CF6]/[0.08] text-[#8B5CF6]'},
+  'KAMPANYALAR':{icon:MciPercentCircle,tone:'bg-[#F59E0B]/[0.08] text-[#F59E0B]'},
+}
+const seat='grid size-10 shrink-0 place-items-center rounded-xl '
 type Slide={id:number;title:string;subtitle:string;description:string;badge:string;image:string|null}
 const fallback:Slide[]=[
   {id:1,title:'Oto Yıkama',subtitle:'Yakınındaki işletmeleri keşfet.',description:'Yakınındaki işletmeleri keşfet.',badge:'Hizmetlerimiz',image:'/discount-backgrounds/3.webp'},
@@ -67,7 +87,7 @@ function Slider(){
       </Link>:<Loader2 className="animate-spin" aria-label="Duyurular yükleniyor"/>}
     </div>
     {slide && <div key={index} className="pointer-events-none absolute inset-x-5 top-[calc(100%-76px)] z-10 flex flex-col items-end gap-1 sm:relative sm:inset-x-auto sm:top-auto sm:-mt-14 sm:pb-12 md:-mt-16">
-      <span className="inline-flex max-w-full items-center gap-1 rounded-2xl border-[1.5px] border-[#FFC507] bg-white px-2.5 py-1 text-[9px] font-bold leading-3 tracking-[0.3px] text-[#FFC507] sm:leading-4 dark:bg-th-bg dark:text-brand-500"><Star size={12} aria-hidden="true"/>{slide.badge||'Özel Kampanya'}</span>
+      <span className="inline-flex max-w-full items-center gap-1 rounded-2xl border-[1.5px] border-[#FFC507] bg-white px-2.5 py-1 text-[9px] font-bold leading-3 tracking-[0.3px] text-[#8A6A00] lg:text-[#FFC507] sm:leading-4 dark:bg-th-bg dark:text-brand-500"><MciStarOutline size={12} aria-hidden="true"/>{slide.badge||'Özel Kampanya'}</span>
       <strong className="max-w-full text-center text-sm lg:text-base font-bold leading-[18px] text-[#5A5A5A] line-clamp-1 break-words sm:line-clamp-2 dark:text-th-fg">{slide.title}</strong>
       <span className="max-w-full text-right text-[11px] font-medium leading-[15px] text-[#7A7A7A] line-clamp-1 break-words sm:line-clamp-2 dark:text-th-fg-sub">{slide.description||slide.subtitle}</span>
     </div>}
@@ -121,14 +141,14 @@ function Results({userId,enabled,query,select}:{userId?:number;enabled:ServiceMo
   const results=personalResults(query,userId||0,enabled,current?.data||{})
   const groups=[['SERVİSLER',results.services],['RANDEVULARIM',results.appointments],['ARAÇLARIM',results.vehicles],['KAMPANYALAR',results.offers]] as const
   const busy=!!userId&&!current
-  const rowClass='flex min-h-14 w-full items-center gap-3 px-2 py-2 text-left rounded-xl hover:bg-th-fg/5'
-  return <section aria-label="Hizmet arama sonuçları" className="md:col-span-2 space-y-3 rounded-2xl border border-th-border/20 p-4 lg:p-5">
+  const rowClass='flex min-h-14 w-full items-center gap-3 px-2 py-2 text-left rounded-xl hover:bg-th-fg/5 max-lg:text-sm max-lg:font-semibold'
+  return <section aria-label="Hizmet arama sonuçları" className="md:col-span-2 space-y-3 rounded-[20px] border border-th-border/20 bg-white p-2 py-3 shadow-[0_10px_20px_rgba(90,90,90,0.12)] dark:bg-th-bg max-lg:border-transparent dark:max-lg:border-th-border/30 max-lg:[&_h2]:px-2 max-lg:[&_h2]:py-2 max-lg:[&_h2]:text-xs max-lg:[&_h2]:font-semibold max-lg:[&_h2]:tracking-[0.5px] max-lg:[&_h2]:text-th-fg-sub lg:rounded-2xl lg:bg-transparent lg:p-5 lg:shadow-none dark:lg:bg-transparent">
     {!!types.length&&<div><h2 className="font-bold">HİZMET TİPLERİ</h2>
       {types.map(type=>{
-        const Icon=icons[type]
+        const {icon:Icon,tone,tile}=icons[type]
         return <button key={type} className={rowClass} onClick={()=>select(type)}>
-          <Icon className="text-th-fg icon-accent"/>{serviceNames[type]}
-          <span className="ml-auto text-sm lg:text-base">{enabled.includes(type)?'Açık':'Yakında'}</span><ChevronRight size={18}/>
+          <span className={seat+tone+' '+tile}><Icon size={18} aria-hidden/></span>{serviceNames[type]}
+          <span className="ml-auto text-xs font-normal lg:text-base">{enabled.includes(type)?'Açık':'Yakında'}</span><MciChevronRight size={20} className="text-[#8A8A8A]" aria-hidden/>
         </button>
       })}
     </div>}
@@ -136,21 +156,23 @@ function Results({userId,enabled,query,select}:{userId?:number;enabled:ServiceMo
       {washes.map(([key,label])=>{
         const icon=categories.find(c=>c.key===key)?.icon
         return <button key={key} className={rowClass} onClick={()=>select('car_wash',key)}>
-          {icon?<img alt="" src={icon} className="size-9 rounded-lg object-cover"/>:<Droplets className="text-th-fg icon-accent"/>}{label}
-          {!enabled.includes('car_wash') && <span className="rounded-full bg-[#FFC507] px-2 py-0.5 text-[10px] font-bold text-slate-950">Yakında</span>}<ChevronRight className="ml-auto" size={18}/>
+          {icon?<img alt="" src={icon} className="size-10 rounded-xl object-cover"/>:<span className={seat+'bg-[#00D4AA]/[0.08] text-[#00D4AA]'}><MciSprayBottle size={18} aria-hidden/></span>}{label}
+          {!enabled.includes('car_wash') && <span className="rounded-full bg-[#FFC507] px-2 py-0.5 text-[10px] font-bold text-slate-950">Yakında</span>}<MciChevronRight className="ml-auto text-[#8A8A8A]" size={20} aria-hidden/>
         </button>
       })}
     </div>}
     {groups.map(([title,rows])=>!!rows.length&&<div key={title}>
       <h2 className="font-bold">{title}</h2>
-      {rows.map(row=><Link key={row.id} className={rowClass} href={row.href} prefetch={false}>
-        {row.image && <img alt="" className="size-9 rounded-lg object-cover" src={row.image}/>}
-        <span className="min-w-0"><strong className="block truncate">{row.title}</strong><span className="text-sm lg:text-base text-th-fg-sub">{row.subtitle}</span></span>
-        <ChevronRight className="ml-auto shrink-0" size={18}/>
-      </Link>)}
+      {rows.map(row=>{
+        const {icon:Icon,tone}=rowIcons[title]
+        return <Link key={row.id} className={rowClass} href={row.href} prefetch={false}>
+        {row.image ? <img alt="" className="size-10 rounded-xl object-cover" src={row.image}/> : <span className={seat+tone}><Icon size={18} aria-hidden/></span>}
+        <span className="min-w-0"><strong className="block truncate max-lg:font-semibold">{row.title}</strong><span className="text-xs font-normal lg:text-base text-th-fg-sub">{row.subtitle}</span></span>
+        <MciChevronRight className="ml-auto shrink-0 text-[#8A8A8A]" size={20} aria-hidden/>
+      </Link>})}
     </div>)}
     {busy?<Loader label="Aranıyor..." className="flex justify-center" />:current?.failed?<p role="alert">Bazı sonuçlar yüklenemedi. <button className="min-h-11 lg:min-h-12 underline" onClick={()=>retry(n=>n+1)}>Tekrar dene</button></p>
-      : !types.length&&!washes.length&&!groups.some(([,rows])=>rows.length>0)&&<p role="status">&quot;{query}&quot; için sonuç bulunamadı</p>}
+      : !types.length&&!washes.length&&!groups.some(([,rows])=>rows.length>0)&&<p role="status" className="max-lg:py-8 max-lg:text-center max-lg:text-sm max-lg:font-medium max-lg:text-th-fg-sub"><MciMagnifyClose size={48} className="mx-auto mb-4 text-[#8A8A8A] lg:hidden" aria-hidden/>&quot;{query}&quot; için sonuç bulunamadı</p>}
   </section>
 }
 
@@ -199,7 +221,7 @@ function Selection({userId}:{userId?:number}){
     router.replace(href)
   }
   return <PanelPage variant="grid" columns={2} className="space-y-3 pt-4">
-    <header className="md:col-span-2 rounded-3xl bg-gradient-to-r from-[#FFD32E] to-[#FFC507] p-4 md:p-5 text-slate-950">
+    <header className="md:col-span-2 rounded-3xl bg-gradient-to-r from-[#FFD32E] to-[#FFC507] p-4 md:p-5 text-[#454545] lg:text-slate-950">
       <div className="flex items-end gap-2.5">
         {/* lg ve üzerindeki ekranlarda logo sol rayda görünür. */}
         <img alt="" src="/brand-logo.png" className="lg:hidden h-10 w-auto shrink-0 self-center"/>
@@ -211,15 +233,15 @@ function Selection({userId}:{userId?:number}){
         <div className="relative shrink-0">
           {/* Mobildeki gibi düğmenin üstünde durur, bandın yüksekliğine katılmaz. */}
           {!chatMounted && <span className="pointer-events-none absolute bottom-full right-0 mb-1 whitespace-nowrap rounded-xl border-[1.5px] border-[#FFC507] bg-white px-3 py-1 text-[11px] leading-4 font-semibold shadow-sm">Nasıl yardımcı olabilirim?</span>}
-          <button type="button" aria-label="Asistan" onClick={()=>{mountChat(true);setChatOpen(true)}} className="grid size-11 place-items-center rounded-xl bg-white/90 shadow-sm focus-visible:ring-2 focus-visible:ring-slate-950"><MessageCircle size={22}/></button>
+          <button type="button" aria-label="Asistan" onClick={()=>{mountChat(true);setChatOpen(true)}} className="grid size-11 place-items-center rounded-xl lg:bg-white/90 lg:shadow-sm focus-visible:ring-2 focus-visible:ring-slate-950"><img alt="" src="/testbott.webp" className="size-14 max-w-none lg:hidden"/><MciRobotHappyOutline size={24} className="hidden lg:block" aria-hidden/></button>
         </div>
       </div>
     </header>
-    <div className="md:col-span-2 flex items-center gap-2 rounded-2xl border border-th-border/25 bg-th-bg px-3 shadow-sm focus-within:ring-2 focus-within:ring-amber-400">
-      <Search className="shrink-0" size={20}/>
+    <div className="md:col-span-2 flex items-center gap-2.5 lg:gap-2 rounded-[14px] lg:rounded-2xl border border-[#5A5A5A]/[0.08] bg-white px-3.5 shadow-[0_3px_8px_rgba(90,90,90,0.06)] dark:border-th-border/25 dark:bg-th-bg lg:border-th-border/25 lg:bg-th-bg lg:px-3 lg:shadow-sm focus-within:ring-2 focus-within:ring-amber-400">
+      <MciCarWrench className="shrink-0 size-[26px] text-[#FFC507] lg:size-5 lg:text-th-fg" aria-hidden/>
       <input type="search" aria-label="Hizmet ara" autoComplete="off" maxLength={100} value={query} onChange={e=>search(e.target.value)}
-        onKeyDown={e=>{if(e.key==='Escape')search('')}} placeholder="Hizmet, Servis veya Kampanya Ara..." className="bg-transparent min-w-0 flex-1 min-h-12 text-sm lg:text-base outline-none [&::-webkit-search-cancel-button]:hidden"/>
-      {!!query&&<button aria-label="Aramayı temizle" className="grid size-11 place-items-center" onClick={()=>search('')}><X size={18}/></button>}
+        onKeyDown={e=>{if(e.key==='Escape')search('')}} placeholder="Hizmet, Servis veya Kampanya Ara..." className="bg-transparent min-w-0 flex-1 min-h-12 text-[13px] font-medium lg:text-base lg:font-normal outline-none [&::-webkit-search-cancel-button]:hidden"/>
+      {!!query&&<button aria-label="Aramayı temizle" className="grid size-11 place-items-center" onClick={()=>search('')}><MciCloseCircle size={20} className="text-[#9CA3AF]" aria-hidden/></button>}
     </div>
     {message && <p role="alert" className="md:col-span-2">{message}</p>}
     {!enabled || moving?<p className="md:col-span-2 flex items-center gap-2" role="status">{moving?<Loader size="small" label="Hizmet açılıyor…" status={false} />:<Loader size="small" label="Hizmetler yükleniyor…" status={false} />}</p>:
@@ -232,27 +254,28 @@ function Selection({userId}:{userId?:number}){
           {/* mobile :715-726: paddingTop 10, title scaleFont(17) = 18 px, marginBottom 12; the phone takes them scaled (vw). */}
           <div className="flex justify-between items-center mb-[3.2vw] pt-[2.667vw] sm:mb-4 sm:pt-0">
             <h2 className="border-l-4 border-[#FFC507] pl-2 font-bold text-[18px] leading-6 sm:text-xl">Hizmetlerimiz</h2>
-            <span className="text-xs lg:text-sm font-semibold rounded-full bg-amber-400/20 px-3 py-1">KEŞFET</span>
+            <span className="inline-flex items-center gap-[5px] rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] px-[9px] py-[3px] text-[9.5px] font-bold leading-[14px] tracking-[0.6px] text-[#5F6C80] dark:border-th-border/30 dark:bg-th-fg/5 dark:text-th-fg-sub lg:rounded-full lg:border-0 lg:bg-amber-400/20 lg:px-3 lg:py-1 lg:text-sm lg:font-semibold lg:tracking-normal lg:text-th-fg dark:lg:bg-amber-400/20 dark:lg:text-th-fg"><span aria-hidden className="size-[5px] rounded-full bg-[#FFC507] lg:hidden"/>KEŞFET</span>
           </div>
           {/* mobile :544-549, 769-773, 854-856, 932-935: card 76 scaled (20.267vw), gaps 6 and 12 scaled; the big card
               spans two rows plus the gap, so the right column equals it. Smaller inner measures: :786-792 padding 14,
               gap 8; :822-852 icon 54, title 16, text 11; :863-877, 917-930 icon 34, gap 4, label. */}
           <div className="grid grid-cols-3 gap-x-[1.6vw] gap-y-[3.2vw] sm:gap-4">
             {serviceModes.map(mode=>{
-              const Icon=icons[mode],main=mode==='car_wash',active=enabled.includes(mode)
+              const {icon:Icon,tone,tile}=icons[mode],main=mode==='car_wash',active=enabled.includes(mode)
               return <button type="button" key={mode} aria-label={serviceNames[mode]+(active?' · Aktif':' · Yakında')}
                 className={'relative rounded-2xl border border-th-border/15 flex flex-col min-w-0 items-center justify-center p-2 shadow-sm transition hover:shadow-md focus-visible:ring-2 focus-visible:ring-amber-500 '+
-                  (main?'col-span-2 row-span-2 gap-2 !items-start text-left bg-gradient-to-br from-[#ffdb65] via-[#ffc507] to-[#f6a826] text-slate-950 !p-3.5 sm:!p-5':'gap-1 sm:gap-2 min-h-[20.267vw] sm:min-h-28 bg-th-bg')}
+                  (main?'col-span-2 row-span-2 gap-2 lg:!items-start text-center lg:text-left max-lg:!rounded-[20px] max-lg:!border-transparent max-lg:!text-[#454545] max-lg:!shadow-[0_6px_14px_rgba(245,166,35,0.25)] bg-gradient-to-br from-[#ffdb65] via-[#ffc507] to-[#f6a826] text-slate-950 !p-3.5 sm:!p-5':'gap-1 sm:gap-2 min-h-[20.267vw] sm:min-h-28 bg-th-bg'+' max-lg:!border-[#5A5A5A]/[0.04] max-lg:!bg-white max-lg:!shadow-[0_5px_14px_rgba(90,90,90,0.08)] dark:max-lg:!border-th-border/20 dark:max-lg:!bg-th-bg')}
                 onClick={()=>select(mode)}>
-                <span className={'grid items-center '+(main?'size-14':'size-9 sm:size-10 justify-items-center')}>
-                  <Icon size={main?44:28} className={main?undefined:'text-th-fg icon-accent'}/>
+                {main && <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[20px] lg:hidden"><MciCarWash size={100} className="absolute -bottom-2.5 -right-[15px] text-white/[0.13]"/></span>}
+                <span className={'relative grid items-center '+(main?'size-[54px] lg:size-14 max-lg:justify-items-center max-lg:rounded-2xl max-lg:bg-white/[0.92] max-lg:shadow-[0_3px_8px_rgba(90,90,90,0.12)]':'size-9 sm:size-10 justify-items-center rounded-[11px] lg:!bg-transparent '+tile)}>
+                  <Icon aria-hidden className={main?'size-[34px] text-[#FFC507] lg:size-11 lg:text-slate-950':'size-[22px] lg:size-7 '+tone}/>
                 </span>
-                <strong className={main?'text-[17px] leading-5 sm:text-2xl font-extrabold':'text-xs sm:text-sm lg:text-base'}>{serviceNames[mode]}</strong>
-                {main&&<span className="text-[11px] leading-[13px] sm:text-sm lg:text-base">Premium Parlaklık</span>}
-                {active && main && <Check className="absolute top-4 right-4 bg-white rounded-full p-1 text-green-700"/>}
-                {!active?<span className="absolute -top-2 rounded-full px-2 py-0.5 bg-[#FFC507] text-slate-950 font-bold text-[10px]">Yakında</span>:
-                  main?<span className="rounded-full bg-white/80 px-3 py-1 text-xs lg:text-sm font-bold inline-flex gap-2 items-center"><span className="size-2 rounded-full bg-green-700"/>AKTİF</span>:
-                    <ArrowRight className="absolute right-2 top-2" size={15}/>}
+                <strong className={main?'relative text-[17px] leading-5 sm:text-2xl font-extrabold':'text-[10px] leading-[14px] sm:text-sm lg:text-base'}>{serviceNames[mode]}</strong>
+                {main&&<span className="relative max-lg:-mt-1 max-lg:font-medium text-[11px] leading-[13px] sm:text-sm lg:text-base">Premium Parlaklık</span>}
+                {active && main && <span className="absolute right-2.5 top-2.5 grid size-[26px] place-items-center rounded-full bg-white text-[#22C55E] shadow-[0_2px_4px_rgba(90,90,90,0.12)] lg:right-4 lg:top-4 lg:size-6 lg:text-green-700 lg:shadow-none"><MciCheckBold size={14} aria-hidden/></span>}
+                {!active?<span className="absolute -top-[7px] rounded-lg px-2 py-0.5 bg-[#FFC507] text-[#454545] font-bold text-[9px] leading-3 tracking-[0.5px] lg:-top-2 lg:rounded-full lg:text-[10px] lg:leading-[inherit] lg:tracking-normal lg:text-slate-950">Yakında</span>:
+                  main?<span className="relative rounded-xl bg-white/80 px-3 py-[5px] text-[10px] font-extrabold leading-[13px] tracking-[0.5px] text-green-800 lg:rounded-full lg:py-1 lg:text-sm lg:font-bold lg:tracking-normal lg:text-inherit inline-flex gap-[5px] lg:gap-2 items-center"><span className="size-1.5 lg:size-2 rounded-full bg-[#22C55E] lg:bg-green-700 max-lg:motion-safe:animate-pulse"/>AKTİF</span>:
+                    <MciArrowRight className="absolute right-2 top-2" size={15} aria-hidden/>}
               </button>
             })}
           </div>

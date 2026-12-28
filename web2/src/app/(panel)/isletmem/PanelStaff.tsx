@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Briefcase, CircleCheck, HardHat, Phone, Star, Trash2, UserPlus } from '@/components/icons'
+import { IonCreateOutline, IonTrashOutline, MciAccountHardHat, MciAccountPlus, MciBriefcaseOutline, MciCheckCircleOutline, MciPhoneOutline, MciStarOutline } from '@/components/icons/mobil'
 import BottomSheet from '@/components/panel/BottomSheet'
 import { field, panel } from '@/lib/mobil'
 import { staffPayload, staffSummary, deleteWarning } from '@/lib/panelRules'
@@ -79,19 +79,19 @@ export default function PanelStaff({ people, counts, form, onForm, ...props }: P
   return (
     <div className="space-y-4">
       {people.length === 0 && (
-        <section className={panel + ' mx-auto max-w-sm text-center lg:p-5'}>
+        <section className={panel + ' mx-auto max-w-sm text-center max-lg:rounded-3xl max-lg:px-7 max-lg:py-9 lg:p-5'}>
           <span className="mx-auto grid size-16 place-items-center">
-            <HardHat aria-hidden className="size-12 text-th-fg icon-accent" />
+            <MciAccountHardHat aria-hidden className="size-12 text-th-fg max-lg:size-11" />
           </span>
-          <h2 className="mt-3 font-bold">Henüz {role} Yok</h2>
-          <p className="mt-1 text-sm lg:text-base text-th-fg-sub">
+          <h2 className="mt-3 font-bold max-lg:!text-xl max-lg:!font-extrabold">Henüz {role} Yok</h2>
+          <p className="mt-1 text-sm lg:text-base text-th-fg-sub max-lg:!text-th-fg-sub">
             {wash
               ? 'Ekibinizi ekleyin; randevularda aracı kimin yıkadığını seçip iş sayılarını takip edin.'
               : 'Servisinize teknisyen ekleyerek randevuları onlara atayabilirsiniz.'}
           </p>
-          <button type="button" className="mt-4 inline-flex min-h-11 lg:min-h-12 items-center justify-center gap-2 rounded-xl bg-mobile-brand px-4 font-bold text-mobile-ink disabled:opacity-50 lg:px-5"
+          <button type="button" className="mt-4 inline-flex min-h-11 lg:min-h-12 items-center justify-center gap-2 rounded-xl bg-mobile-brand px-4 font-bold text-mobile-ink disabled:opacity-50 max-lg:rounded-[14px] max-lg:px-[22px] max-lg:text-[15px] lg:px-5"
             disabled={busy} onClick={() => onForm(true)}>
-            <UserPlus aria-hidden className="size-4" /> {role} Ekle
+            <MciAccountPlus aria-hidden className="size-4 max-lg:size-[18px]" /> {role} Ekle
           </button>
         </section>
       )}
@@ -99,26 +99,26 @@ export default function PanelStaff({ people, counts, form, onForm, ...props }: P
         {people.map(p => {
           const summary = staffSummary(counts[p.id])
           const rows = [
-            ...(!wash ? [{ Icon: Briefcase, text: p.experience ? p.experience + ' yıl tecrübe' : 'Tecrübe belirtilmemiş' }] : []),
-            ...(!wash && counts[p.id]?.toplam ? [{ Icon: CircleCheck, text: summary }] : []),
-            ...((p.expertise || p.specialization) ? [{ Icon: Star, text: p.expertise || p.specialization }] : []),
-            ...(p.phone ? [{ Icon: Phone, text: String(p.phone) }] : []),
+            ...(!wash ? [{ Icon: MciBriefcaseOutline, text: p.experience ? p.experience + ' yıl tecrübe' : 'Tecrübe belirtilmemiş' }] : []),
+            ...(!wash && counts[p.id]?.toplam ? [{ Icon: MciCheckCircleOutline, text: summary }] : []),
+            ...((p.expertise || p.specialization) ? [{ Icon: MciStarOutline, text: p.expertise || p.specialization }] : []),
+            ...(p.phone ? [{ Icon: MciPhoneOutline, text: String(p.phone) }] : []),
           ]
           return (
-            <article key={p.id} className="relative rounded-2xl border border-th-border/20 p-4 lg:p-5">
+            <article key={p.id} className="relative rounded-2xl border border-th-border/20 p-4 max-lg:border-transparent max-lg:bg-white max-lg:shadow-[0_4px_12px_rgba(90,90,90,0.08)] dark:border-th-border/20 dark:bg-transparent lg:p-5">
               <button type="button" aria-label={(p.name || 'İsimsiz') + ' düzenle'} disabled={busy}
                 className="absolute inset-0 z-10 rounded-2xl disabled:cursor-not-allowed"
                 onClick={() => edit(editing === p.id ? null : p.id)} />
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 max-lg:gap-4">
                 <span className="grid size-14 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#FFD32E] to-[#FFC507] text-xl font-extrabold text-mobile-ink">
                   {(p.name || 'T').charAt(0).toLocaleUpperCase('tr-TR')}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <strong className="block truncate">{p.name || 'İsimsiz'}</strong>
-                  <span className="block truncate text-sm lg:text-base text-th-fg-sub">{wash ? summary : p.age ? p.age + ' yaşında' : 'Yaş belirtilmemiş'}</span>
+                  <strong className="block truncate max-lg:text-lg">{p.name || 'İsimsiz'}</strong>
+                  <span className="block truncate text-sm lg:text-base text-th-fg-sub max-lg:text-[13px] max-lg:font-medium">{wash ? summary : p.age ? p.age + ' yaşında' : 'Yaş belirtilmemiş'}</span>
                 </span>
                 <button type="button" aria-label={(p.name || 'İsimsiz') + ' sil'} disabled={busy}
-                  className="relative z-20 grid size-11 shrink-0 place-items-center rounded-full text-red-600 disabled:opacity-50 dark:text-red-400"
+                  className="relative z-20 grid size-11 shrink-0 place-items-center rounded-full text-red-600 disabled:opacity-50 dark:text-red-400 max-lg:border max-lg:border-red-500 max-lg:bg-red-500/10"
                   onClick={() => say({
                     title: wash ? 'Personeli Sil' : 'Teknisyeni Sil',
                     message: deleteWarning(p.name, wash),
@@ -127,18 +127,18 @@ export default function PanelStaff({ people, counts, form, onForm, ...props }: P
                       { text: 'Sil', style: 'destructive', onPress: () => void onSave('technicians/' + p.id, 'DELETE') },
                     ],
                   })}>
-                  <Trash2 aria-hidden className="size-5" />
+                  <IonTrashOutline aria-hidden className="size-5" />
                 </button>
               </div>
-              <div className="mt-3 space-y-1.5">
+              <div className="mt-3 space-y-1.5 max-lg:mt-4 max-lg:space-y-2 max-lg:pl-[72px]">
                 {rows.map(({ Icon, text }, i) => (
-                  <span key={i} className="flex items-center gap-2 text-sm lg:text-base text-th-fg-sub">
-                    <Icon aria-hidden className="size-4 shrink-0" /> <span className="min-w-0 truncate">{text}</span>
+                  <span key={i} className="flex items-center gap-2 text-sm lg:text-base text-th-fg-sub max-lg:gap-3 max-lg:text-[13px] max-lg:font-medium max-lg:text-th-fg">
+                    <Icon aria-hidden className="size-4 shrink-0 text-th-fg-sub" /> <span className="min-w-0 truncate">{text}</span>
                   </span>
                 ))}
               </div>
-              <p className="mt-3 flex items-center gap-1.5 text-xs lg:text-sm text-th-fg-sub">
-                <Briefcase aria-hidden className="size-3.5" /> Düzenlemek için dokunun
+              <p className="mt-3 flex items-center gap-1.5 text-xs lg:text-sm text-th-fg-sub max-lg:mt-5 max-lg:justify-center max-lg:!text-xs max-lg:!font-medium max-lg:!text-th-fg-sub">
+                <IonCreateOutline aria-hidden className="size-3.5 max-lg:size-4" /> Düzenlemek için dokunun
               </p>
             </article>
           )

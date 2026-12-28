@@ -86,14 +86,15 @@ test('B20/B21 home rows: the phone scroller shows no scrollbar; from sm the serv
   assert.equal(two.length, 1, 'two cards share the row on the tablet and the desktop')
   // Madde 5 (phone ServiceCardCompact / DiscountedCardItem of mobile): the rating on the left and the distance on the right,
   // the amenity seats under a hairline only when the business told its amenities.
-  assert.match(feed, /className=\{card \+ ' w-\[170px\] sm:w-44 block hover:border-brand-500\/40'\}/, 'the phone card is 170px wide')
+  // 2026-12-28 (p23): the phone card takes the app's compact card width (156px, ServiceCardCompact/Medium); from sm the grid cell as before.
+  assert.match(feed, /className=\{card \+ ' w-\[156px\] sm:w-44 block hover:border-brand-500\/40'\}/, 'the phone card is 156px wide')
   assert.match(feed, /<Rating service=\{service\} count=\{nearby\} className=\{instead \? 'sm:hidden' : undefined\} \/>/, 'the rating is always drawn on the phone; from sm the nearest list drops it for the distance')
   assert.match(feed, /hidden font-normal text-th-fg-muted sm:inline">\(\{service\.reviewCount\}\)/, 'the count in brackets waits for sm')
   assert.match(feed, /\(known \? 'flex' : 'hidden sm:flex'\) \+ ' items-center justify-center border-t border-th-border\/30 pt-2/, 'the amenity row')
   for (const colour of ['#4CAF50', '#2196F3', '#795548', '#FF9800']) assert.ok(feed.includes("'text-[" + colour + "]']"), 'amenity colour ' + colour)
   assert.match(feed, /min-h-11 rounded-xl bg-\[#FFC107\] py-1\.5 text-xs font-extrabold text-\[#5A5A5A\][^"]*">Detaylar<\/button>/, 'the filled yellow "Detaylar" on the phone')
   assert.match(feed, /text-\[12\.5px\] font-extrabold text-\[#D93A3A\]/, 'the discounted price is red and extra bold')
-  const links = view.find(n => n.type === 'a' && String(n.props.className).includes('w-[170px]'))
+  const links = view.find(n => n.type === 'a' && String(n.props.className).includes('w-[156px]'))
   assert.equal(links.length, 2)
   const link = links[0]
   const meta = link.props.children[1].props.children.find(node => node && node.type === 'span' && String(node.props.className).includes('justify-between'))
@@ -105,12 +106,13 @@ test('B20/B21 home rows: the phone scroller shows no scrollbar; from sm the serv
     { id: 2, name: 'B', district: 'Çorlu', rating: 4.5, reviewCount: 12, image: null, distance: 3.5, has_parking: false },
   ], nearby: true }))
   await view.settle()
-  const far = view.find(n => n.type === 'a' && String(n.props.className).includes('w-[170px]'))[0]
+  const far = view.find(n => n.type === 'a' && String(n.props.className).includes('w-[156px]'))[0]
   const row = far.props.children[1].props.children.find(node => node && node.type === 'span' && String(node.props.className).includes('justify-between'))
-  assert.deepEqual(row.props.children.map(node => node.type === 'span' && String(node.props.className).includes('text-[10px]') ? String(node.props.children) : 'rating'), ['rating', '≈ 3,5 km'], 'a known distance stands on the right, the rating stays on the left')
+  // 2026-12-28 (p23): on the phone the nearest card draws the distance as the app's pale yellow pill with a navigation icon in front of the text.
+  assert.deepEqual(row.props.children.map(node => node.type === 'span' && String(node.props.className).includes('text-[11px]') ? String(node.props.children.at(-1)) : 'rating'), ['rating', '≈ 3,5 km'], 'a known distance stands on the right, the rating stays on the left')
   assert.ok(String(amenityRow(far).props.className).startsWith('flex items-center justify-center border-t'), 'amenity data: the row is drawn')
   assert.deepEqual(amenityRow(far).props.children.map(seat => seat.props.children.at(-1).props.children.props['aria-hidden']), [true, false, true, true], 'only the known amenity is named; the unknown ones stay decorative')
-  assert.ok(String(amenityRow(view.find(n => n.type === 'a' && String(n.props.className).includes('w-[170px]'))[1]).props.className).startsWith('flex items-center justify-center border-t'), 'a "no" answer is still data: the row is drawn')
+  assert.ok(String(amenityRow(view.find(n => n.type === 'a' && String(n.props.className).includes('w-[156px]'))[1]).props.className).startsWith('flex items-center justify-center border-t'), 'a "no" answer is still data: the row is drawn')
   assert.equal(view.find(n => n.type === 'a' && String(n.props.className).includes('sm:w-auto')).length, 2)
 })
 
@@ -126,8 +128,11 @@ test('B24/B25 randevular: the mobile empty state after a good read; Yenile is an
   assert.match(list, /aria-label="Boş randevular"/)
   assert.match(list, /owner \? 'Henüz randevu yok' : 'Henüz Randevunuz Yok'/)
   assert.match(list, /'Müşterileriniz randevu aldığında burada görünür\. Fiyatlarınız ve çalışma saatleriniz tam olursa sizi daha kolay bulurlar\.'\s*: 'Aracınızın bakımı için ilk adımı atın ve parlak bir başlangıç yapın!'/)
-  assert.match(list, /\{!owner && <Link className=\{btn \+ ' gap-2'\} href="\/randevu"><Plus aria-hidden className="size-4" \/>Randevu Oluştur<\/Link>\}/)
-  assert.match(list, /<CarFront aria-hidden className="size-16 text-th-fg icon-accent" \/>/, 'the wash icon of the mobile empty state')
+  // Phone parity: the empty state is the mobile one (CarWashMyAppointments 8040-8058): the app's car-wash icon in a pale gold disc
+  // below lg, and the add icon of the app on the button.
+  assert.match(list, /\{!owner && <Link className=\{btn \+ ' gap-2'\} href="\/randevu"><IonAddCircle aria-hidden className="size-\[18px\]" \/>Randevu Oluştur<\/Link>\}/)
+  assert.match(list, /<span aria-hidden className="grid place-items-center max-lg:mb-1 max-lg:size-20 max-lg:rounded-full max-lg:bg-\[#FFF3CD\] max-lg:text-\[#E0A800\] dark:max-lg:bg-brand-500\/15 \[&>svg\]:size-10 lg:\[&>svg\]:size-16"><MciCarWash \/><\/span>/, 'the wash icon of the mobile empty state')
+  assert.ok(!list.includes('<CarFront aria-hidden className="size-16'), 'no lucide stand-in is left in the empty state')
   // Only after a successful read, never beside a failed one.
   assert.match(list, /const listEmpty = !busy && !refreshing && !loadFailed && loadedScope === scope && !current\.length && !showingOffers/)
   assert.match(list, /current\.length && !visible\.length \? 'Bu bölümde randevu yok\.' : ''/, 'a filter without rows keeps the plain line')
@@ -148,7 +153,8 @@ test('B26 one bell per breakpoint; Bildirimler and Gelen Bildirimler no longer s
   assert.ok(!r.profileMenu(true, true).flatMap(s => s.items).some(i => i.href === '/profilim/bildirimler'), 'E31-05: the owner reaches the inbox with the header bell')
   const page = read(appPath('profilim/page.tsx'))
   assert.match(page, /import \{[^}]*\bInbox\b[^}]*\} from '@\/components\/icons'/)
-  assert.match(page, /chat: MessageCircle, bell: Bell, inbox: Inbox, help: HelpCircle/)
+  // Phone parity: the menu icons are the app's (MCI/Ionicons); the inbox keeps the lucide Inbox as before.
+  assert.match(page, /chat: MciChatProcessing,\n\s+bell: MciBellRing, inbox: Inbox, help: MciHelpCircle/)
   // Phone and tablet: PanelHeader.tsx:44 draws the bell right above this header; from lg that header is gone and the page bell (ProfileTab.tsx:617-619) shows.
   assert.match(page, /const settingsBell = 'hidden lg:grid size-11 place-items-center rounded-full bg-white\/25 text-mobile-text transition-colors hover:bg-white\/40'/)
 })
@@ -182,6 +188,8 @@ async function profilePage({ error = '', onLine = true } = {}) {
       '../../../../package.json': { default: require('../package.json') },
       '@/components/panel/PanelPage': { default: main },
       '@/components/icons': icons,
+      // The mobile icons of the page carry their name the same way, so the icon of a row can be told apart.
+      '@/components/icons/mobil': icons,
       '@/app/(panel)/oto-yikama/HomeCards': { GuestBanner: () => null },
       '@/components/account/ProfilePhotoDialog': { default: () => null },
       '@/components/ServiceMode': { useStoredServiceType: () => 'car_wash' },
@@ -218,7 +226,7 @@ test('B26 the page: the inbox row carries its own icon; the bell is the page\'s 
   const w = await profilePage()
   const rows = w.find(n => n.type === 'a' && n.props['aria-label'] === undefined && /^\/profilim\/(tercihler|bildirimler)$/.test(n.props.href))
   const iconOf = row => w.find(n => n.type === 'svg').filter(n => n.parents.includes(row)).map(n => n.props['data-icon'])[0]
-  assert.deepEqual(rows.map(n => [n.props.href, w.text(n), iconOf(n)]).sort(), [['/profilim/bildirimler', 'Gelen Bildirimler', 'Inbox'], ['/profilim/tercihler', 'Bildirimler', 'Bell']])
+  assert.deepEqual(rows.map(n => [n.props.href, w.text(n), iconOf(n)]).sort(), [['/profilim/bildirimler', 'Gelen Bildirimler', 'Inbox'], ['/profilim/tercihler', 'Bildirimler', 'MciBellRing']])
   const bell = w.find(n => n.props['aria-label'] === 'Bildirim ayarları')[0]
   assert.ok(bell.props.className.startsWith('hidden lg:grid '))
   assert.equal(bell.props.href, '/profilim/tercihler')

@@ -216,7 +216,8 @@ test('history: ?appointmentId= of a visit outside the history only loses the que
   assert.ok(order(list.html, 1)[0] > 0, 'the normal list switches to Tümü')
 })
 
-const chips = html => [...html.match(/role="group" aria-label="Randevu durumu"[\s\S]*?<\/div>/)[0].matchAll(/aria-pressed="(true|false)"[^>]*>([^<]+)</g)]
+// A chip carries the icon of the mobile filter (CarWashMyAppointments.tsx 6575) before its word: the svg is skipped.
+const chips = html => [...html.match(/role="group" aria-label="Randevu durumu"[\s\S]*?<\/div>/)[0].matchAll(/aria-pressed="(true|false)"[^>]*>(?:<svg[\s\S]*?<\/svg>)?([^<]+)</g)]
   .map(match => [match[1], match[2]])
 
 test('the normal list: one chip row in the mobile order, default Tümü, no tabs, title and empty state', async () => {
@@ -310,7 +311,9 @@ test('görsel 2: the desktop list and the chosen visit draw the status as a pill
     assert.equal((waiting.html.match(pill('Beklemede', label)) || []).length, 2, label + ': on the row and on the chosen visit, words only')
   }
   const phone = await openList({ rows, view: null, url })
-  assert.equal((phone.html.match(/<b class="shrink-0 text-brand-900 dark:text-brand-400">/g) || []).length, 4, 'below lg the card keeps its word')
+  // Below lg the card is the phone card (RandevuKarti): its badge is the tinted pill of the status tone, with the same words.
+  assert.equal((phone.html.match(/<b class="ml-auto inline-flex items-center gap-\[7px\] rounded-\[10px\] border px-2\.5 py-\[5px\] text-\[10\.5px\] font-extrabold [^"]*"><i aria-hidden="true" class="size-1\.5 shrink-0 rounded-full bg-\[color:var\(--ton\)\]"><\/i>[^<]+<\/b>/g) || []).length, 4, 'below lg the card keeps its word')
+  assert.doesNotMatch(phone.html, /<b class="shrink-0 text-brand-900/, 'no desktop status word below lg')
   assert.doesNotMatch(phone.html, /<span title="/)
 })
 
@@ -333,10 +336,20 @@ test('legal routes: the seven slugs, public canonical, links stay in the panel',
     'next/link': { default: ({ href, children }) => React.createElement('a', { href }, children) },
     '@/components/account/AccountPage': { default: ({ title, subtitle, children }) => React.createElement('main', null, title, '|', subtitle, children) },
     '@/lib/mobil': { panel: 'panel' },
+    '@/lib/utils': { cn: (...parts) => parts.flat().filter(Boolean).join(' ') },
+    // The page draws the app's icons; the links and their texts are what this test reads. A Proxy stub is not enough
+    // here: a string stand-in is rendered as a host tag and its props become attributes.
+    '@/components/icons/mobil': new Proxy({}, { get: (_, name) => (props) => React.createElement('svg', { 'data-icon': String(name) }, props.children) }),
   })
   const html = renderToStaticMarkup(React.createElement(list.default))
   assert.match(html, /^<main>Yasal Dokümanlar\|Sözleşme ve politika metinleri/)
-  assert.deepEqual([...html.matchAll(/href="([^"]+)"/g)].map(match => match[1]), [...LEGAL_DOCUMENTS.map(({ slug }) => '/profilim/yasal/' + slug), 'https://creativecommons.org/licenses/by/4.0/'])
+  // IconCredit names the three icon sets the page draws (CC BY 4.0, Apache 2.0, MIT): three more links after the documents.
+  assert.deepEqual([...html.matchAll(/href="([^"]+)"/g)].map(match => match[1]), [
+    ...LEGAL_DOCUMENTS.map(({ slug }) => '/profilim/yasal/' + slug),
+    'https://creativecommons.org/licenses/by/4.0/',
+    'https://www.apache.org/licenses/LICENSE-2.0',
+    'https://github.com/ionic-team/ionicons/blob/main/LICENSE',
+  ])
   assert.ok(html.indexOf('Yasal Dokümanlar Merkezi') < html.indexOf('<ul') && html.indexOf('</ul>') < html.indexOf('İletişim ve Hak Kullanımı'), 'phone order: info, list, contact')
   // E20: before the API answers each row shows the bundled version and date, as on mobile.
   assert.equal([...html.matchAll(/Sürüm v\d\.\d • \d{4}-\d{2}-\d{2}/g)].length, LEGAL_DOCUMENTS.length)
@@ -358,14 +371,15 @@ test('görsel 3: the actions of a finished visit from lg, and the same buttons a
     assert.ok(inOrder(at(desk, ...(view ? [] : ['PUAN undefined']), 'Yeniden Al</a>', '>Not Ekle<', ...(view ? [] : ['>Sorun Bildir<']), 'aria-label="Diğer işlemler"')), 'from lg the new order: ' + view)
     assert.doesNotMatch(desk, /Arşivle|Geçmişten kaldır/, 'the closed menu keeps nothing hidden in the page')
     assert.match(desk, /<button type="button" aria-label="Diğer işlemler" title="Diğer işlemler" aria-haspopup="menu" aria-expanded="false"/)
-    // The form buttons only gained lg classes.
-    for (const html of [phone, desk]) assert.match(html, /<details class="group lg:min-w-0 lg:open:basis-full"><summary class="cursor-pointer p-3( lg:\S+)+">Not Ekle</)
+    // The form buttons only gained lg classes; below lg the summary is a card button (OZET, blue tone) with the app's document icon.
+    for (const html of [phone, desk]) assert.match(html, /<details class="group lg:min-w-0 lg:open:basis-full max-lg:[^"]*"><summary class="simge cursor-pointer p-3 lg:flex lg:min-h-11 [^"]*">(?:<svg[\s\S]*?<\/svg>)(?:Not Ekle|Notu Düzenle)<\/summary>/)
   }
   // The business: rating, then the menu beside it. An unfinished visit keeps its buttons and has no menu.
   const owner = actionsOf((await openList({ rows: [row(1, '2026-12-05')], owner: true, url: url + '/gecmis', wide: true, stubs: seen })).html)
   assert.ok(inOrder(at(owner, 'PUAN min-w-0 flex-1 basis-56', 'aria-label="Diğer işlemler"')))
   const pending = { rows: [row(1, '2026-12-28', { status: 'Beklemede' })], owner: true, view: null, url }
-  const buttons = html => [...actionsOf(html).matchAll(/<button[^>]*class="([^"]*)"[^>]*>(Onayla|Reddet)</g)].map(found => found.slice(1))
+  // The two buttons carry the app's action icon before their word below lg (aksiyonGorunumu); the classes are compared.
+  const buttons = html => [...actionsOf(html).matchAll(/<button[^>]*class="([^"]*)"[^>]*>(?:<svg[\s\S]*?<\/svg>)?(Onayla|Reddet)</g)].map(found => found.slice(1))
   const [small, large] = [buttons((await openList(pending)).html), buttons((await openList({ ...pending, wide: true })).html)]
   assert.equal(small.length, 2)
   assert.deepEqual(large, small, 'Onayla and Reddet: same order, same colours')
@@ -422,7 +436,8 @@ test('görsel 3: a cancelled visit with a free rebooking keeps one filled button
   const outlined = async (patch, wide) => {
     const { html } = await openList({ rows: [{ ...base, ...patch }], view: null, url, wide, stubs })
     const card = html.slice(html.indexOf('id="appointment-1"'))
-    return Object.fromEntries([...card.matchAll(/<(?:a|button)\b[^>]*class="([^"]*)"[^>]*>(Cüzdana iade talebi|Ücretsiz Yeniden Randevu Al|Başka Servisten Al)</g)]
+    // A card button carries the app's icon before its word below lg; the class, not the icon, tells the filled button from the outlined one.
+    return Object.fromEntries([...card.matchAll(/<(?:a|button)\b[^>]*class="([^"]*)"[^>]*>(?:<svg[\s\S]*?<\/svg>)?(Cüzdana iade talebi|Ücretsiz Yeniden Randevu Al|Başka Servisten Al)</g)]
       .map(([, look, text]) => [text, look.includes('lg:!bg-transparent')]))
   }
   for (const wide of [false, true]) {

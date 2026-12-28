@@ -109,7 +109,7 @@ test('Geri moves once: a fixed address, the own handler or the shared way back',
   assert.deepEqual(moves,expected)
  }
 })
-test('every account page: the app\'s bar title on the phone (18px, #4A4A4A, two lines at most), the PanelPage title from lg; no icon, no phone gap',async()=>{
+test('every account page: the app\'s bar title on the phone (20px, #4A4A4A, two lines at most), the PanelPage title from lg; no icon, no phone gap',async()=>{
  // mobileTitle changed the phone header before; the bar title takes two lines everywhere now, so it is accepted and ignored.
  for(const [props,size] of [[{},'text-2xl'],[{mobileTitle:true},'text-2xl'],[{mobileTitle:true,onBack(){}},'text-2xl']]){
   const {page}=shell(props)
@@ -118,7 +118,7 @@ test('every account page: the app\'s bar title on the phone (18px, #4A4A4A, two 
   assert.equal(h1.includes('lg:truncate'),true,'cut from lg only')
   assert.ok(h1.includes('max-lg:line-clamp-2')&&!h1.includes('max-lg:truncate'),'on the phone two lines, never a dotted cut')
   assert.ok(h1.includes(size))
-  for(const name of ['max-lg:text-lg','max-lg:font-bold','max-lg:text-[#4A4A4A]'])assert.ok(h1.includes(name),name)
+ for(const name of ['max-lg:text-xl','max-lg:font-bold','max-lg:text-[#4A4A4A]'])assert.ok(h1.includes(name),name)
   assert.equal(page.find(node=>String(node.props.className).split(' ').includes('!mt-0')).length,0,'no phone gap class is needed: the title is the bar')
   assert.equal(page.find(node=>node.type==='i').length,0,'no icon beside the title')
   assert.equal(page.find(node=>node.props['data-panel-title']==='').length,1,'one bar row')

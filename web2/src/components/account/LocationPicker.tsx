@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Check, Info, LocateFixed, X } from '@/components/icons'
+import { MciCheck, MciClose, MciCrosshairsGps, MciInformation } from '@/components/icons/mobil'
 import 'leaflet/dist/leaflet.css'
 import styles from '@/components/service-search/ServiceMap.module.css'
 import { Loader } from '@/components/shared/Loader'
@@ -158,9 +158,9 @@ export default function LocationPicker({ onConfirm, onClose, fallbackAddress = '
     >
       <div className="flex h-full flex-col">
         <div className="flex items-center justify-between gap-3 border-b border-th-border/10 px-4 py-3">
-          <button type="button" aria-label="Kapat" onClick={onClose} className={round + ' bg-black/5 dark:bg-white/10'}><X aria-hidden className="size-5" /></button>
+          <button type="button" aria-label="Kapat" onClick={onClose} className={round + ' bg-black/5 dark:bg-white/10'}><MciClose aria-hidden className="size-5" /></button>
           <h2 id="location-picker-title" className="text-lg font-bold">Konum Seç</h2>
-          <button type="button" aria-label="Konumumu kullan" onClick={locate} className={round + ' bg-brand-500/15 text-brand-950 dark:text-brand-500'}><LocateFixed aria-hidden className="size-5" /></button>
+          <button type="button" aria-label="Konumumu kullan" onClick={locate} className={round + ' bg-brand-500/15 text-brand-950 dark:text-brand-500'}><MciCrosshairsGps aria-hidden className="size-5" /></button>
         </div>
         <div className="relative isolate min-h-0 flex-1">
           <div ref={container} className="h-full w-full" aria-label="Harita: konum seçmek için dokunun ya da ok tuşlarıyla kaydırıp Enter'a basın" />
@@ -171,7 +171,7 @@ export default function LocationPicker({ onConfirm, onClose, fallbackAddress = '
           )}
           <div className="pointer-events-none absolute inset-x-4 top-4 z-[1100] space-y-2 pl-10">
             <p role="status" data-location-band className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#FFD32E] to-[#FFC507] px-4 py-3 text-sm font-semibold text-mobile-ink shadow">
-              <Info aria-hidden className="size-[18px] shrink-0" />
+              <MciInformation aria-hidden className="size-[18px] shrink-0" />
               <span className="min-w-0">{searching ? 'Adres aranıyor...' : picked?.address ?? 'Haritaya dokunarak konum seçin'}</span>
             </p>
             {error && (
@@ -184,7 +184,7 @@ export default function LocationPicker({ onConfirm, onClose, fallbackAddress = '
         </div>
         <div className="border-t border-th-border/10 p-4">
           <button type="button" disabled={searching} onClick={confirm} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-[14px] bg-emerald-700 px-4 font-bold text-white disabled:opacity-50">
-            <Check aria-hidden className="size-5" />
+            <MciCheck aria-hidden className="size-5" />
             Konumu Onayla
           </button>
         </div>

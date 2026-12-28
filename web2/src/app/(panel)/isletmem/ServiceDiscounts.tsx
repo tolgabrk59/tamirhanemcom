@@ -1,7 +1,10 @@
 'use client'
 
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { CalendarDays, Check, ChevronRight, Eye, Info, MousePointerClick, Pencil, Plus, Star, Tag, Trash2, X } from '@/components/icons'
+import {
+  IonAdd, IonClose, IonTrashOutline, MciCalendarEnd, MciCalendarStart, MciCheckCircle, MciChevronRight, MciCursorDefaultClickOutline, MciEyeOutline, MciInformationOutline, MciPencilOutline, MciStar,
+  MciTagOffOutline, MciTagOutline,
+} from '@/components/icons/mobil'
 import BottomSheet from '@/components/panel/BottomSheet'
 import { Loader } from '@/components/shared/Loader'
 import { api, field } from '@/lib/mobil'
@@ -238,7 +241,7 @@ function Editor({ row, path, busy, close, save }: EditorProps) {
           </div>
           <button type="button" aria-label="Kapat" disabled={busy} onClick={close}
             className="-mr-1 grid size-11 shrink-0 place-items-center text-th-fg-sub disabled:opacity-50">
-            <X aria-hidden className="size-5" />
+            <IonClose aria-hidden className="size-5" />
           </button>
         </div>
         {/* The div scrolls: a fieldset does not shrink inside a flex column. */}
@@ -299,7 +302,7 @@ function Editor({ row, path, busy, close, save }: EditorProps) {
             </div>
             {category && available && (
               <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-xs lg:text-sm font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400">
-                <Check aria-hidden className="size-3.5" /> {categories.items?.find(c => String(c.id) === category)?.name}
+                <MciCheckCircle aria-hidden className="size-3.5" /> {categories.items?.find(c => String(c.id) === category)?.name}
               </p>
             )}
           </div>
@@ -322,7 +325,7 @@ function Editor({ row, path, busy, close, save }: EditorProps) {
                   <strong className="block">Marka Seç</strong>
                   <span className="text-sm lg:text-base text-th-fg-sub">{brands.length ? brands.length + ' marka seçildi' : 'Araç markalarını seçin'}</span>
                 </span>
-                <ChevronRight aria-hidden className="size-5 text-th-fg-sub" />
+                <MciChevronRight aria-hidden className="size-5 text-th-fg-sub" />
               </button>
               {brands.length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
@@ -339,7 +342,7 @@ function Editor({ row, path, busy, close, save }: EditorProps) {
                       {Object.values(models).flat().length ? Object.values(models).flat().length + ' model seçildi' : 'Tüm modeller seçili (varsayılan)'}
                     </span>
                   </span>
-                  <ChevronRight aria-hidden className="size-5 text-th-fg-sub" />
+                  <MciChevronRight aria-hidden className="size-5 text-th-fg-sub" />
                 </button>
               )}
             </div>
@@ -347,7 +350,7 @@ function Editor({ row, path, busy, close, save }: EditorProps) {
         </fieldset>
         {/* Mobile ServiceDiscounts.tsx 1244-1249: the note above the save button. */}
         <p className="mt-3 flex items-start gap-2 rounded-xl bg-th-overlay/5 p-3 text-sm lg:text-base text-th-fg-sub">
-          <Info aria-hidden className="mt-0.5 size-4 shrink-0" />
+          <MciInformationOutline aria-hidden className="mt-0.5 size-4 shrink-0" />
           <span>İndiriminiz onay için gönderilecektir. Onaylandıktan sonra ana sayfada görünecektir.</span>
         </p>
         </div>
@@ -449,8 +452,8 @@ function BusinessDiscounts({ id, revision = 0, onLoading }: ListProps) {
     <button type="button" aria-label="Yeni İndirim Ekle" disabled={busy || editing !== undefined}
       className={'grid place-items-center rounded-full bg-gradient-to-br from-[#FFD32E] to-[#FFC507] text-mobile-ink ' + className}
       onClick={() => open(null)}>
-      <Plus aria-hidden className="size-7 lg:hidden" />
-      <span className="hidden items-center gap-1.5 text-sm lg:text-base font-bold lg:inline-flex"><Plus aria-hidden className="size-4" /> Yeni İndirim Ekle</span>
+      <IonAdd aria-hidden className="size-7 lg:hidden" />
+      <span className="hidden items-center gap-1.5 text-sm lg:text-base font-bold lg:inline-flex"><IonAdd aria-hidden className="size-4" /> Yeni İndirim Ekle</span>
     </button>
   )
   return (
@@ -464,7 +467,7 @@ function BusinessDiscounts({ id, revision = 0, onLoading }: ListProps) {
       {list.loading && <Loader label="İndirimler yükleniyor…" className="flex justify-center" />}
       {!list.loading && !list.error && list.items?.length === 0 && (
         <div className="rounded-2xl border border-th-border/20 p-6 text-center">
-          <Tag aria-hidden className="mx-auto size-14 text-th-fg icon-accent" />
+          <MciTagOffOutline aria-hidden className="mx-auto size-14 text-th-fg-sub max-lg:size-16" />
           <p className="mt-2 font-bold">Henüz indirim eklenmemiş</p>
           <p className="text-sm lg:text-base text-th-fg-sub">
             <span className="lg:hidden">Sağ alttaki butona basarak başlayın</span>
@@ -502,7 +505,7 @@ function BusinessDiscounts({ id, revision = 0, onLoading }: ListProps) {
                 <div className="flex shrink-0 gap-1">
                   <button type="button" aria-label="Düzenle" disabled={busy || editing !== undefined}
                     className="relative z-20 grid size-11 place-items-center rounded-full text-th-fg-sub disabled:opacity-50" onClick={() => open(row)}>
-                    <Pencil aria-hidden className="size-4" />
+                    <MciPencilOutline aria-hidden className="size-4 max-lg:size-[18px]" />
                   </button>
                   <button type="button" aria-label="Sil" disabled={busy || editing !== undefined}
                     className="relative z-20 grid size-11 place-items-center rounded-full text-red-600 disabled:opacity-50 dark:text-red-400"
@@ -514,26 +517,26 @@ function BusinessDiscounts({ id, revision = 0, onLoading }: ListProps) {
                         { text: 'Sil', style: 'destructive', onPress: () => void write(row).then(fail) },
                       ],
                     })}>
-                    <Trash2 aria-hidden className="size-4" />
+                    <IonTrashOutline aria-hidden className="size-4 max-lg:size-[18px]" />
                   </button>
                 </div>
               </div>
               <div className="mt-3 border-t border-th-border/10 pt-3">
                 <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#FFF5CC] px-2.5 py-1 text-sm lg:text-base font-bold text-mobile-ink">
-                  <Tag aria-hidden className="size-4" />
+                  <MciTagOutline aria-hidden className="size-4" />
                   {row.discount_type === 'percentage' ? '%' + row.discount_value : amount(Number(row.discount_value))}
                 </span>
                 {row.is_featured && (
                   <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs lg:text-sm font-bold text-amber-700 dark:bg-amber-500/15 dark:text-amber-400">
-                    <Star aria-hidden className="size-3" /> Öne Çıkan
+                    <MciStar aria-hidden className="size-3" /> Öne Çıkan
                   </span>
                 )}
               </div>
               <div className="mt-3 grid grid-cols-2 gap-2 text-sm lg:text-base text-th-fg-sub">
-                <span className="inline-flex items-center gap-1.5"><CalendarDays aria-hidden className="size-4" /> {dateLabel(row.start_date)}</span>
-                <span className="inline-flex items-center gap-1.5"><CalendarDays aria-hidden className="size-4" /> {dateLabel(row.end_date)}</span>
-                <span className="inline-flex items-center gap-1.5"><Eye aria-hidden className="size-4" /> {row.views || 0} görüntüleme</span>
-                <span className="inline-flex items-center gap-1.5"><MousePointerClick aria-hidden className="size-4" /> {row.clicks || 0} tıklama</span>
+                <span className="inline-flex items-center gap-1.5"><MciCalendarStart aria-hidden className="size-4 max-lg:size-3.5" /> {dateLabel(row.start_date)}</span>
+                <span className="inline-flex items-center gap-1.5"><MciCalendarEnd aria-hidden className="size-4 max-lg:size-3.5" /> {dateLabel(row.end_date)}</span>
+                <span className="inline-flex items-center gap-1.5"><MciEyeOutline aria-hidden className="size-4 max-lg:size-3.5" /> {row.views || 0} görüntüleme</span>
+                <span className="inline-flex items-center gap-1.5"><MciCursorDefaultClickOutline aria-hidden className="size-4 max-lg:size-3.5" /> {row.clicks || 0} tıklama</span>
               </div>
             </article>
           )

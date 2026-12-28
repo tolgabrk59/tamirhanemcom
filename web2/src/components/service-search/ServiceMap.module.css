@@ -16,3 +16,14 @@
   color: white;
   outline: 4px solid #0757b050;
 }
+
+/* Below lg the preview's own button lies over the lower edge: the map credit moves to the top, where it stays readable and clickable. */
+@media (max-width: 1023.98px) {
+  .preview :global(.leaflet-bottom) {
+    top: 0;
+    bottom: auto;
+  }
+  .preview :global(.leaflet-bottom .leaflet-control) {
+    margin-bottom: 0;
+  }
+}

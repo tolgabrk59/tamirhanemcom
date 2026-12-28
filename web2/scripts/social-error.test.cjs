@@ -20,11 +20,13 @@ const source = fs.readFileSync(file, 'utf8')
 // The consent names open the shared reader (P19); closed, it draws nothing. Real markup, real React for the static renders below.
 const legal = load('src/components/shared/LegalReader.tsx', {
   '@/components/icons': new Proxy({}, { get: () => () => null }),
+  '@/components/icons/mobil': new Proxy({}, { get: () => () => null }),
   'react-dom': { createPortal: children => children },
 })
 const mod = load(file, {
   './OtpStep': { __esModule: true, default: () => null },
   '@/components/icons': { User: () => null },
+  '@/components/icons/mobil': new Proxy({}, { get: () => () => null }),
   '@/lib/authRules': rules,
   './LegalReader': legal,
 })
@@ -93,6 +95,7 @@ const modal = load('src/components/shared/LoginModal.tsx', {
   'next/link': { __esModule: true, default: stub },
   'framer-motion': { motion: proxy, AnimatePresence: stub },
   '@/components/icons': proxy,
+  '@/components/icons/mobil': proxy,
   '@/lib/utils': { cn: (...parts) => parts.filter(Boolean).join(' ') },
   '@/lib/mobil': { api: async () => ({}), token: () => '', useAccount: () => null },
   '@/lib/business-selection': { loginBusiness: () => null, selectBusiness: () => null },
@@ -353,6 +356,7 @@ function runModal({ props = {}, url = '/', stored = {}, account, fetch = async (
     'next/link': { __esModule: true, default: 'a' },
     'framer-motion': { motion: { div: 'div', form: 'form' }, AnimatePresence: 'x-presence' },
     '@/components/icons': new Proxy({}, { get: (_, name) => 'svg-' + String(name) }),
+    '@/components/icons/mobil': new Proxy({}, { get: (_, name) => 'svg-' + String(name) }),
     '@/lib/utils': { cn: (...parts) => parts.filter(Boolean).join(' ') },
     '@/lib/mobil': { api: async () => typeof account === 'function' ? account() : account, token: () => JSON.parse(store.get('th_user') || '{}').jwt || '' },
     '@/lib/business-selection': { loginBusiness: a => a.services.length === 1 ? a.services[0] : null, selectBusiness: (a, id) => picked.push(id) },
@@ -360,7 +364,7 @@ function runModal({ props = {}, url = '/', stored = {}, account, fetch = async (
     './SocialLogin': { __esModule: true, default: 'social-login' },
     './SocialRegistration': { __esModule: true, default: 'social-registration' },
     './OtpStep': { __esModule: true, default: 'otp-step' },
-    './SocialLink': { ...load('src/components/shared/SocialLink.tsx', { '@/components/icons': {}, '@/lib/utils': {} }), __esModule: true, default: 'social-link' },
+    './SocialLink': { ...load('src/components/shared/SocialLink.tsx', { '@/components/icons': {}, '@/components/icons/mobil': {}, '@/lib/utils': {} }), __esModule: true, default: 'social-link' },
     './LegalReader': legalStub,
     '@/lib/authRules': rules,
     './RegisterSteps': { PostRegisterVehicle: 'post-register-vehicle', RegisterPhoto: 'register-photo', uploadRegisterPhoto: async () => true, WELCOME: { register: { title: 'Kayıt tamamlandı!', message: '' }, social: { title: 'Kayıt Başarılı!', message: '' } }, LOGIN_SUCCESS: { title: 'Giriş Başarılı!', message: '' }, LOGIN_FAILED: 'Giriş Başarısız', LOGIN_OFFLINE: 'Bağlantı Hatası', PHOTO_FAILED: 'Profil fotoğrafı yüklenemedi' },
@@ -524,7 +528,7 @@ test('optional section opens by itself for a pending referral or a default e-mai
 
 test('inline errors appear only after typing or leaving the field', () => {
   const m = runModal({ props: { defaultTab: 'register' } })
-  const errors = () => m.all('p').filter(p => p.props.className === 'text-xs text-red-400').map(m.text)
+  const errors = () => m.all('p').filter(p => p.props.className === 'text-xs text-red-600 dark:text-red-400').map(m.text)
   assert.deepEqual(errors(), [])
   m.type('autoComplete', 'given-name', 'A'); m.type('autoComplete', 'username', 'ali')
   m.type('placeholder', 'Şifre', '123'); m.type('placeholder', 'Şifre tekrar', '12')
@@ -839,7 +843,8 @@ test('business picker: full name, photo or icon, type badge and location; a row 
   const rows = m.all('button').filter(b => b.props['aria-label'] !== 'Kapat')
   assert.deepEqual(rows.map(m.text), ['AOto YıkamaKadıköy', 'BServis', 'SSanayi', 'SYol Yardım', 'SAraç Kiralama', 'SSigorta', 'SServis'])
   assert.deepEqual(m.all('img').map(img => [img.props.src, img.props.alt]), [['https://api.example.org/a.jpg', '']])
-  assert.equal(m.all('svg-Building2').length, 6)
+  // Six photo-less rows draw the IonBusiness tile; the type badge of the two rows without a known type (all, none) draws it too.
+  assert.equal(m.all('svg-IonBusiness').length, 8)
   rows[0].props.onClick()
   assert.deepEqual([m.picked, m.nav], [[4], [['replace', '/isletmem']]])
   const unnamed = await signIn({ account: { id: 8, services }, fetch: async () => json({ success: true, jwt: 'j', user: { id: 8, username: 'ayse_y' } }) })

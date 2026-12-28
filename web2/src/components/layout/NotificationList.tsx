@@ -4,9 +4,10 @@
 // confirmation). The bell panel and the notifications page draw the same parts from here.
 import { useEffect, useRef, useState } from 'react'
 import {
-  Bell, BellOff, CheckCheck, ChevronDown, ChevronUp, Settings, Square, SquareCheck, Tag, Trash2, Wallet, X,
-  CalendarDays, MessageCircle,
-} from '@/components/icons'
+  IonCalendar, IonChatbubble, IonCheckbox, IonCheckboxOutline, IonCheckmark, IonCheckmarkDone, IonChevronDown, IonChevronUp, IonClose,
+  IonNotifications, IonNotificationsOff, IonPricetag, IonSettings, IonSquareOutline, IonTrash, IonTrashOutline, IonWallet,
+} from '@/components/icons/mobil'
+import { cn } from '@/lib/utils'
 import { useInbox, type InboxItem } from '@/lib/useInbox'
 import { Loader } from '@/components/shared/Loader'
 
@@ -19,14 +20,14 @@ export const INBOX_EMPTY_TITLE = 'Henüz bildiriminiz yok'
 export const INBOX_EMPTY_TEXT = 'Yeni bildirimler burada görünecek'
 
 const kinds = {
-  appointment: [CalendarDays, 'Randevu'],
-  offer: [Tag, 'Teklif'],
-  message: [MessageCircle, 'Mesaj'],
-  transaction: [Wallet, 'İşlem'],
-  system: [Settings, 'Sistem'],
-  other: [Bell, 'Bildirim'],
+  appointment: [IonCalendar, 'Randevu', 'text-[#3B82F6]', 'max-lg:bg-[#3B82F6]/[0.08]', 'max-lg:bg-[#3B82F6]/[0.06] max-lg:text-blue-700 dark:max-lg:text-blue-300'],
+  offer: [IonPricetag, 'Teklif', 'text-[#10B981]', 'max-lg:bg-[#10B981]/[0.08]', 'max-lg:bg-[#10B981]/[0.06] max-lg:text-emerald-700 dark:max-lg:text-emerald-300'],
+  message: [IonChatbubble, 'Mesaj', 'text-[#FFC507]', 'max-lg:bg-[#FFC507]/[0.08]', 'max-lg:bg-[#FFC507]/[0.06] max-lg:text-amber-800 dark:max-lg:text-brand-500'],
+  transaction: [IonWallet, 'İşlem', 'text-[#F59E0B]', 'max-lg:bg-[#F59E0B]/[0.08]', 'max-lg:bg-[#F59E0B]/[0.06] max-lg:text-amber-800 dark:max-lg:text-amber-300'],
+  system: [IonSettings, 'Sistem', 'text-[#64748B]', 'max-lg:bg-[#64748B]/[0.08]', 'max-lg:bg-[#64748B]/[0.06] max-lg:text-slate-600 dark:max-lg:text-slate-300'],
+  other: [IonNotifications, 'Bildirim', 'text-[#64748B]', 'max-lg:bg-[#64748B]/[0.08]', 'max-lg:bg-[#64748B]/[0.06] max-lg:text-slate-600 dark:max-lg:text-slate-300'],
 } as const
-const action = 'inline-flex items-center justify-center gap-1.5 rounded-xl min-h-11 px-2.5 text-xs font-semibold disabled:opacity-50'
+const action = 'inline-flex items-center justify-center gap-1.5 rounded-xl min-h-11 px-2.5 text-xs font-semibold disabled:opacity-50 max-lg:gap-1 max-lg:rounded-lg'
 const secondary = action + ' bg-slate-100 text-slate-800'
 export const inboxMark = action + ' bg-emerald-700 text-white'
 export const inboxRemove = action + ' bg-red-600 text-white'
@@ -49,7 +50,7 @@ function timeLabel(date: string) {
 
 export function NoticeCard({ item, list }: { item: InboxItem; list: NoticeList }) {
   const [expanded, expand] = useState(false)
-  const [Icon, label] = kinds[Object.hasOwn(kinds, item.type) ? item.type as keyof typeof kinds : 'other']
+  const [Icon, label, tone, box, chip] = kinds[Object.hasOwn(kinds, item.type) ? item.type as keyof typeof kinds : 'other']
   const selected = list.selected.includes(item.id)
   const locked = list.busy || list.loading
   const press = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -57,11 +58,11 @@ export function NoticeCard({ item, list }: { item: InboxItem; list: NoticeList }
   const origin = useRef({x:0, y:0})
   const cancel = () => clearTimeout(press.current)
   useEffect(() => cancel, [])
-  return <article className={'relative rounded-2xl border shadow-sm ' +
+  return <article className={'relative rounded-2xl border shadow-sm max-lg:overflow-hidden ' +
     (selected ? 'border-blue-500 bg-[#EBF5FF] ring-1 ring-blue-500' : 'border-slate-200 bg-white dark:border-th-border/30 dark:bg-th-bg')}>
-    {!item.read && <span aria-hidden className="absolute left-0 inset-y-3 w-1 rounded-r bg-[#FFC507]" />}
+    {!item.read && <span aria-hidden className="absolute left-0 inset-y-3 w-1 rounded-r bg-[#FFC507] max-lg:inset-y-0 max-lg:rounded-none" />}
     <button type="button" disabled={locked} aria-label={item.title} aria-pressed={list.selecting ? selected : undefined}
-      className="flex w-full select-none items-start gap-2 rounded-2xl p-3 pl-4 text-left touch-pan-y sm:gap-3 sm:p-4"
+      className="flex w-full select-none items-start gap-2 rounded-2xl p-3 pl-4 text-left touch-pan-y sm:gap-3 sm:p-4 max-lg:gap-3 max-lg:p-3.5"
       onPointerDown={event => {
         held.current = false
         cancel()
@@ -82,28 +83,28 @@ export function NoticeCard({ item, list }: { item: InboxItem; list: NoticeList }
         if (held.current && e.detail !== 0) { held.current = false; return }
         void list.open(item)
       }}>
-      {list.selecting && (selected ? <SquareCheck className="mt-2 shrink-0 text-blue-700" /> : <Square className="mt-2 shrink-0 text-slate-400" />)}
-      <span className={'relative grid size-10 shrink-0 place-items-center ' + (selected ? 'text-slate-900' : 'text-slate-900 dark:text-th-fg')}>
-        <Icon size={26} className="icon-accent" />
-        {!item.read && <span className="absolute right-0.5 top-0.5 size-2.5 rounded-full bg-red-500 ring-2 ring-white" />}
+      {list.selecting && <span aria-hidden className={cn('mt-2 grid size-[22px] shrink-0 place-items-center rounded-full border-2 max-lg:mt-[11px]', selected ? 'border-blue-600 bg-blue-600 text-white' : 'border-slate-400')}>{selected && <IonCheckmark size={14} />}</span>}
+      <span className={cn('relative grid size-10 shrink-0 place-items-center max-lg:size-11 max-lg:rounded-[14px]', tone, box)}>
+        <Icon size={26} className="max-lg:size-5" />
+        {!item.read && <span className="absolute right-0.5 top-0.5 size-2.5 rounded-full bg-red-500 ring-2 ring-white max-lg:-right-0.5 max-lg:-top-0.5 max-lg:size-2" />}
       </span>
       <span className={'min-w-0 flex-1 ' + (selected ? 'text-slate-900' : 'text-slate-900 dark:text-th-fg')}>
         <span className={'flex items-start justify-between gap-2 ' + (!list.selecting ? 'pr-8' : '')}>
           <span className={'min-w-0 break-words text-sm ' + (item.read ? 'font-medium ' : 'font-bold ') +
             (expanded ? '' : 'line-clamp-2')}>{item.title}</span>
-          <span className="shrink-0 pt-0.5 text-[11px] opacity-70">{timeLabel(item.createdAt)}</span>
+          <span className="shrink-0 pt-0.5 text-[11px] opacity-70 max-lg:font-medium">{timeLabel(item.createdAt)}</span>
         </span>
-        {item.message && <span className={'mt-1.5 break-words text-[13px] leading-5 opacity-80 ' +
+        {item.message && <span className={'mt-1.5 break-words text-[13px] leading-5 opacity-80 max-lg:mt-1 max-lg:leading-[18px] ' +
           (expanded ? 'block whitespace-pre-wrap' : 'line-clamp-2')}>{item.message}</span>}
-        <span className="mt-2 inline-block rounded-lg bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-700">{label}</span>
+        <span className={cn('mt-2 inline-block rounded-lg bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-700 max-lg:px-2.5', chip, selected && 'dark:max-lg:text-slate-700')}>{label}</span>
       </span>
     </button>
     {!list.selecting && <button type="button" aria-label={item.title + ' bildirimini sil'} disabled={locked}
       className="absolute right-0 top-0 grid size-11 place-items-center text-slate-500 hover:text-red-600"
-      onClick={() => void list.update([item.id], true)}><X size={17}/></button>}
+      onClick={() => void list.update([item.id], true)}><IonClose size={16}/></button>}
     {item.message.length > 60 && <button type="button" aria-expanded={expanded} onClick={() => expand(!expanded)}
       className="absolute bottom-1 right-3 flex min-h-10 items-center gap-1 text-xs font-semibold text-amber-800 dark:text-amber-500">
-      {expanded ? <>Daha az göster <ChevronUp size={14}/></> : <>Devamını oku <ChevronDown size={14}/></>}
+      {expanded ? <>Daha az göster <IonChevronUp size={14}/></> : <>Devamını oku <IonChevronDown size={14}/></>}
     </button>}
   </article>
 }
@@ -117,19 +118,19 @@ export function InboxToolbar({ list, onClearAll, className = '' }: { list: Notic
   return <div className={className}>
     {selecting ? <>
       <button type="button" className={secondary} disabled={locked} onClick={() => list.pick(all ? [] : notifications.map(n=>n.id))}>
-        {all ? <SquareCheck size={16}/> : <Square size={16}/>}{all ? 'Hiçbiri' : 'Tümü'}
+        {all ? <IonCheckbox size={16}/> : <IonSquareOutline size={16}/>}{all ? 'Hiçbiri' : 'Tümü'}
       </button>
-      <span aria-label={selected.length + ' seçili'} className="rounded-full bg-blue-100 px-2 py-1 text-xs font-bold text-blue-800">{selected.length}</span>
+      <span aria-label={selected.length + ' seçili'} className="rounded-full bg-blue-100 px-2 py-1 text-xs font-bold text-blue-800 max-lg:rounded-xl max-lg:bg-blue-600 max-lg:px-2.5 max-lg:text-white">{selected.length}</span>
       {selected.length > 0 && <>
-        <button type="button" className={inboxMark} disabled={locked || !selectedUnread.length} onClick={() => void list.update(selectedUnread)}><CheckCheck size={16}/>Okundu</button>
-        <button type="button" className={inboxRemove} disabled={locked} onClick={() => void list.update(selected,true)}><Trash2 size={15}/>Sil</button>
+        <button type="button" className={inboxMark} disabled={locked || !selectedUnread.length} onClick={() => void list.update(selectedUnread)}><IonCheckmarkDone size={16}/>Okundu</button>
+        <button type="button" className={inboxRemove} disabled={locked} onClick={() => void list.update(selected,true)}><IonTrashOutline size={16}/>Sil</button>
       </>}
-      <button type="button" className={secondary + ' ml-auto'} aria-label="Seçimden çık" disabled={locked}
-        onClick={() => { list.pick([]); list.selectMode(false) }}><X size={18}/></button>
+      <button type="button" className={secondary + ' ml-auto max-lg:min-w-11 max-lg:bg-transparent max-lg:p-0'} aria-label="Seçimden çık" disabled={locked}
+        onClick={() => { list.pick([]); list.selectMode(false) }}><span className="grid place-items-center max-lg:size-7 max-lg:rounded-full max-lg:bg-slate-100 max-lg:text-slate-600"><IonClose size={18}/></span></button>
     </> : <>
-      <button type="button" className={secondary} disabled={locked} onClick={() => list.selectMode(true)}><SquareCheck size={16}/>Seç</button>
-      {unreadCount > 0 && <button type="button" className={inboxMark} disabled={locked} onClick={() => void list.markAllRead()}><CheckCheck size={16}/>Tümü Okundu</button>}
-      <button type="button" className={inboxRemove + ' ml-auto'} disabled={locked} onClick={onClearAll}><Trash2 size={15}/>Tümünü Sil</button>
+      <button type="button" className={secondary} disabled={locked} onClick={() => list.selectMode(true)}><IonCheckboxOutline size={16}/>Seç</button>
+      {unreadCount > 0 && <button type="button" className={inboxMark} disabled={locked} onClick={() => void list.markAllRead()}><IonCheckmarkDone size={16}/>Tümü Okundu</button>}
+      <button type="button" className={inboxRemove + ' lg:ml-auto'} disabled={locked} onClick={onClearAll}><IonTrashOutline size={16}/>Tümünü Sil</button>
     </>}
   </div>
 }
@@ -145,9 +146,9 @@ export function InboxEmpty({ loading, failed }: { loading: boolean; failed: bool
   if (failed) return null
   return <div className="grid h-full min-h-40 place-content-center justify-items-center gap-2 text-center">
     {loading ? <Loader label={INBOX_LOADING} /> : <>
-      <BellOff size={48} className="mb-2 text-slate-400"/>
-      <h3 className="font-bold">{INBOX_EMPTY_TITLE}</h3>
-      <p className="text-sm text-slate-500">{INBOX_EMPTY_TEXT}</p>
+      <span className="mb-2 grid place-items-center text-slate-400 max-lg:mb-3 max-lg:size-[100px] max-lg:rounded-full max-lg:bg-slate-100 dark:max-lg:bg-th-overlay/10"><IonNotificationsOff size={48} className="max-lg:size-14"/></span>
+      <h3 className="font-bold max-lg:text-lg">{INBOX_EMPTY_TITLE}</h3>
+      <p className="text-sm text-slate-500 dark:text-slate-400">{INBOX_EMPTY_TEXT}</p>
     </>}
   </div>
 }
@@ -163,12 +164,12 @@ export function ConfirmDelete({ total, cancel, confirm }: {total:number; cancel:
   return <dialog ref={ref} aria-labelledby="clear-inbox" className="m-auto w-[90vw] max-w-sm rounded-3xl bg-th-bg text-th-fg backdrop:bg-black/50"
     onCancel={cancel} onClick={e => { if (e.target === e.currentTarget) cancel() }}>
     <div className="space-y-4 p-6 text-center">
-      <Trash2 size={32} className="mx-auto text-red-600" />
-      <h3 className="text-lg font-bold" id="clear-inbox">Tüm Bildirimleri Sil</h3>
-      <p>{total} bildirim kalıcı olarak silinecek. Bu işlem geri alınamaz.</p>
+      <span className="mx-auto grid place-items-center text-red-600 max-lg:size-16 max-lg:rounded-full max-lg:bg-red-500/[0.08]"><IonTrash size={32} /></span>
+      <h3 className="text-lg font-bold max-lg:text-xl" id="clear-inbox">Tüm Bildirimleri Sil</h3>
+      <p className="max-lg:text-sm max-lg:text-slate-600 dark:max-lg:text-th-fg-sub">{total} bildirim kalıcı olarak silinecek. Bu işlem geri alınamaz.</p>
       <div className="grid grid-cols-2 gap-3">
-        <button type="button" className={secondary} onClick={cancel}>Vazgeç</button>
-        <button type="button" className={inboxRemove} onClick={confirm}>Tümünü Sil</button>
+        <button type="button" className={secondary + ' max-lg:min-h-12 max-lg:!rounded-[14px] max-lg:text-[15px]'} onClick={cancel}>Vazgeç</button>
+        <button type="button" className={inboxRemove + ' max-lg:min-h-12 max-lg:!rounded-[14px] max-lg:text-[15px]'} onClick={confirm}><IonTrashOutline size={18} className="lg:hidden"/>Tümünü Sil</button>
       </div>
     </div>
   </dialog>

@@ -101,11 +101,14 @@ test('chat body is checked strictly',()=>{
 // P17: the phone card with the quick messages, on the real component.
 const {createRenderer}=require('./_render.cjs')
 const React=require('react')
+// The page draws the app's bar (Geri through useGoBack) and the app's icons (components/icons/mobil): stand-ins, one type per icon.
+const shell={'@/components/panel/useGoBack':{useGoBack:()=>()=>{}},'@/components/icons/mobil':new Proxy({},{get:(_,name)=>'svg:'+String(name)})}
 function chat(props={}){
   const events=new EventTarget(),state={jwt:'mock'}
   const store={}
   const w=createRenderer({
     stubs:{
+      ...shell,
       '@/lib/mobil':{api:()=>new Promise(()=>{}),login(){},token:()=>state.jwt},
       '@/components/layout/MobileTabs':{QUICK_EVENT:'th-assistant-quick',QUICK_PANEL_ID:'assistant-quick',ASSISTANT_IMAGE:'/testbott.webp'},
       '@/components/panel/PanelPage':{default:({children})=>children},
@@ -123,8 +126,7 @@ const options=w=>w.find((n,parents)=>n.type==='button'&&inCard(n,parents)&&n.pro
 
 test('quick messages: a card on phones opened by th-assistant-quick; backdrop, Escape and a choice close it; inline from md',async()=>{
   const {w,events,state,send,card}=chat()
-  const {CalendarDays,Car,Tag,MapPin,Heart,Wallet}=w.load(require('node:path').resolve('src/components/icons/index.tsx'))
-  const QUICK_ICONS=[CalendarDays,Car,Tag,MapPin,Heart,Wallet]
+  const QUICK_ICONS=['IonCalendar','IonCar','IonPricetag','IonLocation','IonHeart','IonWallet'].map(name=>'svg:'+name)
   const told=[]
   events.addEventListener('th-assistant-quick',e=>told.push(e.detail))
   await w.settle()
@@ -182,6 +184,7 @@ async function listBox(props,wide){
   const w=createRenderer({
     stubs:{
       'react/jsx-runtime':{...runtime,jsx:attach(runtime.jsx),jsxs:attach(runtime.jsxs)},
+      ...shell,
       '@/lib/mobil':{api:()=>new Promise(()=>{}),login(){},token:()=>'mock'},
       '@/components/layout/MobileTabs':{QUICK_EVENT:'th-assistant-quick',QUICK_PANEL_ID:'assistant-quick',ASSISTANT_IMAGE:'/testbott.webp'},
       '@/components/panel/PanelPage':{default:({children})=>children},
@@ -226,6 +229,7 @@ test('/asistan from lg: picked files or a notice shorten the list, a reader at t
 const page=(api,saved,props={},guest=false)=>{
   const w=createRenderer({
     stubs:{
+      ...shell,
       '@/lib/mobil':{api,login(){},token:()=>'mock'},
       '@/components/layout/MobileTabs':{QUICK_EVENT:'th-assistant-quick',QUICK_PANEL_ID:'assistant-quick',ASSISTANT_IMAGE:'/testbott.webp'},
       '@/components/panel/PanelPage':{default:({children})=>children},
@@ -277,7 +281,7 @@ test('E06-05/06: the bot beside the title and the assistant answers, the typing 
   answer.resolve({response:'**Selam**',tool_used:'randevu'});await w.settle()
   assert.deepEqual(statuses(w),['İletildi'],'the typing bubble is gone and the tick is green')
   assert.equal(avatars(),3)
-  const rows=w.find(n=>/^flex gap-2 md:gap-3 justify-(start|end)$/.test(n.props.className||''))
+  const rows=w.find(n=>/^flex gap-2 max-lg:mb-1 max-lg:items-center md:gap-3 justify-(start|end)$/.test(n.props.className||''))
   assert.equal(rows.length,3,'greeting, the question, the answer')
   for(const row of rows)assert.equal(w.find((n,parents)=>n.type==='img'&&n.props.src==='/testbott.webp'&&parents.includes(row)).length,row.props.className.includes('justify-start')?1:0)
   await type('Tekrar');await submit()
@@ -292,6 +296,7 @@ test('the picker offers videos; a picked video shows a "Video" tile and is sent 
   const sent=[]
   const w=createRenderer({
     stubs:{
+      ...shell,
       '@/lib/mobil':{api:(path,method,body)=>{sent.push({path,method,body});return new Promise(()=>{})},login(){},token:()=>'mock'},
       '@/components/layout/MobileTabs':{QUICK_EVENT:'th-assistant-quick',QUICK_PANEL_ID:'assistant-quick',ASSISTANT_IMAGE:'/testbott.webp'},
       '@/components/panel/PanelPage':{default:({children})=>children},
@@ -322,6 +327,7 @@ test('a video or HEIC too big for the request is refused before it is read, with
   let reads=0
   const w=createRenderer({
     stubs:{
+      ...shell,
       '@/lib/mobil':{api:()=>new Promise(()=>{}),login(){},token:()=>'mock'},
       '@/components/layout/MobileTabs':{QUICK_EVENT:'th-assistant-quick',QUICK_PANEL_ID:'assistant-quick',ASSISTANT_IMAGE:'/testbott.webp'},
       '@/components/panel/PanelPage':{default:({children})=>children},
@@ -356,8 +362,9 @@ test('/asistan from lg: the list grows into the window (at least 240px) and scro
   // A zero basis: the conversation never makes the page taller. (0% would count as the content height here.)
   assert.deepEqual(lg,['lg:flex-[1_0_0px]','lg:min-h-[240px]','lg:max-h-none'])
   assert.deepEqual(frameLg,['lg:[&>div]:flex-auto'])
-  assert.equal(below,'rounded-2xl border border-th-border/30 p-4 space-y-3 overflow-y-auto min-h-0 flex-1 border-t-4 border-t-[#FFC507] md:flex-none md:min-h-[320px] md:max-h-[60vh] md:border-t md:border-t-th-border/30','below lg as before')
-  assert.equal(frameBelow,'flex h-[calc(100dvh_-_121px_-_env(safe-area-inset-bottom)_-_2rem)] flex-col md:contents [&>div]:flex [&>div]:h-full [&>div]:min-h-0 [&>div]:flex-col [&>div]:md:h-auto','below lg as before')
+  // Below lg the app's yellow top line sits on the composer (Assistant.tsx), and the bar is drawn by the page: 65px is the tab bar alone.
+  assert.equal(below,'rounded-2xl border border-th-border/30 p-4 space-y-3 overflow-y-auto min-h-0 flex-1 md:flex-none md:min-h-[320px] md:max-h-[60vh] max-md:rounded-none max-md:border-0 max-md:px-0 max-md:py-1','below lg')
+  assert.equal(frameBelow,'flex h-[calc(100dvh_-_65px_-_env(safe-area-inset-bottom)_-_2rem)] flex-col md:contents [&>div]:flex [&>div]:h-full [&>div]:min-h-0 [&>div]:flex-col [&>div]:md:h-auto','below lg')
   const small=await classes({compact:true})
   assert.equal(small.list.join(' '),'rounded-2xl border border-th-border/30 p-4 space-y-3 overflow-y-auto h-[42dvh]')
   assert.equal(small.frame,undefined)

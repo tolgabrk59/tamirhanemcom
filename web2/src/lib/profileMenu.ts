@@ -80,21 +80,21 @@ export function profileMenu(owner: boolean, payments: boolean, serviceType?: str
           { label: 'Servis İmkanları', href: '/isletmem/imkanlar', icon: 'sofa' },
           { label: 'Çalışma Saatleri', href: '/isletmem/calisma-saatleri', icon: 'clock' },
           ...(wash ? [{ label: 'Kapalı Saatler', href: '/isletmem/kapali-saatler', icon: 'lock' }] : []),
-          { label: wash ? 'Personel' : 'Teknisyen Yönetimi', href: '/isletmem/personel', icon: 'users' },
+          { label: wash ? 'Personel' : 'Teknisyen Yönetimi', href: '/isletmem/personel', icon: wash ? 'users' : 'engineer' },
         ],
       },
       {
         title: 'MÜŞTERİLER',
         items: [
-          { label: 'Geçmiş Randevular', href: '/profilim/randevular/gecmis', icon: 'calendar' },
-          ...(wash ? [] : [{ label: 'Geçmiş Servis Teklifleri', href: '/profilim/randevular#teklifler', icon: 'tag' }]),
+          { label: 'Geçmiş Randevular', href: '/profilim/randevular/gecmis', icon: 'today' },
+          ...(wash ? [] : [{ label: 'Geçmiş Servis Teklifleri', href: '/profilim/randevular#teklifler', icon: 'money' }]),
           { label: 'Servis İndirimleri', href: '/isletmem/indirimler', icon: 'tag' },
-          { label: 'Müşteri Yorumları', href: '/isletmem/yorumlar', icon: 'star' },
-          { label: 'Soru ve Yanıtlarım', href: '/isletmem/sorular', icon: 'chat' },
+          { label: 'Müşteri Yorumları', href: '/isletmem/yorumlar', icon: 'review' },
+          { label: 'Soru ve Yanıtlarım', href: '/isletmem/sorular', icon: 'forum' },
         ],
       },
       // Decision E31-06: not on mobile, but the only way an owner can correct their own name, e-mail and phone.
-      { ...SETTINGS, items: [EDIT_PROFILE, ...SETTINGS.items] },
+      { ...SETTINGS, items: [EDIT_PROFILE, ...SETTINGS.items.map(item => item.icon === 'help' ? { ...item, icon: 'agent' } : item)] },
     ]
   return [
     {
@@ -111,9 +111,9 @@ export function profileMenu(owner: boolean, payments: boolean, serviceType?: str
         { label: showOffers ? 'Favori Servislerim' : 'Favori Oto Yıkama Servislerim', href: '/profilim/favoriler', icon: 'heart' },
         ...(payments ? [{ label: 'Geçmiş Ödemelerim', href: '/profilim/odeme/gecmis', icon: 'card' }] : []),
         { label: 'Geçmiş Randevularım', href: '/profilim/randevular/gecmis', icon: 'calendar' },
-        ...(showOffers ? [{ label: 'Geçmiş Tekliflerim', href: '/profilim/teklifler?gecmis=1', icon: 'tag' }] : []),
-        { label: 'Yorum ve Beğenilerim', href: '/profilim/degerlendirmeler', icon: 'star' },
-        { label: 'Soru ve Yanıtlarım', href: '/profilim/sorular', icon: 'chat' },
+        ...(showOffers ? [{ label: 'Geçmiş Tekliflerim', href: '/profilim/teklifler?gecmis=1', icon: 'money' }] : []),
+        { label: 'Yorum ve Beğenilerim', href: '/profilim/degerlendirmeler', icon: 'like' },
+        { label: 'Soru ve Yanıtlarım', href: '/profilim/sorular', icon: 'quiz' },
       ],
     },
     SETTINGS,

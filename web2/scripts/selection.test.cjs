@@ -271,7 +271,8 @@ test('hizmet-sec: band, kept chat, search texts, result headings and the waiting
   assert.ok(sec.includes('<Loader label="Aranıyor..." className="flex justify-center" />') && sec.includes('&quot;{query}&quot; için sonuç bulunamadı</p>'),'loading (the shared spinner with the sr-only text) and empty texts')
   // Full width from md
   assert.match(sec,/<header className="[^"]*md:col-span-2/)
-  assert.match(sec,/<div className="[^"]*md:col-span-2[^"]*">\s*<Search /)
+  // 2026-12-28 (p23): the box leads with the app's own icon (MciCarWrench) instead of the lucide Search; the box and the input are as before.
+  assert.match(sec,/<div className="[^"]*md:col-span-2[^"]*">\s*<MciCarWrench [^>]*\/>\s*<input type="search" aria-label="Hizmet ara"/)
   assert.match(sec,/<p role="alert" className="[^"]*md:col-span-2[^"]*">\{message\}/)
   assert.match(sec,/<p className="[^"]*md:col-span-2[^"]*" role="status">\{moving\?<Loader size="small" label="Hizmet açılıyor…" status=\{false\} \/>:<Loader size="small" label="Hizmetler yükleniyor…" status=\{false\} \/>}/)
   assert.match(sec,/<section aria-label="Hizmet arama sonuçları" className="[^"]*md:col-span-2/)
@@ -288,7 +289,8 @@ test('hizmet-sec: band, kept chat, search texts, result headings and the waiting
   // does not fit the panel's 56 px top bar and 65 px tab bar (see the phone layout test below). sm keeps the old layout.
   assert.ok(sec.includes('relative aspect-[11/7] sm:aspect-[3/2] overflow-hidden') && sec.includes("{slide?<Link href=\"/firsatlar\""),'same-size placeholder and the picture link')
   assert.match(sec,/<clipPath id="th-slide-oval" clipPathUnits="objectBoundingBox"><path d="M0,0H1V0\.615Q0\.5,0\.654 0,0\.923Z"\/><\/clipPath>/,'the oval mask: flat on top, lower on the left')
-  assert.match(sec,/<Star size=\{12\} aria-hidden="true"\/>\{slide\.badge\|\|'Özel Kampanya'\}/,'the star badge with the mobile fallback')
+  // 2026-12-28 (p23): the star is the app's own outline star (Mci), 12px as before.
+  assert.match(sec,/<MciStarOutline size=\{12\} aria-hidden="true"\/>\{\s*slide\.badge\|\|'Özel Kampanya'\}/,'the star badge with the mobile fallback')
   assert.match(sec,/\{slide\.description\|\|slide\.subtitle\}<\/span>/,'description || subtitle as mobile shows it')
   assert.match(sec,/className="pointer-events-none absolute inset-x-5 top-\[calc\(100%-\d+px\)\] z-10 flex flex-col items-end gap-1[^"]*sm:relative sm:inset-x-auto sm:top-auto sm:-mt-14 sm:pb-12 md:-mt-16"/,'the text is one absolute column on the phone and the old flow block from sm, on the right, never blocking the picture link')
   assert.match(sec,/<div className="absolute -bottom-4 right-5 z-10 flex items-center gap-1\.5 rounded-full bg-\[#5A5A5A\]\/60[^"]*sm:bottom-2 sm:z-auto sm:py-1">\s*\{slides\.map\(\(s,i\)=><button[^>]*aria-current=\{index===i\} aria-label=\{i\+1\+'\. duyuru'\} onClick=\{\(\)=>setIndex\(i\)\}>/,'the page indicator at the bottom right, below the box on the phone and bottom-2 from sm, still buttons with their names')
@@ -299,7 +301,8 @@ test('hizmet-sec: band, kept chat, search texts, result headings and the waiting
   assert.ok(!sec.includes('>Hizmet seç</h1>'),'the old title is gone')
   // Waiting dialog
   const wait=fs.readFileSync(srcFile('src/components/ServiceWaitlist'),'utf8')
-  for(const text of ['Yakında Aktif','<Clock size={14}/>','Bu hizmet çok yakında aktif olacak.','Açıldığında size haber vermemizi ister misiniz?','Listedesiniz. Bu hizmet açıldığında size bildirim göndereceğiz.','Açılınca Bana Haber Ver','Haber Almak İçin Giriş Yapın','Kapat','Pencereyi kapat','const registrations = new Map<string, Promise<void>>()','hizmetTuru:mode'])assert.ok(wait.includes(text),'waitlist keeps/uses: '+text)
+  // 2026-12-28 (p23): the pill's clock is the app's own outline clock (Mci), 12px.
+  for(const text of ['Yakında Aktif','<MciClockOutline size={12} aria-hidden/>','Bu hizmet çok yakında aktif olacak.','Açıldığında size haber vermemizi ister misiniz?','Listedesiniz. Bu hizmet açıldığında size bildirim göndereceğiz.','Açılınca Bana Haber Ver','Haber Almak İçin Giriş Yapın','Kapat','Pencereyi kapat','const registrations = new Map<string, Promise<void>>()','hizmetTuru:mode'])assert.ok(wait.includes(text),'waitlist keeps/uses: '+text)
   assert.ok(wait.includes('id="waiting-title">{serviceNames[mode]}') && !wait.includes('{serviceLabels[mode]}'),'the dialog title uses the card name (Sigorta)')
   assert.equal(serviceNames.insurance,'Sigorta')
 })

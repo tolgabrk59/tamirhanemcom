@@ -6,23 +6,23 @@
   A grid, symmetric like the app's header: 44px for Geri, the title column, 44px for the one button PanelHeader keeps
   above the row at the right (z 45: the bell of a signed-in user, the login of a guest; its theme button stays on the
   tab roots only). So the title is centred on the screen, with 240px at 360 and 270px at 390. The title takes two
-  lines (18px) instead of being cut, its subtitle two; the page's actions get a second row, centred. So the bar is 80px
+  lines (20px) instead of being cut, its subtitle two; the page's actions get a second row, centred. So the bar is 88px
   at least and grows with its content: nothing has to know its height. From lg the row is the in-flow one. One node
   and one h1 for both widths: the server renders the same markup at every width.
   Sticky needs no scroll container of its own (overflow-x-clip on a box does not make one), and a transform on the box
   (a fade-in) holds a sticky child in place, unlike a fixed one. A titled page box has to be the first thing on its page.
 */
 // gap-y-0: the row's own gap-3 (12px, for the flex row from lg) must not open a gap under an empty actions row.
-export const PHONE_BAR = 'max-lg:sticky max-lg:top-0 max-lg:z-40 max-lg:grid max-lg:grid-cols-[44px_minmax(0,1fr)_44px] max-lg:grid-rows-[minmax(80px,auto)_auto] max-lg:gap-x-2 max-lg:gap-y-0 max-lg:px-2 max-lg:bg-gradient-to-b max-lg:from-[#FFD32E] max-lg:to-[#FFC507] max-lg:shadow-lg'
+export const PHONE_BAR = 'max-lg:sticky max-lg:top-0 max-lg:z-40 max-lg:grid max-lg:grid-cols-[44px_minmax(0,1fr)_44px] max-lg:grid-rows-[minmax(88px,auto)_auto] max-lg:gap-x-2 max-lg:gap-y-0 max-lg:px-2 max-lg:bg-gradient-to-b max-lg:from-[#FFD32E] max-lg:to-[#FFC507] max-lg:shadow-lg'
 /** The row bleeds to the screen edges: the page box's own side padding (px-4, px-6 from md), given back below lg. */
 export const PHONE_BLEED = 'max-lg:-mx-4 md:max-lg:-mx-6'
 /** Round 44px Geri of the titled bar (the app: rgba(255,255,255,.25) on yellow). From lg the row draws its own arrow. */
-export const PHONE_BACK = 'lg:hidden max-lg:col-start-1 max-lg:row-start-1 max-lg:self-center max-lg:flex shrink-0 items-center justify-center w-11 h-11 rounded-full bg-white/25 text-[#4A4A4A]'
+export const PHONE_BACK = 'lg:hidden max-lg:col-start-1 max-lg:row-start-1 max-lg:self-center max-lg:flex shrink-0 items-center justify-center w-11 h-11 rounded-full border border-white/30 bg-white/25 text-[#5A5A5A]'
 /** Title column of the grid: centred, two lines at most; py-2 keeps 8px of the yellow above and below it when the title
- *  and its subtitle take two lines each (88px): the row grows past 80px with them instead of filling edge to edge. */
+ *  and its subtitle take two lines each (88px): the row grows past 88px with them instead of filling edge to edge. */
 export const PHONE_TITLE_BLOCK = 'max-lg:col-start-2 max-lg:row-start-1 max-lg:self-center max-lg:py-2 max-lg:text-center'
-export const PHONE_H1 = 'max-lg:text-lg max-lg:leading-6 max-lg:font-bold max-lg:line-clamp-2'
-export const PHONE_SUB = 'max-lg:line-clamp-2 max-lg:leading-5'
+export const PHONE_H1 = 'max-lg:text-xl max-lg:leading-6 max-lg:font-bold max-lg:tracking-[-0.5px] max-lg:line-clamp-2'
+export const PHONE_SUB = 'max-lg:line-clamp-2 max-lg:mt-0.5 max-lg:text-[13px] max-lg:font-medium max-lg:leading-[18px]'
 /** Title and subtitle on the yellow ground: #5A5A5A is 4.35:1 on #FFC507, #4A4A4A 5.59:1. */
 export const PHONE_TITLE = 'max-lg:text-[#4A4A4A]'
 /** The actions' row: under the title, over the whole width, centred. */

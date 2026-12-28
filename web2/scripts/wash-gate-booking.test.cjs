@@ -517,16 +517,20 @@ test('AppointmentList: no flag read; a past wash appointment always rebooks with
   assert.ok(!list.includes('service-flags'), 'no direct flag request')
   const rows = list.indexOf('const cards = (')
   assert.ok(rows > 0, 'the rows are found')
-  // The rebooking block as the row renders it (JSX compiled to h()).
+  // The rebooking block as the row renders it (JSX compiled to h()); the card look (DUGME) and the phone icons of the block
+  // are constants of its module, handed in here as the list's own (btn, plainLg) ones are.
   const start = list.indexOf("if (!done || owner || !a.serviceId) return null")
   assert.ok(start > rows, 'the block lives inside the rows')
   const block = list.slice(start, list.indexOf('</Link>', start) + '</Link>'.length)
   assert.ok(!/washOpen|enabled/.test(block), 'no flag gate precedes the link')
-  const render = new Function(transpile('function __f(a, done, owner, h, Link, btn, plainLg, confirm){' + block + '}',
+  const cardModule = read(appPath('profilim/randevular/RandevuKarti.tsx'))
+  const DUGME = cardModule.match(/export const DUGME = '([^']*)'/)[1]
+  const icon = () => null
+  const render = new Function(transpile('function __f(a, done, owner, h, Link, btn, plainLg, confirm, DUGME, IonRefresh, IonRefreshCircle, pastView, reviewable){' + block + '}',
     { jsx: ts.JsxEmit.React, jsxFactory: 'h' }) + ';return __f')()
   const h = (type, props, ...children) => ({ type, props, children })
   const rebook = (row, done = true, owner = false) => {
-    const node = render(row, done, owner, h, 'Link', 'btn', '', () => true)
+    const node = render(row, done, owner, h, 'Link', 'btn', '', () => true, DUGME, icon, icon, false, {})
     return node ? node.props.href : null
   }
   const washRow = { serviceId: 12, serviceName: 'Parlak Yıkama', serviceKeys: ['dis_yikama', 'ic_yikama'] }
@@ -540,6 +544,6 @@ test('AppointmentList: no flag read; a past wash appointment always rebooks with
   assert.equal(rebook(washRow, false), null, 'an active appointment has no rebooking')
   assert.equal(rebook(washRow, true, true), null, 'the owner never sees it')
   assert.equal(rebook({ serviceKeys: ['dis_yikama'] }), null, 'no business, no link')
-  assert.match(list, /return <Link[^\n]*href=\{'\/randevu\?serviceId=' \+ a\.serviceId[^\n]*\n[^\n]*\n\s+Yeniden Al/, 'the link shape is unchanged')
+  assert.match(list, /return <Link[^\n]*href=\{'\/randevu\?serviceId=' \+ a\.serviceId[^\n]*\n[^\n]*\n\s+\{pastView \? <IonRefresh[^\n]*Yeniden Al/, 'the link shape is unchanged (a card button since the phone-parity pass)')
   assert.ok(block.includes("confirm('Yeniden Randevu\\n' + (a.serviceName || 'Oto Yıkama'))"), 'the confirmation is kept')
 })

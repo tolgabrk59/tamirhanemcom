@@ -5,20 +5,11 @@ import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { motion, AnimatePresence } from 'framer-motion'
+import { ExternalLink } from '@/components/icons'
 import {
-  X,
-  Star,
-  MapPin,
-  Shield,
-  Truck,
-  Wrench,
-  ChevronDown,
-  ChevronUp,
-  ExternalLink,
-  Calendar,
-  Car,
-  CheckCircle2,
-} from '@/components/icons'
+  IonCarSport, IonCheckmarkCircle, IonClose, MciCalendarCheck, MciCarWrench, MciChevronDown, MciChevronUp, MciMapMarker, MciNavigationVariant,
+  MciShieldCheck, MciStar, MciTowTruck,
+} from '@/components/icons/mobil'
 import { cn } from '@/lib/utils'
 import { isServiceOpen } from '@/lib/service-utils'
 import { getServiceBookingInfo, ornekIsletmeMi } from '@/lib/serviceAvailability'
@@ -147,7 +138,7 @@ export default function ServiceDetailPanel({ service, isOpen, onClose, washKey, 
                 aria-label="Servis detaylarını kapat"
                 className="p-2 rounded-lg hover:bg-th-overlay/[0.06] text-th-fg-sub hover:text-th-fg transition-colors"
               >
-                <X className="w-5 h-5" />
+                <IonClose aria-hidden className="w-5 h-5" />
               </button>
             </div>
 
@@ -165,7 +156,7 @@ export default function ServiceDetailPanel({ service, isOpen, onClose, washKey, 
                   />
                 ) : (
                   <div className="absolute inset-0 bg-gradient-to-br from-th-bg-alt to-th-bg-alt flex items-center justify-center">
-                    <Wrench className="w-16 h-16 text-th-fg-muted" />
+                    <MciCarWrench aria-hidden className="w-16 h-16 text-th-fg-muted" />
                   </div>
                 )}
                 {/* Gradient overlay */}
@@ -195,7 +186,7 @@ export default function ServiceDetailPanel({ service, isOpen, onClose, washKey, 
                 {service.is_official_service && (
                   <div className="absolute top-3 left-3">
                     <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-brand-500/20 text-brand-400 border border-brand-500/30 backdrop-blur-md">
-                      <Shield className="w-3.5 h-3.5" />
+                      <MciShieldCheck aria-hidden className="w-3.5 h-3.5" />
                       Yetkili Servis
                     </span>
                   </div>
@@ -211,7 +202,7 @@ export default function ServiceDetailPanel({ service, isOpen, onClose, washKey, 
                   </h3>
                   {service.rating && (
                     <div className="inline-flex items-center gap-2 bg-brand-500/10 border border-brand-500/20 px-3 py-1.5 rounded-full">
-                      <Star className="w-4 h-4 text-brand-500 fill-brand-500" />
+                      <MciStar aria-hidden className="w-4 h-4 text-brand-500" />
                       <span className="font-bold text-th-fg">
                         {service.rating.toFixed(1).replace('.', ',')}
                       </span>
@@ -226,7 +217,7 @@ export default function ServiceDetailPanel({ service, isOpen, onClose, washKey, 
                 <div className="bg-th-overlay/[0.03] border border-th-border/[0.06] rounded-xl p-4">
                   <div className="flex items-start gap-3">
                     <div className="grid size-9 place-items-center shrink-0">
-                      <MapPin className="size-[26px] text-th-fg icon-accent" />
+                      <MciMapMarker aria-hidden className="size-[26px] text-th-fg" />
                     </div>
                     <div>
                       <h4 className="font-semibold text-th-fg text-sm mb-1">Konum</h4>
@@ -241,7 +232,7 @@ export default function ServiceDetailPanel({ service, isOpen, onClose, washKey, 
                           className="inline-flex items-center gap-1 text-brand-400 text-sm hover:text-brand-300 transition-colors mt-2"
                         >
                           Yol tarifi
-                          <ExternalLink className="w-3 h-3" />
+                          <MciNavigationVariant aria-hidden className="w-3 h-3" />
                         </a>
                       )}
                     </div>
@@ -272,12 +263,12 @@ export default function ServiceDetailPanel({ service, isOpen, onClose, washKey, 
                           {showAllCategories ? (
                             <>
                               Daha az göster
-                              <ChevronUp className="w-3 h-3" />
+                              <MciChevronUp aria-hidden className="w-3 h-3" />
                             </>
                           ) : (
                             <>
                               +{service.categories.length - 8} daha
-                              <ChevronDown className="w-3 h-3" />
+                              <MciChevronDown aria-hidden className="w-3 h-3" />
                             </>
                           )}
                         </button>
@@ -295,7 +286,7 @@ export default function ServiceDetailPanel({ service, isOpen, onClose, washKey, 
                     <div className="bg-brand-500/10 border border-brand-500/20 rounded-xl p-4">
                       <div className="flex items-center gap-3">
                         <div className="grid size-9 place-items-center shrink-0">
-                          <CheckCircle2 className="size-[26px] text-th-fg icon-accent" />
+                          <IonCheckmarkCircle aria-hidden className="size-[26px] text-th-fg" />
                         </div>
                         <div>
                           <span className="font-semibold text-brand-400 text-sm">
@@ -323,7 +314,7 @@ export default function ServiceDetailPanel({ service, isOpen, onClose, washKey, 
                             key={idx}
                             className="inline-flex items-center gap-1.5 bg-th-overlay/[0.04] border border-th-border/[0.08] text-th-fg text-xs px-3 py-1.5 rounded-full"
                           >
-                            <Car className="w-3.5 h-3.5 text-th-fg-muted" />
+                            <IonCarSport aria-hidden className="w-3.5 h-3.5 text-th-fg-muted" />
                             {brandName}
                           </span>
                         )
@@ -336,12 +327,12 @@ export default function ServiceDetailPanel({ service, isOpen, onClose, washKey, 
                           {showAllBrands ? (
                             <>
                               Daha az göster
-                              <ChevronUp className="w-3 h-3" />
+                              <MciChevronUp aria-hidden className="w-3 h-3" />
                             </>
                           ) : (
                             <>
                               +{service.supported_vehicles.length - 12} daha
-                              <ChevronDown className="w-3 h-3" />
+                              <MciChevronDown aria-hidden className="w-3 h-3" />
                             </>
                           )}
                         </button>
@@ -357,13 +348,13 @@ export default function ServiceDetailPanel({ service, isOpen, onClose, washKey, 
                   <div className="grid grid-cols-2 gap-3">
                     {service.provides_roadside_assistance && (
                       <div className="bg-th-overlay/[0.03] border border-th-border/[0.06] rounded-xl p-4 text-center">
-                        <Truck className="w-7 h-7 text-th-fg icon-accent mx-auto mb-1.5" />
+                        <MciTowTruck aria-hidden className="w-7 h-7 text-th-fg mx-auto mb-1.5" />
                         <span className="text-xs font-medium text-th-fg">Yol Yardımı</span>
                       </div>
                     )}
                     {service.is_official_service && (
                       <div className="bg-th-overlay/[0.03] border border-th-border/[0.06] rounded-xl p-4 text-center">
-                        <Shield className="w-7 h-7 text-th-fg icon-accent mx-auto mb-1.5" />
+                        <MciShieldCheck aria-hidden className="w-7 h-7 text-th-fg mx-auto mb-1.5" />
                         <span className="text-xs font-medium text-th-fg">Yetkili Servis</span>
                       </div>
                     )}
@@ -408,7 +399,7 @@ export default function ServiceDetailPanel({ service, isOpen, onClose, washKey, 
                 href={`/randevu?servis=${encodeURIComponent(service.name)}&servis_id=${service.id}`+(bookingTip ? '&tip='+encodeURIComponent(bookingTip) : '')+(selected ? '&'+selected : '')}
                 className="flex items-center justify-center gap-2 w-full btn-gold py-4 rounded-xl text-sm font-bold shadow-glow hover:shadow-glow-lg transition-all hover:scale-[1.02]"
               >
-                <Calendar className="w-5 h-5" />
+                <MciCalendarCheck aria-hidden className="w-5 h-5" />
                 Randevu Al
               </BookingLink> : <button disabled className="w-full rounded-xl bg-th-overlay/5 px-3 py-4 font-semibold text-th-fg-sub">
                 {ctaLabel}

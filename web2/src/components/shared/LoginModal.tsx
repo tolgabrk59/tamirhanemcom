@@ -11,11 +11,12 @@ import OtpStep from './OtpStep'
 import { LegalLink } from './LegalReader'
 import { LOGIN_FAILED, LOGIN_OFFLINE, LOGIN_SUCCESS, PHOTO_FAILED, PostRegisterVehicle, RegisterPhoto, WELCOME, uploadRegisterPhoto } from './RegisterSteps'
 import { motion, AnimatePresence } from 'framer-motion'
+import { Loader2 } from '@/components/icons'
 import {
-  X, Eye, EyeOff, LogIn, UserPlus,
-  Loader2, AlertCircle, User, Lock, Mail, Phone, Car, Gift, CheckCircle2, XCircle,
-  Building2, KeyRound, ChevronDown, ChevronRight, MapPin,
-} from '@/components/icons'
+  IonAlertCircle, IonAtOutline, IonBusiness, IonCalendarOutline, IonCallOutline, IonCarSport, IonCheckmarkCircle, IonChevronDown,
+  IonChevronForward, IonClose, IonCloseCircle, IonConstruct, IonEyeOffOutline, IonEyeOutline, IonGiftOutline, IonKey, IonLocationOutline,
+  IonLockClosedOutline, IonLogIn, IonMailOutline, IonPersonAdd, IonPersonOutline, IonShieldCheckmark, IonWarning, MciArrowLeft, MciCarKey,
+} from '@/components/icons/mobil'
 import { cn } from '@/lib/utils'
 import {
   ageOn, availabilityState, CHECK_UNREACHABLE, cleanPassword, cleanReferralCode, cleanUsername, formatPhone, loginInputError, referralState, referralToSend,
@@ -60,6 +61,10 @@ const credentialKey = (c: SocialCredential) => c.provider+'|'+String(c.kayitBile
 const SERVICE_TYPES: Record<string, string> = {
   car_wash: 'Oto Yıkama', industrial: 'Sanayi', roadside: 'Yol Yardım', car_rental: 'Araç Kiralama', insurance: 'Sigorta',
 }
+// Their icons (SignIn getServiceTypeIcon).
+const SERVICE_ICONS: Record<string, typeof IonBusiness> = {
+  car_wash: IonCarSport, industrial: IonConstruct, roadside: IonWarning, car_rental: IonKey, insurance: IonShieldCheckmark,
+}
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const TITLE_ID = 'login-modal-title'
 // Ids of the two register fields whose inline error is tied to the input (aria-describedby) and announced.
@@ -69,10 +74,20 @@ const PHONE_ERROR_ID = 'register-phone-error'
 const SUBMIT = 'auth-button auth-stripe bg-[#FFC507] text-[#353535]'
 const SWITCH = 'auth-button auth-stripe bg-[#555] text-white'
 
+// Phone look (below lg) of the app's GlobalHeader and of the fields of SignIn.tsx (inputWrapper) and SignUp.tsx (inputRowModern).
+// The yellow of the app is too pale for text on white: links take amber-800, placeholders a grey of 4.5:1.
+const PHONE_HEAD = 'lg:hidden sticky top-0 z-10 flex min-h-[88px] flex-col items-center justify-center bg-gradient-to-b from-[#FFD32E] to-[#FFC507] px-[74px] py-2 text-center text-[#4A4A4A] shadow-lg'
+const PHONE_LOGIN = 'max-lg:h-12 max-lg:border-[1.5px] max-lg:bg-[#F9FAFB] max-lg:pl-11 max-lg:focus:border-[#FFC107] max-lg:focus:bg-white dark:max-lg:bg-th-overlay/5 dark:max-lg:focus:bg-th-overlay/5 max-lg:placeholder:text-gray-500 dark:max-lg:placeholder:text-th-fg-sub'
+const PHONE_REGISTER = 'max-lg:h-12 max-lg:bg-[#F3F4F6] dark:max-lg:bg-th-overlay/5 max-lg:placeholder:text-[#676E7C] dark:max-lg:placeholder:text-th-fg-sub'
+const LOGIN_ICON = 'absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-th-fg-muted pointer-events-none max-lg:left-3.5 max-lg:size-5 max-lg:text-gray-500 dark:max-lg:text-th-fg-sub max-lg:[div:focus-within>&]:text-[#FFC107]'
+const REGISTER_ICON = 'absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-th-fg-muted pointer-events-none max-lg:size-[18px] max-lg:text-[#FFC107]'
+const EYE = 'absolute right-3 top-1/2 -translate-y-1/2 text-th-fg-muted hover:text-th-fg transition-colors max-lg:right-0 max-lg:flex max-lg:size-11 max-lg:items-center max-lg:justify-center max-lg:text-gray-500 dark:max-lg:text-th-fg-sub'
+const LOGIN_LABEL = 'text-xs font-medium text-th-fg-sub max-lg:block max-lg:text-[13px] max-lg:font-semibold max-lg:text-th-fg'
+
 // With an id the text is the field's announced error (role="alert" fires once, when it appears;
 // the node stays the same while the text does, so typing does not repeat it); without one it is a plain hint.
 function FieldError({ text, id }: { text: string | false; id?: string }) {
-  return text ? <p id={id} role={id ? 'alert' : undefined} className="text-xs text-red-400">{text}</p> : null
+  return text ? <p id={id} role={id ? 'alert' : undefined} className="text-xs text-red-600 dark:text-red-400">{text}</p> : null
 }
 
 interface ThUser { id: number; username: string; jwt: string; name?: string; email?: string; phone?: string; firstName?: string; lastName?: string }
@@ -826,37 +841,41 @@ export default function LoginModal({
             role="dialog"
             aria-modal="true"
             aria-labelledby={TITLE_ID}
-            className="relative w-full max-w-md outline-none max-h-[92vh] overflow-y-auto bg-th-bg border border-th-border/10 rounded-2xl shadow-2xl max-md:h-full max-md:max-h-none max-md:max-w-none max-md:rounded-none max-md:border-0"
+            className="relative w-full max-w-md outline-none max-h-[92vh] overflow-y-auto bg-th-bg border border-th-border/10 rounded-2xl shadow-2xl max-md:h-full max-md:max-h-none max-md:max-w-none max-md:rounded-none max-md:border-0 max-lg:bg-[#F8FAFC] dark:max-lg:bg-th-bg"
           >
             <button
               type="button"
               onClick={dismiss}
-              className="absolute top-3 right-3 z-10 w-11 h-11 rounded-lg flex items-center justify-center text-th-fg-muted hover:text-th-fg hover:bg-th-overlay/8 transition-colors"
+              className="absolute top-3 right-3 z-10 w-11 h-11 rounded-lg flex items-center justify-center text-th-fg-muted hover:text-th-fg hover:bg-th-overlay/8 transition-colors max-lg:sticky max-lg:right-auto max-lg:top-[22px] max-lg:z-20 max-lg:-mb-[66px] max-lg:ml-5 max-lg:mt-[22px] max-lg:rounded-full max-lg:border max-lg:border-white/30 max-lg:bg-white/25 max-lg:text-[#5A5A5A] max-lg:hover:bg-white/40 max-lg:hover:text-[#5A5A5A]"
               aria-label="Kapat"
             >
-              <X className="w-4 h-4" />
+              <MciArrowLeft className="lg:hidden" />
+              <IonClose className="hidden w-5 h-5 lg:block" />
             </button>
 
             {choice ? (
-              <div className="p-6 space-y-4">
-                <p>{pickerName ? `Hoş Geldiniz, ${pickerName}!` : 'Hoş Geldiniz!'}</p>
+              <div className="p-6 space-y-4 max-lg:space-y-3 max-lg:px-5 max-lg:pb-8 max-lg:pt-0">
+                <div className="space-y-4 max-lg:-mx-5 max-lg:flex max-lg:min-h-[88px] max-lg:flex-col max-lg:items-center max-lg:justify-center max-lg:space-y-1 max-lg:border-b-2 max-lg:border-[#FFC507] max-lg:bg-gradient-to-b max-lg:from-[#FFD32E] max-lg:to-[#FFC507] max-lg:px-[74px] max-lg:py-3 max-lg:text-center max-lg:text-[#4A4A4A]">
+                <p className="max-lg:text-sm max-lg:font-medium">{pickerName ? `Hoş Geldiniz, ${pickerName}!` : 'Hoş Geldiniz!'}</p>
                 <h2 id={TITLE_ID} className="text-xl font-bold">Servisinizi Seçin</h2>
+                </div>
                 {choice.account.services?.map(service => (
                   <button type="button" key={service.id}
-                    className="flex w-full items-center gap-3 rounded-xl border border-th-border/20 p-3 text-left hover:border-brand-500"
+                    className="flex w-full items-center gap-3 rounded-xl border border-th-border/20 p-3 text-left hover:border-brand-500 max-lg:rounded-2xl max-lg:border-[1.5px] max-lg:bg-white max-lg:p-4 dark:max-lg:bg-th-overlay/5"
                     onClick={() => finishLogin(choice.user, choice.previous, {account: choice.account, id: service.id})}>
+                    <span aria-hidden className="lg:hidden h-14 w-1 shrink-0 rounded-sm bg-[#FFC107]" />
                     {service.picture
                       // eslint-disable-next-line @next/next/no-img-element -- small Strapi photo, as in the other lists
-                      ? <img src={service.picture} alt="" className="h-12 w-12 shrink-0 rounded-xl object-cover" />
-                      : <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand-500/15 text-brand-500"><Building2 className="h-6 w-6" /></span>}
+                      ? <img src={service.picture} alt="" className="h-12 w-12 shrink-0 rounded-xl object-cover max-lg:size-14 max-lg:rounded-2xl max-lg:border-2 max-lg:border-[#FFC107]/20" />
+                      : <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand-500/15 text-brand-500 max-lg:size-14 max-lg:rounded-2xl"><IonBusiness className="h-6 w-6" /></span>}
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-semibold">{service.name}</span>
+                      <span className="block truncate font-semibold max-lg:font-bold">{service.name}</span>
                       <span className="mt-1 flex items-center gap-2 text-xs text-th-fg-sub">
-                        <span className="shrink-0 rounded-full bg-brand-500/15 px-2 py-0.5 font-medium">{SERVICE_TYPES[service.service_type ?? ''] ?? 'Servis'}</span>
-                        {service.location && <span className="flex min-w-0 items-center gap-1"><MapPin className="h-3 w-3 shrink-0" /><span className="truncate">{service.location}</span></span>}
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand-500/15 px-2 py-0.5 font-medium max-lg:rounded-md max-lg:py-1 max-lg:text-[11px] max-lg:font-semibold max-lg:text-amber-800 dark:max-lg:text-brand-500">{(() => { const Icon = SERVICE_ICONS[service.service_type ?? ''] ?? IonBusiness; return <Icon aria-hidden size={12} className="lg:hidden" /> })()}{SERVICE_TYPES[service.service_type ?? ''] ?? 'Servis'}</span>
+                        {service.location && <span className="flex min-w-0 items-center gap-1"><IonLocationOutline className="h-3 w-3 shrink-0" /><span className="truncate">{service.location}</span></span>}
                       </span>
                     </span>
-                    <ChevronRight className="h-5 w-5 shrink-0 text-brand-500" />
+                    <span className="grid shrink-0 place-items-center text-brand-500 max-lg:size-9 max-lg:rounded-xl max-lg:bg-[#FFC107]/10"><IonChevronForward className="h-5 w-5" /></span>
                   </button>
                 ))}
               </div>
@@ -865,7 +884,7 @@ export default function LoginModal({
               /* The vehicle step without a session (Onboarding.tsx:2379-2383, 3879-3915): the app's "Hesap Gerekli" window. */
               <div className="px-6 py-8 space-y-4 text-center" data-account-required>
                 <div className="mx-auto w-16 h-16 rounded-full bg-brand-500/15 flex items-center justify-center">
-                  <Car className="w-8 h-8 text-amber-800 dark:text-brand-500" />
+                  <MciCarKey className="w-8 h-8 text-amber-800 dark:text-brand-500" />
                 </div>
                 <h2 id={TITLE_ID} className="text-xl font-bold text-th-fg">Hesap Gerekli</h2>
                 <p className="text-sm text-th-fg-sub">Aracınızı kaydedebilmek ve TamirHanem&apos;in tüm özelliklerinden faydalanabilmek için hesap oluşturmanız gerekmektedir.</p>
@@ -873,7 +892,7 @@ export default function LoginModal({
                   <button type="button" onClick={closeWelcome} className="flex-1 py-2.5 px-3 text-sm rounded-xl border border-th-border/20 text-th-fg-sub hover:text-th-fg transition-colors">
                     Şimdilik Geç
                   </button>
-                  <button type="button" onClick={createAccount} className="flex-1 btn-gold py-2.5 text-sm rounded-xl">
+                  <button type="button" onClick={createAccount} className="flex-1 btn-gold py-2.5 text-sm rounded-xl max-lg:!text-[#353535]">
                     Hesap Oluştur
                   </button>
                 </div>
@@ -881,49 +900,54 @@ export default function LoginModal({
               ) : (
               /* The app's vehicle step inside the window (Onboarding.tsx:3560-3807): the garage's post-register form. */
               <div className="px-6 py-8 space-y-4 text-center">
-                <div className="mx-auto w-16 h-16 rounded-full bg-green-500 flex items-center justify-center">
-                  <CheckCircle2 className="w-9 h-9 text-white" />
-                </div>
-                <h2 id={TITLE_ID} className="text-xl font-bold text-th-fg">{welcomeTitle}</h2>
+                <IonCheckmarkCircle aria-hidden className="mx-auto size-16 text-green-600 dark:text-green-500" />
+                <h2 id={TITLE_ID} className="text-xl font-bold text-th-fg max-lg:text-lg max-lg:font-extrabold">{welcomeTitle}</h2>
                 <p className="text-sm font-medium text-th-fg">{welcomeName ? `Hoş Geldin, ${welcomeName}! 🎉` : 'Hoş Geldin! 🎉'}</p>
                 <p className="text-sm text-th-fg-sub">{welcomeMessage}</p>
                 {photoNote && <p role="status" className="text-xs text-amber-800 dark:text-brand-500">{photoNote}</p>}
-                <div className="rounded-xl border border-th-border/10 p-3">
+                <div className="rounded-xl border border-th-border/10 p-3 max-lg:rounded-[20px] max-lg:bg-white max-lg:p-4 dark:max-lg:bg-th-overlay/5">
                   <PostRegisterVehicle jwt={token()} onSaved={vehicleSaved} />
                 </div>
-                <button type="button" onClick={closeWelcome} className="w-full text-sm text-th-fg-muted hover:text-th-fg transition-colors">
+                <button type="button" onClick={closeWelcome} className="w-full text-sm text-th-fg-muted hover:text-th-fg transition-colors max-lg:min-h-11 max-lg:text-[13px] max-lg:font-semibold max-lg:text-th-fg-sub max-lg:underline">
                   Daha sonra ekleyeceğim
                 </button>
               </div>
               )
             ) : (<>
             {/* Üst - Logo + Sekmeler */}
-            <div className="px-6 pt-6 pb-4">
+            {/* Phone: the app's yellow header, then the logo (SignIn.tsx:576-619, SignUp.tsx:1130-1153). No tabs there: the grey button under each form changes the side. */}
+            <div className="px-6 pt-6 pb-4 max-lg:contents">
               {/* Logo */}
-              <div id={TITLE_ID} className="mb-5">
-              <div className="flex items-center gap-2">
+              <div id={TITLE_ID} className="mb-5 max-lg:contents">
+              <div className={PHONE_HEAD}>
+                <p className="text-xl font-bold leading-6 tracking-[-0.5px]">{socialPending ? 'Profili Tamamla' : tab === 'login' ? 'Giriş Yap' : 'Hesap Oluştur'}</p>
+                <p className="mt-0.5 text-[13px] font-medium leading-[18px]">{socialPending ? SOCIAL_PROVIDER[socialPending.provider] + ' hesabınızla devam edin' : tab === 'login' ? 'Hesabınıza güvenle erişin' : 'Bilgilerinizi girerek hızlıca kayıt olun'}</p>
+              </div>
+              {/* eslint-disable-next-line @next/next/no-img-element -- one small local file, drawn on the phone only */}
+              {!socialPending && <img src="/brand-logo.png" alt="" className={cn('mx-auto mt-6 lg:hidden', tab === 'login' ? 'mb-6 size-[72px]' : 'mb-2.5 size-16')} />}
+              <div className="flex items-center gap-2 max-lg:hidden">
                 <div className="w-8 h-8 rounded-lg bg-brand-500 flex items-center justify-center shadow-md shadow-brand-500/30">
                   <span className="text-brand-950 font-display font-black text-sm leading-none">t</span>
                 </div>
                 <span className="font-display font-bold text-th-fg">TamirHanem</span>
               </div>
               {socialLink && (
-                <div className="mt-2">
+                <div className="mt-2 max-lg:mx-5 max-lg:-mt-2 max-lg:mb-4 max-lg:text-center">
                   <h2 className="text-lg font-bold text-th-fg">Bu e-postayla bir hesabınız var</h2>
                   <p id={LINK_TEXT_ID} className="text-sm text-th-fg-sub">{SOCIAL_PROVIDER[socialLink.provider]} ile girebilmek için şifrenizi bir kez girin, hesaplarınızı bağlayalım.</p>
                 </div>
               )}
-              {tab === 'login' && !socialPending && !socialLink && <p className="mt-2 text-sm text-th-fg-sub">Hesabınıza güvenle erişin</p>}
+              {tab === 'login' && !socialPending && !socialLink && <p className="mt-2 text-sm text-th-fg-sub max-lg:hidden">Hesabınıza güvenle erişin</p>}
               {tab === 'register' && !socialPending && regStep === 'form' && (
-                <div className="mt-2">
+                <div className="mt-2 max-lg:mb-3 max-lg:mt-0 max-lg:text-center">
                   <h2 className="text-lg font-bold text-th-fg">Yeni Hesap Oluşturun</h2>
-                  <p className="text-sm text-th-fg-sub">Bilgilerinizi girerek hızlıca kayıt olun</p>
+                  <p className="text-sm text-th-fg-sub max-lg:hidden">Bilgilerinizi girerek hızlıca kayıt olun</p>
                 </div>
               )}
               </div>
 
               {/* Sekmeler */}
-              <div className="flex bg-th-overlay/[0.04] border border-th-border/10 rounded-xl p-1 gap-1">
+              <div className="flex bg-th-overlay/[0.04] border border-th-border/10 rounded-xl p-1 gap-1 max-lg:hidden">
                 <button
                   type="button"
                   onClick={() => switchTab('login')}
@@ -935,7 +959,7 @@ export default function LoginModal({
                       : 'text-th-fg-sub hover:text-th-fg'
                   )}
                 >
-                  <LogIn className="w-3.5 h-3.5" />
+                  <IonLogIn className="w-3.5 h-3.5" />
                   Giriş Yap
                 </button>
                 <button
@@ -949,14 +973,14 @@ export default function LoginModal({
                       : 'text-th-fg-sub hover:text-th-fg'
                   )}
                 >
-                  <UserPlus className="w-3.5 h-3.5" />
+                  <IonPersonAdd className="w-3.5 h-3.5" />
                   Kayıt Ol
                 </button>
               </div>
             </div>
 
             {/* Form alanı */}
-            <div className="px-6 pb-6">
+            <div className={cn('px-6 pb-6 max-lg:mx-5 max-lg:mb-10 max-lg:border max-lg:border-[#E5E7EB] max-lg:bg-white dark:max-lg:border-th-border/15 dark:max-lg:bg-th-overlay/5', tab === 'login' ? 'max-lg:rounded-[20px] max-lg:p-5' : 'max-lg:rounded-2xl max-lg:p-4', socialPending && 'max-lg:mt-5')}>
               <AnimatePresence mode="wait">
                 {/* ── Sosyal hesap: profil tamamlama ── */}
                 {socialPending && (
@@ -1001,9 +1025,9 @@ export default function LoginModal({
                   >
                     {/* Identifier */}
                     <div className="space-y-1.5">
-                      <label className="text-xs font-medium text-th-fg-sub">Kullanıcı Adı</label>
+                      <label className={LOGIN_LABEL}>Kullanıcı Adı</label>
                       <div className="relative">
-                        <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-th-fg-muted pointer-events-none" />
+                        <IonPersonOutline className={LOGIN_ICON} />
                         <input
                           ref={identifierRef}
                           type="text"
@@ -1013,16 +1037,16 @@ export default function LoginModal({
                           autoComplete="username"
                           autoCapitalize="none"
                           spellCheck={false}
-                          className="w-full pl-10 pr-4 py-2.5 bg-th-overlay/5 border border-th-border/15 rounded-xl text-sm text-th-fg placeholder:text-th-fg-muted focus:outline-none focus:border-brand-500/40 transition-all"
+                          className={cn('w-full pl-10 pr-4 py-2.5 bg-th-overlay/5 border border-th-border/15 rounded-xl text-sm text-th-fg placeholder:text-th-fg-muted focus:outline-none focus:border-brand-500/40 transition-all', PHONE_LOGIN)}
                         />
                       </div>
                     </div>
 
                     {/* Şifre */}
                     <div className="space-y-1.5">
-                      <label className="text-xs font-medium text-th-fg-sub">Şifre</label>
+                      <label className={LOGIN_LABEL}>Şifre</label>
                       <div className="relative">
-                        <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-th-fg-muted pointer-events-none" />
+                        <IonLockClosedOutline className={LOGIN_ICON} />
                         <input
                           ref={passwordRef}
                           type={showPass ? 'text' : 'password'}
@@ -1030,15 +1054,16 @@ export default function LoginModal({
                           onChange={e => setPassword(e.target.value)}
                           placeholder="••••••••"
                           autoComplete="current-password"
-                          className="w-full pl-10 pr-10 py-2.5 bg-th-overlay/5 border border-th-border/15 rounded-xl text-sm text-th-fg placeholder:text-th-fg-muted focus:outline-none focus:border-brand-500/40 transition-all"
+                          className={cn('w-full pl-10 pr-10 py-2.5 bg-th-overlay/5 border border-th-border/15 rounded-xl text-sm text-th-fg placeholder:text-th-fg-muted focus:outline-none focus:border-brand-500/40 transition-all max-lg:pr-11', PHONE_LOGIN)}
                         />
                         <button
                           type="button"
                           onClick={() => setShowPass(p => !p)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-th-fg-muted hover:text-th-fg transition-colors"
+                          aria-label={showPass ? 'Şifreyi gizle' : 'Şifreyi göster'}
+                          className={EYE}
                           tabIndex={-1}
                         >
-                          {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                          {showPass ? <IonEyeOffOutline className="w-4 h-4 max-lg:size-5" /> : <IonEyeOutline className="w-4 h-4 max-lg:size-5" />}
                         </button>
                       </div>
                     </div>
@@ -1046,7 +1071,7 @@ export default function LoginModal({
                     {/* "Giriş Başarılı!" (SignIn.tsx:389-394) */}
                     {feedback && (
                       <div role="status" className="flex items-start gap-2 p-3 rounded-xl bg-green-500/10 border border-green-500/20">
-                        <CheckCircle2 className="w-4 h-4 text-green-500 shrink-0 mt-0.5" />
+                        <IonCheckmarkCircle className="w-4 h-4 text-green-600 dark:text-green-500 shrink-0 mt-0.5" />
                         <span className="text-xs text-th-fg"><strong className="block text-sm">{feedback.title}</strong>{feedback.message}</span>
                       </div>
                     )}
@@ -1054,10 +1079,10 @@ export default function LoginModal({
                     {/* Hata: the app's window title over the message when there is one (SignIn.tsx:422-439), and under it the app's
                         "Tekrar Dene" (942-962): it only closes the window, so here it clears the box and sends nothing. */}
                     {error && (
-                      <div role="alert" className="p-3 rounded-xl bg-red-500/10 border border-red-500/20">
+                      <div role="alert" className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 max-lg:rounded-[10px]">
                         <div className="flex items-start gap-2">
-                          <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
-                          <span className="text-xs text-red-400">{errorTitle && <strong className="block text-sm">{errorTitle}</strong>}{error}</span>
+                          <IonAlertCircle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
+                          <span className="text-xs text-red-700 dark:text-red-400 max-lg:text-[13px] max-lg:font-medium">{errorTitle && <strong className="block text-sm">{errorTitle}</strong>}{error}</span>
                         </div>
                         {errorTitle && (
                           <button
@@ -1080,7 +1105,7 @@ export default function LoginModal({
                           </>
                         ) : (
                           <>
-                            <KeyRound className="auth-button-icon" />
+                            <IonLogIn className="auth-button-icon" />
                             Giriş Yap
                           </>
                         )}
@@ -1089,20 +1114,20 @@ export default function LoginModal({
                       <div className="flex justify-end">
                         <button
                           type="button"
-                          className="text-xs text-brand-500 hover:text-brand-400 font-medium transition-colors"
+                          className="text-xs text-amber-800 hover:text-amber-900 dark:text-brand-500 dark:hover:text-brand-400 font-medium transition-colors max-lg:min-h-11 max-lg:text-[13px]"
                           onClick={()=>window.location.assign("/sifremi-unuttum")}
                         >
                           Şifremi Unuttum
                         </button>
                       </div>
                       <button type="button" onClick={() => switchTab('register')} className={SWITCH}>
-                        <UserPlus className="auth-button-icon" />
+                        <IonPersonAdd className="auth-button-icon" />
                         Kayıt Ol
                       </button>
                     </div>
                     <button type="button" onClick={() => closeWelcome()}
-                      className="flex min-h-11 w-full items-center justify-center gap-2 text-sm text-th-fg-sub hover:text-th-fg transition-colors">
-                      <Eye className="w-4 h-4" />
+                      className="flex min-h-11 w-full items-center justify-center gap-2 text-sm text-th-fg-sub hover:text-th-fg transition-colors max-lg:font-medium">
+                      <IonEyeOutline className="w-4 h-4 max-lg:size-[18px]" />
                       Misafir olarak devam et
                     </button>
                   </motion.form>
@@ -1119,58 +1144,61 @@ export default function LoginModal({
                     className="space-y-4"
                   >
                     {regStep === 'form' && (
-                      <form onSubmit={handleRegisterForm} noValidate className="space-y-3">
-                        <div className="grid grid-cols-2 gap-2">
+                      <form onSubmit={handleRegisterForm} noValidate className="space-y-3 max-lg:space-y-2.5 max-lg:[&_label+div]:!mt-0 max-lg:[&_label+input]:!mt-0">
+                        <div className="grid grid-cols-2 gap-2 max-lg:gap-3">
                           <div className="space-y-1.5">
-                            <label className="text-xs font-medium text-th-fg-sub">Ad</label>
-                            <input type="text" value={regFirst} onChange={e => { invalidate(); setRegFirst(e.target.value) }} maxLength={NAME_MAX} autoComplete="given-name"
-                              className="w-full px-3 py-2.5 bg-th-overlay/5 border border-th-border/15 rounded-xl text-sm text-th-fg focus:outline-none focus:border-brand-500/40 transition-all" />
+                            <label className="text-xs font-medium text-th-fg-sub max-lg:sr-only">Ad</label>
+                            <div className="relative">
+                            <IonPersonOutline className={cn(REGISTER_ICON, 'lg:hidden')} />
+                            <input type="text" aria-label="Ad" placeholder="Ad" value={regFirst} onChange={e => { invalidate(); setRegFirst(e.target.value) }} maxLength={NAME_MAX} autoComplete="given-name"
+                              className={cn('w-full px-3 py-2.5 bg-th-overlay/5 border border-th-border/15 rounded-xl text-sm text-th-fg focus:outline-none focus:border-brand-500/40 transition-all lg:placeholder:text-transparent max-lg:pl-10', PHONE_REGISTER)} />
+                            </div>
                           </div>
                           <div className="space-y-1.5">
-                            <label className="text-xs font-medium text-th-fg-sub">Soyad</label>
-                            <input type="text" value={regLast} onChange={e => { invalidate(); setRegLast(e.target.value) }} maxLength={NAME_MAX} autoComplete="family-name"
-                              className="w-full px-3 py-2.5 bg-th-overlay/5 border border-th-border/15 rounded-xl text-sm text-th-fg focus:outline-none focus:border-brand-500/40 transition-all" />
+                            <label className="text-xs font-medium text-th-fg-sub max-lg:sr-only">Soyad</label>
+                            <input type="text" aria-label="Soyad" placeholder="Soyad" value={regLast} onChange={e => { invalidate(); setRegLast(e.target.value) }} maxLength={NAME_MAX} autoComplete="family-name"
+                              className={cn('w-full px-3 py-2.5 bg-th-overlay/5 border border-th-border/15 rounded-xl text-sm text-th-fg focus:outline-none focus:border-brand-500/40 transition-all lg:placeholder:text-transparent', PHONE_REGISTER)} />
                           </div>
                         </div>
                         <FieldError text={!!regFirst && regFirst.trim().length < 2 && 'Ad en az 2 karakter olmalı'} />
 
                         <div className="space-y-1.5">
-                          <label className="text-xs font-medium text-th-fg-sub">Kullanıcı Adı</label>
+                          <label className="text-xs font-medium text-th-fg-sub max-lg:sr-only">Kullanıcı Adı</label>
                           <div className="relative">
-                            <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-th-fg-muted pointer-events-none" />
+                            <IonAtOutline className={REGISTER_ICON} />
                             <input type="text" value={regUsername} onChange={e => { invalidate(); setRegUsername(cleanUsername(e.target.value)) }}
                               placeholder="En az 5 karakter" maxLength={USERNAME_MAX} autoComplete="username" autoCapitalize="none" spellCheck={false}
                               aria-invalid={usernameError ? true : undefined} aria-describedby={usernameError ? USERNAME_ERROR_ID : undefined}
                               className={cn('w-full pl-10 pr-4 py-2.5 bg-th-overlay/5 border rounded-xl text-sm text-th-fg placeholder:text-th-fg-muted focus:outline-none transition-all',
-                                usernameError ? 'border-red-500/60 focus:border-red-500/60' : 'border-th-border/15 focus:border-brand-500/40')} />
+                                usernameError ? 'border-red-500/60 focus:border-red-500/60' : 'border-th-border/15 focus:border-brand-500/40', PHONE_REGISTER)} />
                           </div>
                           <FieldError id={USERNAME_ERROR_ID} text={usernameError} />
                         </div>
 
                         <div className="space-y-1.5">
-                        <div className="grid grid-cols-2 gap-2">
+                        <div className="grid grid-cols-2 gap-2 max-lg:gap-3">
                           <div className="space-y-1.5">
-                            <label className="text-xs font-medium text-th-fg-sub">Şifre</label>
+                            <label className="text-xs font-medium text-th-fg-sub max-lg:sr-only">Şifre</label>
                             <div className="relative">
-                              <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-th-fg-muted pointer-events-none" />
+                              <IonLockClosedOutline className={REGISTER_ICON} />
                               <input type={showRegPass ? 'text' : 'password'} value={regPassword} onChange={e => { invalidate(); setRegPassword(cleanPassword(e.target.value)) }}
                                 placeholder="Şifre" maxLength={PASSWORD_MAX} autoComplete="new-password"
-                                className="w-full pl-10 pr-10 py-2.5 bg-th-overlay/5 border border-th-border/15 rounded-xl text-sm text-th-fg placeholder:text-th-fg-muted focus:outline-none focus:border-brand-500/40 transition-all" />
+                                className={cn('w-full pl-10 pr-10 py-2.5 bg-th-overlay/5 border border-th-border/15 rounded-xl text-sm text-th-fg placeholder:text-th-fg-muted focus:outline-none focus:border-brand-500/40 transition-all', PHONE_REGISTER)} />
                               <button type="button" onClick={() => setShowRegPass(p => !p)} tabIndex={-1} aria-label={showRegPass ? 'Şifreyi gizle' : 'Şifreyi göster'}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 text-th-fg-muted hover:text-th-fg transition-colors">
-                                {showRegPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                                className={EYE}>
+                                {showRegPass ? <IonEyeOffOutline className="w-4 h-4 max-lg:size-[18px]" /> : <IonEyeOutline className="w-4 h-4 max-lg:size-[18px]" />}
                               </button>
                             </div>
                           </div>
                           <div className="space-y-1.5">
-                            <label className="text-xs font-medium text-th-fg-sub">Şifre Tekrar</label>
+                            <label className="text-xs font-medium text-th-fg-sub max-lg:sr-only">Şifre Tekrar</label>
                             <div className="relative">
                               <input type={showRegRepeat ? 'text' : 'password'} value={regPasswordRepeat} onChange={e => { invalidate(); setRegPasswordRepeat(cleanPassword(e.target.value)) }}
                                 placeholder="Şifre tekrar" maxLength={PASSWORD_MAX} autoComplete="new-password"
-                                className="w-full pl-3 pr-10 py-2.5 bg-th-overlay/5 border border-th-border/15 rounded-xl text-sm text-th-fg placeholder:text-th-fg-muted focus:outline-none focus:border-brand-500/40 transition-all" />
+                                className={cn('w-full pl-3 pr-10 py-2.5 bg-th-overlay/5 border border-th-border/15 rounded-xl text-sm text-th-fg placeholder:text-th-fg-muted focus:outline-none focus:border-brand-500/40 transition-all', PHONE_REGISTER)} />
                               <button type="button" onClick={() => setShowRegRepeat(p => !p)} tabIndex={-1} aria-label={showRegRepeat ? 'Şifre tekrarını gizle' : 'Şifre tekrarını göster'}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 text-th-fg-muted hover:text-th-fg transition-colors">
-                                {showRegRepeat ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                                className={EYE}>
+                                {showRegRepeat ? <IonEyeOffOutline className="w-4 h-4 max-lg:size-[18px]" /> : <IonEyeOutline className="w-4 h-4 max-lg:size-[18px]" />}
                               </button>
                             </div>
                           </div>
@@ -1180,55 +1208,55 @@ export default function LoginModal({
                         </div>
 
                         <div className="space-y-1.5">
-                          <label className="text-xs font-medium text-th-fg-sub">Cep Telefonu</label>
+                          <label className="text-xs font-medium text-th-fg-sub max-lg:sr-only">Cep Telefonu</label>
                           <div className="relative">
-                            <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-th-fg-muted pointer-events-none" />
+                            <IonCallOutline className={REGISTER_ICON} />
                             <input type="tel" inputMode="numeric" value={regPhone} onChange={e => editPhone(formatPhone(e.target.value))} onBlur={() => setPhoneTouched(true)}
                               placeholder="5XX XXX XX XX" autoComplete="tel-national"
                             aria-invalid={phoneError ? true : undefined} aria-describedby={phoneError ? PHONE_ERROR_ID : undefined}
                             className={cn('w-full pl-10 pr-4 py-2.5 bg-th-overlay/5 border rounded-xl text-sm text-th-fg placeholder:text-th-fg-muted focus:outline-none transition-all',
-                              phoneError ? 'border-red-500/60 focus:border-red-500/60' : 'border-th-border/15 focus:border-brand-500/40')} />
+                              phoneError ? 'border-red-500/60 focus:border-red-500/60' : 'border-th-border/15 focus:border-brand-500/40', PHONE_REGISTER)} />
                           </div>
                           <FieldError id={PHONE_ERROR_ID} text={phoneError} />
                         </div>
 
                         <button type="button" aria-expanded={moreInfo} onClick={() => setMoreInfo(v => !v)}
-                          className="flex min-h-11 w-full items-center justify-center gap-1.5 text-sm font-medium text-brand-500 hover:text-brand-400 transition-colors">
+                          className="flex min-h-11 w-full items-center justify-center gap-1.5 text-sm font-medium text-amber-800 hover:text-amber-900 dark:text-brand-500 dark:hover:text-brand-400 transition-colors max-lg:text-[13px] max-lg:font-semibold">
                           {moreInfo ? 'Opsiyonel bilgileri gizle' : 'Opsiyonel bilgiler ekle'}
-                          <ChevronDown className={cn('w-4 h-4 transition-transform', moreInfo && 'rotate-180')} />
+                          <IonChevronDown className={cn('w-4 h-4 transition-transform', moreInfo && 'rotate-180')} />
                         </button>
                         {moreInfo && (
                           <>
                             <RegisterPhoto file={photoFile} onPick={file => { invalidate(); setPhotoFile(file) }} />
                             <div className="space-y-1.5">
-                              <label className="text-xs font-medium text-th-fg-sub">E-posta (opsiyonel)</label>
+                              <label className="text-xs font-medium text-th-fg-sub max-lg:sr-only">E-posta (opsiyonel)</label>
                               <div className="relative">
-                                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-th-fg-muted pointer-events-none" />
+                                <IonMailOutline className={REGISTER_ICON} />
                                 <input type="email" value={regEmail} onChange={e => { invalidate(); setRegEmail(e.target.value) }} placeholder="ornek@email.com" autoComplete="email"
-                                  className="w-full pl-10 pr-4 py-2.5 bg-th-overlay/5 border border-th-border/15 rounded-xl text-sm text-th-fg placeholder:text-th-fg-muted focus:outline-none focus:border-brand-500/40 transition-all" />
+                                  className={cn('w-full pl-10 pr-4 py-2.5 bg-th-overlay/5 border border-th-border/15 rounded-xl text-sm text-th-fg placeholder:text-th-fg-muted focus:outline-none focus:border-brand-500/40 transition-all', PHONE_REGISTER)} />
                               </div>
                             </div>
                             <div className="space-y-1.5">
-                              <label htmlFor="reg-referral" className="text-xs font-medium text-th-fg-sub">Referans kodu (opsiyonel)</label>
+                              <label htmlFor="reg-referral" className="text-xs font-medium text-th-fg-sub max-lg:sr-only">Referans kodu (opsiyonel)</label>
                               <div className="relative">
-                                <Gift className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-th-fg-muted pointer-events-none" />
+                                <IonGiftOutline className={REGISTER_ICON} />
                                 <input id="reg-referral" type="text" value={referralCode} disabled={loading} maxLength={REFERRAL_MAX}
                                   autoComplete="off" autoCapitalize="characters" spellCheck={false}
                                   placeholder="Referans kodu (opsiyonel)"
                                   onChange={e => changeReferral(e.target.value)}
                                   className={cn(
                                     'w-full pl-10 pr-10 py-2.5 bg-th-overlay/5 border rounded-xl text-sm text-th-fg placeholder:text-th-fg-muted focus:outline-none transition-all',
-                                    referral.valid === true ? 'border-green-500/60' : referral.valid === false ? 'border-red-500/60' : 'border-th-border/15 focus:border-brand-500/40'
+                                    referral.valid === true ? 'border-green-500/60' : referral.valid === false ? 'border-red-500/60' : 'border-th-border/15 focus:border-brand-500/40', PHONE_REGISTER
                                   )} />
                                 {referralChecking && <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 animate-spin text-brand-500" />}
-                                {!referralChecking && referral.valid === true && <CheckCircle2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-green-500" />}
-                                {!referralChecking && referral.valid === false && <XCircle className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-red-500" />}
+                                {!referralChecking && referral.valid === true && <IonCheckmarkCircle className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-green-500 max-lg:size-5" />}
+                                {!referralChecking && referral.valid === false && <IonCloseCircle className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-red-500 max-lg:size-5" />}
                               </div>
                               {referral.valid === true && referral.referrerName && (
-                                <p className="text-xs text-green-500">🎉 {referral.referrerName} sizi davet etti!</p>
+                                <p className="text-xs text-green-700 dark:text-green-500">🎉 {referral.referrerName} sizi davet etti!</p>
                               )}
                               {referral.valid === false && referral.error && (
-                                <p className="text-xs text-red-400" role="status">{referral.error}</p>
+                                <p className="text-xs text-red-600 dark:text-red-400" role="status">{referral.error}</p>
                               )}
                             </div>
                           </>
@@ -1236,54 +1264,57 @@ export default function LoginModal({
 
                         <div className="space-y-1.5">
                           <div className="flex items-center justify-between">
-                            <label className="text-xs font-medium text-th-fg-sub">Doğum Tarihi <span className="text-red-400">*</span></label>
+                            <label className="text-xs font-medium text-th-fg-sub max-lg:text-[13px] max-lg:font-semibold">Doğum Tarihi <span className="text-red-600 dark:text-red-400">*</span></label>
                             {age !== null && age >= 0 && (
-                              <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-medium', age < 18 ? 'bg-red-500/10 text-red-400' : 'bg-brand-500/15 text-th-fg')}>{age} yaş</span>
+                              <span className={cn('rounded-full px-2 py-0.5 text-[11px] font-medium', age < 18 ? 'bg-red-500/10 text-red-700 dark:text-red-400' : 'bg-brand-500/15 text-th-fg max-lg:bg-green-500/[0.12] max-lg:font-bold max-lg:text-emerald-800 dark:max-lg:text-emerald-300')}>{age} yaş</span>
                             )}
                           </div>
+                          <div className="relative">
+                          <IonCalendarOutline className={cn(REGISTER_ICON, 'lg:hidden')} />
                           <input type="date" value={regBirthDate} onChange={e => { invalidate(); setRegBirthDate(e.target.value) }} onBlur={() => setBirthTouched(true)}
                             max={new Date().toISOString().slice(0, 10)} autoComplete="bday"
-                            className="w-full px-3 py-2.5 bg-th-overlay/5 border border-th-border/15 rounded-xl text-sm text-th-fg focus:outline-none focus:border-brand-500/40 transition-all" />
+                            className="w-full px-3 py-2.5 bg-th-overlay/5 border border-th-border/15 rounded-xl text-sm text-th-fg focus:outline-none focus:border-brand-500/40 transition-all max-lg:h-12 max-lg:bg-white max-lg:pl-10 max-lg:font-medium dark:max-lg:bg-th-overlay/5" />
+                          </div>
                           <FieldError text={birthError} />
-                          <p className="text-[11px] text-th-fg-muted">TamirHanem 18+ yaş kullanıcılar için hizmet vermektedir.</p>
+                          <p className="text-[11px] text-th-fg-muted max-lg:italic max-lg:text-th-fg-sub">TamirHanem 18+ yaş kullanıcılar için hizmet vermektedir.</p>
                         </div>
 
                         {/* Onaylar */}
                         <div className="space-y-2 pt-1">
-                          <label className="flex items-start gap-2 text-xs text-th-fg-sub cursor-pointer">
-                            <input type="checkbox" checked={consentTerms} onChange={e => { invalidate(); setConsentTerms(e.target.checked) }} className="accent-brand-500 mt-0.5 shrink-0" />
+                          <label className="flex items-start gap-2 text-xs text-th-fg-sub cursor-pointer max-lg:gap-2.5 max-lg:leading-[18px]">
+                            <input type="checkbox" checked={consentTerms} onChange={e => { invalidate(); setConsentTerms(e.target.checked) }} className="accent-brand-500 mt-0.5 shrink-0 max-lg:mt-0 max-lg:size-5" />
                             <span>
-                              <LegalLink href="/kullanim-sartlari" className="text-brand-500 underline">Kullanıcı Sözleşmesi</LegalLink>,{' '}
-                              <LegalLink href="/gizlilik" className="text-brand-500 underline">Gizlilik Politikası</LegalLink>,{' '}
-                              <LegalLink href="/mesafeli-satis-sozlesmesi" className="text-brand-500 underline">Mesafeli Hizmet Sözleşmesi</LegalLink> ve{' '}
-                              <LegalLink href="/iptal-iade" className="text-brand-500 underline">İptal ve İade Politikası</LegalLink>&apos;nı okudum, kabul ediyorum. <span className="text-red-400">*</span>
+                              <LegalLink href="/kullanim-sartlari" className="text-amber-800 dark:text-brand-500 underline max-lg:font-semibold">Kullanıcı Sözleşmesi</LegalLink>,{' '}
+                              <LegalLink href="/gizlilik" className="text-amber-800 dark:text-brand-500 underline max-lg:font-semibold">Gizlilik Politikası</LegalLink>,{' '}
+                              <LegalLink href="/mesafeli-satis-sozlesmesi" className="text-amber-800 dark:text-brand-500 underline max-lg:font-semibold">Mesafeli Hizmet Sözleşmesi</LegalLink> ve{' '}
+                              <LegalLink href="/iptal-iade" className="text-amber-800 dark:text-brand-500 underline max-lg:font-semibold">İptal ve İade Politikası</LegalLink>&apos;nı okudum, kabul ediyorum. <span className="text-red-600 dark:text-red-400">*</span>
                             </span>
                           </label>
-                          <label className="flex items-start gap-2 text-xs text-th-fg-sub cursor-pointer">
-                            <input type="checkbox" checked={consentKvkk} onChange={e => { invalidate(); setConsentKvkk(e.target.checked) }} className="accent-brand-500 mt-0.5 shrink-0" />
+                          <label className="flex items-start gap-2 text-xs text-th-fg-sub cursor-pointer max-lg:gap-2.5 max-lg:leading-[18px]">
+                            <input type="checkbox" checked={consentKvkk} onChange={e => { invalidate(); setConsentKvkk(e.target.checked) }} className="accent-brand-500 mt-0.5 shrink-0 max-lg:mt-0 max-lg:size-5" />
                             <span>
-                              <LegalLink href="/kvkk" className="text-brand-500 underline">KVKK Aydınlatma Metni</LegalLink>&apos;ni okudum. Kişisel verilerimin burada belirtilen amaçlarla işleneceğini anladım. <span className="text-red-400">*</span>
+                              <LegalLink href="/kvkk" className="text-amber-800 dark:text-brand-500 underline max-lg:font-semibold">KVKK Aydınlatma Metni</LegalLink>&apos;ni okudum. Kişisel verilerimin burada belirtilen amaçlarla işleneceğini anladım. <span className="text-red-600 dark:text-red-400">*</span>
                             </span>
                           </label>
-                          <label className="flex items-start gap-2 text-xs text-th-fg-sub cursor-pointer">
-                            <input type="checkbox" checked={consentExplicit} onChange={e => { invalidate(); setConsentExplicit(e.target.checked) }} className="accent-brand-500 mt-0.5 shrink-0" />
+                          <label className="flex items-start gap-2 text-xs text-th-fg-sub cursor-pointer max-lg:gap-2.5 max-lg:leading-[18px]">
+                            <input type="checkbox" checked={consentExplicit} onChange={e => { invalidate(); setConsentExplicit(e.target.checked) }} className="accent-brand-500 mt-0.5 shrink-0 max-lg:mt-0 max-lg:size-5" />
                             <span>
-                              <LegalLink href="/acik-riza" className="text-brand-500 underline">Açık Rıza Metni</LegalLink> kapsamında kişiselleştirilmiş kampanya önerileri için randevu geçmişim ve tercihlerimin pazarlama amaçlı profillemeye tabi tutulmasına rıza veriyorum (opsiyonel).
+                              <LegalLink href="/acik-riza" className="text-amber-800 dark:text-brand-500 underline max-lg:font-semibold">Açık Rıza Metni</LegalLink> kapsamında kişiselleştirilmiş kampanya önerileri için randevu geçmişim ve tercihlerimin pazarlama amaçlı profillemeye tabi tutulmasına rıza veriyorum (opsiyonel).
                             </span>
                           </label>
-                          <label className="flex items-start gap-2 text-xs text-th-fg-sub cursor-pointer">
-                            <input type="checkbox" checked={consentMarketing} onChange={e => { invalidate(); setConsentMarketing(e.target.checked) }} className="accent-brand-500 mt-0.5 shrink-0" />
+                          <label className="flex items-start gap-2 text-xs text-th-fg-sub cursor-pointer max-lg:gap-2.5 max-lg:leading-[18px]">
+                            <input type="checkbox" checked={consentMarketing} onChange={e => { invalidate(); setConsentMarketing(e.target.checked) }} className="accent-brand-500 mt-0.5 shrink-0 max-lg:mt-0 max-lg:size-5" />
                             <span>
-                              <LegalLink href="/etk" className="text-brand-500 underline">Kampanya ve bilgilendirme</LegalLink> mesajları (SMS, e-posta, bildirim) almayı kabul ediyorum.
+                              <LegalLink href="/etk" className="text-amber-800 dark:text-brand-500 underline max-lg:font-semibold">Kampanya ve bilgilendirme</LegalLink> mesajları (SMS, e-posta, bildirim) almayı kabul ediyorum.
                             </span>
                           </label>
-                          <p className="text-[11px] text-th-fg-muted"><span className="text-red-400">*</span> zorunlu alanlar. Açık rıza ve ticari ileti isteğe bağlıdır; üyeliğinizi etkilemez.</p>
+                          <p className="text-[11px] text-th-fg-muted max-lg:text-th-fg-sub"><span className="text-red-600 dark:text-red-400">*</span> zorunlu alanlar. Açık rıza ve ticari ileti isteğe bağlıdır; üyeliğinizi etkilemez.</p>
                         </div>
 
                         {error && (
-                          <div role="alert" className="flex items-start gap-2 p-3 rounded-xl bg-red-500/10 border border-red-500/20">
-                            <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
-                            <span className="text-xs text-red-400">{error}</span>
+                          <div role="alert" className="flex items-start gap-2 p-3 rounded-xl bg-red-500/10 border border-red-500/20 max-lg:rounded-[10px]">
+                            <IonAlertCircle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
+                            <span className="text-xs text-red-700 dark:text-red-400 max-lg:text-[13px] max-lg:font-medium">{error}</span>
                           </div>
                         )}
 
@@ -1291,7 +1322,7 @@ export default function LoginModal({
                           {loading ? (
                             <><Loader2 className="auth-button-icon animate-spin" />Kod gönderiliyor...</>
                           ) : (
-                            <><UserPlus className="auth-button-icon" />Kayıt Ol</>
+                            <><IonCheckmarkCircle className="auth-button-icon" />Kayıt Ol</>
                           )}
                         </button>
                         <SocialLogin onCredential={socialLogin} onError={socialSdkError} disabled={loading} active={isOpen} generation={socialGen} key={'social/'+socialEpoch}/>
@@ -1301,7 +1332,7 @@ export default function LoginModal({
                     {/* OTP */}
                     {regStep === 'otp' && (
                       <div className="space-y-4">
-                        <button type="button" disabled={loading} onClick={() => { invalidate(); setRegStep('form'); setError(null) }} className="text-xs text-th-fg-muted hover:text-th-fg transition-colors">
+                        <button type="button" disabled={loading} onClick={() => { invalidate(); setRegStep('form'); setError(null) }} className="text-xs text-th-fg-muted hover:text-th-fg transition-colors max-lg:min-h-11 max-lg:text-th-fg-sub">
                           ← Bilgileri düzenle
                         </button>
                         <OtpStep phone={regPhone} code={otpCode} error={error} sentAt={otpSentAt} sending={otpSending} verifying={loading}
@@ -1311,7 +1342,7 @@ export default function LoginModal({
                     )}
 
                     <button type="button" onClick={() => switchTab('login')} className={cn(SWITCH, '!mt-3')}>
-                      <KeyRound className="auth-button-icon" />
+                      <IonLogIn className="auth-button-icon" />
                       Giriş Yap
                     </button>
                     {regStep === 'form' && introRegistration && (
@@ -1320,9 +1351,9 @@ export default function LoginModal({
                       </button>
                     )}
                     {regStep === 'form' && (
-                      <p className="text-center text-xs text-th-fg-muted">
+                      <p className="text-center text-xs text-th-fg-muted max-lg:text-th-fg-sub">
                         İşletme sahibi misiniz?{' '}
-                        <a href="https://app.tamirhanem.com/register.html" target="_blank" rel="noopener noreferrer" className="text-brand-500 hover:text-brand-400 font-medium transition-colors">
+                        <a href="https://app.tamirhanem.com/register.html" target="_blank" rel="noopener noreferrer" className="text-amber-800 hover:text-amber-900 dark:text-brand-500 dark:hover:text-brand-400 font-medium transition-colors">
                           Servis Başvurusu Yap
                         </a>
                       </p>

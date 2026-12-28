@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { AlertCircle, Eye, EyeOff, KeyRound, Loader2, Lock } from '@/components/icons'
+import { Loader2 } from '@/components/icons'
+import { IonAlertCircle, IonEyeOffOutline, IonEyeOutline, IonLockClosedOutline, IonLogIn } from '@/components/icons/mobil'
 import { cn } from '@/lib/utils'
 
 /** Id of the step's explanation in the window's header (LoginModal); the field is described by it. */
@@ -52,9 +53,9 @@ export default function SocialLink({ busy, code, error, onSubmit, onForgot, onCa
   return (
     <form onSubmit={submit} noValidate className="space-y-4">
       <div className="space-y-1.5">
-        <label htmlFor="social-link-password" className="text-xs font-medium text-th-fg-sub">Şifre</label>
+        <label htmlFor="social-link-password" className="text-xs font-medium text-th-fg-sub max-lg:block max-lg:text-[13px] max-lg:font-semibold max-lg:text-th-fg">Şifre</label>
         <div className="relative">
-          <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-th-fg-muted pointer-events-none" />
+          <IonLockClosedOutline className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-th-fg-muted pointer-events-none max-lg:left-3.5 max-lg:size-5 max-lg:text-gray-500 dark:max-lg:text-th-fg-sub max-lg:[div:focus-within>&]:text-[#FFC107]" />
           <input
             ref={field}
             id="social-link-password"
@@ -67,26 +68,27 @@ export default function SocialLink({ busy, code, error, onSubmit, onForgot, onCa
             aria-invalid={fieldError ? true : undefined}
             aria-describedby={fieldError ? ERROR_ID : LINK_TEXT_ID}
             className={cn('w-full pl-10 pr-12 py-2.5 bg-th-overlay/5 border rounded-xl text-sm text-th-fg placeholder:text-th-fg-muted focus:outline-none transition-all',
-              fieldError ? 'border-red-500/60 focus:border-red-500/60' : 'border-th-border/15 focus:border-brand-500/40')}
+              fieldError ? 'border-red-500/60 focus:border-red-500/60' : 'border-th-border/15 focus:border-brand-500/40 max-lg:focus:border-[#FFC107]',
+              'max-lg:h-12 max-lg:border-[1.5px] max-lg:bg-[#F9FAFB] max-lg:pl-11 max-lg:focus:bg-white dark:max-lg:bg-th-overlay/5 dark:max-lg:focus:bg-th-overlay/5')}
           />
           <button type="button" onClick={() => setShow(s => !s)} aria-label={show ? 'Şifreyi gizle' : 'Şifreyi göster'}
             className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-th-fg-muted hover:text-th-fg transition-colors">
-            {show ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            {show ? <IonEyeOffOutline className="w-4 h-4 max-lg:size-5" /> : <IonEyeOutline className="w-4 h-4 max-lg:size-5" />}
           </button>
         </div>
-        {fieldError && <p id={ERROR_ID} role="alert" className="text-xs text-red-400">{fieldError}</p>}
+        {fieldError && <p id={ERROR_ID} role="alert" className="text-xs text-red-600 dark:text-red-400">{fieldError}</p>}
       </div>
 
       {boxError && (
-        <div role="alert" className="flex items-start gap-2 p-3 rounded-xl bg-red-500/10 border border-red-500/20">
-          <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
-          <span className="text-xs text-red-400">{boxError}</span>
+        <div role="alert" className="flex items-start gap-2 p-3 rounded-xl bg-red-500/10 border border-red-500/20 max-lg:rounded-[10px]">
+          <IonAlertCircle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
+          <span className="text-xs text-red-700 dark:text-red-400 max-lg:text-[13px] max-lg:font-medium">{boxError}</span>
         </div>
       )}
 
       {/* The yellow button of the sign-in form (LoginModal SUBMIT). */}
       <button type="submit" disabled={busy} className="auth-button auth-stripe bg-[#FFC507] text-[#353535]">
-        {busy ? <><Loader2 className="auth-button-icon animate-spin" />Bağlanıyor...</> : <><KeyRound className="auth-button-icon" />Bağla ve giriş yap</>}
+        {busy ? <><Loader2 className="auth-button-icon animate-spin" />Bağlanıyor...</> : <><IonLogIn className="auth-button-icon" />Bağla ve giriş yap</>}
       </button>
       {/* An account without a password can only go on through the reset: the link becomes a full button. */}
       <button type="button" onClick={onForgot}

@@ -5,7 +5,8 @@
  the perforation (FisAyirici, Kesik 259-269); the price, struck when cancelled, with the line under it (FisFiyat 389-397).
  The card around them, its actions and the payment strip stay those of the list (AppointmentList).
 */
-import { Armchair, CircleCheck, CircleDot, Clock, Cog, Droplets, MapPin, Paintbrush, CircleX, type LucideIcon } from '@/components/icons'
+import type { LucideIcon } from '@/components/icons'
+import { IonCheckmarkCircle, IonCloseCircle, IonLocationOutline, IonTime, MciAutoFix, MciCarSeat, MciCarWash, MciEngineOutline, MciTire, MciWaterOutline } from '@/components/icons/mobil'
 import { money } from '@/lib/paymentStatus'
 import { altBilgi, DURUM_RENK_YEDEK, DURUM_YAZI, durumEtiketi, durumRengi, gorunenHizmetler, hizmetIkonu, kisaAdres, plakaYazi, randevuTuru, TARIH_RENK, TARIH_YAZI, tamTarihYazi, tarihParcalari, type HizmetIkonu, type Tur } from '@/lib/fisKarti'
 import type { Appointment } from './AppointmentList'
@@ -14,8 +15,8 @@ type Props = { a: Appointment; owner: boolean; status: string }
 type HapProps = { status: string; owner: boolean; tur?: Tur; teslimat?: boolean }
 type FiyatProps = { a: Appointment; etiket?: string }
 
-const IKONLAR: Record<HizmetIkonu, LucideIcon> = { koltuk: Armchair, cila: Paintbrush, motor: Cog, jant: CircleDot, su: Droplets }
-const DURUM_IKON: Record<Tur, LucideIcon> = { iptal: CircleX, gelmedi: Clock, tamam: CircleCheck }
+const IKONLAR: Record<HizmetIkonu, LucideIcon> = { koltuk: MciCarSeat, cila: MciAutoFix, motor: MciEngineOutline, jant: MciTire, su: MciWaterOutline }
+const DURUM_IKON: Record<Tur, LucideIcon> = { iptal: IonCloseCircle, gelmedi: IonTime, tamam: IonCheckmarkCircle }
 
 /** 334-339: the status pill: a tint of the tone of the status (287) with the words of the status (288). 112 px and one line (598-599): a long
  *  status is cut with an ellipsis on the phone too ("KATILIM SAĞLANAMADI", carwashStatus.ts:135); the whole text stays in the DOM for a screen
@@ -63,8 +64,8 @@ export default function FisBaslik({ a, owner, status }: Props) {
       {!!tamTarih && <span className="sr-only">{tamTarih}</span>}
       <div className="min-w-0 flex-1 space-y-2">
         <div className="flex items-center gap-2">
-          {/* 314-320, 547: the photo of the business, or its stand-in: the drops without a disc (mobile: car-wash on #5FB3F9). */}
-          <span aria-hidden className="grid size-[30px] shrink-0 place-items-center"><Droplets size={26} className="text-th-fg icon-accent" /></span>
+          {/* 314-320, 547: the photo of the business, or its stand-in: mobile's car-wash without its blue disc. */}
+          <span aria-hidden className="grid size-[30px] shrink-0 place-items-center"><MciCarWash size={24} className="text-[#3B8FD9]" /></span>
           <span className="min-w-0 flex-1">
             <strong className="block truncate text-sm font-semibold">
               {owner ? a.customerName || 'Müşteri #' + a.id : a.serviceName || 'Oto Yıkama Servisi'}
@@ -73,7 +74,7 @@ export default function FisBaslik({ a, owner, status }: Props) {
                 card; the muted text colour of the panel reads 4.5:1 in both themes. */}
             {!!adres && (
               <span className="adres-satir mt-px flex items-center gap-0.5 text-[11px] text-th-fg-sub">
-                <MapPin size={11} aria-hidden className="shrink-0" />
+                <IonLocationOutline size={11} aria-hidden className="shrink-0" />
                 <span className="truncate">{adres}</span>
               </span>
             )}
@@ -100,7 +101,7 @@ export default function FisBaslik({ a, owner, status }: Props) {
               const Icon = IKONLAR[hizmetIkonu(hizmet)]
               return (
                 <span key={i} className="inline-flex max-w-[150px] items-center gap-[3px] rounded-lg border border-[#F1EAD6] bg-white/80 px-2 py-1 text-[10.5px] font-medium text-[#5A5A5A] dark:border-th-border/40 dark:bg-th-bg-alt dark:text-th-fg">
-                  <Icon size={11} className="icon-accent" aria-hidden />
+                  <Icon size={11} className="shrink-0 text-[#8A6A00] dark:text-brand-500" aria-hidden />
                   <span className="truncate">{hizmet}</span>
                 </span>
               )

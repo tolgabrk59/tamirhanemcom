@@ -23,31 +23,19 @@ import TelafiReminder, { type ActiveRight } from './TelafiReminder'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
+import Image from 'next/image'
+import { Bike, ChevronLeft, Loader2, MessageSquare, Phone, type LucideIcon } from '@/components/icons'
 import {
-  Car,
-  Wrench,
-  Calendar,
-  ChevronRight,
-  ChevronLeft,
-  Check,
-  Phone,
-  User,
-  MapPin,
-  Clock,
-  Bike,
-  Loader2,
-  ShieldCheck,
-  MessageSquare,
-  Star,
-  Send,
-  CircleCheckBig,
-  Droplets,
-  Building2,
-  Lock,
-  Plus,
-  Trash2,
-  X,
-} from '@/components/icons'
+  IonAdd, IonAlertCircle, IonArrowForward, IonBusinessOutline, IonCalendarClearOutline, IonCalendarOutline, IonCardOutline,
+  IonCarOutline, IonCarSport, IonCarSportOutline, IonCheckmark, IonCheckmarkCircle, IonChevronForward, IonClose,
+  IonDocumentTextOutline, IonHourglassOutline, IonInformationCircleOutline, IonLayersOutline, IonLocation, IonLocationOutline,
+  IonLockClosed, IonPersonOutline, IonPricetag, IonReceiptOutline, IonSparkles, IonSparklesOutline, IonStar, IonTimeOutline,
+  IonWalletOutline, MciAutoFix, MciBacteriaOutline, MciBrightnessPercent, MciCarCog, MciCarEstate, MciCarHatchback,
+  MciCarLightHigh, MciCarMultiple, MciCarPickup, MciCarSeat, MciCarSide, MciCarWash, MciCoffee, MciCreditCardOutline,
+  MciEngineOutline, MciGift, MciParking, MciSeatReclineNormal, MciShieldCar, MciShieldCheckOutline, MciShimmer, MciSpray,
+  MciTire, MciTrashCanOutline, MciVacuumOutline, MciVanPassenger, MciWifi, MciWindowShutter,
+} from '@/components/icons/mobil'
+import Takvim, { gunAdi } from './Takvim'
 import { cn } from '@/lib/utils'
 import { categoryMatchesType, classifyCategoryType } from '@/lib/serviceCategory'
 import { bookableModes } from '@/lib/serviceMode'
@@ -84,17 +72,64 @@ interface BrandItem { brand: string }
 interface ModelItem { model: string }
 
 type VehicleBodyType = 'otomobil' | 'suv' | 'minibus' | 'pickup'
+// Mobile VEHICLE_TYPE_LABELS / VEHICLE_TYPE_ICONS (constants/carwashAppointment.ts).
+const BODY_TYPES: [VehicleBodyType, string, LucideIcon][] = [
+  ['otomobil','Otomobil',MciCarHatchback],['suv','SUV',MciCarEstate],['minibus','Minibüs',MciVanPassenger],['pickup','Pickup',MciCarPickup],
+]
+// Mobile components/carwash/HizmetKarti.tsx IKONLAR: the icon and its colour per service.
+const SERVICE_ICONS: Record<string, [LucideIcon, string]> = {
+  dis_yikama: [MciCarWash, '#0EA5E9'], ic_temizlik: [MciVacuumOutline, '#8B5CF6'], ic_dis_yikama: [MciCarMultiple, '#F59E0B'],
+  detayli_temizlik: [MciAutoFix, '#EC4899'], motor_yikama: [MciEngineOutline, '#64748B'], koltuk_yikama: [MciSeatReclineNormal, '#14B8A6'],
+  tavan_doseme: [MciCarSeat, '#A855F7'], jant_temizligi: [MciTire, '#475569'], far_parlatma: [MciCarLightHigh, '#EAB308'],
+  pasta_cila: [MciShimmer, '#F97316'], seramik_kaplama: [MciShieldCar, '#06B6D4'], boya_koruma: [MciShieldCheckOutline, '#10B981'],
+  cam_filmi: [MciWindowShutter, '#3B82F6'], koku_giderme: [MciSpray, '#22C55E'], antibakteriyel: [MciBacteriaOutline, '#EF4444'],
+}
+// Mobile CarWashAppointment.tsx:5404-5418: the amenity strip of a business card.
+const AMENITIES: [string, LucideIcon, string][] = [
+  ['Otopark', MciParking, '#4CAF50'], ['Wi-Fi', MciWifi, '#2196F3'], ['Çay-kahve', MciCoffee, '#795548'], ['Kredi kartı', MciCreditCardOutline, '#FF9800'],
+]
+// Mobile CarWashAppointment.tsx:8076-8080: the icon of each step indicator.
+const STEP_ICONS: Record<FlowStep, LucideIcon> = {
+  'form-vehicle': IonCarSportOutline, 'form-services': IonSparklesOutline, 'form-provider': IonBusinessOutline,
+  'form-date': IonCalendarOutline, 'form-confirm': IonDocumentTextOutline,
+}
+// Below lg a step has no box around it, as on mobile; it fills the screen so its action bar stands at the bottom.
+const STEP_BOX = 'glass-card lg:p-8 max-lg:flex max-lg:min-h-[calc(100dvh-270px)] max-lg:flex-col max-lg:!overflow-visible max-lg:!rounded-none max-lg:!border-0 max-lg:!bg-transparent max-lg:!shadow-none max-lg:before:hidden'
+const STEP_TITLE = 'text-xl font-display font-bold text-th-fg mb-4 flex items-center gap-3 max-lg:mb-1 max-lg:font-extrabold max-lg:tracking-tight max-lg:[&>svg]:hidden'
+const STEP_NOTE = 'mb-4 text-[13px] font-medium text-th-fg-sub lg:hidden'
+// Mobile altBar (CarWashAppointment.styles.ts:3553-3735): the rounded white bar at the bottom with the steps, the price and the action.
+const BAR = 'mt-8 max-lg:sticky max-lg:bottom-0 max-lg:z-20 max-lg:-mx-4 max-lg:mt-auto max-lg:flex-wrap max-lg:items-center max-lg:gap-x-2 max-lg:rounded-t-3xl max-lg:bg-white max-lg:px-4 max-lg:pb-[calc(12px+env(safe-area-inset-bottom))] max-lg:pt-3 max-lg:shadow-[0_-12px_18px_-8px_rgba(15,23,42,0.12)] md:max-lg:-mx-6 md:max-lg:px-6 dark:max-lg:bg-th-bg-alt'
+const BAR_BACK = 'max-lg:order-2 btn-ghost px-6 py-3 text-sm max-lg:size-11 max-lg:shrink-0 max-lg:!rounded-full max-lg:!p-0 max-lg:text-[0px] max-lg:[&>svg]:size-5'
+const BAR_NEXT = 'max-lg:order-4 btn-gold px-8 py-3 text-sm disabled:opacity-50 disabled:cursor-not-allowed max-lg:h-[54px] max-lg:shrink-0 max-lg:gap-2.5 max-lg:!rounded-full max-lg:py-0 max-lg:pl-[18px] max-lg:pr-[7px] max-lg:text-sm max-lg:font-extrabold'
+const BAR_DOT = 'grid size-10 place-items-center rounded-full bg-[#5A5A5A] text-white lg:hidden'
+// Mobile summarySectionCard / summaryHeaderIconBubble.
+const CHIP = 'inline-flex items-center gap-1 rounded-[10px] border border-slate-400/20 bg-[#F7F7F8] px-2 py-1 dark:bg-white/10'
+const CARD = 'rounded-2xl border border-slate-400/15 bg-th-bg-alt p-[13px] shadow-[0_4px_12px_rgba(90,90,90,0.05)]'
+function SectionTitle({ icon: Icon, children }: { icon: LucideIcon; children: React.ReactNode }) {
+  return <h3 className="mb-2.5 flex items-center gap-2 text-[13px] font-bold">
+    <span aria-hidden className="grid size-6 place-items-center rounded-full border border-slate-400/20 bg-[#F4F4F5] dark:bg-white/10"><Icon size={13} /></span>{children}
+  </h3>
+}
+/** Mobile vehiclePlateBadge: the blue TR strip and the plate. */
+function Plate({ children }: { children: string }) {
+  return <span className="inline-flex h-[18px] overflow-hidden rounded-lg border border-slate-400/25 bg-white text-[#5A5A5A]">
+    <span aria-hidden className="grid w-3 place-items-center bg-[#1F4E8C] text-[6px] font-extrabold text-white">TR</span>
+    <span className="px-[5px] text-[11px] font-semibold leading-4">{children}</span>
+  </span>
+}
 function BodyTypePicker({value,change,saved=false}: {
   value:VehicleBodyType; change:(value:VehicleBodyType)=>void; saved?:boolean
 }) {
-  return <fieldset className="space-y-2">
-    <legend className="text-sm font-semibold">{saved ? 'Araç Tipini Doğrulayın' : 'Kasa Tipi'}</legend>
-    {saved && <p className="text-xs text-th-fg-sub">Doğru fiyatlandırma için araç sınıfını netleştirin.</p>}
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-      {([['otomobil','Otomobil'],['suv','SUV'],['minibus','Minibüs'],['pickup','Pickup']] as const).map(([key,label])=>
+  return <fieldset className={cn('space-y-2', saved && 'max-lg:rounded-[18px] max-lg:border max-lg:border-[#FFC507]/25 max-lg:bg-th-bg-alt max-lg:p-2.5')}>
+    <legend className={cn('text-sm font-semibold', saved && 'max-lg:float-left max-lg:flex max-lg:items-center max-lg:gap-2 max-lg:text-[13px] max-lg:font-bold')}>
+      {saved && <MciCarCog size={16} className="lg:hidden" aria-hidden />}{saved ? 'Araç Tipini Doğrulayın' : 'Kasa Tipi'}</legend>
+    {saved && <p className="text-xs text-th-fg-sub max-lg:clear-both max-lg:text-[11px]">Doğru fiyatlandırma için araç sınıfını netleştirin.</p>}
+    <div className="grid grid-cols-4 gap-1.5 lg:gap-2">
+      {BODY_TYPES.map(([key,label,Icon])=>
         <button key={key} type="button" aria-pressed={key===value} onClick={()=>change(key)}
-          className={cn('min-h-11 rounded-xl border text-sm font-medium',key===value
-            ? 'border-brand-500 bg-brand-500/10' : 'border-th-border/20 hover:border-brand-500/30')}>{label}</button>)}
+          className={cn('flex min-h-11 items-center justify-center gap-[5px] rounded-xl border text-sm font-medium max-lg:rounded-[10px] max-lg:text-[11px] max-lg:font-semibold',key===value
+            ? 'border-brand-500 bg-brand-500/10 max-lg:border-[#FFC507]/60 max-lg:bg-[#FFEFC2] max-lg:font-bold dark:max-lg:bg-brand-500/20' : 'border-th-border/20 hover:border-brand-500/30 max-lg:border-slate-400/20 max-lg:text-th-fg-sub')}>
+          <Icon size={13} className="shrink-0 lg:hidden" aria-hidden/>{label}</button>)}
     </div>
   </fieldset>
 }
@@ -125,6 +160,7 @@ interface ServiceItem {
   name: string
   location: string
   rating: number | null
+  pic?: string | null
   car_wash_pricing: CarWashPricing | null
   discount: number | null
   has_discount: boolean
@@ -1456,16 +1492,16 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="glass-card p-8 md:p-12 text-center"
+            className="glass-card p-8 md:p-12 text-center max-lg:mt-4 max-lg:!rounded-[26px] max-lg:p-4 md:max-lg:p-6"
           >
-            <div className="w-20 h-20 flex items-center justify-center mx-auto mb-6">
-              <Check className="w-16 h-16 text-green-600" />
+            <div className="w-20 h-20 flex items-center justify-center mx-auto mb-6 max-lg:mb-1">
+              <IonCheckmarkCircle className="w-16 h-16 text-green-600" />
             </div>
             {/* Mobile CarWashAppointment.tsx:5946-5947: title and subtitle of the success window. */}
-            <h2 id="booking-result" ref={focusBookingHeading} tabIndex={-1} className="text-2xl font-display font-bold text-th-fg mb-3 outline-none">{wash ? 'Randevunuz Oluşturuldu' : 'Randevunuz Alındı!'}</h2>
-            <p className="text-th-fg-sub mb-6">{wash ? <>Talebiniz başarıyla servise iletildi<br/>{submitMessage}</> : submitMessage}</p>
+            <h2 id="booking-result" ref={focusBookingHeading} tabIndex={-1} className="text-2xl font-display font-bold text-th-fg mb-3 outline-none max-lg:mb-0.5 max-lg:text-[19px]">{wash ? 'Randevunuz Oluşturuldu' : 'Randevunuz Alındı!'}</h2>
+            <p className="text-th-fg-sub mb-6 max-lg:mb-3 max-lg:text-xs">{wash ? <>Talebiniz başarıyla servise iletildi<br/>{submitMessage}</> : submitMessage}</p>
 
-            <div className="p-4 rounded-xl bg-th-overlay/[0.03] border border-th-border/[0.08] text-left space-y-2 text-sm mb-8 [&>div]:gap-4 [&>div>span:last-child]:text-right [&>div>span:last-child]:break-words [&>div>span:last-child]:min-w-0">
+            <div className="p-4 rounded-xl bg-th-overlay/[0.03] border border-th-border/[0.08] text-left space-y-2 text-sm mb-8 max-lg:mb-4 max-lg:rounded-2xl max-lg:border-slate-400/20 max-lg:bg-th-bg-alt max-lg:p-3 max-lg:text-[12.5px] [&>div]:gap-4 [&>div>span:last-child]:text-right [&>div>span:last-child]:break-words [&>div>span:last-child]:min-w-0">
               <div className="flex justify-between">
                 <span className="text-th-fg-sub">Araç</span>
                 <span className="text-th-fg font-medium">{brand} {model}{year ? ` (${year})` : ''}</span>
@@ -1507,8 +1543,9 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
             <div className="flex flex-col items-center gap-3">
               <button
                 onClick={() => serviceCancel ? router.replace('/profilim/randevular') : rebook ? window.location.assign('/randevu') : window.location.reload()}
-                className="btn-gold px-8 py-3 text-sm"
+                className="btn-gold px-8 py-3 text-sm max-lg:w-full max-lg:gap-1.5 max-lg:!rounded-[14px] max-lg:text-[15px] max-lg:font-bold"
               >
+                <IonCalendarOutline size={17} className="lg:hidden" aria-hidden />
                 {serviceCancel ? 'Randevularım' : 'Yeni Randevu Al'}
               </button>
 
@@ -1574,9 +1611,28 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
   const rightOption = availableRight && selectedService && finalPricing && (rightHere ||
     (availableRight.source === 'gec_iptal' && availableRight.serviceId === Number(selectedService))) ?
     <RightOption right={availableRight} free={!!rightHere?.free} amount={finalPricing.original} business={selectedService}/> : null
-  const priceSummary = priced && finalPricing && selectedCategories.length > 0 ? (
-    <section aria-label="Fiyat özeti" className="glass-card space-y-3 p-5">
-      <h2 className="font-bold">{selectedServiceData?.name}</h2>
+  // On the phone the price stands in the action bar of every step and the breakdown inside the last one, as on mobile.
+  const payable = finalPricing ? confirmedPayable ?? finalPricing.discounted : 0
+  const barInfo = <>
+    <span aria-hidden className="order-1 mb-2 flex basis-full gap-[5px] lg:hidden">
+      {visibleSteps.map((step, position) => <i key={step.key} className={cn('h-1 flex-1 rounded-sm', position <= index ? 'bg-[#FFC507]' : 'bg-[#EEF0F3] dark:bg-white/10')} />)}
+    </span>
+    <span className="order-3 min-w-0 flex-1 lg:hidden">
+      <span className="block text-[11px] font-bold uppercase tracking-[0.6px] text-th-fg-sub">Adım {index + 1}/{visibleSteps.length}</span>
+      {priced && finalPricing ? <>
+        <span className="flex flex-wrap items-center gap-x-1.5">
+          <strong className={cn('font-extrabold', currentStep === 'form-confirm' ? 'text-[22px] leading-7 tracking-tight' : 'text-sm', payable < finalPricing.original && 'text-[#047857] dark:text-emerald-400')}>{formatPrice(payable)}</strong>
+          {payable < finalPricing.original && <s className="text-xs text-th-fg-sub">{formatPrice(finalPricing.original)}</s>}
+        </span>
+        {payable < finalPricing.original
+          ? <span className="inline-flex items-center gap-[3px] whitespace-nowrap rounded-full bg-[#ECFDF5] px-[7px] py-0.5 text-[10px] font-bold text-[#047857] dark:bg-emerald-500/10 dark:text-emerald-300"><IonSparkles size={10} aria-hidden/>{formatPrice(finalPricing.original - payable)} kazanç</span>
+          : <span className="block truncate text-[11.5px] font-medium text-th-fg-sub">{selectedCategories.length} hizmet • {finalPricing.duration} dk</span>}
+      </> : <span className="block text-[11.5px] font-medium text-th-fg-sub">{selectedCategories.length ? 'Toplam, servis seçiminde görünecek' : 'Toplam, hizmet seçiminde görünecek'}</span>}
+    </span>
+  </>
+  const priceCard = (place: string) => priced && finalPricing && selectedCategories.length > 0 ? (
+    <section aria-label="Fiyat özeti" className={cn('glass-card space-y-3 p-5', place)}>
+      <h2 className="font-bold max-lg:flex max-lg:items-center max-lg:gap-2 max-lg:text-[13px]"><IonReceiptOutline size={14} className="lg:hidden" aria-hidden/>{selectedServiceData?.name}</h2>
       <div className="space-y-1.5">
         <span className="text-xs text-th-fg-sub font-medium uppercase tracking-wide">Fiyat Detayı</span>
         {finalPricing.breakdown.map((item) => {
@@ -1609,15 +1665,16 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
       </div>
     </section>
   ) : null
+  const priceSummary = priceCard('max-lg:hidden')
   // ─── Render ────────────────────────────────────────────────
   return (
     // Mobile CarWashAppointment.tsx:8013-8015: GlobalHeader "Oto Yıkama Randevusu" / "Adım N/M". The mobile app has no
     // active appointment screen for the other types (its general screen was retired), so they keep the former title.
-    <PanelPage variant="split" aside={priceSummary} className="overflow-x-clip pb-28" title={wash ? 'Oto Yıkama Randevusu' : 'Randevu Al'} subtitle={index < 0 ? '' : `Adım ${index + 1}/${visibleSteps.length}`}>{!rebook&&wash&&!!jwt&&submitStatus!=='success'&&activeRight && <TelafiReminder key={activeRight.id} active={activeRight}/>}
+    <PanelPage variant="split" aside={priceSummary} className={'overflow-x-clip pb-28' + (priceSummary ? ' max-lg:-mx-4 max-lg:px-4 md:max-lg:-mx-6 md:max-lg:px-6' : '')} title={wash ? 'Oto Yıkama Randevusu' : 'Randevu Al'} subtitle={index < 0 ? '' : `Adım ${index + 1}/${visibleSteps.length}`}>{!rebook&&wash&&!!jwt&&submitStatus!=='success'&&activeRight && <TelafiReminder key={activeRight.id} active={activeRight}/>}
       {/* Mobile CarWashAppointment.tsx:8017-8036: the header actions; the web title bar is shared, so they sit above the step bar. */}
-      <div className="mb-3 flex justify-end gap-2">
-        <button type="button" aria-label="Seçimleri temizle" title="Seçimleri temizle" onClick={() => askConfirm('clear')} className="grid size-11 place-items-center rounded-xl text-red-500 hover:bg-th-fg/5"><Trash2 className="w-5 h-5" aria-hidden/></button>
-        <button type="button" aria-label="Randevudan çık" title="Randevudan çık" onClick={() => askConfirm('exit')} className="grid size-11 place-items-center rounded-xl text-th-fg hover:bg-th-fg/5"><X className="w-5 h-5" aria-hidden/></button>
+      <div className="mb-3 flex justify-end gap-2 max-lg:-mt-2 max-lg:mb-1">
+        <button type="button" aria-label="Seçimleri temizle" title="Seçimleri temizle" onClick={() => askConfirm('clear')} className="grid size-11 place-items-center rounded-xl text-red-500 hover:bg-th-fg/5"><MciTrashCanOutline size={22} aria-hidden/></button>
+        <button type="button" aria-label="Randevudan çık" title="Randevudan çık" onClick={() => askConfirm('exit')} className="grid size-11 place-items-center rounded-xl text-th-fg hover:bg-th-fg/5"><IonClose size={24} aria-hidden/></button>
       </div>
       {confirmAction === 'clear' && <BookingConfirm title="Randevuyu Temizle" text="Tüm seçimleriniz silinecek ve başa döneceksiniz. Bu işlem geri alınamaz." cancelLabel="Vazgeç" confirmLabel="Temizle"
         onCancel={() => askConfirm(null)} onConfirm={() => window.location.assign('/randevu')}/>}
@@ -1626,15 +1683,22 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
       {/* Mobile CarWashAppointment.tsx:8050-8063: a 3 px bar filled up to the current step, the indicators under it. */}
       <nav aria-label="Randevu adımları" className="mb-4">
         <div aria-hidden="true" className="h-[3px] overflow-hidden rounded-full bg-brand-500/15"><div className="h-full rounded-full bg-gradient-to-r from-[#FFF4D1] via-[#FFD968] to-[#FFC507]" style={{ width: `${index < 0 ? 0 : Math.round(((index + 1) / visibleSteps.length) * 100)}%` }} /></div>
-        <div className="mt-3 flex items-start">
-        {visibleSteps.map((step, position) => (
+        <div className="mt-3 flex items-start max-lg:[&>button]:relative">
+        {visibleSteps.map((step, position) => {
+          const StepIcon = position < index ? IonCheckmark : STEP_ICONS[step.key]
+          return (
           <button key={step.key} type="button" aria-current={position === index ? 'step' : undefined}
             disabled={loading || (position > index && !step.reachable)} onClick={() => goToStep(position)}
             className="flex min-w-0 flex-1 flex-col items-center gap-2 text-[11px] font-semibold disabled:cursor-default md:text-sm">
-            <span className={cn('grid size-7 place-items-center rounded-full',position <= index ? 'bg-brand-500 text-mobile-ink' : 'bg-th-overlay/10 text-th-fg')}>{step.number}</span>
-            <span>{step.label}</span>
+            {position < visibleSteps.length - 1 && <i aria-hidden className={cn('absolute left-[calc(50%+18px)] right-[calc(-50%+18px)] top-[11px] h-1.5 rounded-full lg:hidden', position < index ? 'bg-gradient-to-r from-[#FFE08A] to-[#FFC507]' : position === index ? 'bg-gradient-to-r from-[#FFF2C9] to-[#FFD446]' : 'bg-[#FFC507]/15')} />}
+            <span className={cn('grid size-7 place-items-center rounded-full',position <= index ? 'bg-brand-500 text-mobile-ink' : 'bg-th-overlay/10 text-th-fg', 'max-lg:border max-lg:text-[#5A5A5A]',
+              position < index ? 'max-lg:border-[#E0A800]/70 max-lg:bg-[#FFD867]' : position === index ? 'max-lg:border-[#FFC507]/70 max-lg:bg-[#FFF1CC]' : 'max-lg:border-[#FFC507]/25 max-lg:bg-[#FFFAEC] max-lg:text-[#5A5A5A]/55')}>
+              <span className="max-lg:hidden">{step.number}</span><StepIcon size={position < index ? 15 : 14} className="lg:hidden" aria-hidden />
+            </span>
+            <span className={cn('max-lg:text-[10px]', position > index && 'max-lg:text-th-fg-sub', position === index && 'max-lg:font-bold')}>{step.label}</span>
           </button>
-        ))}
+          )
+        })}
         </div>
       </nav>
         <AnimatePresence mode="wait" custom={direction}>
@@ -1649,20 +1713,25 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
               exit="exit"
               transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
             >
-              <div className="glass-card p-6 md:p-8">
-                <h2 className="text-xl font-display font-bold text-th-fg mb-4 flex items-center gap-3">
-                  <Car className="w-5 h-5 text-th-fg icon-accent" />
+              <div className={STEP_BOX}>
+                <h2 className={STEP_TITLE}>
+                  <IonCarSportOutline className="w-5 h-5 text-th-fg" />
                   Araç Seçimi
                 </h2>
+                {/* Mobile vehicleStepLeadCard (CarWashAppointment.tsx:4186-4193). */}
+                <p className="mb-3 mt-2 flex items-center gap-2.5 rounded-[14px] border border-[#FFC507]/30 bg-[#FFFBEE] px-3 py-2.5 text-xs font-medium dark:bg-brand-500/10 lg:hidden">
+                  <IonCarSport size={16} className="shrink-0" aria-hidden />
+                  Uygun aracınızı seçin, hizmet fiyatları araç tipine göre otomatik güncellensin.
+                </p>
 
-                <div className="space-y-5">
+                <div className="space-y-5 max-lg:mb-6">
                   {/* Mevcut Araçlar (kullanıcının kayıtlı araçları varsa) */}
                   {userVehicles.length > 0 && (
                     <div>
-                      <label className="block text-sm text-th-fg mb-2 font-medium">
+                      <label className="block text-sm text-th-fg mb-2 font-medium max-lg:sr-only">
                         Kayıtlı Araçlarınız
                       </label>
-                      <div className="space-y-2">
+                      <div className="space-y-2 max-lg:space-y-3">
                         {userVehicles.map((v) => (
                           <button
                             key={v.id}
@@ -1672,23 +1741,37 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
                             className={cn(
                               'w-full flex items-center gap-3 p-3 rounded-xl border text-left text-sm transition-all duration-200',
                               selectedVehicleId === String(v.id)
-                                ? 'border-brand-500 bg-brand-500/10 shadow-glow-sm'
-                                : 'border-th-border/[0.08] bg-th-overlay/[0.03] hover:border-brand-500/30'
+                                ? 'border-brand-500 bg-brand-500/10 shadow-glow-sm max-lg:border-[#FFC507]/70 max-lg:bg-[#FFF8E3] dark:max-lg:bg-brand-500/10'
+                                : 'border-th-border/[0.08] bg-th-overlay/[0.03] hover:border-brand-500/30 max-lg:border-slate-400/15 max-lg:bg-th-bg-alt max-lg:shadow-[0_4px_12px_rgba(90,90,90,0.05)]',
+                              'max-lg:rounded-[18px] max-lg:border-[1.5px] max-lg:p-4'
                             )}
                           >
-                            <Car className={cn('w-5 h-5 shrink-0', selectedVehicleId === String(v.id) ? 'text-amber-900 dark:text-brand-500' : 'text-th-fg-sub')} />
+                            {/* Mobile vehicleCard (4217-4274): the picture place, the name over the plate and the class, the round mark. */}
+                            <span aria-hidden className="grid size-14 shrink-0 place-items-center rounded-[14px] bg-[#EEF0F2] dark:bg-white/10 lg:hidden">
+                              <MciCarSide size={28} className={selectedVehicleId === String(v.id) ? 'text-[#FFC507]' : 'text-[#9CA3AF]'} />
+                            </span>
+                            <IonCarSport className={cn('w-5 h-5 shrink-0 max-lg:hidden', selectedVehicleId === String(v.id) ? 'text-amber-900 dark:text-brand-500' : 'text-th-fg-sub')} />
                             <div className="flex-1 min-w-0">
-                              <span className={cn('font-medium', selectedVehicleId === String(v.id) ? 'text-amber-900 dark:text-brand-500' : 'text-th-fg')}>
+                              <span className={cn('font-medium max-lg:font-bold', selectedVehicleId === String(v.id) ? 'text-amber-900 dark:text-brand-500' : 'text-th-fg')}>
                                 {v.brand} {v.model}
                               </span>
                               {(v.year || v.fuelType) && (
-                                <span className="text-th-fg-sub ml-2">
+                                <span className="text-th-fg-sub ml-2 max-lg:hidden">
                                   {v.year ? `${v.year}` : ''}{v.year && v.fuelType ? ' · ' : ''}{v.fuelType || ''}
                                 </span>
                               )}
+                              <span className="mt-2 flex flex-wrap items-center gap-1.5 lg:hidden">
+                                {v.plate && <Plate>{v.plate}</Plate>}
+                                {[['otomobil','Otomobil'],['suv','SUV'],['minibus','Minibüs'],['pickup','Pickup']].filter(([key]) => key === (v.vehicle_type || 'otomobil')).map(([key, label]) =>
+                                  <span key={key} className="inline-flex h-[18px] items-center rounded-[7px] border border-[#FFC507]/30 bg-[#FFC507]/15 px-2 text-[11px] font-semibold">{label}</span>)}
+                                <span className="text-[11px] text-th-fg-sub">{[v.year, v.fuelType].filter(Boolean).join(' · ')}</span>
+                              </span>
                             </div>
+                            <span aria-hidden className={cn('grid size-[30px] shrink-0 place-items-center rounded-full border lg:hidden', selectedVehicleId === String(v.id) ? 'border-[#E0A800]/70 bg-[#FFD867] text-[#5A5A5A]' : 'border-slate-400/20 bg-[#F8FAFC] text-slate-400 dark:bg-white/5')}>
+                              {selectedVehicleId === String(v.id) ? <IonCheckmark size={16} /> : <IonChevronForward size={16} />}
+                            </span>
                             {selectedVehicleId === String(v.id) && (
-                              <Check className="w-4 h-4 text-amber-900 dark:text-brand-500 shrink-0" />
+                              <IonCheckmark className="w-4 h-4 text-amber-900 dark:text-brand-500 shrink-0 max-lg:hidden" />
                             )}
                           </button>
                         ))}
@@ -1700,13 +1783,18 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
                             'w-full flex items-center gap-3 p-3 rounded-xl border text-left text-sm transition-all duration-200',
                             selectedVehicleId === 'new'
                               ? 'border-brand-500 bg-brand-500/10 shadow-glow-sm'
-                              : 'border-th-border/[0.08] bg-th-overlay/[0.03] hover:border-brand-500/30 border-dashed'
+                              : 'border-th-border/[0.08] bg-th-overlay/[0.03] hover:border-brand-500/30 border-dashed',
+                            'max-lg:rounded-[18px] max-lg:border-solid max-lg:border-[#FFC507]/40 max-lg:bg-th-bg-alt max-lg:px-3.5 max-lg:shadow-[0_4px_12px_rgba(90,90,90,0.05)]'
                           )}
                         >
-                          <span className={cn('text-lg leading-none', selectedVehicleId === 'new' ? 'text-amber-900 dark:text-brand-500' : 'text-th-fg-sub')}>+</span>
-                          <span className={cn('font-medium', selectedVehicleId === 'new' ? 'text-amber-900 dark:text-brand-500' : 'text-th-fg-sub')}>
+                          {/* Mobile addVehicleCard (4278-4301), its yellow square drawn flat. */}
+                          <span aria-hidden className="grid size-14 shrink-0 place-items-center rounded-[14px] border border-[#FFC507]/25 bg-[#FFC507]/10 lg:hidden"><IonAdd size={20} /></span>
+                          <span aria-hidden className={cn('text-lg leading-none max-lg:hidden', selectedVehicleId === 'new' ? 'text-amber-900 dark:text-brand-500' : 'text-th-fg-sub')}>+</span>
+                          <span className={cn('font-medium max-lg:text-[14.5px] max-lg:font-bold max-lg:!text-th-fg', selectedVehicleId === 'new' ? 'text-amber-900 dark:text-brand-500' : 'text-th-fg-sub')}>
                             Yeni araç ekle
+                            <span className="mt-0.5 block text-[11px] font-medium text-th-fg-sub lg:hidden">Garajını genişlet, diğer aracınla da hızlı randevu oluştur.</span>
                           </span>
+                          <span aria-hidden className="ml-auto inline-flex items-center gap-0.5 rounded-xl border border-[#FFC507]/30 bg-[#FFC507]/20 px-2.5 py-1.5 text-[11px] font-bold lg:hidden">Aç<IonChevronForward size={14} /></span>
                         </button>
                       </div>
                     </div>
@@ -1746,7 +1834,7 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
                                     : 'border-th-border/[0.08] text-th-fg hover:border-brand-500/30'
                                 )}
                               >
-                                <Car className="w-4 h-4" />
+                                <IonCarSport className="w-4 h-4" />
                                 Otomobil
                               </button>
                               <button
@@ -1845,15 +1933,17 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
                 </div>
 
                 {incoming?.single && !chosen && <p role="alert" className="mt-4">{campaignError} <a className="underline" href={'/randevu?serviceId=' + businessParam}>Kampanyasız devam et</a></p>}
-                <div className="flex justify-end mt-8">
-                  {serviceCancel && <button type="button" onClick={leaveRebooking} className="btn-ghost mr-auto px-6 py-3 text-sm">Geri</button>}
+                <div className={cn('flex justify-end', BAR)}>
+                  {barInfo}
+                  {serviceCancel && <button type="button" onClick={leaveRebooking} className="btn-ghost mr-auto px-6 py-3 text-sm max-lg:order-2 max-lg:mr-0 max-lg:px-4">Geri</button>}
                   <button
                     onClick={() => goToStep(index + 1)}
                     disabled={!next?.reachable}
-                    className="btn-gold px-8 py-3 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                    className={BAR_NEXT}
                   >
                     Devam Et
-                    <ChevronRight className="w-4 h-4" />
+                    <IonChevronForward className="w-4 h-4 max-lg:hidden" />
+                    <span aria-hidden className={BAR_DOT}><IonArrowForward size={16} /></span>
                   </button>
                 </div>
               </div>
@@ -1870,13 +1960,14 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
               exit="exit"
               transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
             >
-              <div className="glass-card p-6 md:p-8">
-                <h2 ref={focusBookingHeading} tabIndex={-1} className="text-xl font-display font-bold text-th-fg mb-4 flex items-center gap-3 outline-none">
-                  {pickingServices ? <Droplets className="w-5 h-5 text-th-fg icon-accent" /> : currentStep === 'form-provider' ? <Building2 className="w-5 h-5 text-th-fg icon-accent" /> : <Calendar className="w-5 h-5 text-th-fg icon-accent" />}
+              <div className={STEP_BOX}>
+                <h2 ref={focusBookingHeading} tabIndex={-1} className={STEP_TITLE + ' outline-none'}>
+                  {pickingServices ? <IonSparklesOutline className="w-5 h-5 text-th-fg" /> : currentStep === 'form-provider' ? <IonBusinessOutline className="w-5 h-5 text-th-fg" /> : <IonCalendarOutline className="w-5 h-5 text-th-fg" />}
                   {pickingServices ? 'Hizmetler' : currentStep === 'form-provider' ? 'Servis Seçimi' : 'Tarih ve Saat'}
                 </h2>
+                <p className={STEP_NOTE}>{pickingServices ? (wash ? 'Birden fazla hizmet seçebilirsiniz' : 'Hizmet ve şehir seçin') : currentStep === 'form-provider' ? 'Aracınız ve hizmetlerinize uygun işletmeler' : 'Size uygun gün ve saati seçin'}</p>
 
-                <div className="space-y-5">
+                <div className="space-y-5 max-lg:mb-6">
                   {selectionWarning && wash && !incoming && !rebook && <p role="alert">{selectionWarning}</p>}
                   {locked ? (
                     <div className="space-y-1 rounded-xl border border-th-border/20 p-3">
@@ -1949,25 +2040,30 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
                           const locked = !on && conflictsWithSelection(key, selectedCategorySlugs.map(keyOf))
                           const entry = selectedServiceData?.car_wash_pricing?.[key]?.[vehicleBodyType]
                           const priced = !!entry?.active && Number(entry.price) > 0
+                          const [ServiceIcon, tint] = SERVICE_ICONS[key] || SERVICE_ICONS.dis_yikama
                           return <button key={cat.id} type="button" aria-pressed={on} disabled={locked}
                             onClick={() => changeServiceSelection(cat.name, on)}
                             className={cn('flex items-start gap-3 rounded-xl border p-3 text-left text-sm transition-all duration-200', on
                               ? 'border-brand-500 bg-brand-500/10 shadow-glow-sm'
                               : locked ? 'border-th-border/[0.08] bg-th-overlay/[0.03] opacity-60'
-                              : 'border-th-border/[0.08] bg-th-overlay/[0.03] hover:border-brand-500/30')}>
+                              : 'border-th-border/[0.08] bg-th-overlay/[0.03] hover:border-brand-500/30',
+                              'max-lg:items-center max-lg:rounded-[18px] max-lg:border-[1.5px]', on ? 'max-lg:bg-[#FFFDF5] dark:max-lg:bg-brand-500/10' : 'max-lg:border-[#EEF1F5] max-lg:bg-th-bg-alt max-lg:shadow-[0_4px_10px_rgba(90,90,90,0.05)] dark:max-lg:border-white/10')}>
+                            <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-[13px] lg:hidden" style={{ backgroundColor: tint + '14' }}><ServiceIcon size={20} color={tint} /></span>
                             <span className="min-w-0 flex-1 space-y-1">
-                              <span className={cn('block font-semibold', on ? 'text-amber-900 dark:text-brand-500' : 'text-th-fg')}>{cat.name}</span>
+                              <span className={cn('block font-semibold max-lg:text-[14.5px]', on ? 'text-amber-900 dark:text-brand-500' : 'text-th-fg')}>{cat.name}</span>
                               <span className="block text-xs text-th-fg-sub">{includedBy ? `${SERVICE_LABELS[includedBy]}'e dahil` : locked ? 'Birlikte seçilemez' : `~${entry?.duration || 30} dk`}</span>
                             </span>
                             <span className="shrink-0 text-right">
                               {priced ? <>
-                                <span className="block font-bold text-th-fg">{formatPrice(Number(entry.price))}</span>
+                                <span className="block font-bold text-th-fg max-lg:text-[15.5px]">{formatPrice(Number(entry.price))}</span>
                                 <span className="block text-[10px] text-th-fg-sub">KDV Dahil</span>
                               </> : <span className="block text-xs text-th-fg-sub">Fiyat servise göre</span>}
                             </span>
-                            {on ? <Check className="w-4 h-4 text-amber-900 dark:text-brand-500 shrink-0" />
-                              : locked ? <Lock className="w-4 h-4 text-th-fg-sub shrink-0" />
-                              : <Plus className="w-4 h-4 text-amber-900 dark:text-brand-500 shrink-0" />}
+                            <span aria-hidden className={cn('shrink-0 max-lg:grid max-lg:size-[34px] max-lg:place-items-center max-lg:rounded-full max-lg:border-[1.5px]', on ? 'max-lg:border-[#0E9F6E] max-lg:bg-[#0E9F6E]' : locked ? 'max-lg:border-slate-200 max-lg:bg-slate-100 dark:max-lg:border-white/10 dark:max-lg:bg-white/5' : 'max-lg:border-[#FFD54A] max-lg:bg-[#FFF8E1] dark:max-lg:bg-brand-500/10')}>
+                              {on ? <IonCheckmark className="w-4 h-4 text-amber-900 dark:text-brand-500 max-lg:!text-white" />
+                                : locked ? <IonLockClosed className="w-4 h-4 text-th-fg-sub" />
+                                : <IonAdd className="w-[18px] h-[18px] text-amber-900 dark:text-brand-500 max-lg:text-[#E0A800]" />}
+                            </span>
                           </button>
                         })}
                       </div>
@@ -2032,7 +2128,7 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-sm text-th-fg mb-2 font-medium">
-                        <MapPin className="w-3.5 h-3.5 inline mr-1" />
+                        <IonLocation className="w-3.5 h-3.5 inline mr-1" />
                         {wash ? 'Şehir' : 'Şehir *'}
                       </label>
                       <select
@@ -2072,8 +2168,8 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
                   </div>}
                   {currentStep === 'form-provider' && !providerCollapsed && <>
                   <div>
-                    <div className="block text-sm text-th-fg mb-2 font-medium">
-                      <ShieldCheck className="w-3.5 h-3.5 inline mr-1" />
+                    <div className="block text-sm text-th-fg mb-2 font-medium max-lg:sr-only">
+                      <IonBusinessOutline className="w-3.5 h-3.5 inline mr-1" />
                       Servis Seçimi
                     </div>
                     {providerListVisible && !servicesLoading && !searchFailed && <>
@@ -2081,14 +2177,14 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
                       {wantedService && !selectedService && manualBusiness.current === null &&
                         <p role="alert" className="mb-2 text-sm">Bağlantıdaki işletme bu araç ve hizmet seçimi için listelenemedi. Seçimlerinizi kontrol edin.</p>}
                       {listedServices.length > 0 && <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Servis sıralaması">
-                        {([['distance','En Yakın'],['price','En Uygun'],['rating','En İyi Puan']] as const).map(([key,label]) =>
+                        {([['distance','En Yakın',IonLocation],['price','En Uygun',IonPricetag],['rating','En İyi Puan',IonStar]] as const).map(([key,label,Icon]) =>
                           <button type="button" key={key} aria-pressed={providerSort === key}
                             onClick={() => {
                               setProviderSort(key)
                               if (key === 'distance' && !locationInfo.point && locationInfo.state !== 'loading') locationInfo.locate()
-                            }} className={cn('min-h-11 rounded-xl px-3 text-xs font-bold border', providerSort === key
-                              ? 'bg-[#FFC507] border-[#FFC507] text-slate-900' : 'border-th-border/20 text-th-fg')}>
-                            {label}
+                            }} className={cn('inline-flex min-h-11 items-center gap-1 rounded-xl px-3 text-xs font-bold border max-lg:rounded-2xl', providerSort === key
+                              ? 'bg-[#FFC507] border-[#FFC507] text-slate-900' : 'border-th-border/20 text-th-fg max-lg:border-slate-400/25 max-lg:bg-th-bg-alt max-lg:font-semibold max-lg:text-th-fg-sub')}>
+                            <Icon size={16} className="lg:hidden" aria-hidden/>{label}
                           </button>)}
                       </div>}
                       {providerSort === 'distance' && !locationInfo.point && <p role="status" className="mb-3 text-xs text-th-fg-sub">
@@ -2122,7 +2218,7 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
                         )}
                       </div>
                     ) : (
-                      <div role="group" aria-label="Servisler" className="space-y-2 max-h-96 overflow-y-auto pr-1">
+                      <div role="group" aria-label="Servisler" className={cn('space-y-2 max-h-96 overflow-y-auto pr-1 max-lg:max-h-none max-lg:overflow-visible max-lg:pr-0', wash && 'max-lg:grid max-lg:grid-cols-2 max-lg:gap-x-2 max-lg:gap-y-[18px] max-lg:space-y-0 max-lg:pt-2.5 md:max-lg:grid-cols-3')}>
                         {listedServices.map(card => {
                           const {srv,info,isSelected,effDiscount,offer,replacement,preview,disc,displayedPrice,priceGap,hasDiscount,distance,byRoad,duration} = card
 
@@ -2144,43 +2240,53 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
                                   ? 'border-brand-500 bg-brand-500/10 shadow-glow-sm'
                                   : hasDiscount
                                     ? 'border-green-500/30 bg-green-500/[0.03] hover:border-green-500/50'
-                                    : 'border-th-border/[0.08] bg-th-overlay/[0.03] hover:border-brand-500/30'
+                                    : 'border-th-border/[0.08] bg-th-overlay/[0.03] hover:border-brand-500/30',
+                                wash && 'max-lg:relative max-lg:gap-0 max-lg:rounded-2xl max-lg:bg-th-bg-alt max-lg:p-0 max-lg:shadow-[0_4px_14px_rgba(90,90,90,0.08)]',
+                                wash && (isSelected ? 'max-lg:border-[1.5px]' : 'max-lg:border-slate-400/15')
                               )}
                             >
+                              {/* Mobile serviceProviderCard (5183-5422): two cards in a row, the photo on top with the rating on it. */}
+                              {wash && <span aria-hidden className="relative grid h-[66px] w-full place-items-center overflow-hidden rounded-t-[14px] bg-[#FFF9C4] lg:hidden">
+                                {srv.pic ? <Image src={srv.pic} alt="" fill unoptimized className="object-cover" /> : <MciCarWash size={24} className="text-[#E0A800]" />}
+                                <span className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-[3px] rounded-lg bg-white/95 px-1.5 py-[3px] text-[10px] font-bold leading-none text-[#5A5A5A]">
+                                  <IonStar size={9} className="text-[#FFB800]" />{ratingText(Number(srv.rating),srv.rating_count)}
+                                </span>
+                              </span>}
                               {/* Kampanya banner */}
                               {hasDiscount && (
-                                <div className="flex items-center gap-1.5 -mt-0.5">
-                                  <span className="text-xs break-words min-w-0 px-2 py-0.5 rounded-full bg-green-500/15 border border-green-500/25 text-green-900 dark:text-green-300 font-bold">
+                                <div className={cn('flex items-center gap-1.5 -mt-0.5', wash && 'max-lg:absolute max-lg:-top-2.5 max-lg:right-2 max-lg:z-10 max-lg:mt-0 max-lg:max-w-[calc(100%-16px)]')}>
+                                  <span className={cn('text-xs break-words min-w-0 px-2 py-0.5 rounded-full bg-green-500/15 border border-green-500/25 text-green-900 dark:text-green-300 font-bold', wash && 'max-lg:inline-flex max-lg:items-center max-lg:gap-1 max-lg:border-white/80 max-lg:bg-[#047857] max-lg:text-[10px] max-lg:font-semibold max-lg:!text-white')}>
+                                    {wash && (preview?.best?.id === -1 || replacement ? <MciGift size={10} className="shrink-0 lg:hidden" aria-hidden /> : <MciBrightnessPercent size={10} className="shrink-0 lg:hidden" aria-hidden />)}
                                     {replacement ? (replacement.free ? 'Ücretsiz hakkın' : 'Telafi kredin')
                                       : preview?.best?.id === -1 ? 'HEDİYE'
                                       : preview?.best?.title || `%${effDiscount.percent} İNDİRİM`}
                                   </span>
                                   {effDiscount.campaignTitle && (
-                                    <span className="text-xs text-green-800 dark:text-green-300 truncate">{effDiscount.campaignTitle}</span>
+                                    <span className={cn('text-xs text-green-800 dark:text-green-300 truncate', wash && 'max-lg:hidden')}>{effDiscount.campaignTitle}</span>
                                   )}
                                 </div>
                               )}
-                              <div className="flex items-center gap-3">
+                              <div className={cn('flex items-center gap-3', wash && 'max-lg:flex-1 max-lg:flex-col max-lg:items-stretch max-lg:gap-1.5 max-lg:px-2.5 max-lg:py-2')}>
                                 <div className="flex-1 min-w-0">
                                   <div className="flex items-center gap-2">
-                                    <span className={cn('font-semibold truncate', isSelected ? 'text-amber-900 dark:text-brand-500' : 'text-th-fg')}>
+                                    <span className={cn('font-semibold truncate', wash && 'max-lg:text-[12.5px]', isSelected ? 'text-amber-900 dark:text-brand-500' : 'text-th-fg')}>
                                       {srv.name}
                                     </span>
                                     {(wash || Number(srv.rating)>0) && (
-                                      <span className="text-xs text-amber-800 dark:text-brand-500 flex items-center gap-0.5 shrink-0">
-                                        <Star className="w-3 h-3 fill-current" />
+                                      <span className={cn('text-xs text-amber-800 dark:text-brand-500 flex items-center gap-0.5 shrink-0', wash && 'max-lg:hidden')}>
+                                        <IonStar className="w-3 h-3" />
                                         {wash ? ratingText(Number(srv.rating),srv.rating_count) : Number(srv.rating).toFixed(1).replace('.',',')}
                                       </span>
                                     )}
                                   </div>
-                                  <span className="text-xs text-th-fg-sub">{srv.location}</span>
-                                  {wash && distance != null && <span className="ml-2 text-xs font-semibold">{distanceText(distance,byRoad)}</span>}
-                                  {wash && !!duration && <span className="ml-2 text-xs text-th-fg-sub">{duration} dk</span>}
-                                  {wash && !!srv.amenities?.length && <span className="block text-xs text-th-fg-sub">{srv.amenities.join(' · ')}</span>}
+                                  <span className={cn('text-xs text-th-fg-sub', wash && 'max-lg:block max-lg:truncate max-lg:text-[10.5px]')}>{srv.location}</span>
+                                  {wash && distance != null && <span className="ml-2 text-xs font-semibold max-lg:ml-0 max-lg:mr-1.5 max-lg:inline-flex max-lg:items-center max-lg:gap-[3px] max-lg:text-[10.5px]"><IonLocation size={10} className="lg:hidden" aria-hidden />{distanceText(distance,byRoad)}</span>}
+                                  {wash && !!duration && <span className="ml-2 text-xs text-th-fg-sub max-lg:ml-0 max-lg:inline-flex max-lg:items-center max-lg:gap-[3px] max-lg:text-[10.5px]"><IonTimeOutline size={10} className="lg:hidden" aria-hidden />{duration} dk</span>}
+                                  {wash && !!srv.amenities?.length && <span className="block text-xs text-th-fg-sub max-lg:sr-only">{srv.amenities.join(' · ')}</span>}
                                   {wash && ornekIsletmeMi(srv) && <span className="block text-xs text-amber-800 dark:text-brand-500">Örnek İşletme</span>}
                                   {wash && !info.bookable && <span className="block text-xs text-th-fg-sub">{info.message}</span>}
                                 </div>
-                                <div className="text-right shrink-0">
+                                <div className={cn('text-right shrink-0', wash && 'max-lg:flex max-lg:items-center max-lg:justify-between max-lg:gap-2 max-lg:text-left')}>
                                   {disc && disc.original > 0 ? (
                                     <div>
                                       {hasDiscount && !offer?.free && (
@@ -2214,8 +2320,14 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
                                   ) : selectedCategories.length > 0 ? (
                                     <span className="text-xs text-th-fg-muted">Fiyat bilgisi yok</span>
                                   ) : null}
+                                  {wash && <span aria-hidden className={cn('inline-flex h-[26px] min-w-[52px] shrink-0 items-center justify-center gap-[3px] rounded-full border px-2 text-[10px] font-bold lg:hidden', !info.bookable ? 'border-slate-400/45 bg-slate-200 text-slate-600' : isSelected ? 'border-[#047857] bg-[#047857] text-white' : 'border-th-fg/25')}>
+                                    {!info.bookable ? <IonLockClosed size={12} /> : isSelected ? <IonCheckmark size={12} /> : <IonAdd size={12} />}{!info.bookable ? 'Kapalı' : isSelected ? 'Seçili' : 'Seç'}
+                                  </span>}
                                 </div>
-                                {isSelected && <Check className="w-4 h-4 text-amber-800 dark:text-brand-500 shrink-0" />}
+                                {wash && <span aria-hidden className="mt-0.5 flex justify-between rounded-[9px] border border-slate-400/15 bg-[#F8FAFC] px-2 py-1 dark:bg-white/5 lg:hidden">
+                                  {AMENITIES.map(([label, Icon, tint]) => <Icon key={label} size={12} color={srv.amenities?.includes(label) ? tint : '#CCCCCC'} />)}
+                                </span>}
+                                {isSelected && <IonCheckmark className={cn('w-4 h-4 text-amber-800 dark:text-brand-500 shrink-0', wash && 'max-lg:hidden')} />}
                               </div>
                             </button>
                           )
@@ -2231,6 +2343,10 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
                     Fiyatlar karşılaştırma içindir. Devam etmek için araç adımında aracınızın sınıfına dönün.
                   </p>}
                   {currentStep === 'form-date' && !incoming && <p className="text-sm">{selectedServiceData?.name} · {activeCategories}</p>}
+                  {/* Mobile dateStepStickyInfo (5470-5478). */}
+                  {currentStep === 'form-date' && !!finalPricing?.duration && <p className="flex items-center gap-1.5 rounded-xl border border-[#0EA5E9]/20 bg-[#F8FAFC] px-2.5 py-2 text-xs font-semibold dark:bg-white/5 lg:hidden">
+                    <IonHourglassOutline size={14} className="text-[#0EA5E9]" aria-hidden />Toplam Süre: {finalPricing.duration} dk
+                  </p>}
                   {rightOption}
                   {wash && selectedService && !hediye && currentStep === 'form-provider' && campaignPicker}
                   {wash && selectedService && !hediye && currentStep === 'form-date' && (applicable.length > 0 || atBusiness.length > 0) && <div className="space-y-2">
@@ -2247,10 +2363,13 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
                   )}
                   {!incoming && chosen?.campaign_type === 'happy_hours' && <p role="status">{happyNotice(chosen)}</p>}
                   {currentStep === 'form-date' && <>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
+                  <Takvim value={appointmentDate} min={today} max={maxDate} closed={day => wash && !times(day).length}
+                    onPick={day => { setAppointmentDate(day); if (wash) setAppointmentTime('') }} />
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 max-lg:relative">
+                    {/* The phone shows the calendar above; this field covers the hours only while the keyboard is on it (no layout shift). */}
+                    <div className="max-lg:sr-only max-lg:focus-within:!absolute max-lg:focus-within:inset-x-0 max-lg:focus-within:top-0 max-lg:focus-within:z-10 max-lg:focus-within:!h-auto max-lg:focus-within:!w-auto max-lg:focus-within:rounded-2xl max-lg:focus-within:bg-th-bg-alt max-lg:focus-within:!p-3 max-lg:focus-within:shadow-lg max-lg:focus-within:![clip:auto]">
                       <label className="block text-sm text-th-fg mb-2 font-medium">
-                        <Calendar className="w-3.5 h-3.5 inline mr-1" />
+                        <IonCalendarOutline className="w-3.5 h-3.5 inline mr-1" />
                         Tarih
                       </label>
                       <input
@@ -2262,10 +2381,10 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
                         className="input-dark cursor-pointer"
                       />
                     </div>
-                    <div>
-                      <label className="block text-sm text-th-fg mb-2 font-medium">
-                        <Clock className="w-3.5 h-3.5 inline mr-1" />
-                        Saat
+                    <div className="max-lg:rounded-2xl max-lg:border max-lg:border-slate-400/15 max-lg:bg-th-bg-alt max-lg:p-4 max-lg:shadow-[0_4px_12px_rgba(90,90,90,0.05)]">
+                      <label className="block text-sm text-th-fg mb-2 font-medium max-lg:font-bold">
+                        <IonTimeOutline className="w-3.5 h-3.5 inline mr-1" />
+                        {appointmentDate && <span className="lg:hidden">{gunAdi(appointmentDate)} • </span>}Saat
                       </label>
                       {/* Mobile CarWashAppointment.tsx:5610-5703: the free hours as a grid of chips, closed ones dimmed. */}
                       {wash && !appointmentDate && !appointmentTime ? <p className="text-sm text-th-fg-sub">Önce tarih seçin</p> : <>
@@ -2278,7 +2397,7 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
                               className={cn('min-h-11 rounded-xl border px-2 py-2 text-sm font-bold transition-all duration-200', on
                                 ? 'border-green-600 bg-green-500/15 text-green-800 dark:text-green-300'
                                 : off ? 'border-th-border/20 text-th-fg-muted opacity-40'
-                                : 'border-slate-400/30 bg-th-bg text-th-fg hover:border-brand-500/50')}>{t}</button>
+                                : 'border-slate-400/30 bg-th-bg text-th-fg hover:border-brand-500/50 max-lg:bg-th-bg-alt', 'max-lg:text-xs')}>{t}{on && <IonCheckmarkCircle size={12} className="ml-1 inline lg:hidden" aria-hidden />}</button>
                           })}
                         </div>
                         {wash&&!!appointmentDate&&!times(appointmentDate).length&&<p className="text-sm mt-2">Bu tarihte müsait saat bulunmuyor</p>}
@@ -2289,18 +2408,20 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
                   </>}
                 </div>
 
-                <div className="flex justify-between mt-8">
-                  <button onClick={() => goToStep(index - 1)} className="btn-ghost px-6 py-3 text-sm">
+                <div className={cn('flex justify-between', BAR)}>
+                  {barInfo}
+                  <button onClick={() => goToStep(index - 1)} className={BAR_BACK}>
                     <ChevronLeft className="w-4 h-4" />
                     Geri
                   </button>
                   <button
                     onClick={() => goToStep(index + 1)}
                     disabled={!next?.reachable}
-                    className="btn-gold px-8 py-3 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                    className={BAR_NEXT}
                   >
                     Devam Et
-                    <ChevronRight className="w-4 h-4" />
+                    <IonChevronForward className="w-4 h-4 max-lg:hidden" />
+                    <span aria-hidden className={BAR_DOT}><IonArrowForward size={16} /></span>
                   </button>
                 </div>
               </div>
@@ -2317,24 +2438,58 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
               exit="exit"
               transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
             >
-              <div className="glass-card p-6 md:p-8">
-                <h2 ref={focusBookingHeading} tabIndex={-1} className="text-xl font-display font-bold text-th-fg mb-4 flex items-center gap-3 outline-none">
-                  <CircleCheckBig className="w-5 h-5 text-th-fg icon-accent" />
+              <div className={STEP_BOX}>
+                <h2 ref={focusBookingHeading} tabIndex={-1} className={STEP_TITLE + ' outline-none'}>
+                  <IonDocumentTextOutline className="w-5 h-5 text-th-fg" />
                   Randevu Onayı
                 </h2>
+                <p className={STEP_NOTE}>Bilgileri kontrol edip randevunuzu oluşturun</p>
 
                 {wash && waiting >= MAX_PENDING_APPOINTMENTS - 1 && (
-                  <p role="status" className="mb-4 rounded-xl bg-brand-500/10 p-3 text-sm text-th-fg">
+                  <p role="status" className="mb-4 rounded-xl bg-brand-500/10 p-3 text-sm text-th-fg max-lg:mb-2.5 max-lg:flex max-lg:gap-2 max-lg:rounded-[14px] max-lg:border max-lg:border-[#FDE7BE] max-lg:bg-[#FFF7E8] max-lg:text-xs max-lg:font-semibold max-lg:text-[#8A5A00] dark:max-lg:border-amber-500/30 dark:max-lg:bg-amber-500/10 dark:max-lg:text-amber-200">
+                    <IonAlertCircle size={14} className="mt-0.5 shrink-0 lg:hidden" aria-hidden />
                     {waiting >= MAX_PENDING_APPOINTMENTS
                       ? `Bekleyen randevu limitine ulaştınız (${MAX_PENDING_APPOINTMENTS}/${MAX_PENDING_APPOINTMENTS}).`
                       : `${waiting}/${MAX_PENDING_APPOINTMENTS} bekleyen randevunuz var. Bu randevu ile limite yaklaşacaksınız.`}
                   </p>
                 )}
 
+                {/* Mobile renderSummary (CarWashAppointment.tsx:7145-7193, 7344-7370): the business card and the chosen times. */}
+                <div className="mb-2.5 space-y-2.5 lg:hidden">
+                  <div className={CARD + ' bg-gradient-to-br from-[#FFFBEA] to-white dark:from-white/5 dark:to-transparent'}>
+                    <div className="mb-2.5 flex items-center gap-[11px]">
+                      <span aria-hidden className="relative grid size-[58px] shrink-0 place-items-center overflow-hidden rounded-[14px] bg-[#FFF9C4] text-[#5A5A5A]">
+                        {selectedServiceData?.pic ? <Image src={selectedServiceData.pic} alt="" fill unoptimized className="object-cover" /> : <MciCarWash size={24} />}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <strong className="block truncate text-sm font-bold">{selectedServiceData?.name || activeCategories}</strong>
+                        <span className="mt-[3px] flex items-center gap-1 text-[11px] text-th-fg-sub"><IonLocationOutline size={12} className="shrink-0" aria-hidden /><span className="truncate">{selectedServiceData?.location || selectedLocation + (district ? ' / ' + district : '')}</span></span>
+                      </span>
+                      {selectedServiceData && <span className="inline-flex shrink-0 items-center gap-[3px] rounded-[10px] border border-[#FDE7BE] bg-[#FFF7E8] px-[7px] py-[5px] text-[11px] font-bold text-[#5A5A5A]"><IonStar size={11} className="text-[#F59E0B]" aria-hidden />{ratingText(Number(selectedServiceData.rating), selectedServiceData.rating_count)}</span>}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5 [&>span]:text-[11px] [&>span]:font-semibold">
+                      <span className={CHIP}><IonCarOutline size={12} aria-hidden />{brand} {model}</span>
+                      {(plate || userVehicles.find(v => String(v.id) === selectedVehicleId)?.plate) && <Plate>{plate || userVehicles.find(v => String(v.id) === selectedVehicleId)?.plate || ''}</Plate>}
+                      <span className={CHIP}><IonLayersOutline size={12} aria-hidden />{selectedCategories.length || 1} hizmet</span>
+                      {phone && <span className={CHIP}><Phone size={12} aria-hidden />{phone}</span>}
+                    </div>
+                  </div>
+                  {appointmentDate && <div className={CARD}>
+                    <SectionTitle icon={IonCalendarClearOutline}>Randevu Tercihleri{!!finalPricing?.duration && <span className={CHIP + ' ml-auto text-[10px] font-medium'}><IonTimeOutline size={11} aria-hidden />{finalPricing.duration} dk</span>}</SectionTitle>
+                    <ol className="space-y-1.5">
+                      {[{ date: appointmentDate, time: appointmentTime }, ...extras].map((slot, i) => <li key={slot.date + slot.time} className={cn('flex items-center gap-2.5 rounded-xl border px-[11px] py-[9px] text-xs font-semibold', i ? 'border-slate-400/15 bg-[#F8F8F8] dark:bg-white/5' : 'border-[#FBC300] bg-[#FFF7E8] dark:bg-brand-500/10')}>
+                        <span aria-hidden className={cn('grid size-6 place-items-center rounded-full text-[11px] font-bold', i ? 'bg-th-fg/10 text-th-fg-sub' : 'bg-[#FBC300] text-[#353535]')}>{i + 1}</span>
+                        {gunAdi(slot.date)}<strong className="ml-auto text-[13px]">{slot.time}</strong>
+                      </li>)}
+                    </ol>
+                  </div>}
+                  {priceCard('max-lg:!rounded-2xl max-lg:!shadow-none max-lg:!p-[13px]')}
+                </div>
+
                 {/* Ad Soyad — kayıtlı kullanıcıdan gelmemişse sor */}
-                <div className="mb-6">
+                <div className="mb-6 max-lg:mb-3">
                   <label className="block text-sm text-th-fg mb-2 font-medium">
-                    <User className="w-3.5 h-3.5 inline mr-1" />
+                    <IonPersonOutline className="w-3.5 h-3.5 inline mr-1" />
                     Ad Soyad
                   </label>
                   <input
@@ -2347,7 +2502,7 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
                 </div>
 
                 {/* Ek Notlar */}
-                <div className="mb-6">
+                <div className="mb-6 max-lg:mb-3">
                   <label className="block text-sm text-th-fg mb-2 font-medium">
                     <MessageSquare className="w-3.5 h-3.5 inline mr-1" />
                     Ek Notlar
@@ -2362,7 +2517,7 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
                 </div>
 
                 {/* Summary Card */}
-                <div className="p-5 rounded-xl bg-th-overlay/[0.03] border border-th-border/[0.08]">
+                <div className="p-5 rounded-xl bg-th-overlay/[0.03] border border-th-border/[0.08] max-lg:hidden">
                   <h3 className="text-sm font-display font-semibold text-amber-900 dark:text-brand-500 mb-4">Randevu Özeti</h3>
                   <div className="space-y-3 text-sm">
                     {phone && (
@@ -2376,7 +2531,7 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
                     {name && (
                       <div className="flex justify-between">
                         <span className="text-th-fg-sub flex items-center gap-1.5">
-                          <User className="w-3.5 h-3.5" /> Ad Soyad
+                          <IonPersonOutline className="w-3.5 h-3.5" /> Ad Soyad
                         </span>
                         <span className="text-th-fg font-medium">{name}</span>
                       </div>
@@ -2384,7 +2539,7 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
                     <div className="border-t border-th-border/[0.06] my-2" />
                     <div className="flex justify-between">
                       <span className="text-th-fg-sub flex items-center gap-1.5">
-                        <Car className="w-3.5 h-3.5" /> Araç
+                        <IonCarOutline className="w-3.5 h-3.5" /> Araç
                       </span>
                       <span className="text-th-fg font-medium">
                         {brand} {model}{year ? ` (${year})` : ''}
@@ -2399,7 +2554,7 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
                     <div className="border-t border-th-border/[0.06] my-2" />
                     <div className="flex justify-between">
                       <span className="text-th-fg-sub flex items-center gap-1.5">
-                        <Wrench className="w-3.5 h-3.5" /> Hizmetler
+                        <MciCarWash className="w-3.5 h-3.5" /> Hizmetler
                       </span>
                       <span className="text-th-fg font-medium text-right max-w-[60%]">
                         {selectedCategories.length > 0 ? selectedCategories.join(', ') : CATEGORY_TYPES.find((t) => t.key === selectedCategoryType)?.label || '-'}
@@ -2407,7 +2562,7 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
                     </div>
                     <div className="flex justify-between">
                       <span className="text-th-fg-sub flex items-center gap-1.5">
-                        <MapPin className="w-3.5 h-3.5" /> Konum
+                        <IonLocationOutline className="w-3.5 h-3.5" /> Konum
                       </span>
                       <span className="text-th-fg font-medium">
                         {selectedLocation}{district ? ` / ${district}` : ''}
@@ -2420,7 +2575,7 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
                           {selectedServiceData?.name || '-'}
                               {Number(selectedServiceData?.rating) > 0 && (
                             <span className="text-amber-900 dark:text-brand-500 text-xs flex items-center gap-0.5">
-                              <Star className="w-3 h-3 fill-current" />
+                              <IonStar className="w-3 h-3" />
                                   {Number(selectedServiceData?.rating).toFixed(1).replace('.',',')}
                             </span>
                           )}
@@ -2430,7 +2585,7 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
                     {appointmentDate && (
                       <div className="flex justify-between">
                         <span className="text-th-fg-sub flex items-center gap-1.5">
-                          <Calendar className="w-3.5 h-3.5" /> Tarih
+                          <IonCalendarOutline className="w-3.5 h-3.5" /> Tarih
                         </span>
                         <span className="text-th-fg font-medium">
                           {appointmentLabel(appointmentDate, appointmentTime)}
@@ -2440,7 +2595,7 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
                   </div>
                 </div>
 
-                {wash&&<div className="space-y-4 p-4 border rounded-2xl border-th-border/30">
+                {wash&&<div className="space-y-4 p-4 border rounded-2xl border-th-border/30 max-lg:border-0 max-lg:p-0 max-lg:text-[13px]">
                   {rightOption}
                   {rebook>0&&<div role="status" className="space-y-1 rounded-xl border border-emerald-400/40 p-3">
                     <p><strong>Telafi randevusu</strong> · Yeni ödeme başlatılmaz.</p>
@@ -2489,14 +2644,21 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
                   {campaignError && <p role="alert">{campaignError}</p>}
                   {!incoming&&chosen&&!finalPricing?.savings&&<p>Bu seçim için kampanya uygulanamıyor.</p>}
                   {chosen?.campaign_type === 'happy_hours' && [{date:appointmentDate,time:appointmentTime},...extras].some(p=>!times(p.date).includes(p.time))&&<p role="alert">{happyNotice(chosen)}</p>}
-                  {!pending&&!rebook&&mode==='enabled'&&finalPricing&&<div className="flex gap-4">{(walletOnly ? ['wallet'] : ['card','wallet']).map(m=><button key={m} aria-pressed={m===method} className={method===m?'btn-gold p-3':'p-3'} onClick={()=>pay(m)}>{m==='card'?'Banka / Kredi Kartı':'TamirHanem Cüzdan'+(balance!=null?' · '+balance+' ₺':'')}</button>)}</div>}
+                  {!pending&&!rebook&&mode==='enabled'&&finalPricing&&<div className="flex gap-4 max-lg:block max-lg:space-y-[7px] max-lg:rounded-2xl max-lg:border max-lg:border-slate-400/15 max-lg:bg-th-bg-alt max-lg:p-[13px]">
+                    {/* Mobile summaryPaymentSection (7498-7614). */}
+                    <div className="lg:hidden"><SectionTitle icon={IonCardOutline}>Ödeme Yöntemi</SectionTitle></div>
+                    {(walletOnly ? ['wallet'] : ['card','wallet']).map(m=>{ const PayIcon = m==='card' ? IonCardOutline : IonWalletOutline; return <button key={m} aria-pressed={m===method} className={cn(method===m?'btn-gold p-3':'p-3', 'max-lg:flex max-lg:min-h-[52px] max-lg:w-full max-lg:items-center max-lg:justify-start max-lg:gap-2.5 max-lg:!rounded-xl max-lg:border max-lg:p-[11px] max-lg:text-left max-lg:text-xs max-lg:font-semibold max-lg:!shadow-none', method===m ? 'max-lg:border-[#FFC507] max-lg:!bg-none max-lg:!bg-[#FFF9C4] max-lg:!text-[#5A5A5A] dark:max-lg:!bg-brand-500/15 dark:max-lg:!text-th-fg' : 'max-lg:border-slate-400/15')} onClick={()=>pay(m)}>
+                      <span aria-hidden className="grid size-[30px] shrink-0 place-items-center rounded-full border border-slate-400/20 bg-[#F4F4F5] text-[#64748B] dark:bg-white/10 dark:text-slate-300 lg:hidden"><PayIcon size={16} /></span>
+                      <span className="max-lg:flex-1">{m==='card'?'Banka / Kredi Kartı':'TamirHanem Cüzdan'+(balance!=null?' · '+balance+' ₺':'')}</span>
+                      <span aria-hidden className={cn('grid size-5 shrink-0 place-items-center rounded-full border lg:hidden', method===m ? 'border-[#FFC507] bg-[#FFC507] text-[#353535]' : 'border-slate-400/40')}>{method===m && <IonCheckmark size={12} />}</span>
+                    </button>})}</div>}
                   {example && <p role="status" className="text-sm text-th-fg-sub">{ORNEK_ISLETME_ACIKLAMA}</p>}
                   {!mode && <Loader label="Ödeme ayarları yükleniyor…" className="flex justify-center" />}
                   {mode==='error' && <div role="alert" className="flex flex-wrap items-center gap-2">
                     <span>Ödeme ayarları alınamadı.</span>
                     <button type="button" className="underline" onClick={() => configure('')}>Ödeme ayarlarını tekrar yükle</button>
                   </div>}
-                  <details><summary className="cursor-pointer underline">Mesafeli hizmet sözleşmesi ve ön bilgilendirme</summary><div className="whitespace-pre-wrap max-h-72 overflow-auto text-sm">{agreement}</div></details>
+                  <details><summary className="cursor-pointer underline"><IonDocumentTextOutline size={13} className="mr-1.5 inline lg:hidden" aria-hidden />Mesafeli hizmet sözleşmesi ve ön bilgilendirme</summary><div className="whitespace-pre-wrap max-h-72 overflow-auto text-sm">{agreement}</div></details>
                   {!selectedServiceData?.is_insured&&<label className="block"><input type="checkbox" checked={ack} onChange={e=>acknowledge(e.target.checked)}/> İşletmenin sigorta güvencesinin doğrulanmadığını anladım.</label>}
                   <label className="block"><input type="checkbox" checked={contract} onChange={e=>consent(e.target.checked)}/> Ön bilgilendirmeyi okudum, mesafeli hizmet sözleşmesini kabul ediyorum.</label>
                 </div>}
@@ -2506,15 +2668,17 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
                   </div>
                 )}
 
-                <div className="flex justify-between mt-8">
-                  <button disabled={!!pending} onClick={() => goToStep(index - 1)} className="btn-ghost px-6 py-3 text-sm">
+                <div className="max-lg:h-6" />
+                <div className={cn('flex justify-between', BAR)}>
+                  {barInfo}
+                  <button disabled={!!pending} onClick={() => goToStep(index - 1)} className={BAR_BACK}>
                     <ChevronLeft className="w-4 h-4" />
                     Geri
                   </button>
                   <button
                     onClick={handleSubmit}
                     disabled={loading||example||!!pending||!!campaignError||!!priceError||(cheaper && !refundConfirmed)||!!(rebook && !onSite && quote?.error)||(wash&&(!contract||(!selectedServiceData?.is_insured&&!ack)||!['enabled','lead_gen'].includes(mode)||!!(chosen&&!finalPricing?.savings)))}
-                    className="btn-gold px-8 py-3 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                    className={BAR_NEXT}
                   >
                     {loading ? (
                       <>
@@ -2523,8 +2687,9 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
                       </>
                     ) : (
                       <>
-                        <Send className="w-4 h-4" />
+                        <IonCheckmark className="w-4 h-4 max-lg:hidden" />
                         {example ? 'Örnek İşletme' : 'Randevu Oluştur'}
+                        <span aria-hidden className={BAR_DOT}>{example ? <IonInformationCircleOutline size={16} /> : <IonCheckmark size={16} />}</span>
                       </>
                     )}
                   </button>

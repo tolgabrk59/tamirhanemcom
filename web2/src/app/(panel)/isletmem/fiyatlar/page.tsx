@@ -2,9 +2,10 @@
 
 import { Fragment, useEffect, useRef, useState } from 'react'
 import {
-  Armchair, Bath, BriefcaseMedical, Car, Check, ChevronDown, CircleDot, CirclePlus, Clock, Cog, Copy, Droplet, Droplets, Flashlight, Info, Layers, Leaf, Paintbrush, Palette, PanelTop,
-  ShieldCheck, type LucideIcon,
-} from '@/components/icons'
+  IonAddCircle, IonAlbumsOutline, IonBedOutline, IonCarOutline, IonCheckmark, IonChevronDown, IonCogOutline, IonColorPaletteOutline, IonColorWandOutline, IonCopyOutline, IonEllipseOutline,
+  IonFlashlightOutline, IonInformationCircleOutline, IonLayersOutline, IonLeafOutline, IonMedkitOutline, IonShieldCheckmarkOutline, IonSparkles, IonSparklesOutline, IonTimeOutline, IonWaterOutline,
+  type LucideIcon,
+} from '@/components/icons/mobil'
 import BottomSheet from '@/components/panel/BottomSheet'
 import { amountInput, amountText, editedPricing, parseAmount, pricingForAll, pricingWithout, type Pricing } from '@/lib/businessRules'
 import { formatMoney } from '@/lib/homeRules'
@@ -15,10 +16,11 @@ import { BusinessPage, ServiceGate, useBusiness, useRouteData } from '../Busines
 
 const VEHICLES = [['otomobil', 'Otomobil', '🚗'], ['suv', 'SUV', '🚘'], ['minibus', 'Minibüs', '🚐'], ['pickup', 'Pickup', '🛻']] as const
 const TYPES = VEHICLES.map(([type]) => type)
+// Mobile reference: types/carwash.ts:68 CAR_WASH_SERVICE_ICONS.
 const ICONS: Record<string, LucideIcon> = {
-  dis_yikama: Droplet, ic_temizlik: Car, ic_dis_yikama: Droplets, detayli_temizlik: Bath, motor_yikama: Cog, koltuk_yikama: Armchair, tavan_doseme: Layers,
-  jant_temizligi: CircleDot, far_parlatma: Flashlight, pasta_cila: Paintbrush, seramik_kaplama: ShieldCheck, boya_koruma: Palette, cam_filmi: PanelTop,
-  koku_giderme: Leaf, antibakteriyel: BriefcaseMedical,
+  dis_yikama: IonWaterOutline, ic_temizlik: IonCarOutline, ic_dis_yikama: IonSparklesOutline, detayli_temizlik: IonSparkles, motor_yikama: IonCogOutline, koltuk_yikama: IonBedOutline,
+  tavan_doseme: IonLayersOutline, jant_temizligi: IonEllipseOutline, far_parlatma: IonFlashlightOutline, pasta_cila: IonColorWandOutline, seramik_kaplama: IonShieldCheckmarkOutline,
+  boya_koruma: IonColorPaletteOutline, cam_filmi: IonAlbumsOutline, koku_giderme: IonLeafOutline, antibakteriyel: IonMedkitOutline,
 }
 const changed = (set: Set<string>, key: string, add: boolean) => {
   const next = new Set(set)
@@ -139,47 +141,48 @@ export default function Prices() {
   return (
     <BusinessPage variant="list" title="Hizmetler ve Fiyatlar" subtitle={service ? count + ' hizmet seçili' : undefined} actions={
       <button type="button" aria-label="Kaydet" disabled={busy || serviceState !== 'ready'} onClick={() => void send(current ?? {})}
-        className="grid size-11 place-items-center rounded-full bg-mobile-brand text-mobile-ink disabled:opacity-50">
-        <Check aria-hidden className="size-5" />
+        className="grid size-11 place-items-center rounded-full bg-mobile-brand text-mobile-ink disabled:opacity-50 max-lg:bg-white/25">
+        <IonCheckmark aria-hidden className="size-5" />
       </button>
     }>
       <ServiceGate>{() => <>
-        <div className="flex items-start gap-2 rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm lg:text-base text-blue-900 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-200 lg:p-4">
-          <Info aria-hidden className="size-5 shrink-0" />
+        <div className="flex items-start gap-2 rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm lg:text-base text-blue-900 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-200 max-lg:gap-2.5 max-lg:rounded-[14px] max-lg:p-3.5 max-lg:text-[13px] max-lg:leading-[19px] max-lg:text-blue-700 lg:p-4">
+          <IonInformationCircleOutline aria-hidden className="size-5 shrink-0" />
           <span>Sunmak istediğiniz hizmetleri seçin ve her araç tipi için fiyat belirleyin. Hizmeti eklemek için tıklayın. Fiyat girilen hizmetler müşterilere gösterilir.</span>
         </div>
         <div className="grid items-start gap-3 md:grid-cols-2">
           {parts.flat().map(key => {
             const label = SERVICE_LABELS[key]
             const selected = isSelected(key), open = selected && expanded.has(key), prices = priced(key)
-            const Icon = ICONS[key] ?? Car
+            const Icon = ICONS[key] ?? IonCarOutline
             return (
               <Fragment key={key}>
               {headings[key] && <h2 className="md:col-span-2 [&:not(:first-child)]:pt-2">{headings[key]}</h2>}
               <section id={'service-' + key} aria-label={label} className={cn(panel, 'space-y-0 p-2', selected && 'border-mobile-brand dark:border-mobile-brand')}>
                 <div className="flex items-center">
-                  <label className="grid size-11 shrink-0 cursor-pointer place-items-center">
-                    <input type="checkbox" aria-label={label} checked={selected} disabled={busy} className="!m-0 size-5 accent-mobile-brand"
+                  <label className="relative grid size-11 shrink-0 cursor-pointer place-items-center">
+                    <input type="checkbox" aria-label={label} checked={selected} disabled={busy} className="!m-0 size-5 accent-mobile-brand max-lg:size-6 max-lg:appearance-none max-lg:rounded-[7px] max-lg:border-2 max-lg:border-slate-400 max-lg:checked:border-mobile-brand max-lg:checked:bg-mobile-brand"
                       onChange={() => selected ? askRemove(key) : choose(key)} />
+                    {selected && <IonCheckmark aria-hidden size={16} className="pointer-events-none absolute text-mobile-ink lg:hidden" />}
                   </label>
                   <button type="button" aria-expanded={selected ? open : undefined} disabled={busy}
                     onClick={() => selected ? setExpanded(old => changed(old, key, !open)) : choose(key)}
-                    className="flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-xl px-1 text-left">
-                    <span className={cn('grid size-10 shrink-0 place-items-center', selected ? 'text-th-fg icon-accent' : 'text-th-fg-sub')}>
-                      <Icon aria-hidden className="size-7" />
+                    className="flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-xl px-1 text-left max-lg:min-h-[60px] max-lg:pr-2">
+                    <span className={cn('grid size-10 shrink-0 place-items-center max-lg:size-7', selected ? 'text-th-fg max-lg:text-amber-600 dark:max-lg:text-brand-500' : 'text-th-fg-sub')}>
+                      <Icon aria-hidden className="size-7 max-lg:size-5" />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className={cn('block text-sm lg:text-base font-semibold', selected ? 'text-th-fg' : 'text-th-fg-sub')}>{label}</span>
+                      <span className={cn('block text-sm lg:text-base font-semibold max-lg:text-[15px]', selected ? 'text-th-fg' : 'text-th-fg-sub')}>{label}</span>
                       {selected && <span className="block text-xs lg:text-sm text-th-fg-sub">{prices ? prices + ' araç tipinde fiyat girildi' : 'Fiyat girilmemiş'}</span>}
                     </span>
-                    {selected && <ChevronDown aria-hidden className={cn('size-5 shrink-0 text-th-fg-sub transition-transform', open && 'rotate-180')} />}
+                    {selected && <IonChevronDown aria-hidden className={cn('size-5 shrink-0 text-th-fg-sub transition-transform', open && 'rotate-180')} />}
                   </button>
                 </div>
                 {open && (
-                  <div className="space-y-2 px-1 pb-1 pt-3">
+                  <div className="space-y-2 px-1 pb-1 pt-3 max-lg:border-t max-lg:border-mobile-line max-lg:px-2 max-lg:pb-2.5 max-lg:pt-1 dark:border-th-border/20">
                     <button type="button" disabled={busy} onClick={() => askApply(key)}
-                      className="flex min-h-11 lg:min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-mobile-icon px-3 text-sm lg:text-base font-semibold text-mobile-ink disabled:opacity-50">
-                      <Copy aria-hidden className="size-4 shrink-0" /> Otomobil fiyatını tümüne uygula
+                      className="flex min-h-11 lg:min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-mobile-icon px-3 text-sm lg:text-base font-semibold text-mobile-ink disabled:opacity-50 max-lg:gap-1.5 max-lg:bg-transparent max-lg:text-[13px] max-lg:font-medium max-lg:text-amber-700 dark:max-lg:text-brand-500">
+                      <IonCopyOutline aria-hidden className="size-4 shrink-0" /> Otomobil fiyatını tümüne uygula
                     </button>
                     <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
                       {VEHICLES.map(([type, vehicle, emoji]) => {
@@ -190,12 +193,12 @@ export default function Prices() {
                           <button key={type} type="button" disabled={busy}
                             aria-label={`${label}, ${vehicle}: ${price > 0 ? `${formatMoney(price)}, ${duration} dk` : 'Fiyat Ekle'}`}
                             onClick={() => setEdit({ key, type, vehicle, emoji, price: price > 0 ? amountInput(price) : '', duration: String(duration) })}
-                            className={cn('flex min-h-24 min-w-0 flex-col items-center justify-center gap-1 rounded-xl border p-2 text-th-fg disabled:opacity-50', price > 0 ? 'border-mobile-brand' : 'border-dashed border-th-border/40')}>
-                            <span className="text-xs lg:text-sm font-semibold"><span aria-hidden>{emoji}</span> {vehicle}</span>
+                            className={cn('flex min-h-24 min-w-0 flex-col items-center justify-center gap-1 rounded-xl border p-2 text-th-fg disabled:opacity-50 max-lg:rounded-[14px] max-lg:p-3.5', price > 0 ? 'border-mobile-brand max-lg:border-[#10B981]' : 'border-dashed border-th-border/40')}>
+                            <span className="text-xs lg:text-sm font-semibold max-lg:text-[13px]"><span aria-hidden className="max-lg:mr-1 max-lg:text-lg">{emoji}</span> {vehicle}</span>
                             {price > 0 ? <>
-                              <span className="max-w-full break-words text-sm lg:text-base font-bold">{formatMoney(price)}</span>
-                              <span className="flex items-center gap-1 text-xs lg:text-sm text-th-fg-sub"><Clock aria-hidden className="size-3" />{duration} dk</span>
-                            </> : <span className="flex items-center gap-1 text-xs lg:text-sm font-semibold"><CirclePlus aria-hidden className="size-4" />Fiyat Ekle</span>}
+                              <span className="max-w-full break-words text-sm lg:text-base font-bold max-lg:text-lg max-lg:leading-6 max-lg:text-emerald-700 dark:max-lg:text-emerald-400">{formatMoney(price)}</span>
+                              <span className="flex items-center gap-1 text-xs lg:text-sm text-th-fg-sub max-lg:text-[11px]"><IonTimeOutline aria-hidden className="size-3 max-lg:text-blue-500" />{duration} dk</span>
+                            </> : <span className="flex items-center gap-1 text-xs lg:text-sm font-semibold max-lg:flex-col max-lg:text-amber-700 dark:max-lg:text-brand-500"><IonAddCircle aria-hidden className="size-4 max-lg:size-5" />Fiyat Ekle</span>}
                           </button>
                         )
                       })}

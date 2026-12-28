@@ -1,7 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { ArrowLeft, LogIn, Moon, Sun } from '@/components/icons'
+import { Moon, Sun } from '@/components/icons'
+import { MciArrowLeft, MciLogin } from '@/components/icons/mobil'
 import NotificationBell from '@/components/layout/NotificationBell'
 import { useTheme } from '@/components/providers/ThemeProvider'
 import { useAccount, login } from '@/lib/mobil'
@@ -19,12 +20,12 @@ import { useGoBack } from './useGoBack'
 // through a transparent ::before). The theme button is hidden under a titled row (it stays on the tab roots, which
 // have no titled row) and no empty slot is kept, so the row's grid stays symmetric and its title centred on the screen.
 // Written out in full: Tailwind only makes the classes it can read in the source.
-const TITLED_BAR = 'max-lg:[body:has([data-panel-title])_&]:h-20'
+const TITLED_BAR = 'max-lg:[body:has([data-panel-title])_&]:h-[88px]'
 const TITLED_HIDDEN = 'max-lg:[body:has([data-panel-title])_&]:hidden'
 // 52px: 8 + 44 (the room PanelPage leaves at the right of its title column).
 const TITLED_NARROW = 'max-lg:[body:has([data-panel-title])_&]:w-[52px] max-lg:[body:has([data-panel-title])_&]:gap-0 max-lg:[body:has([data-panel-title])_&]:pr-2'
 const TITLED_SMALL = 'max-lg:[body:has([data-panel-title])_&]:w-8 max-lg:[body:has([data-panel-title])_&]:h-8'
-const TITLED_BELL = 'max-lg:[body:has([data-panel-title])_&]:h-9'
+const TITLED_BELL = 'max-lg:[body:has([data-panel-title])_&]:size-9'
 // 32 + 6 each side: the 44px touch area of the small circles.
 const TOUCH_44 = 'relative before:absolute before:-inset-1.5 before:content-[""]'
 const LAYER = 'fixed top-0 z-[45] flex items-center pointer-events-none [&>*]:pointer-events-auto'
@@ -42,19 +43,19 @@ export default function PanelHeader() {
   // role, so the SSR and the session check show the same control.
   const tabRoot = isTabRoot(path)
   const brand = <span className="font-display font-extrabold text-[#5A5A5A] text-sm">TamirHanem</span>
-  const iconButton = cn('flex items-center justify-center w-10 h-10 rounded-full bg-white/25 text-[#5A5A5A] hover:bg-white/40 transition-colors', TOUCH_44)
+  const iconButton = cn('flex items-center justify-center w-10 h-10 rounded-full border border-white/30 bg-white/25 text-[#5A5A5A] hover:bg-white/40 transition-colors', TOUCH_44)
   const slot = 'flex w-10 h-10 shrink-0 items-center justify-center'
   // /profilim continues the bar with its own yellow header: a shadow would draw a line between the two.
   const shadow = path !== '/profilim' && 'shadow-lg'
   return (
     <header data-panel-header className="lg:hidden">
-      {/* The ground: 56px, 80px under a titled row. The strip under a fixed box of a page (z-30) stays below it. */}
+      {/* The ground: 56px, 88px under a titled row. The strip under a fixed box of a page (z-30) stays below it. */}
       <div aria-hidden className={cn('fixed top-0 inset-x-0 z-40 h-14 bg-gradient-to-b from-[#FFD32E] to-[#FFC507]', shadow, TITLED_BAR)} />
       {/* Left: the brand, or Geri on a sub page. Under a titled row the row draws Geri itself. */}
       <div className={cn(LAYER, 'left-0 h-14 pl-3', TITLED_HIDDEN)}>
         {!tabRoot ? (
           <button type="button" className={iconButton} aria-label="Geri" onClick={goBack}>
-            <ArrowLeft size={20} />
+            <MciArrowLeft size={24} />
           </button>
         ) : checking || error ? (
           // The role is not known: the same brand without a link.
@@ -65,7 +66,7 @@ export default function PanelHeader() {
       </div>
       {/* Right: bell, theme, login. One button under a titled row (the row's 44px); otherwise only what is drawn. */}
       <div className={cn(LAYER, 'right-0 h-14 gap-1.5 pr-3', TITLED_BAR, TITLED_NARROW)}>
-          {account && !titleBell && <span data-tour="notification" className={cn(slot, TITLED_BELL)}><NotificationBell account={account} compact /></span>}
+          {account && !titleBell && <span data-tour="notification" className={cn(slot, 'rounded-full border border-white/30 bg-white/25', TITLED_BELL)}><NotificationBell account={account} compact /></span>}
           <button type="button" className={cn(iconButton, TITLED_HIDDEN)} onClick={toggleTheme} aria-label={theme === 'dark' ? 'Aydınlık mod' : 'Karanlık mod'}>
             {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
           </button>
@@ -74,7 +75,7 @@ export default function PanelHeader() {
             <span aria-hidden className={iconButton} />
           ) : (
               <button type="button" data-tour="login" className={cn(iconButton, TITLED_SMALL)} aria-label="Giriş Yap" onClick={login}>
-              <LogIn size={18} />
+              <MciLogin size={22} />
             </button>
           ))}
       </div>

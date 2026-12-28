@@ -105,7 +105,8 @@ test('an open detail dialog holds the window, or it would sit behind the modal',
 
 test('AppAlert has the info tone of the mobile result window', () => {
   assert.match(alert, /tone\?: 'success' \| 'warning' \| 'error' \| 'info'/)
-  assert.match(alert, /info: \{ Icon: Info, /)
+  // Phone parity: the info icon is the app's (Ionicons information-circle).
+  assert.match(alert, /info: \{ Icon: IonInformationCircle, /)
 })
 
 test('Escape in the window is the window\'s alone: a native dialog under it does not take it as its cancel', () => {

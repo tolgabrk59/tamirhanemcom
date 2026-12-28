@@ -91,8 +91,9 @@ test('texts are the mobile ones: labels, window titles, buttons, validation, suc
     CompletedDate: { label: 'Tamamlanma', done: 'Tamamlanma tarihi güncellendi' },
     PaymentHistory: { label: 'Ödenecek Tutar', done: 'Ödenecek tutar güncellendi' },
   })
-  assert.match(page, /<OfferDialog title="Tamamlanma Tarihi" confirmLabel="Kaydet" cancelLabel="İptal"/)
-  assert.match(page, /<OfferDialog title="Ödenecek Tutar" confirmLabel="Kaydet" cancelLabel="İptal"/)
+  // The dialogs carry the app's large icon above the title (phone only) between the title and the buttons.
+  assert.match(page, /<OfferDialog title="Tamamlanma Tarihi" icon=\{[^\n]*?\} confirmLabel="Kaydet" cancelLabel="İptal"/)
+  assert.match(page, /<OfferDialog title="Ödenecek Tutar" icon=\{[^\n]*?\} confirmLabel="Kaydet" cancelLabel="İptal"/)
   assert.match(page, />Gün<select/)
   assert.match(page, />Ay<select/)
   assert.match(page, />Yıl<select/)

@@ -41,7 +41,8 @@ test('E51: help categories carry no colour of their own and the panel alone draw
   assert.equal(help.split('<Questions query={query} icons />').length, 2)
   assert.equal(help.split('<Questions query={query} />').length, 2)
   assert.ok(help.indexOf('<Questions query={query} icons />') < help.indexOf('<div className="min-h-screen pt-24 pb-16">'))
-  assert.match(help, /\{icons && Icon && \(\s*<span aria-hidden className="grid size-10 shrink-0 place-items-center text-th-fg icon-accent">\s*<Icon className="size-7" \/>/)
+  // The app's icons are one colour (no accent layer): 22px on the phone, 28px from lg as before.
+  assert.match(help, /\{icons && Icon && \(\s*<span aria-hidden className="grid size-10 shrink-0 place-items-center text-th-fg">\s*<Icon className="size-\[22px\] lg:size-7" \/>/)
 })
 
 test('E50: the code timer is a badge with a clock icon and stays a timer for screen readers', () => {

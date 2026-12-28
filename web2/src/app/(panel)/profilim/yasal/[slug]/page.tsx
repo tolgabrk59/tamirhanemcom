@@ -1,6 +1,9 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { Car, FileText, Hand, Lock, Mail, ShieldCheck, Undo2, type LucideIcon } from '@/components/icons'
+import type { LucideIcon } from '@/components/icons'
+import {
+  IonCarOutline, IonDocumentTextOutline, IonHandRightOutline, IonLockClosedOutline, IonMailOutline, IonReturnUpBackOutline, IonShieldCheckmarkOutline,
+} from '@/components/icons/mobil'
 import LegalDocument from '@/components/legal/LegalDocument'
 import type { LegalSlug } from '@/lib/legal'
 import { LEGAL_DOCUMENTS } from '@/lib/profileMenu'
@@ -11,8 +14,8 @@ export const dynamicParams = false
 type Props = { params: Promise<{ slug: string }> }
 
 const ICONS: Record<string, LucideIcon> = {
-  'kullanici-sozlesmesi': FileText, kvkk: ShieldCheck, 'gizlilik-politikasi': Lock, 'acik-riza': Hand,
-  'mesafeli-hizmet': Car, 'iptal-iade': Undo2, etk: Mail,
+  'kullanici-sozlesmesi': IonDocumentTextOutline, kvkk: IonShieldCheckmarkOutline, 'gizlilik-politikasi': IonLockClosedOutline, 'acik-riza': IonHandRightOutline,
+  'mesafeli-hizmet': IonCarOutline, 'iptal-iade': IonReturnUpBackOutline, etk: IonMailOutline,
 }
 
 export function generateStaticParams() {
@@ -30,5 +33,5 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function PanelLegalDocument({ params }: Props) {
   const { slug } = await params
   if (!LEGAL_DOCUMENTS.some(item => item.slug === slug)) notFound()
-  return <LegalDocument slug={slug as LegalSlug} icon={ICONS[slug] ?? FileText} panel />
+  return <LegalDocument slug={slug as LegalSlug} icon={ICONS[slug] ?? IonDocumentTextOutline} panel />
 }

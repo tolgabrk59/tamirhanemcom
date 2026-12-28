@@ -4,7 +4,10 @@ import dynamic from 'next/dynamic'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Camera, Check, ChevronRight, CircleCheck, CircleX, Droplets, LocateFixed, Map as MapIcon, MapPin, Pencil, Phone, Sofa, Store, Tags, Trash2, type LucideIcon } from '@/components/icons'
+import {
+  IonChevronForward, IonSparkles, IonTrash, IonWater, MciCamera, MciCheck, MciCheckCircle, MciCloseCircle, MciCrosshairsGps, MciMap, MciMapMarker, MciPencil, MciPhone, MciStore, MciTagMultiple,
+  type LucideIcon,
+} from '@/components/icons/mobil'
 import BottomSheet from '@/components/panel/BottomSheet'
 import { useGoBack } from '@/components/panel/useGoBack'
 import { Loader } from '@/components/shared/Loader'
@@ -76,46 +79,46 @@ function Info({ data, edited, setEdited }: { data: BusinessService; edited?: boo
     <div className={cn(panel, 'flex items-center gap-3 space-y-0 lg:p-5')}>
       <RowIcon Icon={Icon} />
       <div className="min-w-0 flex-1">
-        <span className="block text-xs lg:text-sm text-th-fg-sub">{label}</span>
-        <span className="block break-words text-sm lg:text-base font-semibold text-th-fg">{value}</span>
+        <span className="block text-xs lg:text-sm text-th-fg-sub max-lg:mb-1 max-lg:font-medium">{label}</span>
+        <span className="block break-words text-sm lg:text-base font-semibold text-th-fg max-lg:text-[15px]">{value}</span>
       </div>
-      <button type="button" aria-label={action} disabled={busy} onClick={() => setSheet(open)} className="grid size-11 shrink-0 place-items-center rounded-xl text-th-fg disabled:opacity-50">
-        <Pencil aria-hidden className="size-[18px]" />
+      <button type="button" aria-label={action} disabled={busy} onClick={() => setSheet(open)} className="grid size-11 shrink-0 place-items-center rounded-xl text-th-fg disabled:opacity-50 max-lg:text-amber-600 dark:max-lg:text-brand-500">
+        <MciPencil aria-hidden className="size-[18px]" />
       </button>
     </div>
   )
-  const link = (href: string, Icon: LucideIcon, title: string, text: string) => (
+  const link = (href: string, Icon: LucideIcon, tone: string, title: string, text: string) => (
     <Link href={href} className={cn(panel, 'flex min-h-11 lg:min-h-12 items-center gap-3 space-y-0 lg:p-5')}>
-      <RowIcon Icon={Icon} />
+      <RowIcon Icon={Icon} tone={tone} />
       <span className="min-w-0 flex-1">
-        <span className="block text-sm lg:text-base font-semibold text-th-fg">{title}</span>
+        <span className="block text-sm lg:text-base font-semibold text-th-fg max-lg:text-[15px]">{title}</span>
         <span className="block text-xs lg:text-sm text-th-fg-sub">{text}</span>
       </span>
-      <ChevronRight aria-hidden className="size-5 shrink-0 text-th-fg-sub" />
+      <IonChevronForward aria-hidden className="size-5 shrink-0 text-th-fg-sub" />
     </Link>
   )
   return (
     <div className="max-w-2xl space-y-3 lg:max-w-none">
       <ProfilePhoto data={data} />
-      {row(Store, 'Servis Adı', data.name?.trim() || EMPTY, 'Servis Adını Düzenle', 'name')}
-      {row(Phone, 'Telefon Numarası', formatPhoneDisplay(data.phone) || EMPTY, 'Telefon Numarasını Düzenle', 'phone')}
-      {row(MapPin, 'Adres', data.location?.trim() || EMPTY, 'Adres Düzenle', 'location')}
+      {row(MciStore, 'Servis Adı', data.name?.trim() || EMPTY, 'Servis Adını Düzenle', 'name')}
+      {row(MciPhone, 'Telefon Numarası', formatPhoneDisplay(data.phone) || EMPTY, 'Telefon Numarasını Düzenle', 'phone')}
+      {row(MciMapMarker, 'Adres', data.location?.trim() || EMPTY, 'Adres Düzenle', 'location')}
       {/* Web only (E18-03): the one place where the categories can be changed. */}
-      {row(Tags, 'Hizmet Kategorileri', chosenNames, 'Hizmetleri Seç', 'categories')}
+      {row(MciTagMultiple, 'Hizmet Kategorileri', chosenNames, 'Hizmetleri Seç', 'categories')}
       <label className={cn(panel, 'flex items-center gap-3 space-y-0 lg:p-5')}>
-        <RowIcon Icon={available ? CircleCheck : CircleX} />
+        <RowIcon Icon={available ? MciCheckCircle : MciCloseCircle} tone={available ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'} />
         <span className="min-w-0 flex-1">
-          <span className="block text-xs lg:text-sm text-th-fg-sub">Müsaitlik</span>
-          <span className={cn('block text-sm lg:text-base font-semibold', available ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400')}>{available ? 'Müsait' : 'Müsait Değil'}</span>
+          <span className="block text-xs lg:text-sm text-th-fg-sub max-lg:mb-1 max-lg:font-medium">Müsaitlik</span>
+          <span className={cn('block text-sm lg:text-base font-semibold max-lg:text-[15px]', available ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400')}>{available ? 'Müsait' : 'Müsait Değil'}</span>
         </span>
         <Switch name="available" aria-label="Müsaitlik" disabled={busy} checked={available} onChange={e => setEdited(e.target.checked)} />
       </label>
       <nav aria-label="Diğer işletme ayarları" className="grid gap-3 md:grid-cols-2">
-        {link('/isletmem/fiyatlar', Droplets, 'Hizmetler ve Fiyatlar', 'Sunduğunuz hizmetleri seçin ve fiyatlandırın')}
-        {link('/isletmem/imkanlar', Sofa, 'Servis İmkanları', 'WiFi, otopark, çay/kahve ve diğer özellikler')}
+        {link('/isletmem/fiyatlar', IonWater, 'text-blue-500', 'Hizmetler ve Fiyatlar', 'Sunduğunuz hizmetleri seçin ve fiyatlandırın')}
+        {link('/isletmem/imkanlar', IonSparkles, 'text-emerald-600 dark:text-emerald-400', 'Servis İmkanları', 'WiFi, otopark, çay/kahve ve diğer özellikler')}
       </nav>
-      <button type="button" disabled={busy} onClick={() => void saveAll()} className={cn(btn, 'min-h-12 w-full gap-2')}>
-        <Check aria-hidden className="size-5" /> Kaydet
+      <button type="button" disabled={busy} onClick={() => void saveAll()} className={cn(btn, 'min-h-12 w-full gap-2 max-lg:!mt-5 max-lg:min-h-[52px] max-lg:rounded-2xl max-lg:text-base max-lg:font-bold')}>
+        <MciCheck aria-hidden className="size-5" /> Kaydet
       </button>
       {(sheet === 'name' || sheet === 'phone') && <TextSheet field={sheet} data={data} onClose={() => setSheet(null)} />}
       {sheet === 'location' && <AddressSheet data={data} onClose={() => setSheet(null)} />}
@@ -124,8 +127,8 @@ function Info({ data, edited, setEdited }: { data: BusinessService; edited?: boo
   )
 }
 
-function RowIcon({ Icon }: { Icon: LucideIcon }) {
-  return <span className="grid size-10 shrink-0 place-items-center text-th-fg icon-accent"><Icon aria-hidden className="size-7" /></span>
+function RowIcon({ Icon, tone = 'text-th-fg' }: { Icon: LucideIcon; tone?: string }) {
+  return <span className={cn('grid size-10 shrink-0 place-items-center max-lg:size-6', tone)}><Icon aria-hidden className="size-7 max-lg:size-[22px]" /></span>
 }
 
 /** Sends the one field of an edit window; the window closes after a save and shows the error of a failed one. */
@@ -223,8 +226,8 @@ function AddressSheet({ data, onClose }: { data: BusinessService; onClose: () =>
         setText(e.target.value)
       }} />
       <div className="grid grid-cols-2 gap-3">
-        <button type="button" className={choice} disabled={busy || locating} onClick={() => { setProblem(''); setMap(true) }}><MapIcon aria-hidden className="size-4" /> Haritadan Seç</button>
-        <button type="button" className={choice} disabled={busy || locating} onClick={() => void locate()}><LocateFixed aria-hidden className="size-4" /> {locating ? 'Konum alınıyor…' : 'Mevcut Konum'}</button>
+        <button type="button" className={choice} disabled={busy || locating} onClick={() => { setProblem(''); setMap(true) }}><MciMap aria-hidden className="size-4" /> Haritadan Seç</button>
+        <button type="button" className={choice} disabled={busy || locating} onClick={() => void locate()}><MciCrosshairsGps aria-hidden className="size-4" /> {locating ? 'Konum alınıyor…' : 'Mevcut Konum'}</button>
       </div>
     </BottomSheet>
     {/* Beside the sheet, not in it: React would pass the Escape of the map on to the sheet. */}
@@ -267,11 +270,11 @@ function ProfilePhoto({ data }: { data: BusinessService }) {
     <section aria-label="Profil fotoğrafı" className={cn(panel, 'flex flex-col items-center text-center lg:p-5')}>
       <div className="relative">
         {photo
-          ? <Image alt="Profil fotoğrafı" width={240} height={240} unoptimized src={mediaUrl(photo)} className="size-28 rounded-full object-cover" />
-          : <span className="grid size-28 place-items-center rounded-full bg-mobile-icon text-mobile-ink"><Store aria-hidden className="size-12" /></span>}
+          ? <Image alt="Profil fotoğrafı" width={240} height={240} unoptimized src={mediaUrl(photo)} className="size-28 rounded-full object-cover max-lg:size-[120px] max-lg:border-[3px] max-lg:border-gray-200" />
+          : <span className="grid size-28 place-items-center rounded-full bg-mobile-icon text-mobile-ink max-lg:size-[120px] max-lg:border-2 max-lg:border-dashed max-lg:border-gray-300"><MciCamera aria-hidden className="size-12 max-lg:size-8" /></span>}
         {uploading && <span aria-hidden className="absolute inset-0 grid place-items-center rounded-full bg-black/50"><span className="size-8 animate-spin rounded-full border-4 border-white/40 border-t-white" /></span>}
         <label className={round + 'absolute -bottom-2 -right-3 cursor-pointer bg-mobile-brand text-mobile-ink focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-700 dark:focus-within:outline-blue-300'}>
-          <Camera aria-hidden className="size-5 text-mobile-ink" />
+          <MciCamera aria-hidden className="size-5 max-lg:size-4 text-mobile-ink" />
           <input type="file" accept={IMAGES} aria-label="Profil fotoğrafını değiştir" disabled={busy} className="sr-only" onChange={e => {
             const file = e.target.files?.[0]
             e.target.value = ''
@@ -283,11 +286,11 @@ function ProfilePhoto({ data }: { data: BusinessService }) {
             title: 'Profil Fotoğrafını Kaldır', message: 'Profil fotoğrafınızı kaldırmak istediğinizden emin misiniz?',
             buttons: [{ text: 'İptal', style: 'cancel' }, { text: 'Kaldır', style: 'destructive', onPress: () => void put(async () => null, 'Profil fotoğrafı kaldırıldı.') }],
           })}>
-            <Trash2 aria-hidden className="size-5" />
+            <IonTrash aria-hidden className="size-5 max-lg:size-4" />
           </button>
         )}
       </div>
-      <span className="block text-xs lg:text-sm text-th-fg-sub">Profil fotoğrafınızı güncellemek için kamera simgesine dokunun</span>
+      <span className="block text-xs lg:text-sm text-th-fg-sub max-lg:!mt-4 max-lg:text-[13px] max-lg:font-medium">Profil fotoğrafınızı güncellemek için kamera simgesine dokunun</span>
     </section>
   )
 }

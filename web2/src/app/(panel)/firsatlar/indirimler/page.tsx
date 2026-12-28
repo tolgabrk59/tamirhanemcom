@@ -1,6 +1,6 @@
 'use client'
 import { useMemo, useState } from 'react'
-import { RotateCw } from '@/components/icons'
+import { IonRefresh } from '@/components/icons/mobil'
 import { useAccount, panel, mobileButton as btn } from '@/lib/mobil'
 import { useWashRewards } from '@/lib/useWashRewards'
 import { campaignContext } from '@/lib/discovery'
@@ -25,8 +25,8 @@ function Discounts({ customerId, signedIn }: { customerId?: number; signedIn: bo
   return (
     <PanelPage variant="list" back title="İndirimli Yıkamalar" subtitle="Kampanyalı oto yıkamalar" actions={
       <button type="button" aria-label="Yenile" title="Yenile" onClick={refresh}
-        className="grid size-11 place-items-center rounded-xl border border-th-border/40">
-        <RotateCw size={18} aria-hidden/>
+        className="grid size-11 place-items-center rounded-xl border border-th-border/40 max-lg:rounded-full max-lg:border-white/30 max-lg:bg-white/25 max-lg:text-[#5A5A5A]">
+        <IonRefresh size={20} aria-hidden/>
       </button>
     }>
       <AllDiscounts signedIn={signedIn} ctx={ctx} revision={revision} retry={refresh}/>

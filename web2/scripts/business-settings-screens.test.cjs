@@ -18,7 +18,9 @@ const OPEN_WEEK = Object.fromEntries(Object.keys(WEEK).map(day => [day, WEEK.mon
 /** The tab with the words of these tests: named buttons, the result window and the open sheet. The map is a stand-in. */
 async function open(url, options = {}) {
   const maps = []
-  const w = await openTab(url, { ...options, stubs: { 'next/dynamic': { default: () => props => { maps.push(props); return React.createElement('x-map') } }, ...options.stubs } })
+  // The pages' icons are the mobile set; the real index compiles 500+ icon files on every tab, which ran this file past its time limit.
+  const icons = new Proxy({}, { get: (_, key) => 'svg-' + String(key) })
+  const w = await openTab(url, { ...options, stubs: { 'next/dynamic': { default: () => props => { maps.push(props); return React.createElement('x-map') } }, '@/components/icons': icons, '@/components/icons/mobil': icons, ...options.stubs } })
   const { r } = w
   const buttons = label => r.find(node => node.type === 'button' && (node.props['aria-label'] ?? r.text(node).trim()) === label)
   const inside = type => (node, parents) => parents.some(parent => parent.type === type || parent.props.role === type)

@@ -5,7 +5,11 @@ import { api, token, login, panel } from '@/lib/mobil'
 import { hasAiConsent, setAiConsent, AI_CONSENT_TITLE, AI_CONSENT_TEXT } from '@/lib/aiConsent'
 import { useDeleteAccount } from '@/lib/useDeleteAccount'
 import { cn } from '@/lib/utils'
-import { Ban, Camera, ChevronRight, Download, FileText, Globe, Mail, MapPin, Megaphone, MessageCircle, ShieldCheck, Trash2, UserMinus, type LucideIcon } from '@/components/icons'
+import type { LucideIcon } from '@/components/icons'
+import {
+  IonBanOutline, IonCameraOutline, IonChatbubbleEllipsesOutline, IonChevronForward, IonDocumentTextOutline, IonDownloadOutline, IonGlobeOutline,
+  IonLocationOutline, IonMailOutline, IonMegaphoneOutline, IonPersonRemoveOutline, IonShieldCheckmark, IonTrashOutline,
+} from '@/components/icons/mobil'
 import { AppAlert, type AlertState } from '@/components/shared/AppAlert'
 import { Loader } from '@/components/shared/Loader'
 import AccountPage from '@/components/account/AccountPage'
@@ -33,8 +37,8 @@ function storedUserId(): number | null {
   }
 }
 
-const card = cn(panel, 'divide-y divide-mobile-line space-y-0 overflow-hidden p-0 dark:divide-th-border/20')
-const heading = 'mb-2 !text-sm !font-bold'
+const card = cn(panel, 'divide-y divide-mobile-line space-y-0 overflow-hidden p-0 dark:divide-th-border/20 max-lg:rounded-[14px] max-lg:divide-[#E5E7EB] max-lg:border-[#E5E7EB] max-lg:shadow-none dark:max-lg:divide-th-border/20 dark:max-lg:border-th-border/30')
+const heading = 'mb-2 !text-[13px] !font-bold lg:!text-sm'
 const retry = 'min-h-11 shrink-0 text-sm font-bold text-th-fg underline decoration-[#FFC507] underline-offset-4'
 
 type RowProps = { icon: LucideIcon; title?: string; desc?: string; danger?: boolean; busy?: boolean; children?: ReactNode }
@@ -43,18 +47,18 @@ type RowProps = { icon: LucideIcon; title?: string; desc?: string; danger?: bool
 function Row({ icon: Icon, title, desc, danger, busy, children }: RowProps) {
   return (
     <span className="flex w-full items-center gap-3 p-3.5 text-left">
-      <span data-icon-box className="flex size-9 shrink-0 items-center justify-center">
-        <Icon aria-hidden className={cn('size-[26px]', danger ? 'text-red-600' : 'text-th-fg icon-accent', busy && 'animate-pulse')} />
+      <span data-icon-box className={cn('flex size-9 shrink-0 items-center justify-center rounded-[10px]', danger ? 'max-lg:bg-red-500/[0.08]' : 'max-lg:bg-[#FFC107]/[0.08]')}>
+        <Icon aria-hidden className={cn('size-5 lg:size-[26px]', danger ? 'text-red-500 lg:text-red-600' : 'text-[#FFC107] lg:text-th-fg', busy && 'animate-pulse')} />
       </span>
       <span className="min-w-0 flex-1">
         {title && <span className={cn('block break-words text-sm font-bold', danger ? 'text-red-600' : 'text-th-fg')}>{title}</span>}
-        {desc && <span className="block text-xs text-th-fg-sub">{desc}</span>}
+        {desc && <span className="mt-0.5 block text-[11px] font-medium leading-[15px] text-th-fg-sub lg:mt-0 lg:text-xs lg:font-normal">{desc}</span>}
       </span>
       {children}
     </span>
   )
 }
-const Arrow = ({ danger }: { danger?: boolean }) => <ChevronRight aria-hidden className={cn('size-5 shrink-0', danger ? 'text-red-600' : 'text-th-fg-muted')} />
+const Arrow = ({ danger }: { danger?: boolean }) => <IonChevronForward aria-hidden className={cn('size-5 shrink-0', danger ? 'text-red-600' : 'text-th-fg-muted')} />
 const action = 'block w-full text-left transition-colors hover:bg-brand-500/[0.06] disabled:opacity-60'
 
 function Switch({ label, value, disabled, onChange }: { label: string; value: boolean; disabled?: boolean; onChange: (v: boolean) => void }) {
@@ -104,9 +108,9 @@ function BlockedUsers() {
           </div>
         )}
         {!rows && !error && <Loader label="Yükleniyor..." className="flex justify-center p-3.5" />}
-        {rows?.length === 0 && <Row icon={Ban} desc="Engellediğiniz kullanıcı yok. Bir yorumdaki veya sorudaki ⋯ düğmesinden kullanıcıyı engelleyebilirsiniz." />}
+        {rows?.length === 0 && <Row icon={IonBanOutline} desc="Engellediğiniz kullanıcı yok. Bir yorumdaki veya sorudaki ⋯ düğmesinden kullanıcıyı engelleyebilirsiniz." />}
         {rows?.map(({ kullaniciId, ad }) => (
-          <Row key={kullaniciId} icon={UserMinus} title={ad}>
+          <Row key={kullaniciId} icon={IonPersonRemoveOutline} title={ad}>
             <button type="button" className={retry} aria-label={ad + ' engelini kaldır'} disabled={busy !== null} onClick={() => unblock(kullaniciId)}>Kaldır</button>
           </Row>
         ))}
@@ -232,33 +236,33 @@ export default function Privacy() {
   }
 
   return (
-    <AccountPage title="Gizlilik ve Veri" subtitle="KVKK haklarınızı buradan yönetin" icon={ShieldCheck}>
+    <AccountPage title="Gizlilik ve Veri" subtitle="KVKK haklarınızı buradan yönetin">
       {/* Two columns from lg; the reading and focus order stays the mobile one. */}
       <div data-privacy-columns className="grid gap-6 lg:grid-cols-2 lg:items-start">
         <div className="min-w-0 space-y-6">
           <section className="flex items-center gap-3 rounded-[14px] border border-brand-500/25 bg-brand-500/[0.08] p-3.5">
-            <span className="flex size-10 shrink-0 items-center justify-center"><ShieldCheck aria-hidden className="size-7 text-th-fg icon-accent" /></span>
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full max-lg:bg-white dark:max-lg:bg-th-bg"><IonShieldCheckmark aria-hidden className="size-[22px] text-[#FFC107] lg:size-7 lg:text-th-fg" /></span>
             <span className="min-w-0">
               <span className="block text-sm font-bold text-th-fg">KVKK Haklarınız</span>
-              <span className="block text-xs text-th-fg">6698 sayılı KVKK m.11 uyarınca kişisel verilerinize dair tüm hakları bu ekrandan kullanabilirsiniz.</span>
+              <span className="mt-1 block text-xs leading-[18px] text-th-fg lg:mt-0 lg:leading-4">6698 sayılı KVKK m.11 uyarınca kişisel verilerinize dair tüm hakları bu ekrandan kullanabilirsiniz.</span>
             </span>
           </section>
 
           <section aria-label="Açık Rıza Tercihlerim">
             <h2 className={cn(heading, '!mb-1')}>Açık Rıza Tercihlerim</h2>
-            <span className="mb-3 block text-xs italic text-th-fg-sub">
+            <span className="mb-3 block text-[11px] italic lg:text-xs text-th-fg-sub">
               Aşağıdaki rıza pazarlama/tanıtım içindir. Servis akışı için gerekli olan veri işleme (konum, fotoğraf, ödeme) KVKK m.5/2-c &quot;sözleşmenin ifası&quot; kapsamındadır ve ayrı rıza gerekmez.
             </span>
             <div className={card}>
               <Row
-                icon={MessageCircle}
+                icon={IonChatbubbleEllipsesOutline}
                 title="Asistan (Yapay Zekâ)"
                 desc="Asistana yazdığınız mesajlar, eklediğiniz görseller ve yanıt için gereken hesap bilgileriniz (ad, araç, randevu, cüzdan) Google'ın Gemini hizmetine (yurt dışı) iletilir. İzni kapatırsanız asistan, siz yeniden izin verene kadar mesaj göndermez."
               >
                 <Switch label="Asistan (Yapay Zekâ)" value={ai} onChange={changeAi} />
               </Row>
               <Row
-                icon={Megaphone}
+                icon={IonMegaphoneOutline}
                 title="Ticari Elektronik İleti (ETK)"
                 desc="Kampanya, indirim ve tanıtım amaçlı SMS/e-posta/push bildirim almak istiyorum. Randevu/ödeme gibi işlemsel bildirimler her durumda gönderilir."
               >
@@ -276,9 +280,9 @@ export default function Privacy() {
           <section aria-label="Hizmet Gereği İşlenen Veriler">
             <h2 className={heading}>Hizmet Gereği İşlenen Veriler</h2>
             <div className={card}>
-              <Row icon={MapPin} title="Konum Verisi" desc="Yakınınızdaki servisleri listelemek için kullanılır. Cihaz konum iznini istediğiniz zaman sistem ayarlarından kapatabilirsiniz; konum olmadan manuel şehir seçimi ile devam edebilirsiniz." />
-              <Row icon={Camera} title="Profil Fotoğrafı" desc={'Opsiyonel bir alandır. "Profilimi Düzenle" ekranından istediğiniz zaman ekleyebilir veya kaldırabilirsiniz.'} />
-              <Row icon={Globe} title="Yurt Dışı Aktarım" desc="Bildirimler için Apple APNs / Google FCM (ABD), Apple veya Google ile giriş yaparsanız kimlik doğrulama için Apple / Google (ABD), hata kayıtları için Sentry (ABD) ve izin verirseniz yapay zekâ asistanı için OpenAI (ABD) kullanılır. Asistan dışındakiler uygulamanın çalışması için gereklidir; detaylar KVKK Aydınlatma Metni'nde açıklanmıştır." />
+              <Row icon={IonLocationOutline} title="Konum Verisi" desc="Yakınınızdaki servisleri listelemek için kullanılır. Cihaz konum iznini istediğiniz zaman sistem ayarlarından kapatabilirsiniz; konum olmadan manuel şehir seçimi ile devam edebilirsiniz." />
+              <Row icon={IonCameraOutline} title="Profil Fotoğrafı" desc={'Opsiyonel bir alandır. "Profilimi Düzenle" ekranından istediğiniz zaman ekleyebilir veya kaldırabilirsiniz.'} />
+              <Row icon={IonGlobeOutline} title="Yurt Dışı Aktarım" desc="Bildirimler için Apple APNs / Google FCM (ABD), Apple veya Google ile giriş yaparsanız kimlik doğrulama için Apple / Google (ABD), hata kayıtları için Sentry (ABD) ve izin verirseniz yapay zekâ asistanı için OpenAI (ABD) kullanılır. Asistan dışındakiler uygulamanın çalışması için gereklidir; detaylar KVKK Aydınlatma Metni'nde açıklanmıştır." />
             </div>
           </section>
 
@@ -286,13 +290,13 @@ export default function Privacy() {
             <h2 className={heading}>KVKK Hakları</h2>
             <div className={card}>
               <button type="button" className={action} disabled={downloading} onClick={download}>
-                <Row icon={Download} busy={downloading} title={downloading ? 'Verilerimi İndir…' : 'Verilerimi İndir'} desc="Hesabınıza ait tüm kişisel verileri JSON olarak dışa aktarın (KVKK m.11/2)."><Arrow /></Row>
+                <Row icon={IonDownloadOutline} busy={downloading} title={downloading ? 'Verilerimi İndir…' : 'Verilerimi İndir'} desc="Hesabınıza ait tüm kişisel verileri JSON olarak dışa aktarın (KVKK m.11/2)."><Arrow /></Row>
               </button>
               <Link href="/profilim/yasal" className={action}>
-                <Row icon={FileText} title="Yasal Dokümanlar" desc="Kullanıcı Sözleşmesi, KVKK, Mesafeli Sözleşme, İptal Politikası."><Arrow /></Row>
+                <Row icon={IonDocumentTextOutline} title="Yasal Dokümanlar" desc="Kullanıcı Sözleşmesi, KVKK, Mesafeli Sözleşme, İptal Politikası."><Arrow /></Row>
               </Link>
               <button type="button" className={action} onClick={() => show({ title: 'KVKK Başvuru', message: KVKK_CONTACT })}>
-                <Row icon={Mail} title="KVKK Başvuru / İtiraz" desc="Bilgi talep, düzeltme, silme ve diğer KVKK m.11 haklarınız için başvuru kanalları."><Arrow /></Row>
+                <Row icon={IonMailOutline} title="KVKK Başvuru / İtiraz" desc="Bilgi talep, düzeltme, silme ve diğer KVKK m.11 haklarınız için başvuru kanalları."><Arrow /></Row>
               </button>
             </div>
           </section>
@@ -301,11 +305,11 @@ export default function Privacy() {
             <h2 className={cn(heading, '!text-red-600')}>Tehlikeli Bölge</h2>
             <div className={cn(card, 'border-red-500/20 dark:border-red-500/30')}>
               <button type="button" className={action} disabled={deleting} onClick={askDelete}>
-                <Row icon={Trash2} danger busy={deleting} title="Hesabımı Sil" desc="30 gün içinde işlenir. Mali kayıtlar VUK m.253 gereği 10 yıl saklanır."><Arrow danger /></Row>
+                <Row icon={IonTrashOutline} danger busy={deleting} title="Hesabımı Sil" desc="30 gün içinde işlenir. Mali kayıtlar VUK m.253 gereği 10 yıl saklanır."><Arrow danger /></Row>
               </button>
             </div>
           </section>
-          <span className="block text-center text-xs italic text-th-fg-sub">
+          <span className="block text-center text-[11px] italic leading-4 text-th-fg-sub lg:text-xs">
             Bu ekran KVKK m.11 kapsamındaki haklarınızı kullanmanızı sağlar. Şikâyet hakkı için: Kişisel Verileri Koruma Kurulu (https://www.kvkk.gov.tr).
           </span>
         </div>

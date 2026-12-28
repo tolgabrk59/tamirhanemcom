@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
-import { MoreHorizontal } from '@/components/icons'
+import { MciDotsHorizontal } from '@/components/icons/mobil'
 import { api } from '@/lib/mobil'
 import { cn } from '@/lib/utils'
 
@@ -51,7 +51,7 @@ export default function ReportReview({ id, tur = 'yorum', userId, userName, onBl
   }
   return <details ref={root} className={menu ? 'relative shrink-0 text-sm' : 'my-2 text-sm'}>
     {menu
-      ? <summary aria-label={userId ? 'Soruyu bildir veya müşteriyi engelle' : 'Soruyu bildir'} className="-my-2 flex size-11 cursor-pointer list-none items-center justify-center rounded-full text-th-fg-sub hover:bg-th-overlay/5 [&::-webkit-details-marker]:hidden"><MoreHorizontal aria-hidden className="size-5" /></summary>
+      ? <summary aria-label={userId ? 'Soruyu bildir veya müşteriyi engelle' : 'Soruyu bildir'} className="-my-2 flex size-11 cursor-pointer list-none items-center justify-center rounded-full text-th-fg-sub hover:bg-th-overlay/5 [&::-webkit-details-marker]:hidden"><MciDotsHorizontal aria-hidden className="size-[18px] lg:size-5" /></summary>
       : <summary className="cursor-pointer py-3">{userId ? 'Bildir / Engelle' : 'Yorumu bildir'}</summary>}
     <div className={menu ? 'absolute right-0 top-full z-10 w-64 rounded-xl border border-th-border/20 bg-white p-3 shadow-lg dark:bg-th-bg' : undefined}>
     {menu && <p className="font-bold">Soruyu Bildir</p>}

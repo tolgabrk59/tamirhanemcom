@@ -1,13 +1,13 @@
 'use client'
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { Camera, CircleUserRound, Image as Gallery, ShieldCheck, Trash2, X } from '@/components/icons'
+import { MciAccountCircle, MciCamera, MciClose, MciImage, MciShieldCheck, MciTrashCan } from '@/components/icons/mobil'
 import { AppAlert, type AlertState } from '@/components/shared/AppAlert'
 import { AVATAR_TYPES, avatarError } from '@/lib/profileRules'
 import { cn } from '@/lib/utils'
 import { Loader } from '@/components/shared/Loader'
 
-const action = 'flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold transition hover:brightness-95'
+const action = 'flex min-h-11 w-full items-center justify-center gap-1.5 rounded-[10px] px-4 py-3 text-sm lg:gap-2 lg:rounded-xl font-bold transition hover:brightness-95'
 
 type Props = {
   photo: string
@@ -76,28 +76,28 @@ export default function ProfilePhotoDialog({ photo, hint, upload, remove, onClos
   )
   return (
     <Window busy={busy} close={() => onClose(false)}>
-      <div className="flex flex-col items-center gap-2 py-4">
-        <div className="flex size-24 items-center justify-center overflow-hidden rounded-full border-2 border-brand-500/60 bg-mobile-icon dark:bg-brand-500/15">
+      <div className="flex flex-col items-center gap-2.5 pb-5 pt-4 lg:gap-2 lg:py-4">
+        <div className="flex size-20 items-center justify-center overflow-hidden rounded-full border-2 border-brand-500 bg-mobile-icon dark:bg-brand-500/15 lg:size-24 lg:border-brand-500/60">
           {busy ? <Loader label="Yükleniyor..." />
             : photo
               // eslint-disable-next-line @next/next/no-img-element
               ? <img src={photo} alt="Profil fotoğrafı" className="size-full object-cover" />
-              : <CircleUserRound aria-hidden className="size-12 text-th-fg icon-accent" />}
+              : <MciAccountCircle aria-hidden className="size-12 text-th-fg" />}
         </div>
-        <p className="text-center text-sm text-th-fg-sub">{hint}</p>
+        <p className="text-center text-xs font-medium text-th-fg-sub lg:text-sm lg:font-normal">{hint}</p>
       </div>
-      <div className="space-y-2.5">
-        {file('Galeriden Seç', <Gallery aria-hidden className="size-[18px]" />, 'bg-mobile-brand text-mobile-ink')}
-        {file('Fotoğraf Çek', <Camera aria-hidden className="size-[18px]" />, 'bg-amber-400 text-mobile-ink', true)}
+      <div className="space-y-2 lg:space-y-2.5">
+        {file('Galeriden Seç', <MciImage aria-hidden className="size-[18px]" />, 'bg-mobile-brand text-mobile-ink')}
+        {file('Fotoğraf Çek', <MciCamera aria-hidden className="size-[18px]" />, 'bg-amber-400 text-mobile-ink', true)}
         {remove && (
           <button type="button" disabled={busy} onClick={() => askRemove(remove)} className={cn(action, 'bg-red-600 text-white disabled:opacity-50')}>
-            <Trash2 aria-hidden className="size-[18px]" />
+            <MciTrashCan aria-hidden className="size-[18px]" />
             Fotoğrafı Kaldır
           </button>
         )}
       </div>
-      <p className="mt-4 flex items-center justify-center gap-1.5 text-xs text-th-fg-sub">
-        <ShieldCheck aria-hidden className="size-3.5" />
+      <p className="mt-3 flex items-center justify-center gap-1 text-[10px] italic text-th-fg-sub lg:mt-4 lg:gap-1.5 lg:text-xs lg:not-italic">
+        <MciShieldCheck aria-hidden className="size-3 lg:size-3.5" />
         Fotoğraflarınız güvenli bir şekilde işlenir
       </p>
     </Window>
@@ -116,18 +116,18 @@ function Window({ busy, close, children }: { busy: boolean; close: () => void; c
     <dialog
       ref={dialog}
       aria-labelledby="profile-photo-title"
-      className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl bg-white p-0 text-th-fg shadow-xl backdrop:bg-black/50 dark:bg-th-bg"
+      className="m-auto w-[calc(100%-2rem)] max-w-[320px] rounded-2xl bg-white p-0 text-th-fg shadow-xl backdrop:bg-black/60 dark:bg-th-bg lg:max-w-sm lg:backdrop:bg-black/50"
       onCancel={event => { event.preventDefault(); if (!busy) close() }}
       onClick={event => { if (event.target === event.currentTarget && !busy) close() }}
     >
-      <div className="p-5">
+      <div className="p-4 lg:p-5">
         <div className="flex items-center justify-between gap-3">
           <h2 id="profile-photo-title" className="flex items-center gap-2 text-lg font-bold">
-            <CircleUserRound aria-hidden className="size-5 text-th-fg icon-accent" />
+            <MciAccountCircle aria-hidden className="size-5 text-[#FFC507] lg:text-th-fg" />
             Profil Fotoğrafı
           </h2>
           <button type="button" aria-label="Kapat" disabled={busy} onClick={close} className="-mr-2 grid size-11 place-items-center text-th-fg-sub disabled:opacity-50">
-            <X aria-hidden className="size-5" />
+            <span className="grid size-8 place-items-center rounded-full max-lg:bg-slate-500/10"><MciClose aria-hidden className="size-5" /></span>
           </button>
         </div>
         {children}

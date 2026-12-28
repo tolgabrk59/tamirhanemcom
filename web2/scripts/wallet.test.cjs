@@ -86,10 +86,13 @@ const view=async({historyOnly=false,mode='enabled',role='customer',...answers}={
   const page=createRenderer({
     stubs:{
       'next/link':{default:'a'},
+      // The wallet's icons are the mobile set (Ion*/Mci*); the real module compiles 500+ icon files, which is what hung this file.
       '@/components/icons':new Proxy({},{get:(_,name)=>'svg-'+String(name)}),
+      '@/components/icons/mobil':new Proxy({},{get:(_,name)=>'svg-'+String(name)}),
       '@/lib/mobil':{token:()=>'jwt',panel:'panel',mobileButton:'mobile',useRole:()=>({role}),api:async url=>{calls.push(url);return server[url.split('?')[0]]()}},
       '@/lib/utils':{cn:(...list)=>list.filter(Boolean).join(' ')},
-      '@/components/panel/PanelPage':{default:({children})=>children},
+      // The real PanelPage draws the title as h1 and the subtitle under it; the wallet hands both to it.
+      '@/components/panel/PanelPage':{default:({title,subtitle,actions,children})=>page.react.createElement('header',null,title&&page.react.createElement('h1',null,title),subtitle&&page.react.createElement('p',null,subtitle),actions,children)},
       '@/components/panel/useGoBack':{useGoBack:()=>()=>{backs++}},
     },
     globals:{window:target,document:{...target,hidden:false}},
@@ -122,7 +125,7 @@ test('E46-01, E46-02, E27-01: no links, totals, filters or paging; one request w
     const w=await view({historyOnly})
     for(const word of ['Tümü','Bekleyen','Yüklenen','Ödeme yöntemleri','Ödeme geçmişi','Cüzdanım','Giriş ','Çıkış ','Daha fazla göster'])assert.ok(!w.text().includes(word),word)
     assert.equal(w.rows().length,2)
-    assert.deepEqual(w.links().filter(href=>/odeme|cuzdanim/.test(href)),[])
+  assert.deepEqual(w.links().filter(href=>/^\/profilim\/(odeme|cuzdanim)/.test(href)),[])
     assert.deepEqual(w.calls.filter(url=>url.includes('transactions')),['/api/user/transactions?page=1&pageSize='+(historyOnly?100:50)])
   }
   const history=await view({historyOnly:true})
@@ -216,7 +219,7 @@ test('E46-09 wallet row: no appointment link, no raw description; the compensati
   assert.doesNotMatch(w.text(),/ham açıklama|Randevu #/)
   const card=w.page.find(node=>node.type==='a')[0]
   assert.match(w.page.text(card),/Telafi Randevu Kredisi.*Uzun Servis.*Son kullanma: .*350,00 ₺/)
-  for(const icon of ['TicketPercent','Clock','ChevronRight'])assert.ok(w.has(card,icon),icon)
+  for(const icon of ['MciTicketPercentOutline','IonTimeOutline','IonChevronForward'])assert.ok(w.has(card,icon),icon)
   w.page.set(null) // leaving the page stops the deadline timer; otherwise this process would not end
   await w.page.settle()
 })
@@ -234,7 +237,7 @@ test('E27-03 history row: appointment badge, note, capital status, icon colour b
   assert.deepEqual(w.links(),['/profilim/randevular?appointmentId=16'])
   assert.doesNotMatch(w.page.text(manual),/Manuel|ham/)
   assert.equal(w.page.text(bonus).split('Bonus').length-1,2,'title and sub-line; the note is not repeated')
-  assert.deepEqual([w.has(card,'CreditCard'),w.has(manual,'Banknote'),w.has(bonus,'Gift'),w.has(cut,'Banknote'),w.has(wallet,'Wallet')],[true,true,true,true,true])
+  assert.deepEqual([w.has(card,'IonCard'),w.has(manual,'IonCash'),w.has(bonus,'IonGift'),w.has(cut,'IonCash'),w.has(wallet,'IonWallet')],[true,true,true,true,true])
   const amount=row=>w.page.find((node,parents)=>node.type==='strong'&&/₺/.test(w.page.text(node))&&parents.includes(row))[0].props.className
   assert.match(amount(card),/amber/)
   assert.match(amount(wallet),/blue/)

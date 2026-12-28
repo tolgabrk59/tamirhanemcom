@@ -1,7 +1,7 @@
 'use client'
 
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
-import { X } from '@/components/icons'
+import { IonClose } from '@/components/icons/mobil'
 
 const action = 'min-h-11 flex-1 rounded-xl px-4 py-2 font-semibold disabled:opacity-50'
 
@@ -77,7 +77,7 @@ export default function BottomSheet({ title, onClose, busy = false, error, onSub
         <div className="flex items-center justify-between gap-3 px-5 pt-3">
           <h2 id="bottom-sheet-title" className="min-w-0 text-lg font-bold">{title}</h2>
           <button type="button" aria-label="Kapat" disabled={busy} onClick={close} className="-mr-2 grid size-11 shrink-0 place-items-center text-th-fg-sub disabled:opacity-50">
-            <X aria-hidden className="size-5" />
+            <IonClose aria-hidden className="size-6" />
           </button>
         </div>
         {onSubmit

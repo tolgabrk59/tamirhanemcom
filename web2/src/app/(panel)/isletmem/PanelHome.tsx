@@ -116,7 +116,7 @@ export default function PanelHome() {
   const suggestions = service && account && <PanelExtras service={service} userId={account.id} setup={setupBlocked} onChanged={refresh} />
   return (
     // The hero and the setup scene bring the title. A long business name wraps instead of being cut.
-    <BusinessPage variant="list" title={service ? undefined : s.name} back={false} className="[&_h1]:overflow-visible [&_h1]:whitespace-normal [&_h1]:break-words">
+    <BusinessPage variant="list" title={service ? undefined : s.name} back={false} className="[&_h1]:overflow-visible [&_h1]:whitespace-normal [&_h1]:break-words max-lg:[&>p[role=status]:first-child:empty+:is([data-panel-hero],[data-setup])]:-mt-4 md:max-lg:[&>p[role=status]:first-child:empty+:is([data-panel-hero],[data-setup])]:-mt-6">
       {(serviceState === 'error' || closedFailed) && (
         <p role="alert">İşletme veya kapalı saat bilgileri alınamadı. <button type="button" className="min-h-11 underline" onClick={() => void refresh()}>Tekrar dene</button></p>
       )}

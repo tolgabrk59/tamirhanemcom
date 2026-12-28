@@ -22,6 +22,8 @@ function load(file, imports={}, globals={}) {
   return exports
 }
 const lib=name=>path.join(root,'src/lib/'+name+'.ts')
+// The real mobile icon module (src/components/icons/mobil): the list and its card draw Ion/Mci icons since the phone-parity pass.
+const mobil=require('./_mobile-icons.cjs')
 const rules=load(lib('appointmentRules'))
 const visibility=load(lib('noShowVisibility'))
 const telafi=load(lib('telafi'))
@@ -94,8 +96,11 @@ function card(visit,{owner=false,ms=31*60000,embedded=false,accept=true,respond,
     if(type==='button' && key)buttons.set(key,props)
     return (Array.isArray(props.children)?jsx.jsxs:jsx.jsx)(type,props,key)
   }
+  const captured={...jsx,jsx:capture,jsxs:capture}
+  // The card reads the status words and the money format of the same lib modules the list uses.
+  const fisKarti=load(lib('fisKarti')),paymentStatus=load(lib('paymentStatus'))
   const imports={
-    react,'react/jsx-runtime':{...jsx,jsx:capture,jsxs:capture},
+    react,'react/jsx-runtime':captured,
     '@/lib/appointmentRules':rules,'@/lib/noShowVisibility':visibility,
     // The history page reads the real list rules; the filter lists stay empty as before.
     '@/lib/panelRules':{...load(lib('panelRules')),ownerFilters:[],customerFilters:[]},
@@ -108,8 +113,10 @@ function card(visit,{owner=false,ms=31*60000,embedded=false,accept=true,respond,
     '@/components/account/AccountPage':{default:accountPage},'next/link':{default:'a'},
     // Shared service flags for the list: wash open (every mode enabled), so "Yeniden Al" renders as before.
     '@/components/ServiceMode':{useServiceMode:()=>({enabled:['car_wash','industrial','roadside','car_rental','insurance','all']})},
-    // The star of the first date (choiceLine) leaves a trace in the markup, as the svg of lucide does.
-    '@/components/icons':{RefreshCw:blank,Star:props=>jsx.jsx('svg',{'data-icon':'star',...props})},'./CustomerTrust':{default:blank},
+    // The star of the first date (choiceLine) is the real IonStar now; its trace in the markup is the svg class of the mobile icons.
+    '@/components/icons':{RefreshCw:blank,Star:props=>jsx.jsx('svg',{'data-icon':'star',...props})},'@/components/icons/mobil':mobil,
+    './RandevuKarti':load(appPath('profilim/randevular/RandevuKarti.tsx',root),{'react/jsx-runtime':captured,'@/components/icons/mobil':mobil,'@/lib/fisKarti':fisKarti,'@/lib/paymentStatus':paymentStatus}),
+    './CustomerTrust':{default:blank},
     './PaymentStatus':{PaymentRow:blank,PaymentStrip:blank,primePayments:async()=>{}},
     './RatingDialog':{default:blank},'./DamageReport':{default:blank},
     '@/components/shared/AppAlert':{AppAlert:blank},'@/components/shared/Loader':load(path.join(root,'src/components/shared/Loader.tsx'),{'react/jsx-runtime':jsx}),'@/lib/appointmentResult':load(lib('appointmentResult')),
@@ -337,27 +344,30 @@ test('the business confirmations carry the mobile window texts (ConfirmationModa
   assert.deepEqual([own.calls,alternative.calls],[[],[]])
 })
 test('the customer card carries the mobile status boxes (CarWashMyAppointments 4505-4530, 4547-4567, 4263-4269, 4317-4332, 4407-4454)',()=>{
+  // Phone parity (CustomerStatusBox): the title and the countdown wear the status tone (TON_YAZI), the countdown its tint (TON_KUTU).
+  const tone='max-lg:text-[color:var(--ton-yazi)] dark:max-lg:text-[color:color-mix(in_srgb,var(--ton)_55%,white)]'
+  const count='block tabular-nums max-lg:mx-auto max-lg:my-[5px] max-lg:w-fit max-lg:rounded-lg max-lg:border max-lg:px-2.5 max-lg:py-1 max-lg:text-xs max-lg:font-extrabold max-lg:border-[color:color-mix(in_srgb,var(--ton)_28%,transparent)] max-lg:bg-[color-mix(in_srgb,var(--ton)_8%,transparent)] '+tone
   const pending=card({...row,status:'Beklemede'}).html
   assert.match(pending,/TALEBİNİZ SERVİS TARAFINDAN İNCELENİYOR/)
-  assert.match(pending,/Servis yanıt verdiğinde anlık olarak bilgilendirileceksiniz\./)
+  assert.ok(pending.includes('<strong class="block font-semibold uppercase max-lg:font-extrabold '+tone+'">TALEBİNİZ SERVİS TARAFINDAN İNCELENİYOR</strong><p class="text-th-fg-sub max-lg:!text-[10.5px] max-lg:!leading-[15px]">Servis yanıt verdiğinde anlık olarak bilgilendirileceksiniz.</p>'))
   // 31 minutes left (a negative ms is before the start): "Yaklaşıyor" (two hours, 2943-2947), the compact countdown in
   // minutes, the three notes of 3146-3150.
   const approaching=card({...row,delay:30},{ms:-31*60000}).html
-  assert.match(approaching,/RANDEVUNUZ YAKLAŞIYOR<\/strong><span class="block tabular-nums">31dk \+30 dk<\/span>/)
+  assert.ok(approaching.includes('RANDEVUNUZ YAKLAŞIYOR</strong><span class="'+count+'">31dk +30 dk</span>'))
   assert.match(approaching,/Yeni varış planınıza göre servise bu kalan süreden 30 dakika gecikmeli ulaşmanız bekleniyor\./)
   assert.match(card({...row,attendance:'katilacak'},{ms:-31*60000}).html,/Planlanan saate göre hazırlığınızı tamamlayıp servise doğru yola çıkabilirsiniz\./)
   assert.match(card(row,{ms:-31*60000}).html,/Servise zamanında ulaşmanız için bu süreyi dikkate alınız\./)
   const later=card(row,{ms:-5*60000*60}).html
-  assert.match(later,/RANDEVUNUZA KALAN SÜRE<\/strong><span class="block tabular-nums">5s 0dk<\/span>/)
+  assert.ok(later.includes('RANDEVUNUZA KALAN SÜRE</strong><span class="'+count+'">5s 0dk</span>'))
   assert.match(later,/Servise zamanında ulaşmanız için planınızı buna göre yapabilirsiniz\./)
   // The completion deadline (carwashStatusHelpers 59-78): ready + 48 h, delivery + 24 h once received, ready + 24 h when only
   // the business confirmed.
   const readyAt=new Date(start+60000).toISOString()
   const ready=card({...row,status:'Araç Hazır',readyAt}).html
-  assert.match(ready,/ARACINIZ HAZIR, TESLİM ALMANIZ BEKLENİYOR<\/strong><span class="block tabular-nums">1g 23s 30dk<\/span>/)
+  assert.ok(ready.includes('ARACINIZ HAZIR, TESLİM ALMANIZ BEKLENİYOR</strong><span class="'+count+'">1g 23s 30dk</span>'))
   assert.match(ready,/Otomatik tamamlanma süresi dolmadan durumunuzu bildiriniz\./)
   const decision=card({...row,status:'Tamamlama Bekleniyor',completedByService:true,readyAt}).html
-  assert.match(decision,/KARARINIZ BEKLENİYOR<\/strong><span class="block tabular-nums">23s 30dk<\/span>/)
+  assert.ok(decision.includes('KARARINIZ BEKLENİYOR</strong><span class="'+count+'">23s 30dk</span>'))
   assert.match(decision,/Hizmeti onaylayabilir veya sorun bildirimi açabilirsiniz\. Süre dolarsa sistem otomatik tamamlar\./)
   const issue=card({...row,status:'Tamamlama Bekleniyor',completedByService:true,readyAt,issue:'under_review'}).html
   assert.match(issue,/SORUN İNCELENİYOR/)
@@ -377,7 +387,8 @@ test('the customer card carries the mobile status boxes (CarWashMyAppointments 4
   assert.doesNotMatch(card(row,{owner:true}).html,/KALAN SÜRE|YAKLAŞIYOR|İNCELENİYOR|BEKLENİYOR|randevuya aktarıldı/)
 })
 test('the card badge and the list row read the words of the mobile status badge, not the raw status (CarWashMyAppointments 3003, 3531, 5144; carwashStatus.ts 60-174)',()=>{
-  const badge='shrink-0 text-brand-900 dark:text-brand-400">'
+  // The phone card badge (RandevuKarti): a tinted pill with the tone dot; the words are the same durumEtiketi table.
+  const badge='<i aria-hidden="true" class="size-1.5 shrink-0 rounded-full bg-[color:var(--ton)]"></i>'
   const words={Beklemede:'TALEP ALINDI','Tarih Belirlendi':'SERVİS TARİH ÖNERDİ',Onaylandı:'ONAYLANDI',Tamamlandı:'TAMAMLANDI',İptal:'İPTAL EDİLDİ',
     Reddedildi:'REDDEDİLDİ','İşlem Başladı':'İŞLEM BAŞLADI','Araç Hazır':'ARAÇ HAZIR','Tamamlama Bekleniyor':'TAMAMLAMA BEKLENİYOR',
     'Kullanıcı Gelmedi':'KATILIM SAĞLANAMADI','Ödeme Bekliyor':'TELAFİ BEKLİYOR','İşlem Bekliyor':'İŞLEM BEKLİYOR'}
@@ -394,15 +405,16 @@ test('the card badge and the list row read the words of the mobile status badge,
   assert.ok(card({...row,status:'Reddedildi'},{owner:true}).html.includes(badge+'REDDETTİNİZ</b>'))
   assert.ok(card({...row,status:'Beklemede'},{owner:true}).html.includes(badge+'YENİ TALEP</b>'))
   // A delivery sentence keeps its place and its capitals (deliveryView, noShowVisibility.ts 27-31).
-  assert.ok(card(disputed,{owner:true}).html.includes('class="shrink-0 text-brand-900 dark:text-brand-400 uppercase">Platform onayı bekleniyor</b>'))
-  // The list asks the table itself (the wide list reads the same words).
+  assert.ok(card(disputed,{owner:true}).html.includes(badge+'Platform onayı bekleniyor</b>'))
+  // The wide list (from lg) asks the table itself; the phone card reads the same words through RandevuKarti.
   const source=read(list)
-  assert.ok(source.includes("{delivery.status || durumEtiketi(displayStatus, !!owner)}</b>"),'the card badge')
+  assert.ok(source.includes("{delivery.status || durumEtiketi(displayStatus, !!owner)}</b>"),'the wide badge')
+  assert.ok(read(appPath('profilim/randevular/RandevuKarti.tsx',root)).includes("{delivery || durumEtiketi(status, owner)}"),'the phone card badge')
   assert.ok(source.includes("<DurumHapi status={shownStatus(a, !!owner, now)} owner={!!owner} />"),'the list row pill (its words: durumEtiketi, step3-visual)')
 })
 test('the customer card with several dates: a filled star opens the first date and each next one gets an "Alternatif" chip without a number (CarWashMyAppointments 4167-4174, 7443, 7455-7462); the star takes the tone of the status (4172-4174, getStatusTone 3049-3052)',()=>{
   // The fill is the tone of the status, set inline (no class of the web has it): "Beklemede" #E88D2A, "Tarih Belirlendi" #3B82F6.
-  const icon=tone=>'<svg data-icon="star" aria-hidden="true" class="size-3.5 shrink-0 fill-current" style="color:'+tone+'"></svg>'
+const icon=tone=>'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 512 512" fill="none" class="lucide size-3.5 shrink-0" aria-hidden="true" style="color:'+tone+'"><path d="M394 480a16 16 0 0 1-9.39-3L256 383.76 127.39 477a16 16 0 0 1-24.55-18.08L153 310.35 23 221.2a16 16 0 0 1 9-29.2h160.38l48.4-148.95a16 16 0 0 1 30.44 0l48.4 149H480a16 16 0 0 1 9.05 29.2L359 310.35l50.13 148.53A16 16 0 0 1 394 480" fill="currentColor"></path></svg>'
   const chip='<span class="rounded bg-th-overlay/10 px-1.5 text-xs lg:text-sm font-bold text-th-fg-sub">Alternatif</span>'
   const line='<p class="flex items-center gap-1.5">'
   const first='21.12.2026 · 10:00-11:00', second='22.12.2026 · 14:00-15:00'
@@ -418,27 +430,28 @@ test('the customer card with several dates: a filled star opens the first date a
   assert.equal(rules.choiceStarTone('Beklemede'),'#E88D2A')
   assert.equal(rules.choiceStarTone('Tarih Belirlendi'),'#3B82F6')
   for(const html of [waiting,proposed]){
-    assert.equal(html.split('data-icon="star"').length-1,1,'one star in the card')
+  assert.equal(html.split('viewBox="0 0 512 512" fill="none" class="lucide size-3.5 shrink-0"').length-1,1,'one star in the card')
     assert.doesNotMatch(html,/Alternatif \d/,'the chip has no number')
   }
   // One date: no star and no chip, and the first word stays visible for everyone (i === 0 without several).
   const single=card({...pending,status:'Tarih Belirlendi',slots:[pending.primary]}).html
   assert.ok(single.includes(box+'<strong>Servisin önerisi · '+first+'</strong>'+line+'Tercihiniz · '+first+'</p></div>'),'the single date')
-  assert.equal(single.includes('data-icon="star"'),false,'no star for one date')
+  assert.equal(single.includes('class="lucide size-3.5 shrink-0"'),false,'no star for one date')
   assert.equal(single.includes(chip),false,'no chip for one date')
   // The business card of the same request has neither: the star marks the choice of the customer (its date window keeps "Tercih" / "Alternatif N").
   const owner=card({...pending,slots},{owner:true}).html
-  assert.equal(owner.includes('data-icon="star"'),false,'no star on the business card')
+  assert.equal(owner.includes('class="lucide size-3.5 shrink-0"'),false,'no star on the business card')
   assert.equal(owner.includes(chip),false,'no chip on the business card')
 })
 test('the customer card carries the mobile delay box in its three phases (CarWashMyAppointments 4675-4708), its badge in seconds (AppointmentCountdowns 436-460, 555-575); the business card and the history page have none',()=>{
   const delayed={...row,delay:30,delayReportedAt:new Date(start+10*60000).toISOString()}
-  const box='<strong class="block font-semibold uppercase">'
+  const box='<strong class="block font-semibold uppercase max-lg:font-extrabold max-lg:text-[color:var(--ton-yazi)] dark:max-lg:text-[color:color-mix(in_srgb,var(--ton)_55%,white)]">'
   // 4693-4701: the badge of the box, "MM:SS" at second steps (delayRemainingLabel); the box carries no "+N dk" of its own.
-  const tag='<span class="block tabular-nums">'
-  // 3561-3562 (showYaklasiyorDelayHeader, 4178-4188): "+30 dk" follows the time of the date line in each of the three statuses.
-  const dateLine='21.12.2026 · 10:00-11:00 <strong>+30 dk</strong> · '
-  const note='<p class="text-th-fg-sub">'
+  const tag='<span class="block tabular-nums max-lg:mx-auto max-lg:my-[5px] max-lg:w-fit max-lg:rounded-lg max-lg:border max-lg:px-2.5 max-lg:py-1 max-lg:text-xs max-lg:font-extrabold max-lg:border-[color:color-mix(in_srgb,var(--ton)_28%,transparent)] max-lg:bg-[color-mix(in_srgb,var(--ton)_8%,transparent)] max-lg:text-[color:var(--ton-yazi)] dark:max-lg:text-[color:color-mix(in_srgb,var(--ton)_55%,white)]">'
+  // 3561-3562 (showYaklasiyorDelayHeader, 4178-4188): "+30 dk" follows the time of the date line in each of the three statuses,
+  // in the status tone (the RandevuKarti date line).
+  const dateLine='21.12.2026 · 10:00-11:00 <strong class="font-extrabold max-lg:text-[color:var(--ton-yazi)] dark:max-lg:text-[color:color-mix(in_srgb,var(--ton)_55%,white)]">+30 dk</strong>'
+  const note='<p class="text-th-fg-sub max-lg:!text-[10.5px] max-lg:!leading-[15px]">'
   // 31 minutes past the start: the delay reported at +10 runs until +40, so 9 minutes are left.
   const active=card(delayed,{ms:31*60000}).html
   assert.ok(active.includes(dateLine),'the date line carries "+30 dk"')
@@ -469,7 +482,7 @@ test('the customer card carries the mobile delay box in its three phases (CarWas
   assert.ok(delivered.includes(dateLine),'the "İşlem Bekliyor" card with a delay keeps "+30 dk" on its date line')
   // "+N dk" needs the mobile's two conditions: a reported delay and one of the three statuses. A plain "Onaylandı"
   // card five hours ahead keeps "5s 0dk" alone even with a delay, and a card without a delay never gets the tag.
-  assert.match(card({...row,delay:30},{ms:-5*60000*60}).html,/RANDEVUNUZA KALAN SÜRE<\/strong><span class="block tabular-nums">5s 0dk<\/span>/)
+  assert.ok(card({...row,delay:30},{ms:-5*60000*60}).html.includes('RANDEVUNUZA KALAN SÜRE</strong>'+tag+'5s 0dk</span>'))
   assert.doesNotMatch(card({...row,delay:30},{ms:-5*60000*60}).html,/\+30 dk/)
   assert.doesNotMatch(card(row,{ms:-31*60000}).html,/\+\d+ dk/)
   assert.doesNotMatch(card(row,{ms:31*60000}).html,/\+\d+ dk/)
@@ -482,16 +495,21 @@ test('the customer card carries the mobile delay box in its three phases (CarWas
   assert.ok(source.includes('if (delay) return box(delay.title, delay.note, delayRemainingLabel(delay.remaining))'), 'the delay box draws its seconds badge alone')
   assert.ok(source.includes('    withDelay(left))'), 'the "Yaklaşıyor" box keeps its countdown and its tag')
   assert.ok(source.includes('const next = nextVisitChange(rows, current, !document.hidden)'), 'the list clock wakes every second while the badge counts, never on a hidden page')
-  // The business card has no box in any phase.
+  // The business card has no box in any phase (the box title wears the status tone: TON_YAZI).
+  const boxTitle='block font-semibold uppercase max-lg:font-extrabold max-lg:text-[color:var(--ton-yazi)] dark:max-lg:text-[color:color-mix(in_srgb,var(--ton)_55%,white)]">'
+  const DELAY_TITLES=['Gecikme bildiriminiz aktif','Gecikme süreniz doldu','Ek süreniz doldu']
+  const hasBox=html=>DELAY_TITLES.some(title=>html.includes('<strong class="'+boxTitle+title+'</strong>'))
   for(const ms of [31,45,60])
-    assert.doesNotMatch(card(delayed,{owner:true,ms:ms*60000}).html,/font-semibold uppercase">(Gecikme bildiriminiz aktif|Gecikme süreniz doldu|Ek süreniz doldu)/)
+assert.equal(hasBox(card(delayed,{owner:true,ms:ms*60000}).html),false)
+  assert.doesNotMatch(card(delayed,{owner:true,ms:31*60000}).html,/Gecikme bildiriminiz aktif|Gecikme süreniz doldu/)
   // ...and no "+30 dk" on its date line (3561: !isServiceOwner).
   assert.doesNotMatch(card(delayed,{owner:true,ms:31*60000}).html,/<strong>\+30 dk<\/strong>/)
   // The history page has no box either; it keeps the expired title as the line of the list.
   const past=card({...delayed,panelSlot:{date:'2026-12-21',timeSlot:'10:00-11:00'}},{ms:70*60000,history:true}).html
   assert.ok(past.includes('<span class="uppercase">Ek süreniz doldu</span>'))
   assert.doesNotMatch(past,/<strong>\+30 dk<\/strong>/)
-  assert.doesNotMatch(past,/font-semibold uppercase">(Gecikme bildiriminiz aktif|Gecikme süreniz doldu|Ek süreniz doldu)/)
+assert.equal(hasBox(past),false)
+  assert.doesNotMatch(past,/Gecikme bildiriminiz aktif|Gecikme süreniz doldu/)
 })
 test('service phone omitted from waiting GET before delivery, even with stale review flag',async()=>{
   for(const review of [false,true]){

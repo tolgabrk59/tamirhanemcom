@@ -1,21 +1,23 @@
 'use client'
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Bell, CalendarDays, Heart, LogIn, MessageCircle, Tag, User } from '@/components/icons'
+import {
+  MciAccountOutline, MciArrowLeft, MciArrowRight, MciBellOutline, MciCalendar, MciCheck, MciHeartOutline, MciLogin, MciRobotOutline, MciTagOutline,
+} from '@/components/icons/mobil'
 import { useTutorialReady } from '@/components/SessionGates'
 import { mobileButton, token } from '@/lib/mobil'
 
 // Texts and order of the mobile guide (components/tutorial/HomeTutorial.tsx:121-195), without a final period as there.
-const guest = {target:'login',icon:LogIn,title:'Giriş Yap',message:'Hesabınıza giriş yaparak tüm özelliklere erişebilirsiniz'}
+const guest = {target:'login',icon:MciLogin,title:'Giriş Yap',message:'Hesabınıza giriş yaparak tüm özelliklere erişebilirsiniz'}
 const customer = [
-  {target:'notification',icon:Bell,title:'Bildirimler',message:'Randevu güncellemeleri ve önemli bildirimleri buradan takip edebilirsiniz'},
-  {target:'favourite',icon:Heart,title:'Favoriler',message:'Beğendiğiniz servisleri favorilere ekleyerek hızlıca ulaşabilirsiniz'},
+  {target:'notification',icon:MciBellOutline,title:'Bildirimler',message:'Randevu güncellemeleri ve önemli bildirimleri buradan takip edebilirsiniz'},
+  {target:'favourite',icon:MciHeartOutline,title:'Favoriler',message:'Beğendiğiniz servisleri favorilere ekleyerek hızlıca ulaşabilirsiniz'},
 ]
 const common = [
-  {target:'appointments',icon:CalendarDays,title:'Randevularım',message:'Tüm randevularınızı buradan görüntüleyebilir ve yönetebilirsiniz'},
-  {target:'assistant',icon:MessageCircle,title:'TamirHanem Asistan',message:'Yapay zeka destekli asistanımız ile sorularınızı sorun, aracınız hakkında bilgi alın'},
-  {target:'campaigns',icon:Tag,title:'Kampanyalar',message:'Özel indirimler ve kampanyalardan yararlanın'},
-  {target:'profile',icon:User,title:'Profilim',message:'Araçlarınızı ekleyin, profilinizi düzenleyin'},
+  {target:'appointments',icon:MciCalendar,title:'Randevularım',message:'Tüm randevularınızı buradan görüntüleyebilir ve yönetebilirsiniz'},
+  {target:'assistant',icon:MciRobotOutline,title:'TamirHanem Asistan',message:'Yapay zeka destekli asistanımız ile sorularınızı sorun, aracınız hakkında bilgi alın'},
+  {target:'campaigns',icon:MciTagOutline,title:'Kampanyalar',message:'Özel indirimler ve kampanyalardan yararlanın'},
+  {target:'profile',icon:MciAccountOutline,title:'Profilim',message:'Araçlarınızı ekleyin, profilinizi düzenleyin'},
 ]
 
 function findTarget(id:string){
@@ -132,23 +134,23 @@ function Guide({step,steps,update}:{step:number;steps:typeof common;update:(step
     onCancel={e=>{e.preventDefault();update(null)}}>
     {rect && <div aria-hidden data-tour-highlight={item.target} className="absolute rounded-2xl border-2 border-[#FFC507] shadow-[0_0_0_200vmax_rgba(0,0,0,.68)]"
       style={{left:rect.left-4,top:rect.top-4,width:rect.width+8,height:rect.height+8}}/>}
-    <div ref={tip} className="absolute rounded-2xl bg-th-bg p-4 w-[min(350px,calc(100vw-24px))] shadow-xl max-h-[72dvh] overflow-auto">
+    <div ref={tip} className="absolute rounded-[14px] lg:rounded-2xl bg-white dark:bg-th-bg lg:bg-th-bg p-4 w-[min(320px,calc(100vw-24px))] lg:w-[min(350px,calc(100vw-24px))] shadow-xl max-h-[72dvh] overflow-auto">
       <div className="flex gap-3 items-center" aria-live="polite">
-        <span className="grid size-11 shrink-0 place-items-center"><item.icon size={28} className="text-th-fg icon-accent"/></span>
-        <h2 className="text-lg font-bold">{item.title}</h2>
+        <span className="grid size-11 shrink-0 place-items-center"><item.icon size={28} className="text-th-fg" aria-hidden/></span>
+        <h2 className="text-base font-extrabold lg:text-lg lg:font-bold">{item.title}</h2>
       </div>
-      <p className="mt-2 text-sm text-th-fg-sub">{item.message}</p>
+      <p className="mt-2 text-[13px] leading-[18px] max-lg:font-medium lg:text-sm lg:leading-5 text-th-fg-sub">{item.message}</p>
       <div className="flex items-center gap-3 my-3 text-xs">
-        <span className="flex-1 min-w-0 rounded-full bg-th-fg/15 h-2 overflow-hidden" role="progressbar" aria-label="Rehber ilerlemesi"
+        <span className="flex-1 min-w-0 rounded-full bg-[#FFC507]/20 h-[3px] lg:bg-th-fg/15 lg:h-2 overflow-hidden" role="progressbar" aria-label="Rehber ilerlemesi"
           aria-valuenow={step+1} aria-valuemin={0} aria-valuemax={steps.length}>
           <span className="block h-full bg-[#ffc507]" style={{width:100*(step+1)/steps.length+'%'}}/>
         </span>
         {step+1} / {steps.length}
       </div>
-      <div className="flex gap-2 text-sm">
-        {step>0 && <button className="min-h-11 px-3" onClick={()=>update(step-1)}>Geri</button>}
-        <button className="min-h-11 px-3 ml-auto" onClick={()=>update(null)}>Geç</button>
-        <button className={mobileButton} onClick={()=>update(last?null:step+1)}>{last?'Tamamla':'İleri'}</button>
+      <div className="flex items-center gap-1.5 text-[13px] lg:gap-2 lg:text-sm">
+        {step>0 && <button className="inline-flex min-h-11 items-center gap-[3px] px-2.5 max-lg:rounded-[10px] max-lg:bg-[#6B7280]/10 max-lg:font-semibold max-lg:text-th-fg-sub lg:px-3" onClick={()=>update(step-1)}><MciArrowLeft size={18} aria-hidden className="lg:hidden"/>Geri</button>}
+        <button className="min-h-11 px-3 ml-auto max-lg:ml-0 max-lg:flex-1 max-lg:rounded-[10px] max-lg:border-[1.5px] max-lg:border-[#FFC507]/30 max-lg:bg-[#FFC507]/5 max-lg:font-bold max-lg:text-th-fg-sub" onClick={()=>update(null)}>Geç</button>
+        <button className={mobileButton+' max-lg:flex-1 max-lg:gap-[5px] max-lg:!rounded-[10px] max-lg:!px-3 max-lg:!font-extrabold'} onClick={()=>update(last?null:step+1)}>{last?'Tamamla':'İleri'}{last?<MciCheck size={18} aria-hidden className="lg:hidden"/>:<MciArrowRight size={18} aria-hidden className="lg:hidden"/>}</button>
       </div>
     </div>
   </dialog>

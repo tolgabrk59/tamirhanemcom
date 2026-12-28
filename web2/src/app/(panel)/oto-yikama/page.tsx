@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { MapPin, Star } from '@/components/icons'
+import { MciMapMarkerRadius, MciStarCircle } from '@/components/icons/mobil'
 import { api, useAccount, mobileButton as btn } from '@/lib/mobil'
 import HomeTutorial from './HomeTutorial'
 import {
@@ -190,6 +190,8 @@ function WashHome({ account, signedIn }: {
         </div>
       </section>
 
+      {/* Phone: the page box and every section add 16px; the box's own is taken back, so titles and cards start 16px from the edge as in the app. */}
+      <div className="max-md:-mx-4 md:max-lg:-mx-6 lg:contents">
       {signedIn === false && <GuestBanner />}
 
       {showError ? (
@@ -209,16 +211,16 @@ function WashHome({ account, signedIn }: {
           <Categories categories={view.categories} />
           <DiscountedWashes items={view.discounted} ctx={ctx} signedIn={signedIn === true} />
           {view.topRated.length > 0 && (
-            <ServiceRow title="En Beğenilenler" icon={<Star className="w-5 h-5 fill-mobile-brand text-th-fg icon-accent" />} href="/servis-ara?tip=car_wash&sirala=puan" services={view.topRated} />
+            <ServiceRow title="En Beğenilenler" icon={<MciStarCircle size={20} className="text-[#FFB800]" aria-hidden />} href="/servis-ara?tip=car_wash&sirala=puan" services={view.topRated} />
           )}
           {view.nearest.length > 0 && (
-            <ServiceRow title="En Yakın Servisler" icon={<MapPin className="w-5 h-5 text-th-fg icon-accent" />} href="/servis-ara?tip=car_wash&sirala=yakinlik" services={view.nearest} nearby>
+            <ServiceRow title="En Yakın Servisler" icon={<MciMapMarkerRadius size={20} className="text-[#FFB800]" aria-hidden />} href="/servis-ara?tip=car_wash&sirala=yakinlik" services={view.nearest} nearby>
               {!location && (
-                <button type="button" onClick={() => locate(true)} className="text-sm font-semibold text-th-fg-sub hover:text-th-fg underline underline-offset-2">Konumumu kullan</button>
+                <button type="button" onClick={() => locate(true)} className="max-lg:order-last max-lg:w-full max-lg:text-left text-[13px] lg:text-sm font-semibold text-th-fg-sub hover:text-th-fg underline underline-offset-2">Konumumu kullan</button>
               )}
             </ServiceRow>
           )}
-          {locationNote && <p role="status" className="section-container -mt-8 mb-10 text-sm text-th-fg-sub">{locationNote}</p>}
+          {locationNote && <p role="status" className="section-container -mt-3 mb-5 lg:-mt-8 lg:mb-10 text-sm text-th-fg-sub">{locationNote}</p>}
           <Favorites services={view.favorites} />
           <ChargingStations location={location} />
           <ReferralCard signedIn={signedIn === true} />
@@ -227,6 +229,7 @@ function WashHome({ account, signedIn }: {
           {customerId != null && loyalty && <LoyaltyBubble userId={customerId} loyalty={loyalty} />}
         </>
       )}
+      </div>
     </PanelPage>
   )
 }

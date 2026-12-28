@@ -26,11 +26,15 @@ import ServiceDiscountList from '@/components/service-search/ServiceDiscountList
 import { drivingLink } from '@/lib/roadDistance'
 import { offersWashKey } from '@/lib/discovery'
 import Image from 'next/image'
+import { Loader2 } from '@/components/icons'
 import {
-  ArrowLeft, ArrowRight, Bath, Calendar, CalendarX, Car, CarFront, CheckCircle, ChevronLeft, ChevronRight, Clock, Coffee, CreditCard,
-  Award, BadgeCheck, Footprints, Heart, Images, Info, KeyRound, Loader2, MapPin, MessageCircle, Navigation, ParkingCircle, Quote, Send, Share2, Shield, Smartphone,
-  Snowflake, Sofa, Star, Truck, Tv, Users, Wifi, Zap, type LucideIcon,
-} from '@/components/icons'
+  IonArrowForward, IonCarOutline, IonCarSport, IonChatbubblesOutline, IonCheckmarkCircle, IonImagesOutline, IonPerson, IonSend, IonStar, IonTimeOutline,
+  MciAccountGroup, MciArrowLeft, MciAutoFix, MciCalendarCheck, MciCalendarRemoveOutline, MciCarKey, MciCarSeat, MciCarSide, MciCarWash, MciCellphoneCheck,
+  MciChatQuestionOutline, MciCheckDecagram, MciChevronLeft, MciChevronRight, MciClockAlertOutline, MciCoffee, MciCreditCardOutline, MciEngine,
+  MciFormatQuoteOpen, MciHeart, MciHeartOutline, MciHours24, MciHumanMaleFemale, MciInformationOutline, MciLightningBolt, MciMapMarker, MciMedal,
+  MciNavigationVariant, MciParking, MciSeatReclineExtra, MciShareVariant, MciShieldCheck, MciSnowflake, MciSofa, MciSprayBottle, MciStar,
+  MciStarHalfFull, MciStarOutline, MciTelevisionClassic, MciTowTruck, MciWalk, MciWifi, type LucideIcon,
+} from '@/components/icons/mobil'
 import { cn } from '@/lib/utils'
 import PanelPage from '@/components/panel/PanelPage'
 import { useGoBack } from '@/components/panel/useGoBack'
@@ -38,23 +42,37 @@ import { useGoBack } from '@/components/panel/useGoBack'
 const TABS: [DetailTab, string][] = [['overview', 'Genel Bakış'], ['services', 'Hizmetler'], ['reviews', 'Yorumlar'], ['photos', 'Fotoğraflar']]
 // "Olanaklar" of mobile service-detail, in its order; only what the business really has is listed.
 const AMENITIES: [string, string, LucideIcon][] = [
-  ['has_wifi', 'Wi-Fi', Wifi], ['has_parking', 'Otopark', ParkingCircle], ['has_tea_coffee', 'Çay / Kahve', Coffee],
-  ['has_waiting_room', 'Bekleme salonu', Sofa], ['has_tv', 'TV', Tv], ['has_ac', 'Klima', Snowflake], ['has_toilet', 'WC', Bath],
-  ['has_valet_service', 'Vale', KeyRound], ['accepts_credit_card', 'Kredi kartı', CreditCard],
-  ['accepts_online_payment', 'Online ödeme', Smartphone], ['accepts_walk_in', 'Randevusuz', Footprints], ['is_open_24_7', '7/24 açık', Clock],
+  ['has_wifi', 'Wi-Fi', MciWifi], ['has_parking', 'Otopark', MciParking], ['has_tea_coffee', 'Çay / Kahve', MciCoffee],
+  ['has_waiting_room', 'Bekleme salonu', MciSofa], ['has_tv', 'TV', MciTelevisionClassic], ['has_ac', 'Klima', MciSnowflake], ['has_toilet', 'WC', MciHumanMaleFemale],
+  ['has_valet_service', 'Vale', MciCarKey], ['accepts_credit_card', 'Kredi kartı', MciCreditCardOutline],
+  ['accepts_online_payment', 'Online ödeme', MciCellphoneCheck], ['accepts_walk_in', 'Randevusuz', MciWalk], ['is_open_24_7', '7/24 açık', MciHours24],
 ]
+// "Popüler hizmetler" of mobile service-detail (HIZMET_ADI); any other wash service is the car wash.
+const SERVICE_ICONS: Record<string, LucideIcon> = {
+  dis_yikama: MciCarWash, ic_temizlik: MciCarSeat, ic_dis_yikama: MciCarSide, detayli_temizlik: MciSprayBottle, motor_yikama: MciEngine,
+  koltuk_yikama: MciSeatReclineExtra, pasta_cila: MciAutoFix, seramik_kaplama: MciShieldCheck,
+}
 const heading = 'text-base font-bold text-th-fg'
-const more = 'min-h-11 lg:min-h-12 shrink-0 text-xs lg:text-sm font-bold text-[#8A6A00] dark:text-mobile-brand'
+const more = 'min-h-11 lg:min-h-12 shrink-0 text-[13px] lg:text-sm font-bold text-[#8A6A00] dark:text-mobile-brand'
 const tile = 'grid size-10 shrink-0 place-items-center'
-// Mobile service-detail.tsx overview: the icon over each figure (its Material name in Solar).
-const METRIC_ICONS: Record<string, LucideIcon> = { Tamamlanma: BadgeCheck, 'Yanıt süresi': Zap, Müşteri: Users, Deneyim: Award }
+// Below lg the sections are the app's: the title stands on the page and the content is its own borderless white card (premiumKart).
+const bare = 'max-lg:border-0 max-lg:bg-transparent max-lg:p-0 max-lg:shadow-none dark:max-lg:bg-transparent'
+const phoneCard = 'max-lg:rounded-[22px] max-lg:bg-white max-lg:shadow-[0_6px_16px_rgba(90,90,90,0.08)] dark:max-lg:border dark:max-lg:border-th-border/20 dark:max-lg:bg-th-bg'
+// hizmetIkon, olanakIkon, konumIkon: a gold icon on a pale yellow tile (flat, no gradient).
+const phoneTile = 'max-lg:bg-[#FFF6D6] max-lg:text-[#B78900] dark:max-lg:bg-brand-500/15 dark:max-lg:text-mobile-brand'
+const tileIcon = 'text-th-fg max-lg:size-5 max-lg:text-inherit'
+// Mobile service-detail.tsx overview: the icon over each figure (MaterialCommunityIcons).
+const METRIC_ICONS: Record<string, LucideIcon> = { Tamamlanma: MciCheckDecagram, 'Yanıt süresi': MciLightningBolt, Müşteri: MciAccountGroup, Deneyim: MciMedal }
 const heroBadge = 'inline-flex items-center gap-1 rounded-full bg-black/50 px-2.5 py-1'
 // Mobile service-detail.tsx glassBadge: the score and "Onaylı" stand on white at the cover's top right.
 const glassBadge = 'inline-flex h-8 items-center gap-1 rounded-2xl bg-white/95 px-2.5 text-xs font-bold text-[#5A5A5A] shadow-md'
 
 function Stars({ value, size = 13 }: { value: number; size?: number }) {
   return <span role="img" aria-label={value ? value.toFixed(1).replace('.', ',') + ' / 5' : 'Puan yok'} className="inline-flex gap-px">
-    {[1, 2, 3, 4, 5].map(star => <Star key={star} size={size} className={star <= Math.round(value) ? 'fill-[#F5B300] text-[#F5B300]' : 'text-th-fg-muted'} aria-hidden />)}
+    {[1, 2, 3, 4, 5].map(star => {
+      const Icon = value >= star ? MciStar : value >= star - 0.5 ? MciStarHalfFull : MciStarOutline
+      return <Icon key={star} size={size} className="text-[#F5B300]" aria-hidden />
+    })}
   </span>
 }
 
@@ -432,7 +450,7 @@ export default function ServiceDetailPage() {
         <h1 className="font-display text-2xl font-bold text-th-fg">{result.status === 'missing' ? 'Servis Bulunamadı' : 'Servis bilgileri yüklenemedi'}</h1>
         <div className="flex flex-wrap justify-center gap-3">
           {result.status === 'failed' && <button type="button" onClick={() => setReload(n => n + 1)} className="btn-gold px-6 py-3">Tekrar dene</button>}
-          <button onClick={goBack} className="btn-gold px-6 py-3"><ArrowLeft className="w-4 h-4 mr-2" />Geri Dön</button>
+          <button onClick={goBack} className="btn-gold px-6 py-3"><MciArrowLeft className="w-4 h-4 mr-2" aria-hidden />Geri Dön</button>
         </div>
       </div>
     </PanelPage>
@@ -520,48 +538,51 @@ export default function ServiceDetailPage() {
         <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-4">
           {/* Mobile service-detail.tsx: below lg the cover reaches both screen edges (the page's side padding is taken
               back) and the content sheet (radius 28, 18px over the cover) starts under it. */}
-          <div className={cn(panel, 'md:col-span-2 overflow-hidden !p-0 -mx-4 md:-mx-6 lg:mx-0 max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent max-lg:shadow-none')}>
+          <div className={cn(panel, 'md:col-span-2 overflow-hidden !p-0 -mx-4 md:-mx-6 lg:mx-0 max-lg:-mb-4 max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent max-lg:shadow-none')}>
             <div className="relative flex h-[242px] flex-col justify-end bg-slate-800 text-white md:h-auto md:min-h-64 md:min-h-80">
-              {fullImageUrl ? <Image src={fullImageUrl} alt={attrs.name} fill sizes="(max-width: 1023px) 100vw, 760px" className="object-cover" priority /> : <Truck className="absolute left-1/2 top-1/3 size-20 -translate-x-1/2 -translate-y-1/2 text-white/30" aria-hidden />}
+              {fullImageUrl ? <Image src={fullImageUrl} alt={attrs.name} fill sizes="(max-width: 1023px) 100vw, 760px" className="object-cover" priority /> : <MciCarWash className="absolute left-1/2 top-1/3 size-20 -translate-x-1/2 -translate-y-1/2 text-white/30" aria-hidden />}
               <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/10" />
+              {/* heroClosedScrim: below lg a closed business gets a grey cover with the reason over it, above the vehicle chips. */}
+              {!canBook && bookingInfo.coverBadge && <div className="absolute inset-0 flex items-start justify-center bg-[rgba(31,41,55,0.62)] pt-[56px] lg:hidden"><span className="inline-flex items-center gap-[5px] rounded-full border border-white/20 bg-[rgba(17,24,39,0.92)] px-3 py-1.5 text-[10px] font-extrabold tracking-wide">{bookingInfo.state === 'not_accepting' ? <MciCalendarRemoveOutline size={13} aria-hidden /> : <MciClockAlertOutline size={13} aria-hidden />}{bookingInfo.coverBadge}</span></div>}
               {/* The app has no share button on the cover: below lg it keeps its place at the top left, clear of the white badges. */}
-              <button type="button" aria-label="Paylaş" onClick={() => void shareService()} className="absolute left-3 top-3 grid size-11 place-items-center rounded-full bg-black/45 lg:left-auto lg:right-3"><Share2 className="size-5" aria-hidden /></button>
+              <button type="button" aria-label="Paylaş" onClick={() => void shareService()} className="absolute left-3 top-3 grid size-11 place-items-center rounded-full bg-black/45 lg:left-auto lg:right-3"><MciShareVariant className="size-5" aria-hidden /></button>
               <div className="absolute right-3 top-3 flex gap-1.5 lg:hidden">
-                <span className={glassBadge}><Star className="size-3.5 fill-[#F5B300] text-[#F5B300]" aria-hidden />{average ? average.toFixed(1).replace('.', ',') : '—'}</span>
-                <span className={glassBadge}><CheckCircle className="size-3.5 text-[#10B981]" aria-hidden />Onaylı</span>
+                <span className={glassBadge}><IonStar className="size-3.5 text-[#FFC507]" aria-hidden />{average ? average.toFixed(1).replace('.', ',') : '—'}</span>
+                <span className={glassBadge}><IonCheckmarkCircle className="size-3.5 text-[#10B981]" aria-hidden />Onaylı</span>
               </div>
               <div className="absolute left-3 top-3 flex max-w-[70%] flex-wrap gap-2 text-xs lg:text-sm font-bold max-lg:top-[68px]">
-                {ornekIsletme && <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF8E1] px-2.5 py-1 text-[#8A6A00]"><Info className="size-3" aria-hidden />Örnek İşletme</span>}
-                {!canBook && bookingInfo.coverBadge && <span className="inline-flex items-center gap-1 rounded-full bg-black/65 px-2.5 py-1">{bookingInfo.state === 'not_accepting' ? <CalendarX className="size-3" aria-hidden /> : <Clock className="size-3" aria-hidden />}{bookingInfo.coverBadge}</span>}
+                {ornekIsletme && <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF8E1] px-2.5 py-1 text-[#8A6A00] max-lg:hidden"><MciInformationOutline className="size-3" aria-hidden />Örnek İşletme</span>}
+                {!canBook && bookingInfo.coverBadge && <span className="inline-flex items-center gap-1 rounded-full bg-black/65 px-2.5 py-1 max-lg:hidden">{bookingInfo.state === 'not_accepting' ? <MciCalendarRemoveOutline className="size-3" aria-hidden /> : <MciClockAlertOutline className="size-3" aria-hidden />}{bookingInfo.coverBadge}</span>}
               </div>
-              <div className="relative space-y-2 p-4 pt-20 md:p-6 max-lg:px-[18px] max-lg:pt-12 max-lg:pb-8">
+              <div className="relative space-y-2 p-4 pt-20 md:p-6 max-lg:px-[18px] max-lg:pt-12 max-lg:pb-8 max-lg:flex max-lg:flex-col max-lg:gap-1 max-lg:space-y-0">
+                {ornekIsletme && <span className="mb-0.5 inline-flex w-fit items-center gap-1 rounded-full border border-[#8A6A00]/35 bg-[#FFF8E1]/95 px-[7px] py-[3px] text-[10px] font-bold text-[#8A6A00] lg:hidden"><MciInformationOutline size={11} aria-hidden />Örnek İşletme</span>}
                 <h2 className="font-display text-2xl font-extrabold break-words md:text-3xl max-lg:truncate max-lg:text-[26px] max-lg:tracking-tight">{attrs.name}</h2>
-                <p className="flex items-center gap-1.5 text-sm lg:text-base max-lg:gap-1 max-lg:text-[13px] max-lg:font-semibold"><MapPin className="size-4 shrink-0 max-lg:size-3.5 max-lg:text-[#FFC507]" aria-hidden /><span className="truncate">{locationText || 'Konum bilgisi yok'}</span></p>
+                <p className="flex items-center gap-1.5 text-sm lg:text-base max-lg:gap-1 max-lg:text-[13px] max-lg:font-semibold"><MciMapMarker className="size-4 shrink-0 max-lg:size-3.5 max-lg:text-[#FFC507]" aria-hidden /><span className="truncate">{locationText || 'Konum bilgisi yok'}</span></p>
                 <div className="hidden flex-wrap gap-2 text-xs lg:text-sm font-bold lg:flex">
-                  <span className={heroBadge}><Star className="size-3.5 fill-mobile-brand text-mobile-brand" aria-hidden />{ratingText(average, reviewCount)}</span>
-                  <span className={heroBadge}><CheckCircle className="size-3.5 text-emerald-400" aria-hidden />Onaylı</span>
-                  {attrs.is_official_service && <span className={heroBadge}><Shield className="size-3.5" aria-hidden />Yetkili Servis</span>}
-                  {attrs.provides_roadside_assistance && <span className={heroBadge}><Truck className="size-3.5" aria-hidden />Yol Yardımı</span>}
+                  <span className={heroBadge}><IonStar className="size-3.5 text-mobile-brand" aria-hidden />{ratingText(average, reviewCount)}</span>
+                  <span className={heroBadge}><IonCheckmarkCircle className="size-3.5 text-emerald-400" aria-hidden />Onaylı</span>
+                  {attrs.is_official_service && <span className={heroBadge}><MciShieldCheck className="size-3.5" aria-hidden />Yetkili Servis</span>}
+                  {attrs.provides_roadside_assistance && <span className={heroBadge}><MciTowTruck className="size-3.5" aria-hidden />Yol Yardımı</span>}
                 </div>
-                {vehicleChips.length > 0 && <div className="flex flex-wrap gap-2 text-xs lg:text-sm">
-                  {vehicleChips.map(chip => <a key={chip} href="#araclar" onClick={showVehicles} className={cn(heroBadge, 'min-h-8')}><CarFront className="size-3.5" aria-hidden />{chip}</a>)}
+                {vehicleChips.length > 0 && <div className="flex flex-wrap gap-2 text-xs lg:text-sm max-lg:-order-1 max-lg:mb-1 max-lg:flex-nowrap max-lg:gap-1.5 max-lg:overflow-x-auto max-lg:text-[11px] max-lg:font-semibold max-lg:[scrollbar-width:none]">
+                  {vehicleChips.map(chip => <a key={chip} href="#araclar" onClick={showVehicles} className={cn(heroBadge, 'min-h-8 max-lg:shrink-0 max-lg:border max-lg:border-white/25', chip === 'Tüm Markalar' && 'max-lg:border-emerald-500/40', chip.startsWith('+') && 'max-lg:border-[#FFC507]/40')}>{chip === 'Tüm Markalar' ? <IonCheckmarkCircle className="size-3.5 text-[#10B981]" aria-hidden /> : <IonCarSport className={cn('size-3 lg:size-3.5', chip.startsWith('+') && 'max-lg:hidden')} aria-hidden />}{chip}</a>)}
                 </div>}
               </div>
             </div>
             {/* Content sheet: below lg it rises 18px over the cover; from lg it is the card's own row. */}
             <div className="relative !-mt-[18px] rounded-t-[28px] bg-th-bg px-4 pt-4 md:px-6 lg:contents">
             <div className="grid grid-cols-3 divide-x divide-th-border/20 !mt-0 px-2 py-3 max-lg:mb-4 max-lg:rounded-[20px] max-lg:border max-lg:border-[#EFEFF2] max-lg:bg-white max-lg:px-0 max-lg:py-3 max-lg:divide-[#EFEFF2] max-lg:shadow-[0_4px_10px_rgba(90,90,90,0.06)] dark:max-lg:border-th-border/30 dark:max-lg:divide-th-border/30 dark:max-lg:bg-th-bg">
-              {directions ? <a href={directions} target="_blank" rel="noopener noreferrer" className={quickAction}><span className={quickIcon + quickGold}><Navigation size={20} aria-hidden /></span>Yol Tarifi</a>
-                : <button type="button" disabled className={quickAction}><span className={quickIcon + quickGold}><Navigation size={20} aria-hidden /></span>Yol Tarifi</button>}
+              {directions ? <a href={directions} target="_blank" rel="noopener noreferrer" className={quickAction}><span className={quickIcon + quickGold}><MciNavigationVariant size={20} aria-hidden /></span>Yol Tarifi</a>
+                : <button type="button" disabled className={quickAction}><span className={quickIcon + quickGold}><MciNavigationVariant size={20} aria-hidden /></span>Yol Tarifi</button>}
               <ServiceCampaigns key={service.id+'-'+(currentUser?.id ?? 'guest')} id={service.id} name={attrs.name} jwt={currentUser?.jwt}/>
               <button type="button" onClick={handleFavoriteClick} disabled={favoriteLoading} aria-label={favoriteUnknown ? undefined : isFavorited ? 'Favorilerden çıkar' : 'Favorilere ekle'} className={quickAction}>
-                {/* Mobile: a saved business shows a filled red circle with a white heart. */}
-                <span className={quickIcon + (isFavorited ? 'border border-th-border/20 bg-th-bg text-red-600 max-lg:border-0 max-lg:bg-gradient-to-b max-lg:from-[#FF8A8A] max-lg:to-[#EF4444] max-lg:text-white' : quickGold)}><Heart size={20} className={cn(isFavorited && 'fill-current')} aria-hidden /></span>
+                {/* Mobile draws a white heart on a red gradient here; the site never puts a white icon on a gradient, so the heart itself is red. */}
+                <span className={quickIcon + (isFavorited ? 'border border-th-border/20 bg-th-bg text-red-600 max-lg:bg-white max-lg:text-[#EF4444] dark:max-lg:bg-th-bg' : quickGold)}>{isFavorited ? <MciHeart size={20} aria-hidden /> : <MciHeartOutline size={20} aria-hidden />}</span>
                 {favoriteUnknown ? 'Favoriyi tekrar kontrol et' : isFavorited ? 'Favoride' : 'Favori'}
               </button>
             </div>
             {(ornekIsletme || favoriteMessage || shareNote) && <div className="!mt-0 space-y-2 px-4 pb-4 text-sm lg:text-base max-lg:px-0">
-              {ornekIsletme && <p className="flex items-start gap-2 rounded-xl border border-[#8A6A00]/25 bg-[#FFF8E1] p-3 text-xs lg:text-sm text-[#8A6A00] lg:p-4"><Info className="size-4 shrink-0" aria-hidden />{ORNEK_ISLETME_ACIKLAMA}</p>}
+              {ornekIsletme && <p className="flex items-start gap-2 rounded-xl border border-[#8A6A00]/25 bg-[#FFF8E1] p-3 text-xs lg:text-sm text-[#8A6A00] max-lg:rounded-[14px] max-lg:leading-[18px] max-lg:text-[#5A5A5A] lg:p-4"><MciInformationOutline className="size-[18px] shrink-0 lg:size-4" aria-hidden />{ORNEK_ISLETME_ACIKLAMA}</p>}
               {favoriteMessage && <p role="status" className="text-th-fg-sub">{favoriteMessage}</p>}
               {shareNote && <p role="status" className="break-all text-th-fg-sub">{shareNote}</p>}
             </div>}
@@ -578,7 +599,7 @@ export default function ServiceDetailPage() {
 
           <div id="service-panel" role="tabpanel" aria-labelledby={'service-tab-' + activeTab} className={activeTab === 'overview' ? 'contents lg:flex lg:flex-col lg:gap-4' : 'min-w-0 md:col-span-2'}>
             {activeTab === 'overview' && <>
-              <section aria-label="Özet" className={cn(panel, 'order-1 md:col-start-1 lg:order-none lg:p-5')}>
+              <section aria-label="Özet" className={cn(panel, 'order-1 md:col-start-1 lg:order-none lg:p-5 max-lg:border-0 max-lg:p-3.5', phoneCard)}>
                 {/* Mobile ozetKart: a 96px score box, the status pill on one line, and a grey box with an icon for each figure. */}
                 <div className="flex items-center gap-4 max-lg:items-stretch max-lg:gap-3">
                   <button type="button" onClick={() => setActiveTab('reviews')} className="shrink-0 rounded-2xl bg-mobile-icon px-4 py-3 text-center dark:bg-brand-500/15 max-lg:w-24 max-lg:rounded-[18px] max-lg:border max-lg:border-[#F5B300]/25 max-lg:bg-[#FFFBEF] max-lg:px-1 max-lg:py-2.5 dark:max-lg:border-brand-500/25 dark:max-lg:bg-brand-500/15">
@@ -601,126 +622,128 @@ export default function ServiceDetailPage() {
                 {attrs.description && <p className="whitespace-pre-wrap break-words text-sm lg:text-base leading-relaxed text-th-fg-sub">{attrs.description}</p>}
               </section>
 
-              {popular.length > 0 && <section className={cn(panel, 'order-2 md:col-start-1 lg:order-none lg:p-5')}>
-                <div className="flex items-center justify-between gap-2">
+              {popular.length > 0 && <section className={cn(panel, bare, 'order-2 md:col-start-1 lg:order-none lg:p-5')}>
+                <div className="flex items-center justify-between gap-2 max-lg:-my-3 max-lg:min-h-11">
                   <h2 className={heading}>Popüler hizmetler</h2>
                   <button type="button" onClick={() => setActiveTab('services')} className={more}>Tüm fiyatlar ›</button>
                 </div>
-                <ul className="divide-y divide-th-border/15">
-                  {popular.map(row => <li key={row.key}>
+                <ul className={cn('divide-y divide-th-border/15 max-lg:divide-[#F2F2F5] max-lg:px-4 max-lg:py-1.5 dark:max-lg:divide-th-border/15', phoneCard)}>
+                  {popular.map(row => { const Icon = SERVICE_ICONS[row.key] ?? MciCarWash; return <li key={row.key}>
                     <button type="button" onClick={() => setActiveTab('services')} className="flex min-h-14 w-full items-center gap-3 py-2 text-left">
-                      <span className={tile}><Car size={28} className="text-th-fg icon-accent" aria-hidden /></span>
-                      <span className="min-w-0 flex-1"><span className="block text-sm lg:text-base font-semibold text-th-fg">{SERVICE_LABELS[row.key] || row.key.replace(/_/g, ' ')}</span>{row.duration > 0 && <span className="text-xs lg:text-sm text-th-fg-sub">≈ {row.duration} dk · Otomobil</span>}</span>
-                      <strong className="text-sm lg:text-base text-th-fg">{formatMoney(row.price)}</strong>
+                      <span className={cn(tile, phoneTile, 'max-lg:size-[42px] max-lg:rounded-[14px]')}><Icon size={28} className={tileIcon} aria-hidden /></span>
+                      <span className="min-w-0 flex-1"><span className="block text-sm lg:text-base font-semibold text-th-fg max-lg:font-bold">{SERVICE_LABELS[row.key] || row.key.replace(/_/g, ' ')}</span>{row.duration > 0 && <span className="text-[11px] lg:text-sm text-th-fg-sub">≈ {row.duration} dk · Otomobil</span>}</span>
+                      <strong className="text-[17px] font-extrabold tracking-tight text-emerald-700 dark:text-emerald-400 lg:text-base lg:font-bold lg:tracking-normal lg:text-th-fg lg:dark:text-th-fg">{formatMoney(row.price)}</strong>
                     </button>
-                  </li>)}
+                  </li> })}
                 </ul>
               </section>}
 
-              {amenities.length > 0 && <section className={cn(panel, 'order-3 md:col-start-1 lg:order-none lg:p-5')}>
+              {amenities.length > 0 && <section className={cn(panel, bare, 'order-3 md:col-start-1 lg:order-none lg:p-5')}>
                 <h2 className={heading}>Olanaklar</h2>
-                <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-3 lg:grid-cols-6">
-                  {amenities.map(([key, label, Icon]) => <li key={key} className="flex min-w-0 flex-col items-center gap-1.5 text-center text-xs lg:text-sm text-th-fg"><span className={tile}><Icon size={28} className="text-th-fg icon-accent" aria-hidden /></span>{label}</li>)}
+                <ul className={cn('grid grid-cols-3 gap-3 lg:grid-cols-6 max-lg:gap-0 max-lg:px-1.5 max-lg:py-2.5', phoneCard)}>
+                  {amenities.map(([key, label, Icon]) => <li key={key} className="flex min-w-0 flex-col items-center gap-1.5 text-center text-[11px] max-lg:py-2 max-lg:font-bold lg:text-sm text-th-fg"><span className={cn(tile, phoneTile, 'max-lg:size-[46px] max-lg:rounded-2xl')}><Icon size={28} className={tileIcon} aria-hidden /></span>{label}</li>)}
                 </ul>
               </section>}
-              <ServiceDiscountList id={service.id} className="order-4 md:col-span-2"/>
+              <ServiceDiscountList id={service.id} className={cn(bare, 'order-4 md:col-span-2')}/>
 
-              {lastReview && <section className={cn(panel, 'order-6 md:col-span-2 lg:order-none lg:p-5')}>
-                <div className="flex items-center justify-between gap-2">
+              {lastReview && <section className={cn(panel, bare, 'order-6 md:col-span-2 lg:order-none lg:p-5')}>
+                <div className="flex items-center justify-between gap-2 max-lg:-my-3 max-lg:min-h-11">
                   <h2 className={heading}>Müşteriler ne diyor?</h2>
                   <button type="button" onClick={() => setActiveTab('reviews')} className={more}>Tümü ({reviews.length}) ›</button>
                 </div>
-                <Quote size={22} className="fill-mobile-brand text-th-fg icon-accent" aria-hidden />
-                <p className="line-clamp-3 break-words text-sm lg:text-base text-th-fg">{lastReview.comment}</p>
-                <div className="flex items-center justify-between gap-2 text-sm lg:text-base font-semibold text-th-fg"><span>{lastReview.user?.name || 'Müşteri'}</span><Stars value={Number(lastReview.value) || 0} /></div>
+                <div className={cn('space-y-3 max-lg:space-y-0 max-lg:p-4', phoneCard)}>
+                <MciFormatQuoteOpen size={26} className="text-[#FFC507]" aria-hidden />
+                <p className="line-clamp-3 break-words text-sm lg:text-base text-th-fg max-lg:mt-0.5 max-lg:italic max-lg:leading-[21px]">{lastReview.comment}</p>
+                <div className="flex items-center justify-between gap-2 text-sm lg:text-base font-semibold text-th-fg max-lg:!mt-3 max-lg:text-xs max-lg:font-bold"><span className="grid size-7 shrink-0 place-items-center rounded-full bg-[#FFC507] font-extrabold text-[#4A4A4A] lg:hidden" aria-hidden>{(lastReview.user?.name || 'Müşteri')[0].toLocaleUpperCase('tr-TR')}</span><span className="max-lg:mr-auto">{lastReview.user?.name || 'Müşteri'}</span><Stars value={Number(lastReview.value) || 0} /></div>
+                </div>
               </section>}
             </>}
 
-            {activeTab === 'services' && <div className="space-y-4">
+            {activeTab === 'services' && <div className="space-y-4 max-lg:[&>div]:border-0 max-lg:[&>div]:bg-transparent max-lg:[&>div]:p-0 max-lg:[&>div]:shadow-none dark:max-lg:[&>div]:bg-transparent">
               {rows.length > 0 ? <div className={panel + ' lg:p-5'}>
                 <ServiceChoices key={serviceSource} rows={rows} choices={choices} bookable={canBook && !ornekIsletme}
                   onChange={keys=>setDraftServices({source:serviceSource,keys})} onDiscounts={setDiscountKey}/>
-              </div> : <section className={panel + ' lg:p-5'}>
+              </div> : <section className={cn(panel, bare, 'lg:p-5')}>
                 <h2 className={heading}>Hizmet Alanları</h2>
                 {attrs.categories?.length > 0 ? <ul className="flex flex-wrap gap-2">
-                  {attrs.categories.map((cat: any, idx: number) => <li key={idx} className="inline-flex items-center gap-1.5 rounded-full bg-th-overlay/5 px-3 py-2 text-sm lg:text-base text-th-fg"><CheckCircle size={16} className="text-emerald-600" aria-hidden />{cat.name || cat.attributes?.name || 'Hizmet'}</li>)}
+                  {attrs.categories.map((cat: any, idx: number) => <li key={idx} className="inline-flex items-center gap-1.5 rounded-full bg-th-overlay/5 px-3 py-2 text-sm lg:text-base text-th-fg max-lg:border max-lg:border-slate-400/20 max-lg:bg-[#F5F7FB] max-lg:text-[13px] max-lg:font-semibold dark:max-lg:bg-th-overlay/5"><IonCheckmarkCircle size={16} className="text-emerald-600 max-lg:text-[#10B981]" aria-hidden />{cat.name || cat.attributes?.name || 'Hizmet'}</li>)}
                 </ul> : <p className="text-sm lg:text-base text-th-fg-sub">Hizmet bilgisi yok.</p>}
               </section>}
-              <section id="araclar" className={cn(panel, 'scroll-mt-16 lg:p-5')}>
+              <section id="araclar" className={cn(panel, bare, 'scroll-mt-16 lg:p-5')}>
                 <h2 className={heading}>Desteklenen Araçlar</h2>
-                {attrs.supports_all_vehicles ? <p className="flex items-center gap-2 text-sm lg:text-base text-th-fg"><CheckCircle size={22} className="shrink-0 text-emerald-600" aria-hidden />Servis tüm araç markalarına hizmet veriyor</p>
+                {attrs.supports_all_vehicles ? <p className="flex items-center gap-2 text-sm lg:text-base text-th-fg max-lg:gap-3 max-lg:rounded-xl max-lg:border max-lg:border-emerald-500/20 max-lg:bg-emerald-500/10 max-lg:p-4 max-lg:font-semibold max-lg:text-emerald-700 dark:max-lg:text-emerald-400"><IonCheckmarkCircle size={24} className="shrink-0 text-emerald-600 max-lg:text-[#10B981]" aria-hidden />Servis tüm araç markalarına hizmet veriyor</p>
                   : brands.length > 0 ? <ul className="grid grid-cols-3 gap-3 md:grid-cols-5">
-                    {brands.map(brand => <li key={brand} className="flex min-w-0 flex-col items-center gap-1.5 break-words text-center text-xs lg:text-sm text-th-fg"><span className={tile}><CarFront size={28} className="text-th-fg icon-accent" aria-hidden /></span>{brand}</li>)}
-                  </ul> : <p className="text-sm lg:text-base text-th-fg-sub">Desteklenen araç bilgisi bulunmuyor</p>}
+                    {brands.map(brand => <li key={brand} className="flex min-w-0 flex-col items-center gap-1.5 break-words text-center text-xs lg:text-sm text-th-fg max-lg:rounded-xl max-lg:border max-lg:border-slate-400/20 max-lg:bg-white max-lg:px-2 max-lg:py-3 max-lg:font-semibold max-lg:shadow-sm dark:max-lg:bg-th-bg"><span className={cn(tile, 'max-lg:size-11 max-lg:rounded-full max-lg:bg-[#FFF6D8] dark:max-lg:bg-brand-500/15')}><IonCarSport size={24} className="text-th-fg max-lg:text-[#E6B006] lg:size-7" aria-hidden /></span>{brand}</li>)}
+                  </ul> : <p className="text-sm lg:text-base text-th-fg-sub max-lg:py-10 max-lg:text-center"><IonCarOutline size={40} className="mx-auto mb-3 text-th-fg-muted lg:hidden" aria-hidden />Desteklenen araç bilgisi bulunmuyor</p>}
               </section>
-              <ServiceDiscountList id={service.id}/>
+              <ServiceDiscountList id={service.id} className={bare}/>
             </div>}
 
-            {activeTab === 'reviews' && <section className={panel + ' lg:p-5'}>
+            {activeTab === 'reviews' && <section className={cn(panel, bare, 'lg:p-5')}>
               <div className="flex items-center justify-between gap-2">
                 <h2 className={heading}>Müşteri Yorumları</h2>
-                {average ? <strong className="inline-flex items-center gap-1 text-lg text-th-fg"><Star size={20} className="fill-mobile-brand text-mobile-brand" aria-hidden />{average.toFixed(1).replace('.', ',')}</strong> : null}
+                {average ? <strong className="inline-flex items-center gap-1 text-lg text-th-fg max-lg:rounded-[20px] max-lg:bg-[#FFF6D8] max-lg:px-3 max-lg:py-1.5 max-lg:text-base dark:max-lg:bg-brand-500/15"><IonStar size={20} className="text-mobile-brand" aria-hidden />{average.toFixed(1).replace('.', ',')}</strong> : null}
               </div>
-              {rating.total > 0 && <div className="space-y-1.5">
+              {rating.total > 0 && <div className="space-y-1.5 max-lg:rounded-xl max-lg:bg-[#F5F7FB] max-lg:p-4 dark:max-lg:bg-th-bg-alt">
                 {partial && <p className="text-xs lg:text-sm text-th-fg-sub">Yüklenen {rating.total} puanın dağılımı</p>}
                 {rating.bars.map(bar => <div key={bar.star} role="img" aria-label={`${bar.star} yıldız: ${bar.count}`} className="flex items-center gap-2 text-xs lg:text-sm text-th-fg-sub">
-                  <span className="w-3">{bar.star}</span><Star size={13} className="fill-mobile-brand text-mobile-brand" aria-hidden />
-                  <span className="h-2 flex-1 overflow-hidden rounded-full bg-th-overlay/10"><span className="block h-full rounded-full bg-mobile-brand" style={{ width: bar.percent + '%' }} /></span>
+                  <span className="w-3 max-lg:text-[13px] max-lg:font-semibold max-lg:text-th-fg">{bar.star}</span><IonStar size={14} className="text-mobile-brand" aria-hidden />
+                  <span className="h-2 max-lg:h-1.5 flex-1 overflow-hidden rounded-full bg-th-overlay/10"><span className="block h-full rounded-full bg-mobile-brand" style={{ width: bar.percent + '%' }} /></span>
                   <span className="w-8 text-right">{bar.count}</span>
                 </div>)}
               </div>}
-              {reviews.length > 0 && <ul className="divide-y divide-th-border/15">
-                {reviews.map(review => <li key={review.id} className="space-y-2 py-4">
+              {reviews.length > 0 && <ul className="divide-y divide-th-border/15 max-lg:space-y-3 max-lg:divide-y-0">
+                {reviews.map(review => <li key={review.id} className="space-y-2 py-4 max-lg:rounded-2xl max-lg:bg-[#F5F7FB] max-lg:p-4 dark:max-lg:bg-th-bg-alt">
                   <div className="flex items-center gap-3">
-                    <span className={cn(tile, 'rounded-full bg-mobile-icon font-bold text-[#8A6A00] dark:bg-brand-500/15 dark:text-mobile-brand')} aria-hidden>{(review.user?.name || 'Müşteri')[0].toLocaleUpperCase('tr-TR')}</span>
-                    <div className="min-w-0"><p className="truncate text-sm lg:text-base font-semibold text-th-fg">{review.user?.name || 'Müşteri'}</p><Stars value={Number(review.value) || 0} /></div>
+                    <span className={cn(tile, 'rounded-full bg-mobile-icon font-bold text-[#8A6A00] dark:bg-brand-500/15 dark:text-mobile-brand max-lg:size-11 max-lg:bg-slate-400/20 max-lg:text-[#4B5563] dark:max-lg:bg-slate-400/20 dark:max-lg:text-th-fg-sub')} aria-hidden><IonPerson size={24} className="lg:hidden" /><span className="hidden lg:inline">{(review.user?.name || 'Müşteri')[0].toLocaleUpperCase('tr-TR')}</span></span>
+                    <div className="min-w-0"><p className="truncate text-[15px] max-lg:font-bold lg:text-base font-semibold text-th-fg">{review.user?.name || 'Müşteri'}</p><Stars value={Number(review.value) || 0} /></div>
                   </div>
-                  <p className="whitespace-pre-wrap break-words text-sm lg:text-base leading-relaxed text-th-fg-sub">{review.comment || 'Yorum yok'}</p>
-                  {review.createdAt && <p className="text-xs lg:text-sm text-th-fg-muted">{new Date(review.createdAt).toLocaleDateString('tr-TR')}</p>}
+                  <p className="whitespace-pre-wrap break-words text-sm lg:text-base leading-relaxed text-th-fg-sub max-lg:leading-5">{review.comment || 'Yorum yok'}</p>
+                  {review.createdAt && <p className="text-xs lg:text-sm text-th-fg-sub lg:text-th-fg-muted">{new Date(review.createdAt).toLocaleDateString('tr-TR')}</p>}
                   {currentUser && currentUser.id !== review.user?.id && <ReportReview id={review.id} userId={review.user?.id ?? null} userName={review.user?.name} onBlocked={(userId) => setReviews(rows => rows.filter(r => Number(r.user?.id) !== Number(userId)))} />}
                 </li>)}
               </ul>}
               {reviewsLoading ? <Loader label="Yükleniyor..." className="flex justify-center" />
                 : reviewError ? <p role="alert" className="text-sm lg:text-base text-th-fg">{reviews.length ? 'Yorumların tamamı yüklenemedi.' : 'Yorumlar yüklenemedi.'}</p>
-                : !reviews.length && <p className="py-6 text-center text-sm lg:text-base text-th-fg-sub">Henüz yorum yok</p>}
+                : !reviews.length && <p className="py-6 text-center text-base text-th-fg-sub max-lg:py-10"><IonChatbubblesOutline size={48} className="mx-auto mb-3 text-th-fg-muted lg:hidden" aria-hidden />Henüz yorum yok</p>}
             </section>}
 
-            {activeTab === 'photos' && <section className={panel + ' lg:p-5'}>
+            {activeTab === 'photos' && <section className={cn(panel, bare, 'lg:p-5')}>
               <h2 className={heading}>Fotoğraflar</h2>
-              {galleryPhotos.length > 0 ? <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-4">
+              {galleryPhotos.length > 0 ? <div className="grid grid-cols-3 gap-2 xl:grid-cols-4">
                 {galleryPhotos.map((url, idx) => (
                   <a key={url + idx} href={url} target="_blank" rel="noopener noreferrer" className="relative aspect-square overflow-hidden rounded-xl bg-th-bg-alt">
-                    <Image src={url} alt={`${attrs.name} fotoğraf ${idx + 1}`} fill sizes="(max-width: 767px) 50vw, (max-width: 1279px) 33vw, 190px" className="object-cover" />
+                    <Image src={url} alt={`${attrs.name} fotoğraf ${idx + 1}`} fill sizes="(max-width: 1279px) 33vw, 190px" className="object-cover" />
                   </a>
                 ))}
-              </div> : <p className="flex flex-col items-center gap-2 py-8 text-sm lg:text-base text-th-fg-sub"><Images size={44} aria-hidden />Henüz fotoğraf eklenmemiş</p>}
+              </div> : <p className="flex flex-col items-center gap-2 py-8 text-sm lg:text-base text-th-fg-sub max-lg:gap-3 max-lg:rounded-2xl max-lg:bg-[#F5F7FB] max-lg:py-[60px] max-lg:font-medium dark:max-lg:bg-th-bg-alt"><IonImagesOutline size={48} className="max-lg:text-th-fg-muted" aria-hidden />Henüz fotoğraf eklenmemiş</p>}
             </section>}
           </div>
 
           {/* The calendar is on every width; below lg it closes the page after the tab panel. A guest who taps a slot
               logs in first and the chosen date and time wait in pendingSlot. */}
-          <section className={cn(panel, 'order-7 md:col-span-2 lg:p-5')}>
+          <section className={cn(panel, 'order-7 md:col-span-2 lg:p-5 max-lg:rounded-[22px] max-lg:border-0 max-lg:shadow-[0_6px_16px_rgba(90,90,90,0.08)] dark:max-lg:border')}>
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-lg font-display font-bold text-th-fg">Randevu Takvimi</h2>
-                <div className="flex items-center gap-1">
+                <h2 className="text-base lg:text-lg font-display font-bold text-th-fg">Randevu Takvimi</h2>
+                <div className="flex items-center gap-1 max-lg:gap-0">
                   <button
                     type="button"
                     aria-label="Önceki ay"
                     onClick={() => setCalendarDate(d => new Date(d.getFullYear(), d.getMonth() - 1, 1))}
-                    className="p-1.5 rounded-lg hover:bg-th-overlay/10 text-th-fg-sub hover:text-th-fg"
+                    className="p-1.5 rounded-lg hover:bg-th-overlay/10 text-th-fg-sub hover:text-th-fg max-lg:grid max-lg:size-11 max-lg:place-items-center max-lg:p-0"
                   >
-                    <ChevronLeft className="w-4 h-4" />
+                    <MciChevronLeft className="w-5 h-5" aria-hidden />
                   </button>
-                  <span className="text-sm lg:text-base font-medium text-th-fg min-w-[110px] text-center">
+                  <span className="text-sm lg:text-base font-medium text-th-fg min-w-[84px] max-lg:text-[13px] max-lg:whitespace-nowrap lg:min-w-[110px] text-center">
                     {calendarDate.toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' })}
                   </span>
                   <button
                     type="button"
                     aria-label="Sonraki ay"
                     onClick={() => setCalendarDate(d => new Date(d.getFullYear(), d.getMonth() + 1, 1))}
-                    className="p-1.5 rounded-lg hover:bg-th-overlay/10 text-th-fg-sub hover:text-th-fg"
+                    className="p-1.5 rounded-lg hover:bg-th-overlay/10 text-th-fg-sub hover:text-th-fg max-lg:grid max-lg:size-11 max-lg:place-items-center max-lg:p-0"
                   >
-                    <ChevronRight className="w-4 h-4" />
+                    <MciChevronRight className="w-5 h-5" aria-hidden />
                   </button>
                 </div>
               </div>
@@ -765,8 +788,8 @@ export default function ServiceDetailPage() {
                               isPast && 'text-th-fg-muted/40 cursor-default',
                               !isPast && !isBusy && !isSelected && 'hover:bg-th-overlay/10 text-th-fg',
                               isBusy && !isPast && 'bg-red-500/10 text-red-400 hover:bg-red-500/20',
-                              isToday && !isSelected && 'ring-1 ring-brand-500/50 font-bold text-brand-400',
-                              isSelected && 'bg-brand-500/20 text-brand-400 ring-1 ring-brand-500/40 font-bold',
+                              isToday && !isSelected && 'ring-1 ring-brand-500/50 font-bold text-brand-400 max-lg:text-[#8A6A00] dark:max-lg:text-mobile-brand',
+                              isSelected && 'bg-brand-500/20 text-brand-400 ring-1 ring-brand-500/40 font-bold max-lg:text-[#8A6A00] dark:max-lg:text-mobile-brand',
                             )}
                           >
                             {day}
@@ -859,45 +882,47 @@ export default function ServiceDetailPage() {
         </div>
 
         <aside className="contents lg:flex lg:flex-col lg:gap-4 lg:sticky lg:top-6">
-          {/* Mobile fabContainer: 20px side padding, two buttons 1 : 1.6, radius 16, 52px high, 24px icons. */}
+          {/* Mobile fabContainer: 20px side padding, two buttons 1 : 1.6, radius 16, 52px high, 20px icons. */}
           <section aria-label="Randevu" className="fixed inset-x-0 bottom-0 z-30 border-t border-mobile-line bg-white px-5 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))] max-lg:[body:has([data-panel-bar])_&]:pb-[calc(65px+1.5rem+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(90,90,90,0.12)] dark:border-th-border/30 dark:bg-th-bg md:px-6 lg:static lg:z-auto lg:rounded-2xl lg:border lg:p-4 lg:shadow-[0_8px_24px_rgba(90,90,90,0.06)]">
             {blocked && (
-              <div className="mb-3 flex items-start gap-3 rounded-xl border border-amber-500/25 bg-amber-500/10 p-3 lg:p-4">
-                {bookingInfo.state === 'not_accepting' ? <CalendarX className="size-4 shrink-0 text-amber-700" aria-hidden /> : <Clock className="size-4 shrink-0 text-amber-700" aria-hidden />}
+              <div className="mb-3 flex items-start gap-3 rounded-xl border border-amber-500/25 bg-amber-500/10 p-3 lg:p-4 max-lg:items-center max-lg:gap-[9px] max-lg:rounded-[14px] max-lg:border-[#FDE68A] max-lg:bg-[#FFFBEB] max-lg:px-[11px] max-lg:py-2.5">
+                <span className="grid size-[30px] shrink-0 place-items-center rounded-full bg-[#FEF3C7] text-[#B45309] lg:contents">{bookingInfo.state === 'not_accepting' ? <MciCalendarRemoveOutline className="size-4 shrink-0 text-amber-700" aria-hidden /> : <MciClockAlertOutline className="size-4 shrink-0 text-amber-700" aria-hidden />}</span>
                 <div>
-                  <p className="text-sm lg:text-base font-semibold text-th-fg">{bookingInfo.title}</p>
-                  <p className="text-xs lg:text-sm text-th-fg-sub">{bookingInfo.message}</p>
+                  <p className="text-xs lg:text-base font-semibold text-th-fg max-lg:font-extrabold max-lg:text-[#92400E]">{bookingInfo.title}</p>
+                  <p className="text-[11px] lg:text-sm text-th-fg-sub max-lg:font-medium max-lg:leading-[15px] max-lg:text-[#B45309]">{bookingInfo.message}</p>
                 </div>
               </div>
             )}
             <div className={cn('grid items-center gap-3', selection ? 'grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-1' : 'grid-cols-[1fr_1.6fr]')}>
               {selection ? <div role="status" className="flex items-center justify-between gap-2">
-                <p className="text-xs lg:text-sm text-th-fg-sub"><strong className="block text-sm lg:text-base text-th-fg">{total.count} hizmet seçildi</strong>{total.duration} dk</p>
-                <p className="text-right text-[10px] text-th-fg-sub">{total.best < total.price && <s className="block text-xs lg:text-sm">{formatMoney(total.price)}</s>}<strong className="block text-base text-th-fg">{formatMoney(total.best)}</strong>KDV Dahil</p>
-              </div> : <button type="button" onClick={openQuestionModal} className="flex min-h-[52px] lg:min-h-12 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl lg:rounded-xl border-[1.5px] lg:border border-mobile-brand px-2 lg:px-0 py-3 text-sm lg:text-base font-bold text-th-fg"><MessageCircle className="w-6 h-6 lg:w-4 lg:h-4 lg:shrink-0" aria-hidden />Soru Sor</button>}
+                <p className="text-[13px] lg:text-sm text-th-fg-sub"><strong className="block text-sm font-semibold lg:font-bold lg:text-base text-th-fg">{total.count} hizmet seçildi</strong><IonTimeOutline size={14} className="mr-1 inline align-[-2px] lg:hidden" aria-hidden />{total.duration} dk</p>
+                <p className="shrink-0 whitespace-nowrap text-right text-[10px] text-th-fg-sub">{total.best < total.price && <s className="block text-xs lg:text-sm">{formatMoney(total.price)}</s>}<strong className={cn('block text-xl leading-6 lg:text-base text-th-fg', total.best < total.price && 'max-lg:text-emerald-700 dark:max-lg:text-emerald-400')}>{formatMoney(total.best)}</strong>KDV Dahil</p>
+              </div> : <button type="button" onClick={openQuestionModal} className="flex min-h-[52px] lg:min-h-12 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl lg:rounded-xl border-[1.5px] lg:border border-mobile-brand px-2 lg:px-0 py-3 text-sm lg:text-base font-bold text-th-fg"><MciChatQuestionOutline className="w-5 h-5 lg:w-4 lg:h-4 lg:shrink-0" aria-hidden />Soru Sor</button>}
               {canBook && !ornekIsletme ? (
-              <BookingLink href={`/randevu?servis=${encodeURIComponent(attrs.name)}&serviceId=${service.id}`+(bookingTip ? '&tip='+encodeURIComponent(bookingTip) : '')+washQuery} className="flex min-h-[52px] lg:min-h-12 items-center justify-center gap-1.5 whitespace-nowrap btn-gold px-4 py-3 rounded-2xl lg:rounded-xl text-[15px] lg:text-base font-extrabold lg:font-bold lg:px-2">{selection ? <>Devam Et<ArrowRight className="w-6 h-6 lg:w-4 lg:h-4 lg:shrink-0" aria-hidden /></> : <><Calendar className="w-6 h-6 lg:w-4 lg:h-4 lg:shrink-0" aria-hidden />Randevu Oluştur</>}</BookingLink>
+              <BookingLink href={`/randevu?servis=${encodeURIComponent(attrs.name)}&serviceId=${service.id}`+(bookingTip ? '&tip='+encodeURIComponent(bookingTip) : '')+washQuery} className="flex min-h-[52px] lg:min-h-12 items-center justify-center gap-1.5 whitespace-nowrap btn-gold px-4 py-3 rounded-2xl lg:rounded-xl text-[15px] lg:text-base font-extrabold lg:font-bold lg:px-2 max-lg:!rounded-2xl max-lg:!font-extrabold">{selection ? <>Devam Et<IonArrowForward className="w-[18px] h-[18px] lg:w-4 lg:h-4 lg:shrink-0" aria-hidden /></> : <><MciCalendarCheck className="w-5 h-5 lg:w-4 lg:h-4 lg:shrink-0" aria-hidden />Randevu Oluştur</>}</BookingLink>
               ) : (
-              <button type="button" disabled aria-disabled="true" title={!typeOpen && flags ? 'Bu hizmet şu anda açık değil.' : bookingInfo.message || undefined} className="flex min-h-[52px] lg:min-h-12 items-center justify-center gap-2 lg:gap-1.5 lg:px-2 py-3 rounded-2xl lg:rounded-xl font-bold text-sm lg:text-base lg:leading-tight bg-th-overlay/20 text-th-fg-muted cursor-not-allowed"><CalendarX className="w-6 h-6 lg:w-4 lg:h-4 lg:shrink-0" />{ctaLabel}</button>
+              <button type="button" disabled aria-disabled="true" title={!typeOpen && flags ? 'Bu hizmet şu anda açık değil.' : bookingInfo.message || undefined} className="flex min-h-[52px] lg:min-h-12 items-center justify-center gap-2 lg:gap-1.5 lg:px-2 py-3 rounded-2xl lg:rounded-xl font-bold text-sm lg:text-base lg:leading-tight bg-th-overlay/20 text-th-fg-muted cursor-not-allowed"><MciCalendarRemoveOutline className="w-5 h-5 lg:w-4 lg:h-4 lg:shrink-0" aria-hidden />{ctaLabel}</button>
               )}
             </div>
           </section>
 
-          {directions && <section className={cn(panel, 'order-4 min-w-0 md:col-start-2 lg:order-none lg:p-5', overviewOnly)}>
+          {directions && <section className={cn(panel, bare, 'order-4 min-w-0 md:col-start-2 lg:order-none lg:p-5', overviewOnly)}>
             <h2 className={heading}>Konum</h2>
+            <div className={cn('space-y-3 max-lg:space-y-0 max-lg:overflow-hidden', phoneCard)}>
             {route && <ServiceMap services={[place]} single/>}
-            <div className="flex items-center gap-3">
-              <MapPin size={20} className="shrink-0 text-th-fg icon-accent" aria-hidden />
-              <p className="min-w-0 flex-1 break-words text-sm lg:text-base text-th-fg">{locationText || 'Haritada göster'}</p>
-              <a href={directions} target="_blank" rel="noopener noreferrer" aria-label="Yol tarifi al" className="inline-flex min-h-11 lg:min-h-12 shrink-0 items-center gap-1.5 rounded-full bg-mobile-brand px-4 text-xs lg:text-sm font-bold text-mobile-ink lg:px-5"><Navigation size={14} aria-hidden />Yol tarifi</a>
+            <div className="flex items-center gap-3 max-lg:gap-2.5 max-lg:p-3.5">
+              <span className={cn('grid size-9 shrink-0 place-items-center rounded-xl lg:contents', phoneTile)}><MciMapMarker size={18} className="shrink-0 lg:size-5 lg:text-th-fg" aria-hidden /></span>
+              <p className="min-w-0 flex-1 break-words text-[13px] max-lg:font-bold lg:text-base text-th-fg">{locationText || 'Haritada göster'}</p>
+              <a href={directions} target="_blank" rel="noopener noreferrer" aria-label="Yol tarifi al" className="inline-flex min-h-11 lg:min-h-12 shrink-0 items-center gap-1.5 rounded-full bg-mobile-brand px-4 text-xs lg:text-sm font-bold text-mobile-ink lg:px-5 max-lg:relative max-lg:min-h-[34px] max-lg:gap-1 max-lg:bg-gradient-to-b max-lg:from-[#FFD32E] max-lg:to-[#FFC507] max-lg:px-3 max-lg:font-extrabold max-lg:text-[#4A4A4A] max-lg:after:absolute max-lg:after:-inset-y-[5px] max-lg:after:inset-x-0"><MciNavigationVariant size={14} aria-hidden />Yol tarifi</a>
+            </div>
             </div>
           </section>}
 
-          {hours.length > 0 && <section className={cn(panel, 'order-5 min-w-0 md:order-1 md:col-start-2 md:row-span-2 lg:order-none lg:p-5', overviewOnly)}>
+          {hours.length > 0 && <section className={cn(panel, bare, 'order-5 min-w-0 md:order-1 md:col-start-2 md:row-span-2 lg:order-none lg:p-5', overviewOnly)}>
             <h2 className={heading}>Çalışma saatleri</h2>
-            <dl className="text-sm lg:text-base">
-              {hours.map(day => <div key={day.key} className={cn('flex justify-between gap-2 rounded-lg px-2 py-1.5', day.today ? 'bg-mobile-icon font-bold text-th-fg dark:bg-brand-500/15' : 'text-th-fg-sub')}>
-                <dt>{day.label}{day.today && ' · Bugün'}</dt><dd>{day.text}</dd>
+            <dl className={cn('text-[13px] lg:text-base max-lg:p-4', phoneCard)}>
+              {hours.map(day => <div key={day.key} className={cn('flex justify-between gap-2 rounded-lg px-2 py-1.5 max-lg:rounded-[10px] max-lg:px-2.5 max-lg:py-2', day.today ? 'bg-mobile-icon font-bold text-th-fg dark:bg-brand-500/15 max-lg:bg-[#FFF6D6] max-lg:font-extrabold dark:max-lg:bg-brand-500/15' : 'text-th-fg-sub max-lg:font-semibold')}>
+                <dt>{day.label}{day.today && ' · Bugün'}</dt><dd className={cn(!day.today && day.text !== 'Tatil' && 'max-lg:font-bold max-lg:text-th-fg')}>{day.text}</dd>
               </div>)}
             </dl>
           </section>}
@@ -923,23 +948,27 @@ export default function ServiceDetailPage() {
     {/* Mobile service-detail.tsx question modal */}
     {showQuestionModal && (
       <Sheet title="Servise Soru Sor" subtitle={attrs.name} onClose={() => setShowQuestionModal(false)}>
-        <p className="flex items-center gap-1.5 text-sm lg:text-base text-th-fg-sub"><MapPin className="size-4 shrink-0" aria-hidden />{locationText || 'Konum bilgisi yok'}</p>
+        {/* modalServiceInfo: the photo beside the location below lg; the name is the sheet's subtitle */}
+        <div className="flex items-center gap-3 max-lg:rounded-xl max-lg:bg-[#F5F7FB] max-lg:p-3 dark:max-lg:bg-th-bg-alt">
+          {fullImageUrl && <span className="relative size-[50px] shrink-0 overflow-hidden rounded-xl lg:hidden"><Image src={fullImageUrl} alt="" fill sizes="50px" className="object-cover" /></span>}
+          <p className="flex items-center gap-1.5 text-[13px] lg:text-base text-th-fg-sub"><MciMapMarker className="size-4 shrink-0" aria-hidden />{locationText || 'Konum bilgisi yok'}</p>
+        </div>
         {questionSent ? (
           <div role="status" className="text-center py-4">
-            <CheckCircle className="w-10 h-10 text-emerald-600 mx-auto mb-3" aria-hidden />
+            <IonCheckmarkCircle className="w-10 h-10 text-emerald-600 mx-auto mb-3" aria-hidden />
           <p className="text-sm lg:text-base text-th-fg font-semibold">Sorunuz başarıyla gönderildi! 💬</p>
             <p className="text-xs lg:text-sm text-th-fg-sub mt-1">Yanıtı <Link href="/profilim/sorular" className="underline">Soru &amp; Cevaplarım</Link> sayfasından takip edebilirsiniz.</p>
           </div>
         ) : (
           <form onSubmit={handleAskQuestion} className="space-y-3">
           {/* mobile service-detail.tsx:2034-2037: a visible "Sorunuz" label above the field */}
-          <label htmlFor="th-soru" className="block text-sm lg:text-base font-medium text-th-fg">Sorunuz</label>
+          <label htmlFor="th-soru" className="block text-[15px] max-lg:font-semibold lg:text-base font-medium text-th-fg">Sorunuz</label>
           <textarea autoFocus id="th-soru" aria-label="Sorunuz" value={questionText} onChange={e => setQuestionText(e.target.value)} rows={6} placeholder="Sorunuzu buraya yazın..." disabled={questionBusy}
-              className="w-full resize-none rounded-xl border border-th-border/20 bg-th-bg-alt px-4 py-3 text-base text-th-fg placeholder:text-th-fg-muted disabled:opacity-60" />
+              className="w-full resize-none rounded-xl border border-th-border/20 bg-th-bg-alt px-4 py-3 text-base text-th-fg placeholder:text-th-fg-muted disabled:opacity-60 max-lg:bg-[#F5F7FB] max-lg:p-4 dark:max-lg:bg-th-bg-alt" />
             {questionError && <p role="alert" className="text-sm lg:text-base text-red-700 dark:text-red-400">{questionError}</p>}
-            <button type="submit" disabled={questionBusy || !questionText.trim()} className="w-full btn-gold py-3 rounded-xl font-bold text-sm lg:text-base flex items-center justify-center gap-2 disabled:opacity-60">
+            <button type="submit" disabled={questionBusy || !questionText.trim()} className="w-full btn-gold py-3 rounded-xl font-bold text-sm lg:text-base flex items-center justify-center gap-2 disabled:opacity-60 max-lg:min-h-[52px] max-lg:!rounded-[14px] max-lg:text-base max-lg:!font-bold">
             {/* mobile :2063-2069: a spinner alone while sending, the send icon with "Gönder" otherwise */}
-            {questionBusy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : <><Send className="w-4 h-4" aria-hidden />Gönder</>}
+            {questionBusy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : <><IonSend className="w-5 h-5 lg:w-4 lg:h-4" aria-hidden />Gönder</>}
             </button>
           </form>
         )}

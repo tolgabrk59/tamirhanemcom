@@ -5,17 +5,18 @@ import { useStoredServiceType } from '@/components/ServiceMode'
 import { Loader } from '@/components/shared/Loader'
 import { api, mobileButton, token } from '@/lib/mobil'
 import { useRouter } from 'next/navigation'
+import { FileText, LayoutGrid, ListFilter, X } from '@/components/icons'
 import {
-  Car, Plus, Pencil, Trash2, X, Check, CheckCircle, XCircle, ShieldCheck, ShieldAlert, Camera, ChevronRight, ChevronDown, FileText, AlertCircle,
-  Barcode, CalendarCheck, Fuel, Gauge, Images, LayoutGrid, ListFilter, Search, SearchX, Wrench,
-} from '@/components/icons'
+  IonAddCircle, IonClose, IonCloseCircle, IonSearch, MciAlertCircle, MciBarcode, MciCalendarCheck, MciCamera, MciCameraPlusOutline, MciCarOutline, MciCarSide,
+  MciCheck, MciCheckCircle, MciChevronDown, MciChevronRight, MciCloseCircle, MciGasStation, MciImageMultiple, MciMagnifyClose, MciPencil, MciPencilOutline,
+  MciShieldAlert, MciShieldCheck, MciShieldCheckOutline, MciSpeedometer, MciTrashCanOutline, MciWrench,
+} from '@/components/icons/mobil'
 import { FUEL_TYPES, garagePlateUpper, ownPlateDuplicate, vehicleError, vehiclePayload } from '@/lib/profileRules'
 import {
   asksPreference, TEXT, VIN_MAX, addDecision, afterCreate, cleanVin, digitsOnly, mileageHint, modelYears,
   plateCountry, plateFormatError, plateMaxLength, platePlaceholder, plateUpper, postRegisterError,
   registrationFileError, registrationInfo, toggleForeign, vehicleImageError, type PlateCheck,
 } from '@/lib/vehicleRules'
-import PanelBack from '@/components/panel/PanelBack'
 import PanelPage from '@/components/panel/PanelPage'
 import { LoginRequired } from '@/components/panel/RequireAccount'
 import { useGoBack } from '@/components/panel/useGoBack'
@@ -96,14 +97,14 @@ const normalizeFuelType = (value: string) => FUEL_CODES[value] || value
 const withCurrent = (list: string[], current: string) => (current && !list.includes(current) ? [current, ...list] : list)
 const trDate = (iso: string) => (/^\d{4}-\d{2}-\d{2}/.test(iso) ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : '-')
 
-const selectCls = 'w-full px-3 py-2.5 rounded-xl bg-th-bg/60 border border-th-border/[0.1] text-th-fg text-sm lg:text-base focus:outline-none focus:border-brand-500/50 focus:ring-2 focus:ring-brand-500/10 transition-all duration-200 disabled:opacity-50'
-const inputCls = 'w-full px-3 py-2.5 rounded-xl bg-th-bg/60 border border-th-border/[0.1] text-th-fg placeholder-th-fg-muted text-sm lg:text-base focus:outline-none focus:border-brand-500/50 focus:ring-2 focus:ring-brand-500/10 transition-all duration-200'
-const labelCls = 'block text-xs lg:text-sm font-semibold text-th-fg-sub uppercase tracking-wide mb-2'
+const selectCls = 'w-full px-3 py-2.5 rounded-[10px] max-lg:min-h-[46px] bg-white dark:bg-th-bg/60 lg:rounded-xl lg:bg-th-bg/60 border border-th-border/[0.1] text-th-fg text-sm lg:text-base focus:outline-none focus:border-brand-500/50 focus:ring-2 focus:ring-brand-500/10 transition-all duration-200 disabled:opacity-50'
+const inputCls = 'w-full px-3 py-2.5 rounded-[10px] max-lg:min-h-[46px] bg-white dark:bg-th-bg/60 lg:rounded-xl lg:bg-th-bg/60 border border-th-border/[0.1] text-th-fg placeholder-th-fg-muted text-sm lg:text-base focus:outline-none focus:border-brand-500/50 focus:ring-2 focus:ring-brand-500/10 transition-all duration-200'
+const labelCls = 'block text-xs lg:text-sm font-bold lg:font-semibold text-th-fg-sub uppercase lg:tracking-wide mb-1.5 lg:mb-2'
 const cancelBtn = 'px-5 py-2.5 rounded-full border border-th-border/10 text-th-fg-muted hover:text-th-fg hover:border-th-border/20 font-semibold text-sm lg:text-base transition-all duration-200 disabled:opacity-50'
 const primaryBtn = 'px-6 py-2.5 rounded-full bg-brand-500 hover:bg-brand-600 text-surface-900 font-bold text-sm lg:text-base transition-all duration-200 disabled:opacity-50 shadow-glow-sm'
 const dangerBtn = 'px-6 py-2.5 rounded-full bg-red-500 hover:bg-red-600 text-white font-bold text-sm lg:text-base transition-all duration-200 disabled:opacity-50'
 const sectionCls = 'border-t border-th-border/10 pt-4'
-const detailIcon = 'w-3.5 h-3.5 shrink-0 text-th-fg icon-accent'
+const detailIcon = 'w-3.5 h-3.5 shrink-0 text-[#FFC507] lg:text-th-fg'
 
 const PHOTO_OPTIONS: PhotoOption[] = [
   { label: 'Galeriden Seç', description: 'Mevcut fotoğraflardan seç' },
@@ -212,11 +213,11 @@ function PhotoSource({ open, onClose, title, text, accept, options, onPick, onRe
                   onClick={() => { (option.camera ? camera : gallery).current?.click(); onClose() }}
                   className="flex flex-col items-center gap-1 rounded-2xl border border-th-border/10 bg-th-overlay/[0.03] p-4 hover:border-brand-500/40 lg:p-5"
                 >
-                  <span className="mb-1 grid h-12 w-12 place-items-center text-th-fg icon-accent">
-                    {option.camera ? <Camera aria-hidden className="h-[30px] w-[30px]" /> : <Images aria-hidden className="h-[30px] w-[30px]" />}
+                  <span className="mb-1 grid h-12 w-12 place-items-center text-th-fg">
+                    {option.camera ? <MciCamera aria-hidden className="size-6 lg:size-[30px]" /> : <MciImageMultiple aria-hidden className="size-6 lg:size-[30px]" />}
                   </span>
-                  <span className="text-sm lg:text-base font-bold text-th-fg">{option.label}</span>
-                  {option.description && <span className="text-xs lg:text-sm text-th-fg-muted">{option.description}</span>}
+                  <span className="text-[13px] font-semibold text-th-fg lg:text-base lg:font-bold">{option.label}</span>
+                  {option.description && <span className="text-[11px] text-th-fg-sub lg:text-sm lg:text-th-fg-muted">{option.description}</span>}
                 </button>
               ))}
             </div>
@@ -226,7 +227,7 @@ function PhotoSource({ open, onClose, title, text, accept, options, onPick, onRe
                 onClick={() => { onRemove(); onClose() }}
                 className="mt-3 flex min-h-11 lg:min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-red-500/10 text-sm lg:text-base font-semibold text-red-500"
               >
-                <Trash2 aria-hidden className="h-4 w-4" />
+                <MciTrashCanOutline aria-hidden className="size-[18px] lg:size-4" />
                 Fotoğrafı Kaldır
               </button>
             )}
@@ -253,16 +254,16 @@ function SelectionSheet({ title, items, value, search, onSelect, onClose }: {
       <div className="flex items-center justify-between px-5 py-4">
         <h3 className="text-lg font-bold text-th-fg">{title}</h3>
         <button type="button" onClick={onClose} aria-label="Seçimi kapat" className="grid h-11 w-11 place-items-center rounded-full bg-th-overlay/5 text-th-fg-muted hover:text-th-fg">
-          <X aria-hidden className="h-4 w-4" />
+          <IonClose aria-hidden className="size-[18px] lg:size-4" />
         </button>
       </div>
       {search && (
         <div className="relative mx-5 mb-3">
-          <Search aria-hidden className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-th-fg-muted" />
-          <input type="text" value={query} onChange={e => setQuery(e.target.value)} placeholder="Ara..." aria-label="Ara" autoCapitalize="none" className={`${inputCls} pl-9 pr-11`} />
+          <IonSearch aria-hidden className="absolute left-3 top-1/2 size-5 lg:size-4 -translate-y-1/2 text-th-fg-muted" />
+          <input type="text" value={query} onChange={e => setQuery(e.target.value)} placeholder="Ara..." aria-label="Ara" autoCapitalize="none" className={`${inputCls} pl-10 pr-11 lg:pl-9`} />
           {query && (
             <button type="button" onClick={() => setQuery('')} aria-label="Aramayı temizle" className="absolute right-0 top-0 grid h-full w-11 place-items-center text-th-fg-muted">
-              <X aria-hidden className="h-4 w-4" />
+              <IonCloseCircle aria-hidden className="size-5 lg:size-4" />
             </button>
           )}
         </div>
@@ -278,14 +279,14 @@ function SelectionSheet({ title, items, value, search, onSelect, onClose }: {
                 className={`flex min-h-11 lg:min-h-12 w-full items-center justify-between gap-2 rounded-xl px-3 text-left text-sm lg:text-base ${item === value ? 'bg-brand-500/10 font-bold text-th-fg' : 'text-th-fg-sub hover:bg-th-overlay/5'}`}
               >
                 {item}
-                {item === value && <CheckCircle aria-hidden className="h-5 w-5 shrink-0 text-th-fg icon-accent" />}
+                {item === value && <MciCheckCircle aria-hidden className="size-[22px] shrink-0 text-[#FFC507] lg:size-5 lg:text-th-fg" />}
               </button>
             </li>
           ))}
         </ul>
       ) : (
         <div role="status" className="flex flex-col items-center gap-3 px-5 pb-12 pt-8 text-sm lg:text-base text-th-fg-muted">
-          <SearchX aria-hidden className="h-10 w-10 opacity-40" />
+          <MciMagnifyClose aria-hidden className="size-12 opacity-40 lg:size-10" />
           Sonuç bulunamadı
         </div>
       )}
@@ -300,7 +301,7 @@ function PickerButton({ id, label, value, placeholder, disabled, onClick }: { id
         {value && <span className="sr-only">{label}: </span>}
         {value || placeholder}
       </span>
-      <ChevronDown aria-hidden className="h-4 w-4 shrink-0 text-th-fg-muted" />
+      <MciChevronDown aria-hidden className="h-4 w-4 shrink-0 text-th-fg-muted" />
     </button>
   )
 }
@@ -849,56 +850,46 @@ function Garage({ user }: { user: ThUser }) {
   return (
     <div className="bg-th-bg">
       {/* The windows and the toast stay outside the animated box: its kept opacity makes a stacking context under the panel bars. */}
-      <PanelPage variant="list" className="animate-fade-in">
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-3">
-            <PanelBack onClick={back} />
-            <div className="w-10 h-10 flex items-center justify-center lg:hidden">
-              <Car className="w-7 h-7 text-th-fg icon-accent" />
-            </div>
-            <div>
-              <h1 className="text-xl font-black text-th-fg lg:font-display lg:text-3xl lg:font-extrabold lg:tracking-tight">Araçlarım</h1>
-              <p className="text-xs lg:text-base text-th-fg-muted lg:text-th-fg-sub">Garajını yönet</p>
-            </div>
-          </div>
+      <PanelPage variant="list" className="animate-fade-in" title="Araçlarım" subtitle="Garajını yönet" back onBack={back}
+        actions={
           <button
             onClick={openAddModal}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-brand-500 hover:bg-brand-600 text-surface-900 font-bold text-sm lg:text-base transition-all duration-200 shadow-glow-sm hover:-translate-y-0.5"
+            className="flex min-h-11 items-center gap-2 px-4 py-2.5 rounded-full bg-brand-500 hover:bg-brand-600 text-surface-900 font-bold text-sm lg:text-base transition-all duration-200 shadow-glow-sm hover:-translate-y-0.5 max-lg:bg-white/25 max-lg:text-[#4A4A4A] max-lg:shadow-none"
           >
-            <Plus className="w-4 h-4" />
+            <IonAddCircle aria-hidden className="size-6 lg:size-5" />
             Araç Ekle
           </button>
-        </div>
-
-        {/* List */}
+        }>
+        {/* List; 24px under the title from lg, as before. */}
+        <div className="lg:pt-2">
         {loading || !drawn ? (
           <div role="status" className="flex flex-col items-center justify-center gap-4 py-24 text-sm lg:text-base font-semibold text-th-fg-sub">
             <Loader label="Yükleniyor..." status={false} />
           </div>
         ) : vehicles.length === 0 ? (
-          <div className="glass-card rounded-2xl p-12 text-center border border-dashed border-th-border/20">
+          <div className="glass-card rounded-2xl p-12 text-center border border-dashed border-th-border/20 max-lg:mt-10 max-lg:border-0 max-lg:bg-transparent max-lg:px-6 max-lg:shadow-none">
             <div className="w-16 h-16 flex items-center justify-center mx-auto mb-4">
-              <Car className="w-12 h-12 text-th-fg icon-accent" />
+              <MciCarOutline className="w-12 h-12 text-th-fg" />
             </div>
-            <h3 className="text-base font-bold text-th-fg mb-2">Henüz araç eklenmemiş</h3>
-            <p className="text-sm lg:text-base text-th-fg-muted">Sağ üstteki Araç Ekle butonuna basarak garajınıza ilk aracınızı ekleyin</p>
+            <h3 className="text-[17px] lg:text-base font-bold text-th-fg mb-1.5 lg:mb-2">Henüz araç eklenmemiş</h3>
+            <p className="text-[13px] leading-5 text-th-fg-sub lg:text-base lg:text-th-fg-muted"><span className="lg:hidden">Yukarıdaki</span><span className="max-lg:hidden">Sağ üstteki</span> Araç Ekle butonuna basarak garajınıza ilk aracınızı ekleyin</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-start">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5 lg:gap-4 items-start">
             {vehicles.map(v => (
               <div
                 key={v.id}
                 onClick={() => openEditModal(v)}
                 className="glass-card cursor-pointer rounded-2xl overflow-hidden border border-th-border/[0.06] hover:border-brand-500/20 transition-all duration-300 hover:shadow-card"
               >
-                <div className="relative h-36 bg-th-overlay/5 flex items-center justify-center">
+                <div className="relative h-[140px] lg:h-36 bg-th-overlay/5 flex items-center justify-center">
                   {v.image ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={v.image} alt={`${v.make} ${v.model}`} className="w-full h-full object-cover" />
                   ) : (
-                    <Car className="w-10 h-10 text-th-fg-muted/40" />
+                    <MciCarSide className="size-8 text-th-fg-muted/60 lg:size-10 lg:text-th-fg-muted/40" />
                   )}
-                  <span className="absolute bottom-2 left-2 bg-white text-surface-900 border border-black/10 px-3 py-1 rounded-lg font-mono font-bold text-xs lg:text-sm tracking-widest shadow">
+                  <span className="absolute bottom-2.5 left-2.5 lg:bottom-2 lg:left-2 bg-white text-surface-900 border border-black/10 px-3 py-1 rounded-lg font-extrabold text-[13px] text-[#5A5A5A] tracking-[1.5px] shadow lg:font-mono lg:text-sm lg:font-bold lg:text-surface-900 lg:tracking-widest">
                     {v.plate}
                   </span>
                   <div className="absolute top-2 right-2 flex items-center gap-2">
@@ -906,49 +897,49 @@ function Garage({ user }: { user: ThUser }) {
                       onClick={e => { e.stopPropagation(); openEditModal(v) }}
                       aria-label={`${v.make} ${v.model} aracını düzenle`}
                       title="Düzenle"
-                      className="w-9 h-9 rounded-full bg-white/90 border border-black/10 flex items-center justify-center text-surface-900 hover:bg-white transition-all duration-200"
+                      className="relative w-9 h-9 rounded-[10px] before:absolute before:-inset-1 before:content-[''] lg:rounded-full bg-white/90 border border-black/10 flex items-center justify-center text-[#5A5A5A] lg:text-surface-900 hover:bg-white transition-all duration-200"
                     >
-                      <Pencil className="w-3.5 h-3.5" />
+                      <MciPencilOutline className="size-[15px] lg:size-3.5" />
                     </button>
                     <button
                       onClick={e => { e.stopPropagation(); setDeleting(v) }}
                       aria-label={`${v.make} ${v.model} aracını sil`}
                       title="Sil"
-                      className="w-9 h-9 rounded-full bg-white/90 border border-black/10 flex items-center justify-center text-red-500 hover:bg-white transition-all duration-200"
+                      className="relative w-9 h-9 rounded-[10px] before:absolute before:-inset-1 before:content-[''] max-lg:border-transparent max-lg:bg-[#FEE2E2]/95 lg:rounded-full bg-white/90 border border-black/10 flex items-center justify-center text-red-500 hover:bg-white transition-all duration-200"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <MciTrashCanOutline className="size-[15px] lg:size-3.5" />
                     </button>
                   </div>
                 </div>
 
-                <div className="p-4">
+                <div className="p-3.5 lg:p-4">
                   <div className="flex items-start justify-between gap-2 mb-2">
                     <div className="min-w-0">
-                      <h3 className="text-base font-bold text-th-fg truncate">{v.make} {v.model}</h3>
-                      <p className="text-xs lg:text-sm text-th-fg-muted">{v.year} Model</p>
+                      <h3 className="text-[15px] lg:text-base font-bold text-th-fg truncate">{v.make} {v.model}</h3>
+                      <p className="mt-0.5 text-xs font-medium text-th-fg-sub lg:mt-0 lg:text-sm lg:font-normal lg:text-th-fg-muted">{v.year} Model</p>
                     </div>
                     {verification && (
-                      <span className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold flex-shrink-0 ${v.isVerified ? 'bg-emerald-500/10 text-emerald-500' : 'bg-red-500/10 text-red-500'}`}>
-                        {v.isVerified ? <ShieldCheck className="w-3 h-3" /> : <ShieldAlert className="w-3 h-3" />}
+                      <span className={`flex items-center gap-1 px-2 py-1 lg:py-0.5 rounded-lg lg:rounded-full text-[10px] lg:text-[11px] font-semibold lg:font-bold flex-shrink-0 ${v.isVerified ? 'bg-emerald-500/10 text-emerald-500 max-lg:bg-[#D1FAE5] max-lg:text-emerald-700' : 'bg-red-500/10 text-red-500 max-lg:bg-[#FEE2E2] max-lg:text-red-700'}`}>
+                        {v.isVerified ? <MciShieldCheck className="w-3 h-3" /> : <MciShieldAlert className="w-3 h-3" />}
                         {v.isVerified ? 'Doğrulandı' : 'Bekliyor'}
                       </span>
                     )}
                   </div>
-                  <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 rounded-[10px] bg-th-overlay/5 p-2.5 text-xs lg:text-sm text-th-fg-sub">
-                    <div><dt className="sr-only">Kilometre</dt><dd className="flex items-center gap-1.5"><Gauge aria-hidden className={detailIcon} />{v.mileage ? v.mileage.toLocaleString('tr-TR') : '0'} km</dd></div>
-                    <div><dt className="sr-only">Yakıt türü</dt><dd className="flex items-center gap-1.5"><Fuel aria-hidden className={detailIcon} />{v.fuelType || '-'}</dd></div>
-                    <div><dt className="sr-only">Muayene tarihi</dt><dd className="flex items-center gap-1.5"><CalendarCheck aria-hidden className={detailIcon} />{trDate(v.inspectionDate)}</dd></div>
-                    <div><dt className="sr-only">Son bakım km</dt><dd className="flex items-center gap-1.5"><Wrench aria-hidden className={detailIcon} />{v.lastMaintenanceMileage ? `${v.lastMaintenanceMileage.toLocaleString('tr-TR')} km` : '-'}</dd></div>
-                    {v.chassisNumber && <div className="col-span-2"><dt className="sr-only">Şase no</dt><dd className="flex items-center gap-1.5 font-mono"><Barcode aria-hidden className={detailIcon} />{v.chassisNumber}</dd></div>}
+                  <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 rounded-[10px] bg-[#F9FAFB] dark:bg-th-overlay/5 lg:bg-th-overlay/5 p-2.5 text-xs font-medium lg:text-sm lg:font-normal text-th-fg-sub">
+                    <div><dt className="sr-only">Kilometre</dt><dd className="flex items-center gap-1.5"><MciSpeedometer aria-hidden className={detailIcon} />{v.mileage ? v.mileage.toLocaleString('tr-TR') : '0'} km</dd></div>
+                    <div><dt className="sr-only">Yakıt türü</dt><dd className="flex items-center gap-1.5"><MciGasStation aria-hidden className={detailIcon} />{v.fuelType || '-'}</dd></div>
+                    <div><dt className="sr-only">Muayene tarihi</dt><dd className="flex items-center gap-1.5"><MciCalendarCheck aria-hidden className={detailIcon} />{trDate(v.inspectionDate)}</dd></div>
+                    <div><dt className="sr-only">Son bakım km</dt><dd className="flex items-center gap-1.5"><MciWrench aria-hidden className={detailIcon} />{v.lastMaintenanceMileage ? `${v.lastMaintenanceMileage.toLocaleString('tr-TR')} km` : '-'}</dd></div>
+                    {v.chassisNumber && <div className="col-span-2"><dt className="sr-only">Şase no</dt><dd className="flex items-center gap-1.5 font-mono"><MciBarcode aria-hidden className={detailIcon} />{v.chassisNumber}</dd></div>}
                   </dl>
                   {verification && !v.isVerified && (
                     <button
                       onClick={e => { e.stopPropagation(); openRegistration({ id: v.id, name: `${v.make} ${v.model}`, temporary: false }) }}
-                      className="mt-3 w-full flex items-center gap-1.5 px-3 py-2 rounded-xl bg-brand-500/10 text-brand-600 text-xs lg:text-sm font-bold hover:bg-brand-500/20 transition-all duration-200"
+                      className="mt-3 w-full flex min-h-11 items-center gap-2 px-3 py-2 rounded-[10px] border border-[#FFC507]/20 bg-brand-500/10 text-amber-800 dark:text-brand-500 text-xs font-semibold lg:min-h-0 lg:gap-1.5 lg:rounded-xl lg:border-0 lg:text-sm lg:font-bold lg:text-brand-600 hover:bg-brand-500/20 transition-all duration-200"
                     >
-                      <ShieldCheck className="w-3.5 h-3.5" />
+                      <MciShieldCheckOutline className="w-3.5 h-3.5" />
                       <span className="flex-1 text-left">Aracı Doğrula</span>
-                      <ChevronRight className="w-3.5 h-3.5" />
+                      <MciChevronRight className="size-4 lg:size-3.5" />
                     </button>
                   )}
                 </div>
@@ -956,6 +947,7 @@ function Garage({ user }: { user: ThUser }) {
             ))}
           </div>
         )}
+        </div>
       </PanelPage>
 
       {/* Add / edit form */}
@@ -973,16 +965,16 @@ function Garage({ user }: { user: ThUser }) {
         >
           {/* No glass-card: its fixed radius and hover shift would lift the window off the bottom edge. */}
           <div data-vehicle-form className="w-full min-h-[60dvh] max-h-[90dvh] overflow-y-auto rounded-t-3xl bg-white pb-[env(safe-area-inset-bottom)] shadow-card dark:bg-th-bg md:min-h-0 md:max-w-2xl md:rounded-2xl">
-            <div className="sticky top-0 z-10 flex items-center justify-between bg-white p-5 border-b border-th-border/[0.08] dark:bg-th-bg">
+            <div className="sticky top-0 z-10 flex items-center justify-between bg-white px-5 pb-3.5 pt-5 lg:p-5 border-b border-th-border/[0.08] dark:bg-th-bg">
               <span aria-hidden className="absolute left-1/2 top-2 h-1 w-10 -translate-x-1/2 rounded-full bg-th-border/20 md:hidden" />
               <h3 className="text-lg font-bold text-th-fg">{editing ? 'Aracı Düzenle' : quickAdd ? 'Araç Ekle' : 'Yeni Araç Ekle'}</h3>
               <button
                 onClick={leaveAddModal}
                 disabled={quickAdd && submitting}
                 aria-label="Kapat"
-                className="w-8 h-8 rounded-full bg-th-overlay/5 flex items-center justify-center text-th-fg-muted hover:text-th-fg hover:bg-th-overlay/10 transition-all duration-200 disabled:opacity-50"
+                className="relative w-8 h-8 rounded-full bg-th-overlay/5 flex items-center justify-center text-th-fg-sub before:absolute before:-inset-1.5 before:content-[''] hover:text-th-fg hover:bg-th-overlay/10 transition-all duration-200 disabled:opacity-50 lg:text-th-fg-muted"
               >
-                <X className="w-4 h-4" />
+                <IonClose className="size-[18px] lg:size-4" />
               </button>
             </div>
 
@@ -996,7 +988,7 @@ function Garage({ user }: { user: ThUser }) {
 
               {formError && !quickAdd && (
                 <div role="alert" className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-red-500/10 border border-red-500/20 text-red-500 text-sm lg:text-base font-semibold">
-                  <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                  <MciAlertCircle className="w-4 h-4 flex-shrink-0" />
                   {formError}
                 </div>
               )}
@@ -1008,19 +1000,19 @@ function Garage({ user }: { user: ThUser }) {
                   type="button"
                   aria-haspopup="dialog"
                   onClick={() => setPhotoSheet(true)}
-                  className="relative w-full h-36 rounded-xl border border-dashed border-th-border/30 bg-th-bg/60 flex flex-col items-center justify-center gap-2 text-th-fg-muted text-sm lg:text-base overflow-hidden"
+                  className="relative w-full h-[140px] lg:h-36 rounded-xl border-[1.5px] lg:border border-dashed border-th-border/30 bg-th-bg/60 flex flex-col items-center justify-center gap-2 text-th-fg-sub text-xs font-medium lg:text-base lg:font-normal lg:text-th-fg-muted overflow-hidden"
                 >
                   {imagePreview ? (
                     <>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={imagePreview} alt="Araç fotoğrafı" className="w-full h-full object-cover" />
                       <span data-photo-badge aria-hidden className="absolute bottom-2 right-2 grid h-7 w-7 place-items-center rounded-full bg-black/60 text-white">
-                        <Pencil className="h-3.5 w-3.5" />
+                        <MciPencil className="h-3.5 w-3.5" />
                       </span>
                     </>
                   ) : (
                     <>
-                      <Camera className="w-7 h-7" />
+                      <MciCameraPlusOutline className="size-8 lg:size-7" />
                       Fotoğraf eklemek için dokunun
                     </>
                   )}
@@ -1221,7 +1213,7 @@ function Garage({ user }: { user: ThUser }) {
               <div className="flex flex-col gap-3 p-5 bg-th-overlay/[0.02] border-t border-th-border/[0.06] rounded-b-2xl">
                 {formError && (
                   <div role="alert" className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-red-500/10 border border-red-500/20 text-red-500 text-sm lg:text-base font-semibold">
-                    <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                    <MciAlertCircle className="w-4 h-4 flex-shrink-0" />
                     {formError}
                   </div>
                 )}
@@ -1232,8 +1224,8 @@ function Garage({ user }: { user: ThUser }) {
               </div>
             ) : (
               <div className="px-5 pb-6 pt-1">
-                <button onClick={handleSubmit} disabled={submitting || !!plateError} className={`${mobileButton} w-full gap-2 lg:min-h-12 lg:px-5 lg:text-base`}>
-                  <Check aria-hidden className="h-4 w-4" />
+                <button onClick={handleSubmit} disabled={submitting || !!plateError} className={`${mobileButton} w-full gap-2 max-lg:min-h-12 max-lg:bg-gradient-to-b max-lg:from-[#FFD32E] max-lg:to-[#FFC507] max-lg:text-[15px] max-lg:font-bold lg:min-h-12 lg:px-5 lg:text-base`}>
+                  <MciCheck aria-hidden className="size-[18px] lg:size-4" />
                   {submitting ? 'Kaydediliyor...' : editing ? 'Kaydet' : 'Ekle'}
                 </button>
               </div>
@@ -1275,7 +1267,7 @@ function Garage({ user }: { user: ThUser }) {
         <Dialog
           title={TEXT.washAddedTitle}
           onClose={() => setAdded(null)}
-          icon={<Car className="w-10 h-10 text-th-fg icon-accent" />}
+          icon={<MciCarSide className="w-10 h-10 text-th-fg" />}
           actions={<button onClick={() => setAdded(null)} className={primaryBtn}>Tamam</button>}
         >
           <p className="font-bold text-th-fg">{added.make} {added.model}</p>
@@ -1289,23 +1281,23 @@ function Garage({ user }: { user: ThUser }) {
           <div className="grid w-full gap-3 text-left">
             <button className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-left disabled:opacity-50 lg:p-5" disabled={submitting} onClick={() => selectPreference(true)}>
               <span className="flex items-center gap-3">
-                <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center"><ListFilter className="h-7 w-7 text-th-fg icon-accent" /></span>
+                <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center"><ListFilter className="h-7 w-7 text-th-fg" /></span>
                 <span className="flex-1">
                   <span className="block text-sm lg:text-base font-bold text-th-fg">Sadece Aracıma Özel</span>
                   <span className="block text-xs lg:text-sm font-semibold text-emerald-600">Önerilen</span>
                 </span>
-                <CheckCircle aria-hidden className="h-5 w-5 shrink-0 text-emerald-600" />
+                <MciCheckCircle aria-hidden className="h-5 w-5 shrink-0 text-emerald-600" />
               </span>
               <span className="mt-2 block text-xs lg:text-sm text-th-fg-sub">Sadece {preference.name} aracınıza hizmet veren servisler ve kampanyalar gösterilir</span>
               <span className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs lg:text-sm text-th-fg-sub">
                 {['İlgili içerik', 'Hızlı arama', 'Özel kampanyalar'].map(benefit => (
-                  <span key={benefit} className="flex items-center gap-1"><Check aria-hidden className="h-3.5 w-3.5 text-emerald-600" />{benefit}</span>
+                  <span key={benefit} className="flex items-center gap-1"><MciCheck aria-hidden className="h-3.5 w-3.5 text-emerald-600" />{benefit}</span>
                 ))}
               </span>
             </button>
             <button className="rounded-2xl border border-th-border/10 bg-th-overlay/[0.03] p-4 text-left disabled:opacity-50 lg:p-5" disabled={submitting} onClick={() => selectPreference(false)}>
               <span className="flex items-center gap-3">
-                <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center"><LayoutGrid className="h-7 w-7 text-th-fg icon-accent" /></span>
+                <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center"><LayoutGrid className="h-7 w-7 text-th-fg" /></span>
                 <span className="text-sm lg:text-base font-bold text-th-fg">Tüm İçerikler</span>
               </span>
               <span className="mt-2 block text-xs lg:text-sm text-th-fg-sub">Tüm servisler ve kampanyalar gösterilir</span>
@@ -1322,7 +1314,7 @@ function Garage({ user }: { user: ThUser }) {
         <Dialog
           title={TEXT.addedTitle}
           onClose={() => setVerifyPrompt(null)}
-          icon={<ShieldCheck className="w-10 h-10 text-th-fg icon-accent" />}
+          icon={<MciShieldCheck className="w-10 h-10 text-th-fg" />}
           actions={<>
             <button onClick={() => setVerifyPrompt(null)} className={cancelBtn}>Sonra</button>
             <button onClick={() => { const target = verifyPrompt; setVerifyPrompt(null); openRegistration(target) }} className={primaryBtn}>Doğrula</button>
@@ -1354,7 +1346,7 @@ function Garage({ user }: { user: ThUser }) {
           <div className="glass-card rounded-2xl w-full max-w-md shadow-card">
             <div className="flex items-center justify-between p-5 border-b border-th-border/[0.08]">
               <h3 className="flex items-center gap-2 text-lg font-bold text-th-fg">
-                <FileText className="w-5 h-5 text-th-fg icon-accent" />
+                <FileText className="w-5 h-5 text-th-fg" />
                 {registrationDone ? 'Başarılı!' : TEXT.registrationTitle}
               </h3>
               <button onClick={closeRegistration} disabled={uploading} aria-label="Kapat" className="w-8 h-8 rounded-full bg-th-overlay/5 flex items-center justify-center text-th-fg-muted hover:text-th-fg">
@@ -1373,7 +1365,7 @@ function Garage({ user }: { user: ThUser }) {
                 <div className="p-5 space-y-4">
                   <p className="text-sm lg:text-base text-th-fg-sub">{registrationInfo(registration.name)}</p>
                   <p className="flex items-start gap-2 px-3 py-2.5 rounded-xl bg-brand-500/10 text-sm lg:text-base text-th-fg-sub">
-                    <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0 text-th-fg icon-accent" />
+                    <MciAlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0 text-th-fg" />
                     {TEXT.registrationHint}
                   </p>
                   {registrationPreview ? (
@@ -1386,7 +1378,7 @@ function Garage({ user }: { user: ThUser }) {
                     </div>
                   ) : (
                     <button type="button" aria-haspopup="dialog" onClick={() => setRegistrationSheet(true)} className="w-full h-40 rounded-xl border border-dashed border-th-border/30 flex flex-col items-center justify-center gap-1 text-th-fg-muted">
-                      <Camera className="w-8 h-8" />
+                      <MciCamera className="w-8 h-8" />
                       <span className="text-sm lg:text-base font-semibold">Ruhsat Fotoğrafı Ekle</span>
                       <span className="text-xs lg:text-sm">Kameradan çek veya galeriden seç</span>
                     </button>
@@ -1424,7 +1416,7 @@ function Garage({ user }: { user: ThUser }) {
           toast.type === 'error' ? 'bg-red-500/10 border border-red-500/20 text-red-400' :
           'bg-brand-500/10 border border-brand-500/20 text-brand-500'
         }`}>
-          {toast.type === 'success' ? <CheckCircle className="w-4 h-4" /> : <XCircle className="w-4 h-4" />}
+          {toast.type === 'success' ? <MciCheckCircle className="w-4 h-4" /> : <MciCloseCircle className="w-4 h-4" />}
           {toast.message}
         </div>
       )}

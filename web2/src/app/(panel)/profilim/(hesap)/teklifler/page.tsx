@@ -2,7 +2,10 @@
 
 import { Suspense, useState, useEffect, useRef } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { Tag, MapPin, Car, Building2, Clock, CheckCircle, XCircle, Eye, X, MessageSquare } from '@/components/icons'
+import {
+  MciAlertCircleOutline, MciCalendar, MciCalendarPlus, MciCalendarRefresh, MciCarSide, MciCashMultiple, MciCashRemove, MciCheckCircle, MciClock, MciClose,
+  MciCloseCircle, MciDeleteAlert, MciDeleteSweep, MciEyeOutline, MciMapMarker, MciNoteEdit, MciNoteTextOutline, MciRefresh, MciStore,
+} from '@/components/icons/mobil'
 import { api, token, field } from '@/lib/mobil'
 import { applyOfferField, completedDateInput, completedDateParts, daysInMonth, OFFER_FIELD_TEXT, OFFER_MONTHS,
   offerPickerYears, offerUpdateError, paymentAmountInput, saveOfferField, storedUserId, type OfferDetails, type OfferField } from '@/lib/pastOffer'
@@ -10,7 +13,6 @@ import { money } from '@/lib/paymentStatus'
 import OfferDialog from './OfferDialog'
 import { offerDay } from '../../teklifler/OfferInfo'
 import PastOfferCard from './PastOfferCard'
-import PanelBack from '@/components/panel/PanelBack'
 import PanelPage from '@/components/panel/PanelPage'
 import { useGoBack } from '@/components/panel/useGoBack'
 import { Loader } from '@/components/shared/Loader'
@@ -37,11 +39,11 @@ export type OfferRow = {
 }
 
 const STATUS_CONFIG: Record<string, { label: string; icon: React.ElementType; cls: string }> = {
-  approved: {label:'Onaylandı',icon:CheckCircle,cls:'border-emerald-500/20 text-emerald-600'},
-  bekliyor:    { label: 'Bekliyor',    icon: Clock,         cls: 'bg-amber-400/10 border-amber-400/20 text-amber-400' },
-  gorusuldu:   { label: 'Görüşüldü',  icon: Eye,           cls: 'bg-sky-400/10 border-sky-400/20 text-sky-400' },
-  tamamlandi:  { label: 'Tamamlandı', icon: CheckCircle,   cls: 'bg-emerald-400/10 border-emerald-400/20 text-emerald-400' },
-  iptal:       { label: 'İptal',      icon: XCircle,       cls: 'bg-red-400/10 border-red-400/20 text-red-400' },
+  approved: {label:'Onaylandı',icon:MciCheckCircle,cls:'border-emerald-500/20 text-emerald-600'},
+  bekliyor:    { label: 'Bekliyor',    icon: MciClock,         cls: 'bg-amber-400/10 border-amber-400/20 text-amber-400' },
+  gorusuldu:   { label: 'Görüşüldü',  icon: MciEyeOutline,           cls: 'bg-sky-400/10 border-sky-400/20 text-sky-400' },
+  tamamlandi:  { label: 'Tamamlandı', icon: MciCheckCircle,   cls: 'bg-emerald-400/10 border-emerald-400/20 text-emerald-400' },
+  iptal:       { label: 'İptal',      icon: MciCloseCircle,       cls: 'bg-red-400/10 border-red-400/20 text-red-400' },
 }
 
 function formatDate(dateStr: string) {
@@ -248,24 +250,14 @@ function Offers({ jwt, history }: { jwt: string; history: boolean }) {
 
   return (
     <div className="bg-th-bg animate-fade-in">
-      <PanelPage variant="list">
-        <div className="flex items-center gap-3 mb-6">
-          <PanelBack onClick={back} />
-          <div className="w-10 h-10 flex items-center justify-center lg:hidden">
-            <Tag className="w-7 h-7 text-th-fg icon-accent" />
-          </div>
-          <div>
-            <h1 className="text-xl font-black text-th-fg lg:font-display lg:text-3xl lg:font-extrabold lg:tracking-tight">{history ? 'Geçmiş Teklifler' : 'Teklif Taleplerim'}</h1>
-            <p className="text-xs lg:text-base text-th-fg-muted lg:text-th-fg-sub mt-0.5 lg:mt-0">{history ? 'Aldığınız ve verdiğiniz teklifler' : 'Servislere gönderdiğiniz teklif talepleri'}</p>
-          </div>
-        </div>
-
-        <div className="mb-3 flex flex-wrap justify-between gap-3 text-sm lg:text-base font-semibold">
-          <button className="min-h-11 lg:min-h-12 underline" disabled={loading || busy} onClick={() => refresh(n => n + 1)}>
-            {error ? 'Tekrar dene' : 'Yenile'}
+      <PanelPage variant="list" title={history ? 'Geçmiş Teklifler' : 'Teklif Taleplerim'} back onBack={back}
+        subtitle={history ? 'Aldığınız ve verdiğiniz teklifler' : 'Servislere gönderdiğiniz teklif talepleri'}>
+        <div className="mb-3 flex flex-wrap justify-between gap-3 text-sm lg:pt-2 lg:text-base font-semibold">
+          <button className="inline-flex min-h-11 items-center gap-1.5 underline lg:min-h-12" disabled={loading || busy} onClick={() => refresh(n => n + 1)}>
+            <MciRefresh aria-hidden className="size-4 lg:hidden" />{error ? 'Tekrar dene' : 'Yenile'}
           </button>
-          {history && !loading && !error && teklifler.length > 0 && <button className="min-h-11 lg:min-h-12 underline" disabled={busy}
-            onClick={() => setDeleteAllOpen(true)}>Tümünü geçmişten kaldır</button>}
+          {history && !loading && !error && teklifler.length > 0 && <button className="inline-flex min-h-11 items-center gap-1.5 underline max-lg:text-red-600 lg:min-h-12" disabled={busy}
+            onClick={() => setDeleteAllOpen(true)}><MciDeleteSweep aria-hidden className="size-5 lg:hidden" />Tümünü geçmişten kaldır</button>}
         </div>
         <p role="status">{busy ? <Loader size="small" label="Güncelleniyor…" status={false} /> : toast || notice}</p>
         {history && ratingsFailed && <p role="alert" className="text-sm lg:text-base text-th-fg-sub">
@@ -275,17 +267,19 @@ function Offers({ jwt, history }: { jwt: string; history: boolean }) {
           <div className="space-y-4">
             {[1, 2, 3].map(i => <div key={i} className="h-28 rounded-2xl bg-th-overlay/5 animate-pulse" />)}
           </div>
-        ) : error ? <p role="alert">Teklifler alınamadı. Lütfen tekrar deneyin.</p> : teklifler.length === 0 ? (
-          <div className="glass-card rounded-2xl p-12 text-center border border-dashed border-th-border/20">
-            <div className="w-16 h-16 flex items-center justify-center mx-auto mb-4">
-              <Tag className="w-12 h-12 text-th-fg icon-accent" />
+        ) : error ? <div className="max-lg:py-12 max-lg:text-center"><MciAlertCircleOutline aria-hidden className="mx-auto mb-4 size-16 text-red-500 lg:hidden" /><p role="alert">Teklifler alınamadı. Lütfen tekrar deneyin.</p></div> : teklifler.length === 0 ? (
+          <div className="glass-card rounded-2xl p-12 text-center border border-dashed border-th-border/20 max-lg:border-transparent max-lg:bg-white max-lg:p-[30px] dark:max-lg:bg-th-overlay/5">
+            <div className="w-16 h-16 flex items-center justify-center mx-auto mb-4 max-lg:mb-5">
+              <MciCashRemove className="size-[60px] text-[#FFC507] lg:size-12 lg:text-th-fg" />
             </div>
-            <h3 className="text-base font-bold text-th-fg mb-2">{history ? 'Geçmiş Teklif Yok' : 'Henüz teklif talebi yok'}</h3>
-            {!history && <p className="text-sm lg:text-base text-th-fg-muted mb-4">Servislerden fiyat teklifi almak için talepte bulunun.</p>}
+            <h3 className="text-xl lg:text-base font-bold text-th-fg mb-2">{history ? 'Geçmiş Teklif Yok' : 'Henüz teklif talebi yok'}</h3>
+            {history && <p className="mb-6 text-sm leading-5 text-th-fg-sub lg:hidden">Henüz tamamlanmış teklif bazlı randevunuz bulunmamaktadır.</p>}
+            {!history && <p className="text-sm lg:text-base text-th-fg-sub lg:text-th-fg-muted mb-4">Servislerden fiyat teklifi almak için talepte bulunun.</p>}
             <button
               onClick={() => router.push(history ? '/randevu' : '/teklif-al')}
-              className="btn-gold text-sm lg:text-base px-5 py-2.5"
+              className="btn-gold gap-2 text-sm lg:text-base px-5 py-2.5 max-lg:rounded-[14px] max-lg:py-3.5 max-lg:text-[15px]"
             >
+              <MciCalendarPlus aria-hidden className="size-5 lg:hidden" />
               {history ? 'Yeni Randevu Oluştur' : 'Teklif Al'}
             </button>
           </div>
@@ -321,7 +315,7 @@ function Offers({ jwt, history }: { jwt: string; history: boolean }) {
                   {t.pastnote && <p className="line-clamp-2 break-words text-sm lg:text-base">{t.pastnote}</p>}
                   {/* Konum */}
                   <div className="flex items-center gap-2 mb-2">
-                    <MapPin className="w-3.5 h-3.5 shrink-0 text-th-fg icon-accent" />
+                    <MciMapMarker className="w-3.5 h-3.5 shrink-0 text-th-fg" />
                     <span className="text-sm lg:text-base font-semibold text-th-fg truncate">
                       {t.city}{t.district ? ` / ${t.district}` : ''}
                     </span>
@@ -330,7 +324,7 @@ function Offers({ jwt, history }: { jwt: string; history: boolean }) {
                   {/* Araç */}
                   {t.vehicleInfo && (
                     <div className="flex items-center gap-2 mb-2">
-                      <Car className="w-3.5 h-3.5 text-th-fg-muted shrink-0" />
+                      <MciCarSide className="w-3.5 h-3.5 text-th-fg-muted shrink-0" />
                       <span className="text-xs lg:text-sm text-th-fg-sub truncate">
                         {t.vehicleInfo}{t.vehiclePlate ? ` • ${t.vehiclePlate}` : ''}
                       </span>
@@ -339,7 +333,7 @@ function Offers({ jwt, history }: { jwt: string; history: boolean }) {
 
                   {/* Servis / Kapsam */}
                   <div className="flex items-center gap-2">
-                    <Building2 className="w-3.5 h-3.5 text-th-fg-muted shrink-0" />
+                    <MciStore className="w-3.5 h-3.5 text-th-fg-muted shrink-0" />
                     <span className="text-xs lg:text-sm text-th-fg-muted truncate">
                       {t.scope === 'single' && t.serviceName
                         ? t.serviceName
@@ -376,7 +370,7 @@ function Offers({ jwt, history }: { jwt: string; history: boolean }) {
                 aria-label="Kapat"
                 className="w-8 h-8 rounded-full bg-th-overlay/5 flex items-center justify-center text-th-fg-muted hover:text-th-fg transition-all"
               >
-                <X className="w-4 h-4" />
+                <MciClose className="w-4 h-4" />
               </button>
             </div>
 
@@ -400,7 +394,7 @@ function Offers({ jwt, history }: { jwt: string; history: boolean }) {
               {detail.notes && (
                 <div className="pt-3">
                   <div className="flex items-center gap-2 mb-2">
-                    <MessageSquare className="w-3.5 h-3.5 text-th-fg icon-accent" />
+                    <MciNoteTextOutline className="w-3.5 h-3.5 text-th-fg" />
                     <span className="text-sm lg:text-base font-bold text-th-fg">Notlar</span>
                   </div>
                   <p className="text-sm lg:text-base text-th-fg-muted leading-relaxed bg-th-overlay/5 rounded-xl p-3">{detail.notes}</p>
@@ -410,10 +404,10 @@ function Offers({ jwt, history }: { jwt: string; history: boolean }) {
           </div>
         </dialog>
       )}
-      {savedRating > 0 && <OfferDialog title="Değerlendirme Kaydedildi!" confirmLabel="Tamam" cancelLabel=""
+      {savedRating > 0 && <OfferDialog title="Değerlendirme Kaydedildi!" icon={<MciCheckCircle className="size-[60px] text-emerald-500" />} confirmLabel="Tamam" cancelLabel=""
         message={savedRating + ' yıldızlık değerlendirmeniz başarıyla kaydedildi.'}
         onConfirm={() => setSavedRating(0)} onClose={() => setSavedRating(0)} />}
-      {rebookTarget && <OfferDialog title="Yeniden Randevu Al" confirmLabel="Randevu Al" disabled={!rebookTarget.serviceId || !rebookTarget.details?.categoryId}
+      {rebookTarget && <OfferDialog title="Yeniden Randevu Al" icon={<MciCalendarRefresh className="size-12 text-[#FFC507]" />} confirmLabel="Randevu Al" disabled={!rebookTarget.serviceId || !rebookTarget.details?.categoryId}
         message={(rebookTarget.serviceName || 'Bu servis') + ' ile yeniden randevu almak ister misiniz?'}
         onConfirm={() => { rebook(rebookTarget); setRebookTarget(null) }} onClose={() => setRebookTarget(null)}>
         <dl className="space-y-2 rounded-xl bg-th-overlay/5 p-3 text-sm lg:text-base">
@@ -422,15 +416,15 @@ function Offers({ jwt, history }: { jwt: string; history: boolean }) {
         </dl>
         {(!rebookTarget.serviceId || !rebookTarget.details?.categoryId) && <p role="alert">Servis veya kategori bilgisi eksik.</p>}
       </OfferDialog>}
-      {deleteTarget && <OfferDialog title="Randevuyu Sil" confirmLabel="Sil" destructive busy={busy}
+      {deleteTarget && <OfferDialog title="Randevuyu Sil" icon={<MciDeleteAlert className="size-12 text-red-500" />} confirmLabel="Sil" destructive busy={busy}
         message="Bu randevuyu geçmişinizden silmek istediğinizden emin misiniz? Bu işlem geri alınamaz."
         onConfirm={() => { const target = deleteTarget; setDeleteTarget(null); void hide([target.id]) }}
         onClose={() => setDeleteTarget(null)} />}
-      {deleteAllOpen && <OfferDialog title="Tüm Geçmişi Sil" confirmLabel="Hepsini Sil" destructive busy={busy}
+      {deleteAllOpen && <OfferDialog title="Tüm Geçmişi Sil" icon={<MciDeleteSweep className="size-12 text-red-500" />} confirmLabel="Hepsini Sil" destructive busy={busy}
         message={'Tüm teklif bazlı randevu geçmişinizi (' + teklifler.filter(row => row.details).length + ' randevu) silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.'}
         onConfirm={() => { setDeleteAllOpen(false); void hide(teklifler.filter(row => row.details).map(row => row.id)) }}
         onClose={() => setDeleteAllOpen(false)} />}
-      {noteTarget && <OfferDialog title={noteTarget.pastnote ? 'Notu Düzenle' : 'Not Ekle'} confirmLabel="Kaydet"
+      {noteTarget && <OfferDialog title={noteTarget.pastnote ? 'Notu Düzenle' : 'Not Ekle'} icon={<MciNoteEdit className="size-12 text-blue-500" />} confirmLabel="Kaydet"
         busy={noteBusy} disabled={!note.trim()} message="Bu randevuya özel notunuzu ekleyin"
         onConfirm={() => void saveNote()} onClose={() => setNoteTarget(null)}>
         <textarea className={field + ' lg:min-h-12 lg:text-base'} aria-label="Not" maxLength={500} value={note} disabled={noteBusy}
@@ -438,7 +432,7 @@ function Offers({ jwt, history }: { jwt: string; history: boolean }) {
         <small className="block text-right">{note.length}/500</small>
         {noteError && <p role="alert" className="text-sm lg:text-base text-red-600">{noteError}</p>}
       </OfferDialog>}
-      {dateTarget && <OfferDialog title="Tamamlanma Tarihi" confirmLabel="Kaydet" cancelLabel="İptal"
+      {dateTarget && <OfferDialog title="Tamamlanma Tarihi" icon={<MciCalendar className="size-6 text-th-fg" />} confirmLabel="Kaydet" cancelLabel="İptal"
         busy={dateBusy} onConfirm={() => void saveDate()} onClose={() => setDateTarget(null)}>
         <div className="grid grid-cols-3 gap-2 text-sm lg:text-base font-semibold">
           <label>Gün<select className={field + ' lg:min-h-12 lg:text-base'} value={picker.day} disabled={dateBusy}
@@ -455,7 +449,7 @@ function Offers({ jwt, history }: { jwt: string; history: boolean }) {
         <p className="rounded-xl bg-th-overlay/5 p-3 text-center text-sm lg:text-base font-semibold tabular-nums">{picker.day} {OFFER_MONTHS[picker.month]} {picker.year}</p>
         {dateError && <p role="alert" className="text-sm lg:text-base text-red-600">{dateError}</p>}
       </OfferDialog>}
-      {amountTarget && <OfferDialog title="Ödenecek Tutar" confirmLabel="Kaydet" cancelLabel="İptal"
+      {amountTarget && <OfferDialog title="Ödenecek Tutar" icon={<MciCashMultiple className="size-6 text-emerald-500" />} confirmLabel="Kaydet" cancelLabel="İptal"
         busy={amountBusy} onConfirm={() => void saveAmount()} onClose={() => setAmountTarget(null)}>
         <input className={field + ' lg:min-h-12 lg:text-base'} aria-label="Ödenecek Tutar" inputMode="decimal" value={amount} disabled={amountBusy}
           onChange={e => setAmount(e.target.value)} placeholder="0.00" />

@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
-import { CalendarDays, Share2 } from '@/components/icons'
+import {
+  IonArrowForward, IonCalendar, IonCalendarOutline, IonChevronForward, IonDocumentTextOutline, IonFlame, IonLocationOutline, IonPricetag, IonShareOutline, IonTimeOutline, MciSale, MciStore,
+} from '@/components/icons/mobil'
 import { api, panel, mobileButton as btn } from '@/lib/mobil'
 import { useCampaignClock } from '@/lib/useCampaigns'
 import { serviceBookingLink } from '@/lib/favoriteRules'
@@ -21,6 +23,7 @@ import PanelPage from '@/components/panel/PanelPage'
 import { Loader } from '@/components/shared/Loader'
 import { AppAlert, type AlertState } from '@/components/shared/AppAlert'
 
+const dateIcon = 'absolute top-0.5 size-8 rounded-lg p-2 dark:bg-th-fg/10 lg:hidden'
 /** Mobile campaign-detail.tsx. */
 export default function CampaignDetail() {
   const { id } = useParams<{ id: string }>()
@@ -105,7 +108,7 @@ function CampaignView({id}:{id:string}) {
     <style>{'@media (max-width:1023.98px){body{padding-bottom:6rem}}'}</style>
     <div className="fixed inset-x-0 bottom-0 z-30 border-t border-th-border/30 bg-th-bg px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] max-lg:[body:has([data-panel-bar])_&]:pb-[calc(65px+1.5rem+env(safe-area-inset-bottom))] pt-3 md:px-6 lg:static lg:border-0 lg:bg-transparent lg:p-0">
       <button className={btn + ' w-full'} onClick={book}>
-        <CalendarDays size={18} className="mr-2" aria-hidden/>Randevu Al
+        <IonCalendarOutline size={18} className="mr-2" aria-hidden/>Randevu Al<IonArrowForward size={16} className="ml-2 lg:hidden" aria-hidden/>
       </button>
     </div>
   </>
@@ -113,55 +116,57 @@ function CampaignView({id}:{id:string}) {
   return (
     <PanelPage variant="split" className="space-y-4" aside={service ? (
       <div className="space-y-4">
-        <Link className={panel + ' flex items-center gap-3 !space-y-0 lg:p-5'} href={'/servis-ara/' + service.id}>
-          <div className="w-12 h-12 shrink-0 rounded-xl overflow-hidden bg-[#FFC507]">
-            {logo && <img className="w-full h-full object-cover" src={logo} alt="" />}
+        <Link className={panel + ' flex items-center gap-3 !space-y-0 max-lg:!p-3.5 lg:p-5'} href={'/servis-ara/' + service.id}>
+          <div className="grid size-12 shrink-0 place-items-center rounded-xl overflow-hidden bg-[#FFC507]">
+            {logo ? <img className="w-full h-full object-cover" src={logo} alt="" /> : <MciStore size={22} className="text-[#5A5A5A]" aria-hidden/>}
           </div>
           <div className="min-w-0 flex-1">
-            <span className="block text-xs lg:text-sm text-th-fg-sub">Geçerli Servisler</span>
-            <strong className="block">{service.name}</strong>
-            {service.address && <span className="block text-xs lg:text-sm text-th-fg-sub truncate">{service.address}</span>}
+            <span className="block text-[10px] font-medium lg:text-sm lg:font-normal text-th-fg-sub">Geçerli Servisler</span>
+            <strong className="block text-sm lg:text-base">{service.name}</strong>
+            {service.address && <span className="flex items-center gap-[3px] text-[11px] lg:block lg:text-sm text-th-fg-sub lg:truncate"><IonLocationOutline size={11} className="shrink-0 lg:hidden" aria-hidden/><span className="truncate">{service.address}</span></span>}
           </div>
-          <span aria-hidden>›</span>
+          <IonChevronForward size={18} className="shrink-0 text-[#9CA3AF]" aria-hidden/>
         </Link>
         {booking}
       </div>
     ) : booking} title="Kampanya Detayı" subtitle="Fırsatlar" back actions={
-      <button type="button" className="grid size-11 place-items-center rounded-xl border border-th-border/40" aria-label="Paylaş" title="Paylaş" onClick={share}>
-        <Share2 size={20} aria-hidden/>
+      <button type="button" className="grid size-11 place-items-center rounded-xl border border-th-border/40 max-lg:rounded-full max-lg:border-white/30 max-lg:bg-white/25 max-lg:text-[#5A5A5A]" aria-label="Paylaş" title="Paylaş" onClick={share}>
+        <IonShareOutline size={20} aria-hidden/>
       </button>
     }>
       {notice && <p role="alert">{notice}</p>}
-      <div className="relative h-48 rounded-2xl overflow-hidden bg-[#FFC507]">
-        {image && <img className="w-full h-full object-cover" src={image} alt="" />}
+      <div className="relative h-[180px] lg:h-48 rounded-2xl overflow-hidden bg-[#FFC507]">
+        {image ? <img className="w-full h-full object-cover" src={image} alt="" /> : <span aria-hidden className="grid h-full place-items-center text-black/10"><MciSale size={48}/></span>}
         {!!campaign.discount_percentage && (
-          <span className="absolute top-2 right-2 rounded-lg bg-red-500 text-white font-extrabold px-2 py-1">%{campaign.discount_percentage}</span>
+          <span className="absolute top-2.5 right-2.5 lg:top-2 lg:right-2 rounded-lg bg-red-600 lg:bg-red-500 text-white text-sm lg:text-base font-extrabold px-2.5 lg:px-2 py-1">%{campaign.discount_percentage}</span>
         )}
-        <div className="absolute bottom-2 left-2 right-2 flex justify-between gap-2 text-xs lg:text-sm font-semibold">
-          <span className="rounded-md bg-black/60 text-white px-2 py-1">{campaign.campaign_category || 'Kampanya'}</span>
+        <div className="absolute bottom-2.5 left-2.5 right-2.5 lg:bottom-2 lg:left-2 lg:right-2 flex justify-between gap-2 text-[11px] leading-[15px] lg:text-sm font-semibold">
+          <span className="inline-flex items-center gap-1 rounded-lg lg:rounded-md bg-[#047857] lg:bg-black/60 text-white px-2.5 lg:px-2 py-[5px] lg:py-1"><IonPricetag size={12} className="lg:hidden" aria-hidden/>{campaign.campaign_category || 'Kampanya'}</span>
           {countdown && (
-            <span className={'rounded-md bg-white px-2 py-1 ' + (countdown.urgent ? 'text-red-600' : 'text-[#353535]')}>{countdown.text}</span>
+            <span className={'inline-flex items-center gap-1 rounded-lg lg:rounded-md px-2.5 lg:px-2 py-[5px] lg:py-1 lg:bg-white ' + (countdown.urgent ? 'bg-[#FEE2E2] text-[#C81E1E] lg:text-red-600' : 'bg-white text-[#5A5A5A] lg:text-[#353535]')}>
+              {countdown.urgent ? <IonFlame size={12} className="lg:hidden" aria-hidden/> : <IonTimeOutline size={12} className="lg:hidden" aria-hidden/>}{countdown.text}</span>
           )}
         </div>
       </div>
       <section className={panel + ' lg:p-5'}>
         <h2 className="text-lg font-bold">{campaign.title}</h2>
-        {campaign.description && <p className="text-th-fg-sub whitespace-pre-line">{campaign.description}</p>}
+        {campaign.description && <p className="!mt-2 lg:!mt-3 text-[13px] leading-5 lg:text-base lg:leading-normal text-th-fg-sub whitespace-pre-line">{campaign.description}</p>}
       </section>
-      <dl className={panel + ' grid grid-cols-2 !space-y-0 lg:p-5'}>
-        <div>
-          <dt className="text-xs lg:text-sm text-th-fg-sub">Başlangıç</dt>
-          <dd className="font-semibold">{longDate(campaign.start_date)}</dd>
+      <dl className={panel + ' grid grid-cols-2 !space-y-0 max-lg:!p-3.5 lg:p-5'}>
+        {/* Phone: the icon tile spans the two lines of its date. */}
+        <div className="max-lg:relative max-lg:pl-10">
+          <dt className="text-[10px] font-medium leading-[15px] lg:text-sm lg:font-normal text-th-fg-sub"><IonCalendarOutline className={dateIcon + ' left-0 bg-[#D1FAE5] text-[#10B981]'} aria-hidden/>Başlangıç</dt>
+          <dd className="text-xs lg:text-base font-semibold">{longDate(campaign.start_date)}</dd>
         </div>
-        <div>
-          <dt className="text-xs lg:text-sm text-th-fg-sub">Bitiş</dt>
-          <dd className="font-semibold">{longDate(campaign.end_date)}</dd>
+        <div className="max-lg:relative max-lg:border-l max-lg:border-[#F1F5F9] max-lg:pl-12 dark:max-lg:border-th-border/20">
+          <dt className="text-[10px] font-medium leading-[15px] lg:text-sm lg:font-normal text-th-fg-sub"><IonCalendar className={dateIcon + ' left-2 bg-[#FFF8E1] text-[#F59E0B]'} aria-hidden/>Bitiş</dt>
+          <dd className="text-xs lg:text-base font-semibold">{longDate(campaign.end_date)}</dd>
         </div>
       </dl>
       {campaign.terms_conditions && (
         <section className={panel + ' lg:p-5'}>
-          <h2 className="font-semibold">Kampanya Şartları</h2>
-          <div className="text-sm lg:text-base text-th-fg-sub">
+          <h2 className="flex items-center gap-2 text-sm lg:text-base font-semibold max-lg:border-b max-lg:border-[#F1F5F9] max-lg:pb-2.5 dark:max-lg:border-th-border/20"><IonDocumentTextOutline size={18} className="text-[#FFC507]" aria-hidden/>Kampanya Şartları</h2>
+          <div className="text-[13px] leading-5 lg:text-base lg:leading-normal text-th-fg-sub">
             {termsParts(campaign.terms_conditions).map((line, i) => (
               <p className="min-h-[1em]" key={i}>
                 {line.map((part, j) => (part.bold ? <strong key={j}>{part.text}</strong> : <span key={j}>{part.text}</span>))}

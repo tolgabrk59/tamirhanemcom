@@ -1,7 +1,7 @@
 'use client'
 // Mobile reference: app/(user)/ServiceRating.tsx (reviews) and GecmisKart of components/payment/OdemeTakibiKartlari.tsx (settlements).
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Info, Landmark, MessagesSquare, ReceiptText, Star, TriangleAlert } from '@/components/icons'
+import { IonStar, IonStarOutline, MciAlertCircleOutline, MciBankCheck, MciCashRegister, MciCommentTextMultiple, MciInformationOutline, MciStarOutline } from '@/components/icons/mobil'
 import ReportReview from '@/components/ReportReview'
 import { Loader } from '@/components/shared/Loader'
 import { mediaUrl, upperTr } from '@/lib/businessRules'
@@ -53,7 +53,7 @@ async function readReviews(id: number, live: () => boolean) {
 }
 
 function Stars({ value, size }: { value: number; size: number }) {
-  return <span aria-hidden className="flex text-amber-500">{[1, 2, 3, 4, 5].map(n => <Star key={n} size={size} className={n <= value ? 'fill-current' : ''} />)}</span>
+  return <span aria-hidden className="flex text-amber-500">{[1, 2, 3, 4, 5].map(n => { const Icon = n <= value ? IonStar : IonStarOutline; return <Icon key={n} size={size} className="max-lg:mr-0.5 max-lg:size-4" /> })}</span>
 }
 
 /** card: the business above the summary. */
@@ -81,7 +81,7 @@ function Reviews({ id, accountId, card }: { id: number; accountId?: number; card
 
   if (error) return (
     <div role="alert" className={cn(panel, 'py-10 text-center')}>
-      <TriangleAlert aria-hidden size={44} className="mx-auto text-red-600 dark:text-red-400" />
+      <MciAlertCircleOutline aria-hidden size={44} className="mx-auto text-red-600 dark:text-red-400" />
       <p>{error}</p>
       <button type="button" className={btn} onClick={() => setAttempt(n => n + 1)}>Tekrar Dene</button>
     </div>
@@ -92,17 +92,17 @@ function Reviews({ id, accountId, card }: { id: number; accountId?: number; card
     <div className="grid gap-5 lg:grid-cols-[340px_minmax(0,1fr)] lg:items-start">
       <div className="min-w-0 space-y-4 lg:sticky lg:top-6">
         {card}
-        <section aria-label="Puan özeti" className={cn(panel, 'space-y-4 lg:p-5')}>
-          <div className="flex flex-col items-center gap-1">
+        <section aria-label="Puan özeti" className={cn(panel, 'space-y-4 max-lg:p-6 lg:p-5')}>
+          <div className="flex flex-col items-center gap-1 max-lg:gap-2 max-lg:border-b max-lg:border-mobile-line max-lg:pb-5 dark:border-th-border/20">
             <span className="font-display text-5xl font-extrabold text-amber-600 dark:text-[#FFC507]">{formatAverage(stats)}</span>
             <Stars value={Math.round(stats.average)} size={22} />
-            <span className="text-sm lg:text-base text-th-fg-sub">{stats.total} Değerlendirme</span>
+            <span className="text-sm lg:text-base text-th-fg-sub max-lg:text-base max-lg:font-semibold">{stats.total} Değerlendirme</span>
           </div>
           {/* No review yet: five empty bars say nothing on the wide screen; the phone keeps them as the app does. */}
           <ul className={cn('space-y-2', !stats.total && 'lg:hidden')}>
             {([5, 4, 3, 2, 1] as const).map(n => (
               <li key={n} className="flex items-center gap-2 text-sm lg:text-base">
-                <span className="flex w-8 shrink-0 items-center gap-1">{n}<Star aria-hidden size={13} className="fill-current text-amber-500" /></span>
+                <span className="flex w-8 shrink-0 items-center gap-1">{n}<IonStar aria-hidden size={13} className="text-amber-500" /></span>
                 <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-th-border/20">
                   <span className="block h-full rounded-full bg-gradient-to-r from-[#FFD32E] to-[#FFC507]" style={{ width: (stats.total ? stats.distribution[n] / stats.total * 100 : 0) + '%' }} />
                 </span>
@@ -113,8 +113,8 @@ function Reviews({ id, accountId, card }: { id: number; accountId?: number; card
         </section>
       </div>
       <section aria-labelledby="reviews-title" className="min-w-0 space-y-3">
-        <div className="flex items-center justify-between gap-2"><h2 id="reviews-title" ref={title} tabIndex={-1} className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">Müşteri Yorumları</h2><MessagesSquare aria-hidden size={24} className="text-th-fg icon-accent" /></div>
-        {!rows.length ? <Empty Icon={Star} title="Henüz Değerlendirme Yok" text="Müşterilerinizden ilk değerlendirmeyi almak için onaylanmış randevular tamamlanmalıdır." /> : (
+        <div className="flex items-center justify-between gap-2"><h2 id="reviews-title" ref={title} tabIndex={-1} className="max-lg:!text-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">Müşteri Yorumları</h2><MciCommentTextMultiple aria-hidden size={24} className="text-th-fg max-lg:text-amber-600 dark:max-lg:text-brand-500" /></div>
+        {!rows.length ? <Empty Icon={MciStarOutline} title="Henüz Değerlendirme Yok" text="Müşterilerinizden ilk değerlendirmeyi almak için onaylanmış randevular tamamlanmalıdır." /> : (
           <div className="grid gap-4 md:grid-cols-2 md:items-start">
             {rows.map(row => {
               const author = Number(row.user?.data?.id) || null
@@ -154,7 +154,7 @@ function ReviewCard({ row, children }: { row: Review; children: ReactNode }) {
   const avatar = person?.avatar?.url || person?.avatar?.data?.attributes?.url
   const value = Number(row.value) || 0
   return (
-    <article className={cn(panel, 'min-w-0 lg:p-5')}>
+    <article className={cn(panel, 'min-w-0 max-lg:space-y-4 max-lg:p-5 lg:p-5')}>
       <div className="flex flex-wrap items-center gap-3">
         {avatar
           // eslint-disable-next-line @next/next/no-img-element
@@ -162,11 +162,11 @@ function ReviewCard({ row, children }: { row: Review; children: ReactNode }) {
           : <span aria-hidden data-initial className="grid size-12 shrink-0 place-items-center rounded-full bg-gradient-to-r from-[#FFD32E] to-[#FFC507] text-lg font-bold text-mobile-ink">{upperTr(name.charAt(0))}</span>}
         <div className="min-w-0 flex-1">
           <strong className="block break-words">{name}</strong>
-          <span className="block text-xs lg:text-sm text-th-fg-sub">{reviewTime(row.createdAt)}</span>
+          <span className="block text-xs lg:text-sm text-th-fg-sub max-lg:font-medium">{reviewTime(row.createdAt)}</span>
         </div>
-        <div className="flex flex-col items-end gap-0.5"><Stars value={Math.round(value)} size={16} /><span className="text-sm lg:text-base font-bold">{value}/5</span></div>
+        <div className="flex flex-col items-end gap-0.5"><Stars value={Math.round(value)} size={16} /><span className="text-sm lg:text-base font-bold max-lg:text-xs max-lg:text-th-fg-sub">{value}/5</span></div>
       </div>
-      {row.comment && <div data-comment className="break-words rounded-lg border-l-4 border-[#10B981] bg-[rgba(16,185,129,.15)] p-3 text-sm lg:text-base text-th-fg">{row.comment}</div>}
+      {row.comment && <div data-comment className="break-words rounded-lg border-l-4 border-[#10B981] bg-[rgba(16,185,129,.15)] p-3 text-sm lg:text-base text-th-fg max-lg:rounded-2xl max-lg:p-4 max-lg:font-medium max-lg:leading-[22px]">{row.comment}</div>}
       {children}
     </article>
   )
@@ -220,7 +220,7 @@ function Settlements({ rows, visits }: { rows: Settlement[]; visits: Map<number,
   const gone = paying !== null && !paidVisit
   // The row of the open window is no longer in the list, or has no appointment any more: there is nothing to show a window for.
   useEffect(() => { if (gone) setPaying(null) }, [gone])
-  if (!rows.length) return <Empty Icon={ReceiptText} title="Henüz hesaplaşma kaydı yok" text="Tamamlanan randevularınız burada görünecek" />
+  if (!rows.length) return <Empty Icon={MciCashRegister} title="Henüz hesaplaşma kaydı yok" text="Tamamlanan randevularınız burada görünecek" />
   // As many as were asked for, and never fewer than reach the lowest card that was on the screen and is still in the list.
   const count = Math.max(shown, rows.reduce((at, row, i) => seen.current.has(row.id) ? i + 1 : at, 0))
   const visible = rows.slice(0, count)
@@ -276,13 +276,13 @@ function SettlementCard({ row, view, visit, expanded, onToggle, onPayment }: {
     [credit ? 'Kredi farkı' : 'Platform payı' + (rate > 0 ? ' (%' + rate.toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ')' : ''), '− ' + money(row.platform_komisyonu)],
     [credit ? 'Fatura tutarınız (KDV dahil)' : status.paid ? 'Hesabınıza geçen' : 'Net hakediş', money(share)],
   ]
-  const Note = status.paid ? Landmark : Info
+  const Note = status.paid ? MciBankCheck : MciInformationOutline
   return (
     <div data-settlement={row.id} className="min-w-0">
       <CardFrame tone={tone} label={status.label.toLocaleUpperCase('tr-TR')} side={scenarioLabel(row.senaryo)}>
         <Identity tone={tone} name={visit?.customerName || 'Müşteri'} id={visit?.id} car={carText(visit) || slot} plate={visit?.vehiclePlate} service={visit?.serviceItems?.[0]?.name || visit?.services?.[0]} />
         <Breakdown rows={lines}>
-          {status.meta && <div className="flex items-start gap-2 border-t border-th-border/10 pt-2 text-xs lg:text-sm text-th-fg-sub"><Note aria-hidden size={15} className="shrink-0" /><span>{status.meta}</span></div>}
+          {status.meta && <div className="flex items-start gap-2 border-t border-th-border/10 pt-2 text-xs lg:text-sm text-th-fg-sub"><Note aria-hidden size={15} className="shrink-0 max-lg:size-3.5" /><span>{status.meta}</span></div>}
         </Breakdown>
         <div className="flex flex-wrap gap-2">
           <PaymentButton primary disabled={!visit} onClick={onPayment} />

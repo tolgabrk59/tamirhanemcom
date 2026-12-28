@@ -14,7 +14,8 @@ const svgTag = markup => markup.slice(0, markup.indexOf('>') + 1)
 
 test('every icon name used in src exists in the module', () => {
   const used = [...usedNames().keys()].filter(name => !TYPES.includes(name))
-  assert.ok(used.length > 200, 'names found: ' + used.length)
+  // 97 files moved their pictures to the mobile set (MCI/Ionicons); the Solar module keeps the rest.
+  assert.ok(used.length > 100, 'names found: ' + used.length)
   assert.deepEqual(used.filter(name => !icons[name]), [])
 })
 

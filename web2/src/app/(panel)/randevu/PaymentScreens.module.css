@@ -124,6 +124,21 @@
 .tips li:last-child { border: 0; }
 .tips i { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 10px; background: #FFF4CC; color: #8A6D1F; }
 @media (min-width: 640px) { .actions { flex-direction: row; } }
+.primary svg { flex: none; margin-right: 10px; }
+.badge svg { width: 46px; height: 46px; }
+@media (min-width: 1024px) { .primary svg { display: none; } }
+/* Below lg the result reads like the app's (app/(screens)/PaymentResult.tsx 233-362): a pale 120px round with the mark in its own colour,
+   a 28px title in the colour of the result, a 14px-cornered main button and a plain second one. */
+@media (max-width: 1023.98px) {
+  .badge { width: 120px; height: 120px; margin-bottom: 24px; }
+  .badge svg { width: 64px; height: 64px; }
+  .badgeOk { background: var(--yesil2); color: #12B886; box-shadow: none; }
+  .badgeBad { background: var(--kirmizi2); color: #D93A3A; box-shadow: none; }
+  .approved h1, .narrow h1 { font-size: 26px; font-weight: 700; }
+  .approved h1 { color: var(--yesil); }
+  .primary { min-height: 54px; border-radius: 14px; font-size: 16px; font-weight: 600; }
+  .secondary { min-height: 48px; border-color: transparent; background: transparent; font-size: 15px; font-weight: 500; color: var(--ikincil); }
+}
 
 /* The card prints the receipt; paper and card look the same in both themes. */
 .printer { min-width: 0; padding: 20px 14px 14px; border-radius: 20px; background: var(--zemin); }

@@ -2,13 +2,13 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import Link from 'next/link'
+import { Inbox, type LucideIcon } from '@/components/icons'
 import {
-  User, Car, Heart, Wallet, CreditCard,
-  CalendarDays, Tag, Star, MessageCircle,
-  Bell, Inbox, HelpCircle, LogOut, ChevronRight, Camera,
-  Shield, Building2, Sofa, Clock, AlarmClock, Lock, Users, Scale,
-  type LucideIcon,
-} from '@/components/icons'
+  IonBusiness, IonCamera, IonCard, IonChevronForward, IonNotifications,
+  MciAccountCircle, MciAccountGroup, MciAccountHardHat, MciBellRing, MciCalendarCheck, MciCalendarToday, MciCar, MciCash, MciChatProcessing,
+  MciChatQuestionOutline, MciChevronRight, MciClockOutline, MciCommentText, MciForum, MciGavel, MciHeadset, MciHeart, MciHelpCircle, MciLockClock,
+  MciLogout, MciShieldAlert, MciSofa, MciTag, MciThumbUp, MciWallet,
+} from '@/components/icons/mobil'
 import { cn } from '@/lib/utils'
 import { GuestBanner } from '@/app/(panel)/oto-yikama/HomeCards'
 import ProfilePhotoDialog from '@/components/account/ProfilePhotoDialog'
@@ -22,10 +22,12 @@ import PanelPage from '@/components/panel/PanelPage'
 import { Loader } from '@/components/shared/Loader'
 import app from '../../../../package.json'
 
+// The app draws most of these rows from MaterialIcons (ProfileTab.tsx:292-319, 699-785); the nearest drawing of the two families here.
 const ICONS: Record<string, LucideIcon> = {
-  user: User, car: Car, heart: Heart, wallet: Wallet, card: CreditCard, calendar: CalendarDays, tag: Tag, star: Star,
-  chat: MessageCircle, bell: Bell, inbox: Inbox, help: HelpCircle, shield: Shield, legal: Scale, business: Building2, sofa: Sofa,
-  clock: Clock, lock: Lock, users: Users,
+  user: MciAccountCircle, car: MciCar, heart: MciHeart, wallet: MciWallet, card: IonCard, calendar: MciCalendarCheck, today: MciCalendarToday,
+  money: MciCash, tag: MciTag, like: MciThumbUp, quiz: MciChatQuestionOutline, review: MciCommentText, forum: MciForum, chat: MciChatProcessing,
+  bell: MciBellRing, inbox: Inbox, help: MciHelpCircle, agent: MciHeadset, shield: MciShieldAlert, legal: MciGavel, business: IonBusiness,
+  sofa: MciSofa, clock: MciClockOutline, lock: MciLockClock, users: MciAccountGroup, engineer: MciAccountHardHat,
 }
 const openLogin = (tab: 'login' | 'register') => window.dispatchEvent(new CustomEvent('open-login-modal', { detail: { tab } }))
 
@@ -233,8 +235,8 @@ export default function ProfilimPage() {
                 <p className="text-[13px] lg:text-[15px] font-medium">{owner ? 'İşletme bilgileri ve ayarlar' : 'Hesabınız ve ayarlarınız'}</p>
               </div>
               {user
-                ? <Link href="/profilim/tercihler" aria-label="Bildirim ayarları" className={settingsBell}><Bell aria-hidden className="size-5" /></Link>
-                : <button type="button" onClick={askLogin} aria-label="Bildirim ayarları" className={settingsBell}><Bell aria-hidden className="size-5" /></button>}
+                ? <Link href="/profilim/tercihler" aria-label="Bildirim ayarları" className={settingsBell}><IonNotifications aria-hidden className="size-5" /></Link>
+                : <button type="button" onClick={askLogin} aria-label="Bildirim ayarları" className={settingsBell}><IonNotifications aria-hidden className="size-5" /></button>}
             </div>
           </div>
           <div className="-mt-[60px] flex flex-col items-center px-4 text-center">
@@ -248,7 +250,7 @@ export default function ProfilimPage() {
                 // eslint-disable-next-line @next/next/no-img-element
                 ? <img src={photo} alt="" className="size-full rounded-full object-cover" />
                 : <span className="flex size-full items-center justify-center rounded-full bg-mobile-icon text-4xl font-extrabold text-mobile-text dark:bg-brand-500/15 dark:text-th-fg">{initial}</span>}
-              {user && <span data-camera-badge className="absolute bottom-2 right-2 rounded-full border-2 border-white bg-mobile-brand p-1 text-mobile-ink"><Camera aria-hidden className="size-3" /></span>}
+              {user && <span data-camera-badge className="absolute bottom-2 right-2 rounded-full border-2 border-white bg-mobile-brand p-1 text-mobile-ink"><IonCamera aria-hidden className="size-2.5 lg:size-3" /></span>}
             </button>
             <p className="mt-3 max-w-full break-words text-xl lg:text-2xl font-extrabold text-th-fg">{displayName}</p>
             <p className="mt-0.5 text-[13px] lg:text-[15px] text-th-fg-sub">{subtitle}</p>
@@ -259,13 +261,13 @@ export default function ProfilimPage() {
         {!user && <GuestBanner className="" />}
 
         {service && withoutHours === service.id && (
-          <Link href="/isletmem/calisma-saatleri" className="flex min-h-11 lg:min-h-12 items-center gap-3 rounded-2xl border border-red-200 bg-mobile-danger-bg p-4 dark:border-red-500/30 dark:bg-red-500/10 lg:p-5">
-            <AlarmClock aria-hidden className="size-6 shrink-0 text-red-600 dark:text-red-400" />
+          <Link href="/isletmem/calisma-saatleri" className="flex min-h-11 items-center gap-2.5 rounded-[14px] border border-red-200 bg-mobile-danger-bg p-[13px] lg:min-h-12 lg:gap-3 lg:rounded-2xl dark:border-red-500/30 dark:bg-red-500/10 lg:p-5">
+            <span aria-hidden className="grid size-[34px] shrink-0 place-items-center rounded-full bg-red-600/[0.12] text-red-700 dark:text-red-400 lg:size-6 lg:bg-transparent"><MciClockOutline className="size-[18px] lg:size-6" /></span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[15px] lg:text-base font-bold text-red-700 dark:text-red-400">Çalışma saatleriniz tanımlı değil</span>
-              <span className="block text-[13px] lg:text-[15px] text-th-fg">Tanımlanana kadar servisinize randevu alınamaz. Ayarlamak için dokunun.</span>
+              <span className="block text-[13.5px] font-extrabold lg:text-base lg:font-bold text-red-700 dark:text-red-400">Çalışma saatleriniz tanımlı değil</span>
+              <span className="mt-0.5 block text-[11.5px] leading-4 text-red-700 dark:text-red-400 lg:mt-0 lg:text-[15px] lg:leading-normal lg:text-th-fg">Tanımlanana kadar servisinize randevu alınamaz. Ayarlamak için dokunun.</span>
             </span>
-            <ChevronRight aria-hidden className="size-5 shrink-0 text-red-600 dark:text-red-400" />
+            <MciChevronRight aria-hidden className="size-[22px] shrink-0 text-red-700 dark:text-red-400" />
           </Link>
         )}
 
@@ -282,15 +284,15 @@ export default function ProfilimPage() {
                   </h2>
                   <div className="divide-y divide-mobile-line-soft overflow-hidden rounded-2xl bg-white shadow-[0_4px_10px_rgba(0,0,0,0.04)] dark:divide-th-border/10 dark:bg-th-overlay/[0.05]">
                     {section.items.map((item) => {
-                      const Icon = ICONS[item.icon] || Shield
+                      const Icon = ICONS[item.icon] || MciShieldAlert
                       const rowCls = 'flex w-full items-center gap-3 p-4 text-left transition-colors hover:bg-brand-500/[0.06] lg:p-5'
                       const row = (
                         <>
-                          <span data-icon-box className="flex h-9 w-9 flex-shrink-0 items-center justify-center">
-                            <Icon aria-hidden className="size-[26px] text-th-fg icon-accent" />
+                          <span data-icon-box className="flex h-9 w-9 flex-shrink-0 items-center justify-center max-lg:rounded-[10px] max-lg:bg-mobile-icon dark:max-lg:bg-brand-500/10">
+                            <Icon aria-hidden className="size-5 text-[#FFC507] lg:size-[26px] lg:text-th-fg" />
                           </span>
                           <span className="min-w-0 flex-1 text-[15px] lg:text-base font-semibold text-[#374151] dark:text-th-fg">{item.label}</span>
-                          <ChevronRight aria-hidden className="h-5 w-5 flex-shrink-0 text-th-fg-muted" />
+                          <IonChevronForward aria-hidden className="size-[18px] flex-shrink-0 text-gray-300 dark:text-th-fg-muted lg:text-th-fg-muted" />
                         </>
                       )
                       if (!user && !guestCanOpen(item.href))
@@ -307,9 +309,9 @@ export default function ProfilimPage() {
         {/* Çıkış Yap */}
         {user && <button
           onClick={askLogout}
-          className="flex w-full items-center justify-center gap-2 rounded-2xl border border-[#FEE2E2] bg-mobile-danger-bg p-4 text-[15px] lg:text-base font-bold text-red-600 transition-colors hover:bg-red-100 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-400 dark:hover:bg-red-500/20 lg:p-5"
+          className="!mt-[30px] flex w-full items-center justify-center gap-2 rounded-2xl border border-[#FEE2E2] bg-mobile-danger-bg p-4 text-[15px] lg:text-base font-bold text-red-600 transition-colors hover:bg-red-100 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-400 dark:hover:bg-red-500/20 lg:!mt-5 lg:p-5"
         >
-          <LogOut aria-hidden className="h-5 w-5" />
+          <MciLogout aria-hidden className="h-5 w-5" />
           ÇIKIŞ YAP
         </button>}
 

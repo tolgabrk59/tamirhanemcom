@@ -80,20 +80,21 @@ function runModal({ props = {}, url = '/', stored = {}, account, fetch = async (
   const runtime = require('react/jsx-runtime')
   const svg = new Proxy({}, { get: (_, name) => 'svg-' + String(name) })
   const rules = load('src/lib/authRules.ts', {})
-  const libs = { '@/components/icons': svg, '@/lib/profileRules': load('src/lib/profileRules.ts', {}), '@/lib/vehicleRules': load('src/lib/vehicleRules.ts', {}) }
+  const libs = { '@/components/icons': svg, '@/components/icons/mobil': svg, '@/lib/profileRules': load('src/lib/profileRules.ts', {}), '@/lib/vehicleRules': load('src/lib/vehicleRules.ts', {}) }
   // RegisterSteps (photo picker, avatar upload, vehicle form) runs for real with this run's hook cells.
   const steps = load(STEPS, { react, ...libs })
   const fake = async (path, init) => { calls.push({ path: String(path), init }); return fetch(String(path), init) }
   global.fetch = fake
   // The reader of the consent texts (LegalReader) runs for real with this run's hook cells: the page, the body and the
   // network are the stand-ins above.
-  const legal = loadIn('src/components/shared/LegalReader.tsx', { react, 'react/jsx-runtime': { ...runtime, jsx: attach(runtime.jsx), jsxs: attach(runtime.jsxs) }, 'react-dom': { createPortal: children => children }, '@/components/icons': svg }, ['window', 'document', 'fetch'], [window, document, fake])
+  const legal = loadIn('src/components/shared/LegalReader.tsx', { react, 'react/jsx-runtime': { ...runtime, jsx: attach(runtime.jsx), jsxs: attach(runtime.jsxs) }, 'react-dom': { createPortal: children => children }, '@/components/icons': svg, '@/components/icons/mobil': svg }, ['window', 'document', 'fetch'], [window, document, fake])
   const map = {
     react,
     'react/jsx-runtime': { ...runtime, jsx: attach(runtime.jsx), jsxs: attach(runtime.jsxs) },
     'next/link': { __esModule: true, default: 'a' },
     'framer-motion': { motion: { div: 'div', form: 'form' }, AnimatePresence: 'x-presence' },
     '@/components/icons': svg,
+    '@/components/icons/mobil': svg,
     '@/lib/utils': { cn: (...parts) => parts.filter(Boolean).join(' ') },
     '@/lib/mobil': { api: async () => typeof account === 'function' ? account() : account, token: () => JSON.parse(store.get('th_user') || '{}').jwt || '' },
     '@/lib/business-selection': { loginBusiness: a => a.services.length === 1 ? a.services[0] : null, selectBusiness: (a, id) => picked.push(id) },
@@ -101,7 +102,7 @@ function runModal({ props = {}, url = '/', stored = {}, account, fetch = async (
     './SocialLogin': { __esModule: true, default: 'social-login' },
     './SocialRegistration': { __esModule: true, default: 'social-registration' },
     './OtpStep': { __esModule: true, default: 'otp-step' },
-    './SocialLink': { ...load('src/components/shared/SocialLink.tsx', { '@/components/icons': {}, '@/lib/utils': {} }), __esModule: true, default: 'social-link' },
+    './SocialLink': { ...load('src/components/shared/SocialLink.tsx', { '@/components/icons': {}, '@/components/icons/mobil': {}, '@/lib/utils': {} }), __esModule: true, default: 'social-link' },
     './LegalReader': legal,
     '@/lib/authRules': rules,
     './RegisterSteps': steps,
@@ -464,7 +465,7 @@ test('4 a close during "Giriş Başarılı!" (Escape, X, backdrop) or while the 
 })
 
 test('4 the windows are declared once, with the mobile words; the vehicle step no longer leaves to the garage page', () => {
-  const s = load(STEPS, { '@/components/icons': new Proxy({}, { get: (_, name) => 'svg-' + String(name) }), '@/lib/profileRules': load('src/lib/profileRules.ts', {}), '@/lib/vehicleRules': load('src/lib/vehicleRules.ts', {}) })
+  const s = load(STEPS, { '@/components/icons': new Proxy({}, { get: (_, name) => 'svg-' + String(name) }), '@/components/icons/mobil': new Proxy({}, { get: (_, name) => 'svg-' + String(name) }), '@/lib/profileRules': load('src/lib/profileRules.ts', {}), '@/lib/vehicleRules': load('src/lib/vehicleRules.ts', {}) })
   assert.deepEqual(s.WELCOME, { register: { title: 'Kayıt tamamlandı!', message: 'Bir sonraki adıma yönlendiriliyorsun.' }, social: { title: 'Kayıt Başarılı!', message: 'Hesabınız oluşturuldu, yönlendiriliyorsunuz...' } })
   assert.deepEqual(s.LOGIN_SUCCESS, { title: 'Giriş Başarılı!', message: 'Hoş geldiniz, yönlendiriliyorsunuz...' })
   assert.equal(s.LOGIN_FAILED, 'Giriş Başarısız')

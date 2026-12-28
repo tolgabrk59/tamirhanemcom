@@ -1,7 +1,10 @@
 'use client'
 
 import { useState, useEffect, useLayoutEffect, useRef, useCallback, type ReactNode } from 'react'
-import { Cake, ChevronDown, Eye, EyeOff, Lock, MapPin, Pencil, Save, CheckCircle, XCircle, ShieldCheck, UserCog } from '@/components/icons'
+import {
+  MciAccountQuestion, MciCakeVariantOutline, MciCellphoneMessage, MciCheckCircle, MciCheckDecagram, MciChevronDown, MciCloseCircle, MciEye, MciEyeOff,
+  MciGenderFemale, MciGenderMale, MciLock, MciMapMarker, MciPencilOutline, MciShieldLock,
+} from '@/components/icons/mobil'
 import { BIRTH_MAX, BIRTH_MIN, GENDERS, calculateAge, formatPhone, phoneChanged as phoneDiffers, phoneDigits, profileError, saveAvatar, storedPhone } from '@/lib/profileRules'
 import { useDeleteAccount } from '@/lib/useDeleteAccount'
 import { cn } from '@/lib/utils'
@@ -31,6 +34,8 @@ interface ThUser {
 const inputCls = 'w-full min-h-12 px-3.5 py-3 rounded-xl bg-white dark:bg-th-bg border border-black/[0.07] dark:border-th-border/20 text-th-fg placeholder-th-fg-muted text-sm lg:text-base focus:outline-none focus:border-brand-500/50 focus:ring-2 focus:ring-brand-500/20 transition-all duration-200 disabled:opacity-50'
 const labelCls = 'block !text-xs lg:!text-sm !font-semibold text-th-fg-sub mb-1.5'
 const cardCls = 'rounded-[18px] border border-[rgba(200,210,220,0.3)] bg-[rgba(245,247,250,0.95)] p-4 lg:p-5 shadow-[0_8px_18px_rgba(100,116,139,0.08)] dark:border-th-border/20 dark:bg-th-overlay/[0.04]'
+/** Mobile EditProfile.tsx: gender-female, gender-male, account-question. */
+const GENDER_ICONS: Record<string, typeof MciLock> = { Kadın: MciGenderFemale, Erkek: MciGenderMale }
 const primaryCls = 'flex min-h-12 w-full items-center justify-center gap-2 rounded-[14px] bg-gradient-to-b from-[#FFD32E] to-[#FFC507] px-4 py-3 text-[15px] lg:text-base font-extrabold text-mobile-ink transition hover:brightness-95 disabled:opacity-50'
 
 type VerifyType = 'phone' | 'email'
@@ -532,7 +537,7 @@ function ProfileEditor({ session }: { session: Session }) {
   const age = calculateAge(form.birthDate)
 
   if (loaded !== 'ready') return (
-    <AccountPage title="Profili Düzenle" subtitle="Kişisel bilgilerinizi güncelleyin" icon={UserCog}>
+    <AccountPage title="Profili Düzenle" subtitle="Kişisel bilgilerinizi güncelleyin">
       {loaded === 'loading' ? <Loader label="Profil Yükleniyor..." className="flex justify-center" /> : (
         <div className={cn(cardCls, 'space-y-3 text-center')}>
           <p role="alert">Profil bilgileriniz alınamadı.</p>
@@ -545,36 +550,36 @@ function ProfileEditor({ session }: { session: Session }) {
   return (
     <>
       {/* The windows stay outside the animated box: its kept opacity makes a stacking context under the panel bars. */}
-      <AccountPage title="Profili Düzenle" subtitle="Kişisel bilgilerinizi güncelleyin" icon={UserCog} className="animate-fade-in">
-        <div className="grid gap-4 lg:grid-cols-[300px_minmax(0,1fr)] lg:items-start lg:gap-6">
+      <AccountPage title="Profili Düzenle" subtitle="Kişisel bilgilerinizi güncelleyin" className="animate-fade-in">
+        <div className="grid gap-3 lg:grid-cols-[300px_minmax(0,1fr)] lg:items-start lg:gap-6">
           <section className="rounded-[18px] border border-[rgba(255,213,102,0.35)] bg-[rgba(255,244,214,0.9)] p-4 shadow-[0_8px_20px_rgba(255,197,7,0.12)] dark:border-brand-500/20 dark:bg-brand-500/10">
             <h2 className="mb-3 !text-sm lg:!text-base !font-bold !text-amber-700 dark:!text-amber-400">Profil Fotoğrafı</h2>
             <div className="flex flex-col items-center gap-2 text-center">
-              <button type="button" aria-label="Profil fotoğrafını değiştir" onClick={() => setOpen('photo')} className="relative size-16 rounded-full lg:size-24">
+              <button type="button" aria-label="Profil fotoğrafını değiştir" onClick={() => setOpen('photo')} className="relative size-12 rounded-full lg:size-24">
                 {avatar ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={avatar} alt="" className="size-full rounded-full border-2 border-brand-500/60 object-cover" />
                 ) : (
-                  <span className="flex size-full items-center justify-center rounded-full border-2 border-brand-500/60 bg-white text-2xl font-extrabold text-th-fg dark:bg-th-bg">{displayName.charAt(0).toUpperCase()}</span>
+                  <span className="flex size-full items-center justify-center rounded-full border-2 border-brand-500/60 bg-white text-lg font-extrabold text-th-fg dark:bg-th-bg lg:text-2xl">{displayName.charAt(0).toUpperCase()}</span>
                 )}
-                <span className="absolute -bottom-0.5 -right-0.5 grid size-6 place-items-center rounded-full border-2 border-white bg-mobile-brand text-mobile-ink"><Pencil aria-hidden className="size-3" /></span>
+                <span className="absolute -bottom-0.5 -right-0.5 grid size-6 place-items-center rounded-full border-2 border-white bg-mobile-brand text-mobile-ink"><MciPencilOutline aria-hidden className="size-3.5" /></span>
               </button>
-              <span className="text-xs lg:text-sm font-medium text-th-fg-sub">En iyi sonuç için 1:1 oranında fotoğraf seçin</span>
-              <span className="text-xs lg:text-sm text-th-fg-sub">JPEG, PNG veya WebP, en fazla 5 MB</span>
+              <span className="mt-1 text-[11px] font-medium text-th-fg-sub lg:mt-0 lg:text-sm">En iyi sonuç için 1:1 oranında fotoğraf seçin</span>
+              <span className="text-[11px] text-th-fg-sub lg:text-sm">JPEG, PNG veya WebP, en fazla 5 MB</span>
             </div>
           </section>
 
-          <div className="min-w-0 space-y-4">
+          <div className="min-w-0 space-y-3 lg:space-y-4">
             {/* noValidate: the checks answer in the mobile windows, and a stored date outside min/max does not block the save. */}
-            <form onSubmit={handleProfileSave} noValidate aria-label="Kişisel Bilgiler" className="space-y-4">
+            <form onSubmit={handleProfileSave} noValidate aria-label="Kişisel Bilgiler" className="space-y-3 lg:space-y-4">
               <section className={cardCls}>
-                <h2 className="mb-3 !text-[15px] lg:!text-base !font-bold">Kişisel Bilgiler</h2>
+                <h2 className="mb-3 !text-[15px] !font-bold !text-slate-600 dark:!text-th-fg lg:!text-base lg:!text-th-fg">Kişisel Bilgiler</h2>
                 <div className="grid gap-3.5 lg:grid-cols-2">
                   <div className="lg:col-span-2">
                     <label htmlFor="pf-kullanici" className={labelCls}>Kullanıcı Adı</label>
                     <div className="relative">
                       <input id="pf-kullanici" type="text" value={user.username || ''} readOnly disabled className={cn(inputCls, 'cursor-not-allowed bg-black/[0.03] pr-10')} />
-                      <Lock aria-hidden className="absolute right-3.5 top-1/2 size-[18px] -translate-y-1/2 text-th-fg-muted" />
+                      <MciLock aria-hidden className="absolute right-3.5 top-1/2 size-[18px] -translate-y-1/2 text-th-fg-muted" />
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-2.5 lg:col-span-2 lg:gap-3.5">
@@ -606,7 +611,7 @@ function ProfileEditor({ session }: { session: Session }) {
                       <input id="pf-dogum" autoComplete="bday" type="date" min={BIRTH_MIN} max={BIRTH_MAX} value={form.birthDate} onChange={e => setForm(p => ({ ...p, birthDate: e.target.value }))} className={cn(inputCls, 'min-w-0 flex-1')} />
                       {age !== null && (
                         <span data-age className="flex shrink-0 items-center gap-1 rounded-full bg-brand-500/15 px-2.5 py-1 text-xs lg:text-sm font-semibold text-th-fg">
-                          <Cake aria-hidden className="size-3.5" />
+                          <MciCakeVariantOutline aria-hidden className="size-3.5" />
                           {age} yaşında
                         </span>
                       )}
@@ -616,7 +621,7 @@ function ProfileEditor({ session }: { session: Session }) {
                   <div className="lg:col-span-2">
                     <label htmlFor="pf-adres" className={labelCls}>Adres</label>
                     <button type="button" onClick={() => setOpen('map')} className="mb-2 inline-flex min-h-11 lg:min-h-12 items-center gap-1.5 rounded-xl border border-brand-500/30 bg-brand-500/15 px-3 text-xs lg:text-sm font-semibold text-th-fg">
-                      <MapPin aria-hidden className="size-4" />
+                      <MciMapMarker aria-hidden className="size-3.5 text-[#FFC507] lg:size-4 lg:text-th-fg" />
                       Haritadan Seç
                     </button>
                     <textarea id="pf-adres" autoComplete="street-address" value={form.adress} onChange={e => setForm(p => ({ ...p, adress: e.target.value }))} placeholder="Adresiniz" rows={3} className={cn(inputCls, 'resize-none')} />
@@ -626,22 +631,26 @@ function ProfileEditor({ session }: { session: Session }) {
 
               <fieldset className={cardCls}>
                 {/* float: a legend otherwise sits on the border of its box. */}
-                <legend className="float-left mb-3 w-full font-display text-[15px] lg:text-base font-bold text-th-fg">Cinsiyet</legend>
+                <legend className="float-left mb-3 w-full font-display text-[15px] font-bold text-slate-600 dark:text-th-fg lg:text-base lg:text-th-fg">Cinsiyet</legend>
                 <div className="clear-both grid grid-cols-3 gap-2.5">
-                  {GENDERS.map(gender => (
+                  {GENDERS.map(gender => {
+                    const Icon = GENDER_ICONS[gender] ?? MciAccountQuestion
+                    return (
                     <label key={gender} className={cn(
-                      'flex min-h-12 cursor-pointer items-center justify-center rounded-xl border px-2 text-center !text-[13px] lg:!text-sm focus-within:ring-2 focus-within:ring-th-fg',
+                      'flex min-h-12 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-2 text-center !text-[13px] lg:!text-sm focus-within:ring-2 focus-within:ring-th-fg',
                       form.gender === gender ? 'border-transparent bg-gradient-to-b from-[#FFD32E] to-[#FFC507] !font-bold !text-mobile-ink' : 'border-black/[0.06] bg-black/[0.03] !font-semibold dark:border-th-border/20 dark:bg-th-overlay/[0.05]',
                     )}>
                       <input type="radio" name="gender" value={gender} checked={form.gender === gender} onChange={() => setForm(p => ({ ...p, gender }))} className="sr-only" />
+                      <Icon aria-hidden className="size-[18px] shrink-0" />
                       {gender}
                     </label>
-                  ))}
+                    )
+                  })}
                 </div>
               </fieldset>
 
               <button type="submit" disabled={saving} className={primaryCls}>
-                <Save aria-hidden className="size-5" />
+                <MciCheckDecagram aria-hidden className="size-5" />
                 {saving ? 'Kaydediliyor...' : 'Değişiklikleri Kaydet'}
               </button>
             </form>
@@ -649,9 +658,9 @@ function ProfileEditor({ session }: { session: Session }) {
             {/* Only on the web: the one place to change the password while signed in. */}
             <details className={cn(cardCls, 'group')}>
               <summary className="flex min-h-11 lg:min-h-12 cursor-pointer list-none items-center gap-2.5 text-[15px] lg:text-base font-bold text-th-fg [&::-webkit-details-marker]:hidden">
-                <Lock aria-hidden className="size-4 text-th-fg icon-accent" />
+                <MciLock aria-hidden className="size-4 text-th-fg" />
                 <span className="flex-1">Şifre Değiştir</span>
-                <ChevronDown aria-hidden className="size-5 text-th-fg-muted transition-transform group-open:rotate-180" />
+                <MciChevronDown aria-hidden className="size-5 text-th-fg-muted transition-transform group-open:rotate-180" />
               </summary>
 
             <form onSubmit={handlePasswordSave} className="space-y-4">
@@ -673,7 +682,7 @@ function ProfileEditor({ session }: { session: Session }) {
                       className={`${inputCls} pr-11`}
                     />
                     <button type="button" onClick={() => setShowPasswords(p => ({ ...p, [key]: !p[key] }))} aria-label={showPasswords[key] ? 'Şifreyi gizle' : 'Şifreyi göster'} className="absolute right-3 top-1/2 -translate-y-1/2 text-th-fg-muted hover:text-th-fg">
-                      {showPasswords[key] ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      {showPasswords[key] ? <MciEyeOff className="w-4 h-4" /> : <MciEye className="w-4 h-4" />}
                     </button>
                   </div>
                   {hint && <p className="text-xs lg:text-sm text-th-fg-muted mt-1">{hint}</p>}
@@ -681,7 +690,7 @@ function ProfileEditor({ session }: { session: Session }) {
               ))}
 
               <button type="submit" disabled={saving} className="w-full flex items-center justify-center gap-2 py-3 rounded-full bg-brand-500 hover:bg-brand-600 text-surface-900 font-bold text-sm lg:text-base transition-all duration-200 disabled:opacity-50 shadow-glow-sm hover:-translate-y-0.5">
-                <Lock className="w-4 h-4" />
+                <MciLock className="w-4 h-4" />
                 {saving ? 'Güncelleniyor...' : 'Şifreyi Güncelle'}
               </button>
 
@@ -689,7 +698,7 @@ function ProfileEditor({ session }: { session: Session }) {
                 <div role="alert" className={`flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold ${
                   passwordMsg.type === 'success' ? 'bg-emerald-500 text-white' : 'bg-red-500 text-white'
                 }`}>
-                  {passwordMsg.type === 'success' ? <CheckCircle className="w-4 h-4 shrink-0" /> : <XCircle className="w-4 h-4 shrink-0" />}
+                  {passwordMsg.type === 'success' ? <MciCheckCircle className="w-4 h-4 shrink-0" /> : <MciCloseCircle className="w-4 h-4 shrink-0" />}
                   {passwordMsg.message}
                 </div>
               )}
@@ -729,7 +738,7 @@ function ProfileEditor({ session }: { session: Session }) {
           <div className="glass-card rounded-2xl w-full max-w-sm p-6 shadow-card">
             <div className="flex items-center gap-3 mb-5">
               <div className="w-10 h-10 flex items-center justify-center">
-                <ShieldCheck className="w-7 h-7 text-th-fg icon-accent" />
+                <MciCellphoneMessage className="w-7 h-7 text-th-fg" />
               </div>
               <div>
                 <h3 className="text-base font-bold text-th-fg">
@@ -794,7 +803,7 @@ function ProfileEditor({ session }: { session: Session }) {
           <div className="glass-card rounded-2xl w-full max-w-sm p-6 shadow-card">
             <div className="flex items-center gap-3 mb-5">
               <div className="w-10 h-10 flex items-center justify-center flex-shrink-0">
-                <ShieldCheck className="w-7 h-7 text-th-fg icon-accent" />
+                <MciShieldLock className="w-7 h-7 text-th-fg" />
               </div>
               <div>
                 <h3 className="text-base font-bold text-th-fg">Kimliğinizi Doğrulayın</h3>

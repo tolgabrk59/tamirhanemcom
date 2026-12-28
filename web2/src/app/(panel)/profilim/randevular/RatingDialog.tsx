@@ -1,7 +1,7 @@
 'use client'
 import {useRef,useState} from 'react'
 import {flushSync} from 'react-dom'
-import {Star} from '@/components/icons'
+import {IonSend,IonStar,IonStarOutline} from '@/components/icons/mobil'
 import {api,field} from '@/lib/mobil'
 import {ratingBody} from '@/lib/review-checks'
 
@@ -14,10 +14,10 @@ export const QUICK_TAGS=['Zamanında','Özenli iş','Güler yüzlü','Temiz alan
 export const taggedComment=(tags:string[],comment:string)=>[tags.join(', '),comment.trim()].filter(Boolean).join('. ')
 function Score({value,blue=false}:{value:number;blue?:boolean}){
   return <span className="inline-flex" role="img" aria-label={value+' / 5'} style={{color:blue?'#3B82F6':'#E5B000'}}>
-    {stars.map(n=><Star key={n} size={16} fill={n<=value?'currentColor':'none'}/>)}
+    {stars.map(n=>n<=value?<IonStar key={n} size={16}/>:<IonStarOutline key={n} size={16}/>)}
   </span>
 }
-export default function RatingDialog({owner,id,service,user,name,given,received,allowed,disabled,saved,plain=false,kutu='w-full'}:Props){
+export default function RatingDialog({owner,id,service,user,name,given,received,allowed,disabled,saved,plain=false,kutu='w-full max-lg:-order-2 max-lg:w-auto max-lg:min-w-[calc(50%-4px)] max-lg:flex-1'}:Props){
   const dialog=useRef<HTMLDialogElement>(null)
   const sending=useRef(false)
   const [busy,setBusy]=useState(false)
@@ -41,8 +41,8 @@ export default function RatingDialog({owner,id,service,user,name,given,received,
     {given?<div className="flex flex-wrap items-center gap-2 rounded-xl bg-slate-50 p-3 font-semibold text-slate-700">
       <Score value={given} blue={owner}/>{owner?'Müşteri Değerlendirildi':'Değerlendirildi'}
     </div>:allowed&&<>
-      <button type="button" disabled={disabled} aria-haspopup="dialog" className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl font-semibold bg-[#FFC507] text-[#353535]" onClick={()=>{if(plain)flushSync(()=>setOpen(true));dialog.current?.showModal()}}>
-        <Star size={16} fill="currentColor"/>{owner?title:'Değerlendir'}
+      <button type="button" disabled={disabled} aria-haspopup="dialog" className={'flex min-h-11 w-full items-center justify-center gap-2 rounded-xl font-semibold bg-[#FFC507] text-[#353535]'+(plain?'':' max-lg:gap-[5px] max-lg:border max-lg:border-[#F8E7A5] max-lg:bg-[#FFF8DB] max-lg:px-2.5 max-lg:text-[11px] max-lg:font-extrabold max-lg:text-[#7A5A00] dark:max-lg:border-amber-500/30 dark:max-lg:bg-amber-500/10 dark:max-lg:text-amber-200')} onClick={()=>{if(plain)flushSync(()=>setOpen(true));dialog.current?.showModal()}}>
+        <IonStar size={16} className={plain?undefined:'max-lg:text-[#E5B000]'}/>{owner?title:'Değerlendir'}
       </button>
       <dialog ref={dialog} aria-label={heading} className="fixed inset-0 m-auto max-h-[90dvh] w-[92vw] max-w-sm rounded-3xl bg-th-bg p-0 text-th-fg backdrop:bg-slate-900/50"
         onCancel={e=>{if(busy)e.preventDefault()}} onClick={e=>{if(!busy&&e.target===e.currentTarget)dialog.current?.close()}}
@@ -63,7 +63,7 @@ export default function RatingDialog({owner,id,service,user,name,given,received,
           <fieldset disabled={busy}>
             <legend className="sr-only">Puan</legend>
             <div className="flex justify-center">{stars.map(n=><button type="button" key={n} aria-label={n+' yıldız'} aria-pressed={n===value}
-              onClick={()=>rate(n)} className="grid size-11 place-items-center"><Star size={32} color={n<=value?'#E5B000':'#94A3B8'} fill={n<=value?'#FFC507':'none'}/></button>)}</div>
+              onClick={()=>rate(n)} className="grid size-11 place-items-center">{n<=value?<IonStar size={36} color="#FFC507"/>:<IonStarOutline size={36} color="#94A3B8"/>}</button>)}</div>
             <p className="text-center font-medium" aria-live="polite">{labels[value-1]||'Puan vermek için yıldızlara dokunun'}</p>
           </fieldset>
           {!owner&&!offer&&<div className="flex flex-wrap justify-center gap-2">{QUICK_TAGS.map(t=><button type="button" key={t} disabled={busy} aria-pressed={tags.includes(t)}
@@ -81,7 +81,7 @@ export default function RatingDialog({owner,id,service,user,name,given,received,
           {error&&<p role="alert" className="text-red-600">{error}</p>}
           <div className="grid grid-cols-2 gap-2">
             <button type="button" disabled={busy} onClick={()=>dialog.current?.close()}>{offer?'İptal':'Vazgeç'}</button>
-            <button type="submit" disabled={!value||busy||disabled} className="min-h-11 rounded-xl bg-[#FFC507] font-bold text-[#353535] disabled:opacity-50">{busy?'Gönderiliyor…':offer?'Değerlendir':'Gönder'}</button>
+            <button type="submit" disabled={!value||busy||disabled} className="min-h-11 rounded-xl bg-[#FFC507] font-bold text-[#353535] disabled:opacity-50">{!busy&&<IonSend size={16} className="mr-1.5 inline lg:hidden" aria-hidden/>}{busy?'Gönderiliyor…':offer?'Değerlendir':'Gönder'}</button>
           </div>
         </form>}
       </dialog>

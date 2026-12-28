@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowLeft } from '@/components/icons'
+import { MciArrowLeft } from '@/components/icons/mobil'
 import { cn } from '@/lib/utils'
 import { useGoBack } from './useGoBack'
 import { PHONE_ACTIONS, PHONE_BACK, PHONE_BAR, PHONE_BLEED, PHONE_H1, PHONE_SUB, PHONE_TITLE, PHONE_TITLE_BLOCK, phonePullTop } from './phoneBar'
@@ -8,7 +8,7 @@ import { PHONE_ACTIONS, PHONE_BACK, PHONE_BAR, PHONE_BLEED, PHONE_H1, PHONE_SUB,
 export type PanelVariant = 'list' | 'grid' | 'form' | 'split'
 
 type Props = {
-  /** list/grid/split: the content area (max-w-6xl); form: a readable column, widened when an aside is given. */
+  /** list/grid/split: the content area, the whole room right of the rail from lg; form: a readable column. */
   variant?: PanelVariant
   /** Side column (summary, help); stacked under the content below lg (tablet is one flow, §4.7). */
   aside?: React.ReactNode
@@ -27,25 +27,29 @@ type Props = {
 }
 
 const WIDTH: Record<PanelVariant, string> = {
-  list: 'max-w-6xl',
-  grid: 'max-w-6xl',
-  split: 'max-w-6xl',
+  list: 'lg:max-w-none',
+  grid: 'lg:max-w-none',
+  split: 'lg:max-w-none',
   // A form stays readable; with an aside the page width is used by the two columns.
   form: 'max-w-3xl',
 }
 /**
-  From lg the box stands in the middle of the whole window, not of the room right of the 80px rail: its left margin is the
-  centring margin less half the rail (2.5rem), and never less than 0, so on a window too narrow for that the box starts at
-  the rail's edge instead of sliding under it. The right margin stays auto (mx-auto). 100% is the width of main; the
-  length taken from it is the top width of the box (max-w-6xl = 72rem, max-w-3xl = 48rem). Written out in full: Tailwind
-  only makes the classes it can read.
+  From lg the readable column (max-w-3xl = 48rem) stands in the middle of the whole window, not of the room right of the
+  80px rail: its left margin is the centring margin less half the rail (2.5rem), and never less than 0, so on a window too
+  narrow for that the box starts at the rail's edge instead of sliding under it. The right margin stays auto (mx-auto).
+  100% is the width of main. A box without a top width fills the room: no margin rule (mx-auto has nothing to centre).
+  Written out in full: Tailwind only makes the classes it can read.
 */
 const LEFT: Record<string, string> = {
-  'max-w-6xl': 'lg:ml-[max(0px,calc((100%_-_72rem)_/_2_-_2.5rem))]',
   'max-w-3xl': 'lg:ml-[max(0px,calc((100%_-_48rem)_/_2_-_2.5rem))]',
 }
 // Grid items keep their own height (items-start): a short slider or card does not stretch over its row.
 const COLUMNS = { 1: '', 2: 'md:grid md:grid-cols-2 md:items-start md:gap-4', 3: 'md:grid md:grid-cols-2 xl:grid-cols-3 md:items-start md:gap-4' }
+// A page's own sections (`.section-container`: mx-auto max-w-7xl px-4 sm:px-6 lg:px-8, the public pages' wrapper) would
+// centre themselves at 1280px inside the wide box and pad a second time. From lg, inside a box without a top width
+// (the readable column keeps its sections as they are), they take the box's width and its padding. Written out in full:
+// Tailwind only makes the classes it can read.
+const WIDE_SECTIONS = 'lg:[&_.section-container]:max-w-none lg:[&_.section-container]:px-0'
 const isPad = (token: string) => /^(md:)?(p|px|py|pt|pb)-/.test(token)
 const isTop = (token: string) => /^(md:)?(p|py|pt)-/.test(token)
 const isBottom = (token: string) => /^(md:)?(p|py|pb)-/.test(token)
@@ -71,10 +75,11 @@ export function paddingClasses(tokens: string[]): string {
 
 /**
   Page container of the panel (DESIGN-SYSTEM.md §4.7). It adds no outer offset: PanelShell owns the top
-  bar, the rail and the bottom bar. Phone: one column, px-4; 768–1023: two columns where asked; ≥1024: max-w-6xl.
-  From lg the box is centred in the whole window where there is room (LEFT above: 107px both sides at 1366 for max-w-6xl)
-  and starts at the rail where there is none (below 1312px for max-w-6xl). A margin, not a transform: a transformed box slid under
-  the rail on a narrow window and was the containing block of every fixed child (windows, the bubble).
+  bar, the rail and the bottom bar. Phone: one column, px-4; 768–1023: two columns where asked; from lg a list, grid
+  or split page fills the room right of the rail (no top width; 32px at the edges from xl), so a wide screen shows more
+  cards side by side instead of empty margins. A form keeps its readable column (max-w-3xl), centred in the whole
+  window where there is room (LEFT above). A margin, not a transform: a transformed box slid under the rail on a
+  narrow window and was the containing block of every fixed child (windows, the bubble).
 */
 export default function PanelPage({
   variant = 'list', aside, columns = 1, title, wrapTitle, subtitle, icon, back, onBack, actions, className, children,
@@ -90,23 +95,23 @@ export default function PanelPage({
   const direct = !aside && columns === 1
   // With space-y on the box the header's own margin would double the gap to the first block.
   const spaced = direct && rest.some(token => token.startsWith('space-y-'))
-  const width = aside ? 'max-w-6xl' : WIDTH[variant]
+  const width = aside ? 'lg:max-w-none' : WIDTH[variant]
   // A titled row is the bar on the phone (PHONE_BAR); title-less pages keep the old row, and the bar as it was.
   const titled = !!title
   // The titled row is the bar on the phone: it undoes the box's top padding there and bleeds to the screen edges.
   const phoneBar = titled && cn(PHONE_BAR, PHONE_BLEED, phonePullTop(tokens))
   return (
-    <div data-panel-page className={cn('mx-auto w-full px-4 md:px-6 xl:px-8', LEFT[width], padding, width, direct && rest)}>
+    <div data-panel-page className={cn('mx-auto w-full px-4 md:px-6 xl:px-8', LEFT[width], padding, width, width === 'lg:max-w-none' && WIDE_SECTIONS, direct && rest)}>
       {header && (
         <div data-panel-title={titled ? '' : undefined} className={cn('flex items-center gap-3', phoneBar, !spaced && 'mb-4', titled && tokens.includes(FLUSH) && 'max-lg:mb-0')}>
           {titled && (
             <button type="button" onClick={onBack ?? goBack} aria-label="Geri" className={PHONE_BACK}>
-              <ArrowLeft size={20} />
+              <MciArrowLeft size={24} />
             </button>
           )}
           {back && (
             <button type="button" onClick={onBack ?? goBack} aria-label="Geri" className={cn('w-11 h-11 shrink-0 items-center justify-center text-th-fg', !titled && onBack ? 'flex' : 'hidden lg:flex')}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 18l-6-6 6-6" /></svg>
+              <MciArrowLeft size={24} aria-hidden />
             </button>
           )}
           {icon && <div className={cn('w-9 h-9 shrink-0 items-center justify-center', titled ? 'hidden lg:flex' : 'flex')}>{icon}</div>}

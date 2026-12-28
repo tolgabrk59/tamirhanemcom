@@ -247,7 +247,8 @@ test('CampaignList: no feed until the type is read; the feed lists every campaig
   assert.ok(list.includes('!campaigns.length ? CAMPAIGN_EMPTY.none'), 'the empty state follows the loaded list')
   assert.match(list, /\{DISCOUNT_EMPTY\.errorTitle\}[\s\S]{0,200}onClick=\{refresh\}>Tekrar dene</, 'a failed read is not shown as an empty list')
   // Mobile Campaigns.tsx:364-369; "newest" is a clock here, not sparkles.
-  assert.ok(list.includes('{ all: LayoutGrid, ending_soon: Flame, highest_discount: Tag, newest: Clock }'), 'the chip icons')
+  // 2026-12-28 (p23): the chips draw the app's own icon family (grid / flame / pricetag / sparkles, SCREEN-STATUS E07 :160).
+  assert.ok(list.includes('{ all: IonGridOutline, ending_soon: IonFlameOutline, highest_discount: IonPricetagOutline, newest: IonSparklesOutline }'), 'the chip icons')
 })
 
 test('campaignRules: needsWashOpen is not exported any more; isCarWashCampaign and the car_wash list are untouched', () => {

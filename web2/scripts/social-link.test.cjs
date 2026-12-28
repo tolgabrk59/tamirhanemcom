@@ -119,6 +119,7 @@ test('link never turns into a registration: an answer without a session is refus
 
 const step = load('src/components/shared/SocialLink.tsx', {
   '@/components/icons': new Proxy({}, { get: () => () => null }),
+  '@/components/icons/mobil': new Proxy({}, { get: () => () => null }),
   '@/lib/utils': { cn: (...parts) => parts.filter(Boolean).join(' ') },
 })
 const html = props => renderToStaticMarkup(React.createElement(step.default, { busy: false, onSubmit() {}, onForgot() {}, onCancel() {}, ...props }))

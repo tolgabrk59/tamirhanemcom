@@ -15,7 +15,13 @@ import { deliveryView, noShowConfirmation, vehicleReadyConfirmation } from '@/li
 import { inVisitHistory, listVisits, pastServiceOffers, customerFilters, ownerFilters, matchesVisitFilter, visitPriority } from '@/lib/panelRules'
 import { appointmentRefresh } from '@/lib/appointmentEvents'
 import { multiDayRequestBlock } from '@/lib/dateProposal'
-import { Building2, CalendarDays, CarFront, ClipboardList, HistoryIcon, Plus, RefreshCw, Star } from '@/components/icons'
+import { CalendarDays, ClipboardList, HistoryIcon, RefreshCw } from '@/components/icons'
+import {
+  IonAddCircle, IonAlertCircle, IonAlertCircleOutline, IonArchive, IonBusinessOutline, IonCalendarOutline, IonCall, IonCarSport, IonCheckmarkCircle, IonCheckmarkDone,
+  IonCheckmarkDoneCircleOutline, IonCloseCircle, IonConstruct, IonCreateOutline, IonDocumentTextOutline, IonEyeOffOutline, IonEyeOutline, IonHourglass,
+  IonList, IonLogoWhatsapp, IonPlayCircle, IonRefresh, IonRefreshCircle, IonShieldCheckmarkOutline, IonStar, IonStarOutline, IonTime, IonTimerOutline, MciCarWash,
+} from '@/components/icons/mobil'
+import RandevuKarti, { ACILIR, aksiyonGorunumu, DUGME, OZET, RENK, TON_KUTU, TON_YAZI, tonStili, YALNIZ_SIMGE } from './RandevuKarti'
 import AccountPage from '@/components/account/AccountPage'
 import { api, login, token, useAccount, mobileButton as btn, field, panel } from '@/lib/mobil'
 import { ownerReviewChecks } from '@/lib/review-checks'
@@ -169,8 +175,8 @@ function DamageReview({ status, plain }: { status: DamageReportStatus; plain?: b
   const title = status.isDisputed ? 'İtiraz İncelemede' : expired ? 'Yanıt Süresi Doldu' : 'İnceleme Süreci'
   return (
     <>
-      <button type="button" className={plain ? btn + plainLg : btn} aria-expanded={open} onClick={() => setOpen(value => !value)}>
-        İnceleme{open ? ' · Kapat' : ''}
+      <button type="button" className={(plain ? btn + plainLg : btn) + DUGME + RENK.mavi} aria-expanded={open} onClick={() => setOpen(value => !value)}>
+        <IonShieldCheckmarkOutline size={16} className="shrink-0 lg:hidden" aria-hidden />İnceleme{open ? ' · Kapat' : ''}
       </button>
       {open && (
         <p role="status" className="w-full rounded-xl border border-th-border/20 p-3 text-sm lg:text-base lg:p-4">
@@ -184,6 +190,16 @@ function DamageReview({ status, plain }: { status: DamageReportStatus; plain?: b
       )}
     </>
   )
+}
+
+// Mobile USER_FILTERS and SERVICE_OWNER_FILTERS (CarWashMyAppointments.tsx): the icon and the colour of each chip; the third is the filled
+// chip, the nearest tone that carries white text at 4.5:1.
+const FILTER_LOOK: Record<string, [typeof IonList, string, string]> = {
+  Tümü: [IonList, '#5A5A5A', '#5A5A5A'], Yaklaşan: [IonTime, '#3B82F6', '#2563EB'], Onaylı: [IonCheckmarkCircle, '#10B981', '#047857'],
+  'Red/İptal': [IonCloseCircle, '#EF4444', '#DC2626'], Geçmiş: [IonArchive, '#6366F1', '#5558E8'],
+  'Aksiyon Bekleyen': [IonAlertCircle, '#EF4444', '#DC2626'], 'Yanıt Bekleyen': [IonHourglass, '#3B82F6', '#2563EB'], Yaklaşanlar: [IonTime, '#8B5CF6', '#7C3AED'],
+  Onaylanan: [IonCheckmarkCircle, '#10B981', '#047857'], İşlemde: [IonConstruct, '#F59E0B', '#B45309'], 'Tamamlama/Telafi': [IonCheckmarkDoneCircleOutline, '#059669', '#047857'],
+  Tamamlanan: [IonCheckmarkDone, '#6366F1', '#5558E8'], 'İptal/Red': [IonCloseCircle, '#EF4444', '#DC2626'],
 }
 
 const terminal = ['Tamamlandı', 'Kullanıcı Gelmedi', 'İptal', 'Reddedildi']
@@ -307,7 +323,7 @@ function ExtendDuration({visit,busy,submit}:{visit:Appointment;busy:boolean;subm
   if(!plan)return null
   const clock=(ms:number)=>new Date(ms).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Istanbul'})
   return <details className="w-full" onToggle={event=>setOpen(event.currentTarget.open)}>
-    <summary className="cursor-pointer p-3">Süre uzat</summary>
+    <summary className={'cursor-pointer p-3' + OZET + RENK.turuncu}><IonTimerOutline size={16} className="shrink-0 lg:hidden" aria-hidden />Süre uzat</summary>
     <form className="space-y-3 p-2" onSubmit={event=>{event.preventDefault();if(!busy && plan.valid)submit(extra)}}>
       <div className="flex flex-wrap gap-2">
         {[15,30,45,60].map(n=><button type="button" key={n} disabled={busy || n>plan.max} aria-pressed={extra===n}
@@ -341,14 +357,14 @@ function IssueReport({ busy, submit, initiallyOpen, leadGen }: { busy: boolean; 
   const trimmed = description.trim()
   const ready = !busy && trimmed.length >= ISSUE_MIN_LENGTH && description.length <= ISSUE_MAX_LENGTH
   return (
-    <details ref={details} className={formLg} onToggle={event => {
+    <details ref={details} className={formLg + ACILIR} onToggle={event => {
       if (event.currentTarget.open) return
       setDescription('')
       setCategory('service_quality')
       setOffPlatform(false)
     }}>
       {/* Texts of the mobile IssueReportModal (title and subtitle 74, notice 95-97, send button 188). */}
-      <summary className={'cursor-pointer p-3' + formButtonLg}>Sorun Bildir</summary>
+      <summary className={'simge cursor-pointer p-3' + formButtonLg + OZET + RENK.kirmizi}><IonAlertCircle size={16} className="shrink-0 lg:hidden" aria-hidden />Sorun Bildir</summary>
       <p className="px-2 text-sm lg:text-base">Yaşadığınız sorunu detaylı olarak açıklayın</p>
       <p className="p-2 text-sm lg:text-base">{leadGen
         ? 'Bildiriminiz risk inceleme ekibine iletilir. Otomatik tamamlama inceleme sonuçlanana kadar durdurulur.'
@@ -1284,10 +1300,11 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
           const transition=key==='accept'||key==='matchDate'||key==='reject'
           const pending=busy && pendingAction===a.id+'/'+(chosen?'Randevuyu Onayla · '+slotLabel(chosen):title)
           const tone=key==='reject'?'!bg-red-100 !text-red-800':'!bg-green-100 !text-green-800'
+          const [ActionIcon, phoneLook] = aksiyonGorunumu(key)
           return (
-            <button key={title} className={transition?btn+' gap-2 '+tone:btn+look} disabled={busy} aria-busy={pending}
+            <button key={title} className={(key==='archive'?'simge ':'')+(transition?btn+' gap-2 '+tone:btn+look)+DUGME+phoneLook} disabled={busy} aria-busy={pending}
               onClick={() => act(key, chosen?'Randevuyu Onayla · '+slotLabel(chosen):title, body, chosen)}>
-              {pending && <RefreshCw aria-hidden="true" className="size-4 animate-spin"/>}
+              {pending ? <RefreshCw aria-hidden="true" className="size-4 animate-spin"/> : <ActionIcon size={16} className="shrink-0 lg:hidden" aria-hidden />}
               {title}
             </button>
           )
@@ -1298,7 +1315,7 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
         // box keeps its word; the date window (DateChoices) is apart.
         const choices = a.slots || [], several = choices.length > 1
         const choiceLine = (slot: ProposalSlot, i: number) => <p key={i} className="flex items-center gap-1.5">
-          {several && i === 0 && <Star aria-hidden="true" className="size-3.5 shrink-0 fill-current" style={{ color: choiceStarTone(s) }}/>}
+          {several && i === 0 && <IonStar aria-hidden="true" className="size-3.5 shrink-0" style={{ color: choiceStarTone(s) }}/>}
           {several && i > 0 && <span className="rounded bg-th-overlay/10 px-1.5 text-xs lg:text-sm font-bold text-th-fg-sub">Alternatif</span>}
           {i === 0 && (several ? <span className="sr-only">Tercihiniz · </span> : 'Tercihiniz · ')}{slotLabel(slot)}
         </p>
@@ -1327,8 +1344,8 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
               </div>}
               {!owner && s === 'Tarih Belirlendi' && <>
                 {button('accept','Onayla')}
-                <details>
-                  <summary className="cursor-pointer p-3">Reddet</summary>
+                <details className={ACILIR}>
+                  <summary className={'cursor-pointer p-3' + OZET + RENK.kirmizi}><IonCloseCircle size={16} className="shrink-0 lg:hidden" aria-hidden />Reddet</summary>
                   <div className="flex flex-wrap gap-2">
                     {button('request-new-date','Başka Tarih İste (iptal etmeden)')}
                     {button('reject','Evet, Reddet')}
@@ -1342,13 +1359,13 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
                 />}
               {receiveFirst && <details className="w-full space-y-3">
                 {/* Texts of the mobile card button (CarWashMyAppointments 4281) and of VehicleReceivedPopup (41, 60-113). */}
-                <summary className="cursor-pointer py-3 font-semibold">Aracımı Teslim Aldım</summary>
+                <summary className={'cursor-pointer py-3 font-semibold' + OZET + RENK.yesil}><IonCarSport size={16} className="shrink-0 lg:hidden" aria-hidden />Aracımı Teslim Aldım</summary>
                 <p className="text-sm lg:text-base"><span className="block font-semibold">Aracınızı pırıl pırıl yaptık!</span>Hizmetten memnun musunuz?</p>
                 <div className="flex flex-wrap gap-2">
-                  {receiptComplete && <button type="button" className={btn} disabled={busy}
-                    onClick={()=>act('vehicle-received','Aracı teslim aldım ve hizmeti onaylıyorum',{},undefined,'complete')}>Tamamla</button>}
-                  {receiptIssue && <button type="button" className={btn} disabled={busy}
-                    onClick={()=>act('vehicle-received','Teslimi kaydet ve sorun bildirim formunu aç',{},undefined,'issue')}>Sorun Bildir</button>}
+                  {receiptComplete && <button type="button" className={btn + DUGME + RENK.yesil} disabled={busy}
+                    onClick={()=>act('vehicle-received','Aracı teslim aldım ve hizmeti onaylıyorum',{},undefined,'complete')}><IonCheckmarkCircle size={16} className="shrink-0 lg:hidden" aria-hidden />Tamamla</button>}
+                  {receiptIssue && <button type="button" className={btn + DUGME + RENK.kirmizi} disabled={busy}
+                    onClick={()=>act('vehicle-received','Teslimi kaydet ve sorun bildirim formunu aç',{},undefined,'issue')}><IonAlertCircle size={16} className="shrink-0 lg:hidden" aria-hidden />Sorun Bildir</button>}
                   {button('vehicle-received','Daha Sonra Karar Vereceğim')}
                 </div>
                 {receiptComplete && <p className="text-sm lg:text-base">Tamamla: Hizmetten memnunum, randevuyu tamamla (+{money(10)} bonus)</p>}
@@ -1356,8 +1373,8 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
                 <p className="text-sm lg:text-base">Daha Sonra Karar Vereceğim: Aracınızı teslim aldığınız kaydedilecek. 24 saat içinde karar vermezseniz randevu otomatik tamamlanır.</p>
               </details>}
               {owner && approved && !a.completedByService && canStart(minutes) && (
-                <details>
-                  <summary className="cursor-pointer p-3">İşleme başla</summary>
+                <details className={ACILIR}>
+                  <summary className={'cursor-pointer p-3' + OZET + RENK.yesil}><IonPlayCircle size={16} className="shrink-0 lg:hidden" aria-hidden />İşleme başla</summary>
                   {/* Mobile ProcessStartModal.tsx 42, 55-57, 72-74: the two ways of reporting the end of the job. */}
                   <p className="px-3 text-sm lg:text-base font-semibold">İşlem tamamlandığında nasıl bildirmek istersiniz?</p>
                   <ul className="space-y-1 px-3 text-sm lg:text-base">
@@ -1396,16 +1413,16 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
                     approaching &&
                     button('confirm-attendance', 'Katılacağım')}
                   {timing.canReportDelay && (
-                    <details>
-                      <summary className="cursor-pointer p-3">Gecikeceğim</summary>
+                    <details className={ACILIR}>
+                      <summary className={'cursor-pointer p-3' + OZET + RENK.turuncu}><IonTime size={16} className="shrink-0 lg:hidden" aria-hidden />Gecikeceğim</summary>
                       {[15, 30, 45, 60].map((n) =>
                         button('report-delay', n + ' dk', { gecikme_suresi_dk: n }),
                       )}
                     </details>
                   )}
                   {timing.canDecline && (
-                    <details>
-                      <summary className="cursor-pointer p-3">Katılamayacağım</summary>
+                    <details className={ACILIR}>
+                      <summary className={'cursor-pointer p-3' + OZET + RENK.kirmizi}><IonCloseCircle size={16} className="shrink-0 lg:hidden" aria-hidden />Katılamayacağım</summary>
                       <form
                         className="space-y-2"
                         onSubmit={(e) => {
@@ -1437,7 +1454,7 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
               {owner && approved && a.claimed && !a.review && (
                 <div className="w-full space-y-2">
                   <p role="status">Müşteri aracı teslim ettiğini bildirdi. Araç sizdeyse işlemi başlatın.</p>
-                  {delivery.contact && <a className={btn} href={'tel:+' + delivery.contact}>Müşteriyi Ara</a>}
+                  {delivery.contact && <a className={btn + DUGME + RENK.yesil} href={'tel:+' + delivery.contact}><IonCall size={16} className="shrink-0 lg:hidden" aria-hidden />Müşteriyi Ara</a>}
                 </div>
               )}
               {owner && approved && !a.review && now >= noShow && (
@@ -1456,8 +1473,8 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
                       Müşteriyle görüştüm
                     </label>
                   )}
-                  <button type="submit" className={btn} disabled={busy}>
-                    {a.claimed ? 'Teslim anlaşmazlığını bildir' : 'Kullanıcı gelmedi'}
+                  <button type="submit" className={btn + DUGME + RENK.kirmizi} disabled={busy}>
+                    <IonCloseCircle size={16} className="shrink-0 lg:hidden" aria-hidden />{a.claimed ? 'Teslim anlaşmazlığını bildir' : 'Kullanıcı gelmedi'}
                   </button>
                 </form>
               )}
@@ -1474,13 +1491,13 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
                 )}
               {rebook && (
                   <>
-                    <Link className={btn} href={rebook.source === 'servis_iptal'
+                    <Link className={btn + DUGME + ' max-lg:basis-full max-lg:border-0 max-lg:!bg-[#047857] max-lg:!text-white'} href={rebook.source === 'servis_iptal'
                       ? '/randevu?telafi=' + a.id
                       : '/randevu?serviceId=' + a.serviceId + '&telafi=' + a.id}>
-                      Ücretsiz Yeniden Randevu Al
+                      <IonRefresh size={14} className="shrink-0 lg:hidden" aria-hidden />Ücretsiz Yeniden Randevu Al
                     </Link>
                     {rebook.all && rebook.source !== 'servis_iptal' && (
-                      <Link className={btn + plainLg} href={'/randevu?telafi=' + a.id}>
+                      <Link className={btn + plainLg + DUGME + RENK.mavi} href={'/randevu?telafi=' + a.id}>
                         Başka Servisten Al
                       </Link>
                     )}
@@ -1549,8 +1566,8 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
                         ? '⚠️ ONAYLANMIŞ randevuyu iptal etmek üzeresiniz! Müşteriye TAM İADE yapılacaktır; servis puanınıza NEGATİF etki yapacaktır; güvenilirlik skorunuz düşecektir. Bu işlem geri alınamaz.'
                         : 'Bu işlem servis puanınızı ve müşteri deneyimini olumsuz etkileyebilir. Sık yapılan iptaller güvenilirlik skorunuzu düşürür.'
                   return (
-                    <details>
-                      <summary className="p-3 cursor-pointer text-red-500">{owner ? 'Randevuyu İptal Et' : 'Randevuyu iptal et'}</summary>
+                    <details className={ACILIR}>
+                      <summary className={'p-3 cursor-pointer text-red-500' + OZET + RENK.kirmizi}><IonCloseCircle size={16} className="shrink-0 lg:hidden" aria-hidden />{owner ? 'Randevuyu İptal Et' : 'Randevuyu iptal et'}</summary>
                       {owner && <>
                         <p className="text-sm lg:text-base">Bu randevuyu iptal etmek üzeresiniz</p>
                         <div role="note" className="rounded-xl border border-red-300/60 p-3 text-sm lg:text-base lg:p-4">
@@ -1623,11 +1640,11 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
                   ]} />
                 : <>
                   {canArchive && button('archive', 'Arşivle', archiveBody)}
-                  {canHide && <button type="button" className={btn} disabled={busy} onClick={()=>setHideTarget(a)}>Geçmişten kaldır</button>}
+                  {canHide && <button type="button" className={'simge ' + btn + DUGME + RENK.kirmizi} disabled={busy} onClick={()=>setHideTarget(a)}><IonEyeOffOutline size={16} className="shrink-0 lg:hidden" aria-hidden />Geçmişten kaldır</button>}
                 </>}</Fragment>,
               <Fragment key="not">{done && !owner && (
-                <details className={formLg}>
-                  <summary className={'cursor-pointer p-3' + formButtonLg}>{a.pastnote ? 'Notu Düzenle' : 'Not Ekle'}</summary>
+                <details className={formLg + ACILIR}>
+                  <summary className={'simge cursor-pointer p-3' + formButtonLg + OZET + RENK.mavi}>{a.pastnote ? <IonCreateOutline size={16} className="shrink-0 lg:hidden" aria-hidden /> : <IonDocumentTextOutline size={16} className="shrink-0 lg:hidden" aria-hidden />}{a.pastnote ? 'Notu Düzenle' : 'Not Ekle'}</summary>
                   <form
                     className="space-y-2"
                     onSubmit={async (e) => {
@@ -1660,10 +1677,10 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
                 allowed={reviewable[a.id]===true} disabled={busy} kutu={tidy && owner ? 'min-w-0 flex-1 basis-56' : undefined}
                 saved={value=>{generation.current++;setGiven(prev=>({...prev,[a.id]:value}));setReviewable(prev=>({...prev,[a.id]:false}));showResult(a.id, actionResult('review', { owner: !!owner })!);requestRefresh(scope)}} />}</Fragment>,
               <Fragment key="puanlandi">{s==='Tamamlandı'&&!a.noShowMarked&&!owner&&reviewable[a.id]===false&&
-                <div className="flex flex-wrap items-center gap-2 rounded-xl bg-slate-50 p-3 text-sm lg:text-base font-semibold text-slate-700">
+                <div className="flex flex-wrap items-center gap-2 rounded-xl bg-slate-50 p-3 text-sm lg:text-base font-semibold text-slate-700 max-lg:-order-2 max-lg:min-h-11 max-lg:min-w-[calc(50%-4px)] max-lg:flex-1 max-lg:justify-center max-lg:border max-lg:border-[#F8E7A5] max-lg:bg-[#FFF8DB] max-lg:px-2.5 max-lg:py-2 max-lg:text-[11px] max-lg:text-[#7A5A00]">
                   {given[a.id]>0 ? <>
                     <span className="inline-flex" role="img" aria-label={given[a.id]+' / 5'} style={{color:'#E5B000'}}>
-                      {[1,2,3,4,5].map(value=><Star key={value} size={16} fill={value<=given[a.id]?'currentColor':'none'}/>)}
+                      {[1,2,3,4,5].map(value=>value<=given[a.id]?<IonStar key={value} size={16}/>:<IonStarOutline key={value} size={16}/>)}
                     </span>
                     <span>{given[a.id]}/5</span><span>Değerlendirildi</span>
                   </> : <span>Puanlandı</span>}
@@ -1685,9 +1702,9 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
                   : null
                 if (damage && !damage.isResolved) return <DamageReview key={'inceleme/' + String(account?.id ?? 0) + '/' + a.id} status={damage} plain={done} />
                 if (!done || owner || !a.serviceId) return null
-                return <Link className={btn + ' border border-blue-200 !bg-blue-50 !text-blue-600 dark:border-blue-500/30 dark:!bg-blue-500/10 dark:!text-blue-200' + plainLg} href={'/randevu?serviceId=' + a.serviceId + (a.serviceKeys?.length ? '&hizmet=' + encodeURIComponent(a.serviceKeys.join(',')) : '')}
+                return <Link className={btn + ' border border-blue-200 !bg-blue-50 !text-blue-600 dark:border-blue-500/30 dark:!bg-blue-500/10 dark:!text-blue-200' + plainLg + DUGME + ' max-lg:-order-1' + (pastView && reviewable[a.id] === true ? ' simge' : '')} href={'/randevu?serviceId=' + a.serviceId + (a.serviceKeys?.length ? '&hizmet=' + encodeURIComponent(a.serviceKeys.join(',')) : '')}
                   onClick={(e) => { if (!confirm('Yeniden Randevu\n' + (a.serviceName || 'Oto Yıkama'))) e.preventDefault() }}>
-                  Yeniden Al
+                  {pastView ? <IonRefresh size={16} className="shrink-0 lg:hidden" aria-hidden /> : <IonRefreshCircle size={16} className="shrink-0 lg:hidden" aria-hidden />}Yeniden Al
                 </Link>
               })()}</Fragment>,
               ])}
@@ -1698,12 +1715,16 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
           <div className={pastView ? 'min-w-0 space-y-4' : 'space-y-4'}>
           {!pastView && month && <h2 className="pt-2 text-sm lg:text-base font-bold text-th-fg-sub md:col-span-full">{month}</h2>}
           <AppointmentDetail open={!split && detailId === a.id} id={a.id} close={() => setDetailId(null)}>
-          <article id={'appointment-'+a.id} tabIndex={-1} className={panel+' focus:ring-2 focus:ring-brand-500 lg:p-5'+(pastView?' overflow-hidden':'')}>
+          <article id={'appointment-'+a.id} tabIndex={-1} className={panel+' focus:ring-2 focus:ring-brand-500 lg:p-5'+(pastView?' overflow-hidden':' max-lg:rounded-3xl')}>
             {detailId===a.id && <p role="status">{busy||refreshing?<Loader size="small" label="Güncelleniyor…" status={false} />:msg}</p>}
             {resultInDetail && result?.id === a.id && resultDialog}
             {hideInDetail && hideTarget?.id === a.id && hideDialog}
             {/* The past page draws the receipt of the mobile PastAppointments (FisKarti) in place of the generic header and lines. */}
-            {pastView ? <FisKarti a={a} owner={!!owner} status={String(delivery.status || displayStatus)} /> : (
+            {pastView ? <FisKarti a={a} owner={!!owner} status={String(delivery.status || displayStatus)} /> : !wide ? (
+              <RandevuKarti a={a} owner={!!owner} status={String(displayStatus)} delivery={delivery.status ? String(delivery.status) : undefined} delay={dateDelayTag}
+                words={[...new Set([labels[a.paid], labels[a.refund]])].filter(Boolean).join(' · ')} waiting={!!owner && matchesVisitFilter(a, 'Aksiyon Bekleyen', new Date(now))}
+                detail={embedded && detailId !== a.id && <button type="button" className="min-h-11 min-w-11 shrink-0 text-xs font-bold underline" onClick={() => setDetailId(a.id)}>Detay</button>} />
+            ) : (
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <strong className="min-w-0 flex-1 break-words">{owner ? a.customerName || 'Müşteri #' + a.id : a.serviceName || 'Oto Yıkama Servisi'}</strong>
               {embedded && detailId !== a.id && (
@@ -1718,7 +1739,7 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
             </div>
             )}
 {owner && profiles[a.mine] && <CustomerTrust key={owner.id+"-"+a.mine} service={owner.id} profile={profiles[a.mine]} />}
-            {!pastView && (<>
+            {!pastView && wide && (<>
             <p>
               {a.appointmentDate?.slice(0, 10).split('-').reverse().join('.')} · {a.timeSlot}{dateDelayTag && <> <strong>{dateDelayTag}</strong></>} ·{' '}
               {a.vehicleBrand} {a.vehicleModel} {a.vehiclePlate}
@@ -1765,8 +1786,8 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
             )}
             {!owner && delivery.contact && (
               <div className="flex flex-wrap gap-2">
-                <a className={btn} href={'tel:+' + delivery.contact}>Servisi Ara</a>
-                <a className={btn} href={'https://wa.me/' + delivery.contact + '?text=' + encodeURIComponent('Merhaba, randevum için servise geldim ancak işlem henüz başlatılmadı.')} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+                <a className={btn + DUGME + RENK.yesil} href={'tel:+' + delivery.contact}><IonCall size={16} className="shrink-0 lg:hidden" aria-hidden />Servisi Ara</a>
+                <a className={btn + DUGME + RENK.yesil} href={'https://wa.me/' + delivery.contact + '?text=' + encodeURIComponent('Merhaba, randevum için servise geldim ancak işlem henüz başlatılmadı.')} target="_blank" rel="noopener noreferrer"><IonLogoWhatsapp size={16} className="shrink-0 lg:hidden" aria-hidden />WhatsApp</a>
               </div>
             )}
             {!a.review && (a.delay > 0 ? (
@@ -1783,7 +1804,7 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
               <div className="flex flex-wrap items-center gap-2 pb-3">
                 <FisFiyat a={a} etiket={odemeEtiketleri(a, labels)} />
                 {/* mobile 652-665: one row of 34 px buttons, 12 px padding, 12 px text. Here the 44 px touch target stays (min-h-11); the padding and the text follow the phone. */}
-                <div className={'ml-auto flex flex-wrap items-center gap-1.5 text-[12px] [&_button]:px-3 [&_a]:px-3' + openTop + (owner ? '' : ' lg:ml-0 lg:w-full')}>{actions}</div>
+                <div className={'ml-auto flex flex-wrap items-center gap-1.5 text-[12px] [&_button]:px-3 [&_a]:px-3' + openTop + (owner ? '' : ' lg:ml-0 lg:w-full' + (done ? ' max-lg:w-full max-lg:justify-end' : '')) + YALNIZ_SIMGE}>{actions}</div>
               </div>
             ) : (
               <div className={'flex flex-wrap gap-2' + openTop}>{actions}</div>
@@ -1824,7 +1845,7 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
         notice('')
         window.dispatchEvent(new Event(appointmentRefresh))
       }}>
-      <RefreshCw size={16} aria-hidden /> Yenile
+      <IonRefresh size={16} aria-hidden /> Yenile
     </button>
   )
   // UI-NOTLARI B.25: like the mobile Wallet header (Wallet.tsx:168), the refresh of the list page is an icon in the title row.
@@ -1835,7 +1856,7 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
         notice('')
         window.dispatchEvent(new Event(appointmentRefresh))
       }}>
-      <RefreshCw size={18} aria-hidden />
+      <IonRefresh size={18} aria-hidden />
     </button>
   )
   // With a visit to act on the section takes the whole row of the panel grid, as before. With none (the list really
@@ -1864,20 +1885,20 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
   const listEmpty = !busy && !refreshing && !loadFailed && loadedScope === scope && !current.length && !showingOffers
   const emptyList = (
     <section aria-label="Boş randevular" className={panel + ' flex flex-col items-center py-10 text-center'}>
-      <CarFront aria-hidden className="size-16 text-th-fg icon-accent" />
-      <h2>{owner ? 'Henüz randevu yok' : 'Henüz Randevunuz Yok'}</h2>
+      <span aria-hidden className="grid place-items-center max-lg:mb-1 max-lg:size-20 max-lg:rounded-full max-lg:bg-[#FFF3CD] max-lg:text-[#E0A800] dark:max-lg:bg-brand-500/15 [&>svg]:size-10 lg:[&>svg]:size-16"><MciCarWash /></span>
+      <h2 className="max-lg:text-lg max-lg:font-bold max-lg:tracking-tight">{owner ? 'Henüz randevu yok' : 'Henüz Randevunuz Yok'}</h2>
       <p>{owner
         ? 'Müşterileriniz randevu aldığında burada görünür. Fiyatlarınız ve çalışma saatleriniz tam olursa sizi daha kolay bulurlar.'
         : 'Aracınızın bakımı için ilk adımı atın ve parlak bir başlangıç yapın!'}</p>
-      {!owner && <Link className={btn + ' gap-2'} href="/randevu"><Plus aria-hidden className="size-4" />Randevu Oluştur</Link>}
+      {!owner && <Link className={btn + ' gap-2'} href="/randevu"><IonAddCircle aria-hidden className="size-[18px]" />Randevu Oluştur</Link>}
     </section>
   )
   const businessSelect = (account.services?.length||0)>1&&<select aria-label="İşletme seç" className={field + ' lg:min-h-12 lg:text-base'} disabled={busy} value={owner?.id} onChange={e=>{generation.current++;set([]);setAssignments(null);setSelected(Number(e.target.value))}}>{account.services?.map(v=><option key={v.id} value={v.id}>{v.name}</option>)}</select>
   const pastFilterBar = (
-    <div className="flex flex-wrap gap-2" role="group" aria-label="Geçmiş filtresi">
+    <div className="flex flex-wrap gap-2 max-lg:max-w-full max-lg:flex-nowrap max-lg:overflow-x-auto max-lg:[scrollbar-width:none] max-lg:[&::-webkit-scrollbar]:hidden" role="group" aria-label="Geçmiş filtresi">
       {pastFilters.map((f) => (
         <button key={f.key} type="button" aria-pressed={past === f.key} onClick={() => setPast(f.key)}
-          className={'rounded-full border px-3 py-1 text-sm lg:text-base ' + (past === f.key ? 'border-[#FFC507] bg-[#FFC507]/20 font-semibold' : 'border-th-border/40')}>
+          className={'rounded-full border px-3 py-1 text-sm lg:text-base ' + (past === f.key ? 'border-[#FFC507] bg-[#FFC507]/20 font-semibold max-lg:bg-[#FFC507] max-lg:text-[#5A5A5A]' : 'border-th-border/40 max-lg:border-[#F1EAD6] max-lg:bg-th-bg-alt dark:max-lg:border-white/15') + ' max-lg:min-h-11 max-lg:shrink-0 max-lg:whitespace-nowrap max-lg:text-xs max-lg:font-medium'}>
           {f.label} ({f.n})
         </button>
       ))}
@@ -1901,14 +1922,14 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
         {visible.length > 0 && <div className="grid gap-4 md:grid-cols-2 md:items-start">{cards}</div>}
         {settled && !listed.length && (
           <section aria-label="Boş geçmiş" className={panel + ' flex flex-col items-center py-10 text-center'}>
-            <EmptyIcon aria-hidden className="size-16 text-th-fg icon-accent" />
+            <EmptyIcon aria-hidden className="size-16 text-th-fg" />
             <h2>{owner ? 'Servis Geçmişi Boş' : 'Geçmiş Randevu Yok'}</h2>
             <p>{owner
               ? 'Tamamlanan veya arşivlenen müşteri randevuları burada görünecek.'
               : 'Tamamlanmış randevularınız burada görünecek.'}</p>
             {owner
               ? <p className="flex items-center gap-2 text-left">
-                  <Building2 aria-hidden className="size-5 shrink-0" />
+                  <IonBusinessOutline aria-hidden className="size-5 shrink-0" />
                   Yeni kayıtlar müşterilerden gelen randevu talepleri tamamlandıkça oluşur.
                 </p>
               : <Link className={btn} href="/oto-yikama">Randevu Oluştur</Link>}
@@ -1923,13 +1944,19 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
   // without a scrollbar, as there (6575). UI-NOTLARI B.23.
   const chipBar = (
     <div className="flex gap-2 overflow-x-auto pb-1 lg:flex-wrap lg:overflow-x-visible [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Randevu durumu">
-      {filters.map(label => (
-        <button key={label} type="button" aria-pressed={tab === label}
-          className={'shrink-0 whitespace-nowrap rounded-full border px-3 py-2 text-sm lg:text-base ' + (tab === label ? 'border-brand-500 bg-brand-500/15 font-semibold' : 'border-th-border/40')}
+      {filters.map(label => {
+        const [ChipIcon, tone, filled] = FILTER_LOOK[label] || FILTER_LOOK.Tümü, on = tab === label
+        return (
+        <button key={label} type="button" aria-pressed={tab === label} style={{ '--ton': tone, '--dolu': filled } as React.CSSProperties}
+          className={'shrink-0 whitespace-nowrap rounded-full border px-3 py-2 text-sm lg:text-base ' + (tab === label ? 'border-brand-500 bg-brand-500/15 font-semibold' : 'border-th-border/40')
+            + ' max-lg:inline-flex max-lg:min-h-11 max-lg:items-center max-lg:gap-[5px] max-lg:border-[1.5px] max-lg:py-[7px] max-lg:text-xs max-lg:font-semibold'
+            + (on ? ' max-lg:border-[color:var(--dolu)] max-lg:bg-[color:var(--dolu)] max-lg:text-white' : ' max-lg:border-[#FEF3C7] max-lg:bg-th-bg-alt max-lg:text-th-fg-sub dark:max-lg:border-white/15')}
           onClick={() => select(label)}>
+          <ChipIcon size={14} className={'shrink-0 lg:hidden' + (on ? '' : ' text-[color:var(--ton)]')} aria-hidden />
           {label} ({label === 'Tümü' ? current.length : current.filter(row => matchesVisitFilter(row, label, instant)).length})
         </button>
-      ))}
+        )
+      })}
     </div>
   )
   // Left column from lg: one button per visit; Enter/Space choose, the arrow keys move.
@@ -2062,18 +2089,18 @@ function CustomerStatusBox({ a, status, hasIssue, now, reveal }: {
   a: Appointment; status: string; hasIssue: boolean; now: number; reveal: (id: number) => void
 }) {
   const replaced = typeof a.replacedByAppointment === 'object' && a.replacedByAppointment ? a.replacedByAppointment.id : a.replacedByAppointment
-  const box = (title: string, note: string, left = '') => (
-    <div className="w-full rounded-xl border border-th-border/20 p-3 text-sm lg:text-base lg:p-4">
-      <strong className="block font-semibold uppercase">{title}</strong>
-      {left && <span className="block tabular-nums">{left}</span>}
-      <p className="text-th-fg-sub">{note}</p>
+  const box = (title: string, note: string, left = '', extra = '') => (
+    <div style={tonStili(status)} className={'w-full rounded-xl border border-th-border/20 p-3 text-sm lg:text-base lg:p-4 max-lg:rounded-[14px] max-lg:px-[11px] max-lg:py-2.5 max-lg:text-center max-lg:text-[10.5px] max-lg:leading-[15px] ' + TON_KUTU + extra}>
+      <strong className={'block font-semibold uppercase max-lg:font-extrabold ' + TON_YAZI}>{title}</strong>
+      {left && <span className={'block tabular-nums max-lg:mx-auto max-lg:my-[5px] max-lg:w-fit max-lg:rounded-lg max-lg:border max-lg:px-2.5 max-lg:py-1 max-lg:text-xs max-lg:font-extrabold ' + TON_KUTU + ' ' + TON_YAZI}>{left}</span>}
+      <p className="text-th-fg-sub max-lg:!text-[10.5px] max-lg:!leading-[15px]">{note}</p>
     </div>
   )
   if (typeof replaced === 'number') return (
     <div className="w-full space-y-2 rounded-xl border border-th-border/20 p-3 text-sm lg:text-base lg:p-4">
       <strong className="block font-semibold">İşlem #{replaced} numaralı randevuya aktarıldı</strong>
       <p className="text-th-fg-sub">Ücretsiz telafi hakkınızla yeni bir randevu oluşturduğunuz için bu kayıt aktarıldı. Değerlendirme yeni randevu üzerinden yapılabilir.</p>
-      <button type="button" className={btn} onClick={() => reveal(replaced)}>Yeni Randevuyu Görüntüle</button>
+      <button type="button" className={btn + DUGME + RENK.mavi + ' max-lg:w-full'} onClick={() => reveal(replaced)}><IonEyeOutline size={16} className="shrink-0 lg:hidden" aria-hidden />Yeni Randevuyu Görüntüle</button>
     </div>
   )
   const left = remainingLabel(visitStart(a) - now)
@@ -2095,6 +2122,12 @@ function CustomerStatusBox({ a, status, hasIssue, now, reveal }: {
   if (a.status === 'Onaylandı' && status === 'Gecikmeli') {
     const delay = delayNotice(a, now)
     if (delay) return box(delay.title, delay.note, delayRemainingLabel(delay.remaining))
+  }
+  // Mobile 4363-4380 and 4460-4492: two boxes the web card did not have; phone only.
+  if (a.status === 'Tamamlandı') return box('Randevunuz başarıyla tamamlandı', 'Deneyiminizi değerlendirerek puan kazanabilir ve yeniden randevu alabilirsiniz.', '', ' lg:hidden')
+  if (a.status === 'İşlem Başladı') {
+    const ready = autoReadyAt(a)
+    return box('Servis aracınızın işlemine başladı', ready ? 'Tahmini tamamlanmaya kalan süre.' : '', ready ? remainingLabel(ready - now) : '', ' lg:hidden')
   }
   if (a.completedByUser) return null
   if (a.status === 'Araç Hazır') return box('ARACINIZ HAZIR, TESLİM ALMANIZ BEKLENİYOR', 'Otomatik tamamlanma süresi dolmadan durumunuzu bildiriniz.', remainingLabel(completionDeadlineMs(a) - now))
@@ -2209,8 +2242,8 @@ function DateChoices({visit,busy,hours,onSelect}: {
   const days = proposalDays(hours ?? null)
   const times = proposalTimes(date, visit.duration, hours ?? null)
   return <details className="w-full space-y-3">
-    <summary className="cursor-pointer py-3 font-semibold">
-      {visit.status === 'Tarih Belirlendi' ? 'Öneriyi Değiştir' : slots.length > 1 ? 'Tarih Seç / Farklı Tarih Öner' : 'Farklı Tarih Öner'}
+    <summary className={'cursor-pointer py-3 font-semibold' + OZET + RENK.mavi}>
+      <IonCalendarOutline size={16} className="shrink-0 lg:hidden" aria-hidden />{visit.status === 'Tarih Belirlendi' ? 'Öneriyi Değiştir' : slots.length > 1 ? 'Tarih Seç / Farklı Tarih Öner' : 'Farklı Tarih Öner'}
     </summary>
     {/* Mobile DateSelectionModal.tsx 109-110: the title and the sentence of the customer's dates; 225 "Müşterinin tarihlerine dön". */}
     {slots.length > 0 && <p className="text-sm lg:text-base">Müşterinin Tarihleri · Birini seçerseniz randevu hemen onaylanır</p>}

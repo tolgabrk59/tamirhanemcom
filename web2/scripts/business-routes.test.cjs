@@ -69,10 +69,13 @@ async function open(url, { services = [12], records = {}, campaigns = [], confir
   }
   const session = { get account() { return account }, setSelected(id) { account = { ...account, service: list.find(s => s.id === id) }; r.touch() } }
   const box = name => props => h('x-' + name, props)
+  // The pages' icons are the mobile set; the real index compiles 500+ icon files on every tab. A stand-in changes no behaviour.
+  const icons = new Proxy({}, { get: (_, key) => 'svg-' + String(key) })
   const stubs = {
     'next/navigation': { usePathname: () => nav.url.pathname, useRouter: () => router, useSearchParams: () => nav.url.searchParams },
     'next/image': { default: ({ src, alt }) => h('img', { src, alt }) },
     'next/link': { default: ({ href, children, className }) => h('a', { href, className }, children) },
+    '@/components/icons': icons, '@/components/icons/mobil': icons,
     '@/lib/mobil': { api, token: () => 'mock', field: 'field', panel: 'panel', mobileButton: 'btn', login() {}, useAccount: () => ({ account, error: '', checking: false, setSelected: session.setSelected, retryAccount() {} }), useRole: () => ({ role: 'owner', serviceId: account.service.id, checking: false }) },
     // The bell of the panel title reads the unread count; the real store keeps a 60 s interval (E39-01b replaces it).
     '@/lib/notification-badge': { useUnreadCount: () => 0, refreshBadge() {} },

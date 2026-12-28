@@ -5,8 +5,7 @@
 import { useState } from 'react'
 import { useAccount } from '@/lib/mobil'
 import { useInbox } from '@/lib/useInbox'
-import { Bell, RefreshCw } from '@/components/icons'
-import PanelBack from '@/components/panel/PanelBack'
+import { IonRefresh } from '@/components/icons/mobil'
 import PanelPage from '@/components/panel/PanelPage'
 import { useGoBack } from '@/components/panel/useGoBack'
 import { Loader } from '@/components/shared/Loader'
@@ -29,31 +28,16 @@ function Inbox({owner}: {owner:boolean}) {
 
   return (
     <div className="bg-th-bg animate-fade-in">
-      <PanelPage variant="list">
-
-        {/* Baslik + Aksiyonlar */}
-        <div className="flex items-start justify-between gap-4 mb-4 lg:items-center lg:gap-3">
-          <PanelBack onClick={back} />
-          <div className="lg:min-w-0 lg:flex-1">
-            <div className="flex items-center gap-3 mb-1 lg:mb-0">
-              <div className="w-10 h-10 flex items-center justify-center relative lg:hidden">
-                <Bell className="w-7 h-7 text-th-fg icon-accent" />
-                {unreadCount > 0 && (
-                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-500 text-white text-[9px] font-bold flex items-center justify-center">
-                    {unreadCount}
-                  </span>
-                )}
-              </div>
-              <h1 className="text-xl font-black text-th-fg lg:font-display lg:text-3xl lg:font-extrabold lg:tracking-tight">Bildirimler</h1>
-            </div>
-            <p aria-live="polite" className="text-sm lg:text-base text-th-fg-muted lg:text-th-fg-sub pl-1 lg:pl-0">{inboxSubtitle(total, unreadCount)}</p>
-          </div>
+      {/* The count of the unread ones stands in the subtitle; the bell of the app's header is the panel bar's own. */}
+      <PanelPage variant="list" title="Bildirimler" subtitle={inboxSubtitle(total, unreadCount)} back onBack={back}
+        actions={
           <button type="button" disabled={locked || selecting} onClick={reload}
-            className="flex items-center gap-1.5 min-h-11 px-3 py-2 rounded-full border border-th-border/10 text-th-fg-muted lg:text-th-fg-sub hover:text-th-fg lg:hover:text-th-fg hover:border-th-border/20 text-xs font-semibold transition-all duration-200">
-            <RefreshCw className="w-3.5 h-3.5" />
+            className="flex items-center gap-1.5 min-h-11 px-3 py-2 rounded-full border border-th-border/10 text-th-fg-sub hover:text-th-fg hover:border-th-border/20 text-xs font-semibold transition-all duration-200 max-lg:border-transparent max-lg:bg-white/25 max-lg:text-[#4A4A4A]">
+            <IonRefresh aria-hidden className="w-3.5 h-3.5" />
             Yenile
           </button>
-        </div>
+        }>
+        <p aria-live="polite" className="sr-only">{inboxSubtitle(total, unreadCount)}</p>
 
         {notifications.length>=100&&<p className="mb-3 text-sm">Son 100 bildirim gösteriliyor. Toplu işlemler bu listeye uygulanır.</p>}
         <InboxError list={list} className="mb-3"/>

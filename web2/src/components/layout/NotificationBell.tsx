@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { usePathname } from 'next/navigation'
 import Link from 'next/link'
-import { Bell } from '@/components/icons'
+import { MciBellOutline } from '@/components/icons/mobil'
 import type { Account } from '@/lib/business-selection'
 import { portalRoot } from '@/lib/portalRoot'
 import { useUnreadCount } from '@/lib/notification-badge'
@@ -19,8 +19,8 @@ export default function NotificationBell({ account, compact }: { account: Accoun
   const style = compact ? 'relative p-2 text-brand-950'
     : 'relative w-10 h-10 rounded-xl flex items-center justify-center border border-th-border/10 hover:border-brand-500/30 bg-th-overlay/[0.04] hover:bg-th-overlay/[0.08] text-th-fg-sub hover:text-brand-500 transition-all duration-300'
   const icon = <>
-    <Bell size={compact ? 20 : 18} />
-    {badge && <span className="absolute -top-1 -right-1 min-w-4 px-1 h-4 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">{badge}</span>}
+    <MciBellOutline size={compact ? 20 : 18} className={compact ? 'max-lg:size-[22px]' : undefined} />
+    {badge && <span className="absolute -top-1 -right-1 min-w-4 px-1 h-4 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center max-lg:-right-0.5 max-lg:h-[18px] max-lg:min-w-[18px] max-lg:border-2 max-lg:border-white max-lg:leading-none">{badge}</span>}
   </>
   if (business || path === '/oto-yikama') {
     if (!account) return null

@@ -82,6 +82,7 @@ async function garage({search='?ekle=1',strict=false,brands=()=>reply({success:t
       'next/navigation':{useRouter:()=>router},
       'next/link':{default:'a'},
       '@/components/icons':new Proxy({},{get:()=>'svg'}),
+      '@/components/icons/mobil':new Proxy({},{get:()=>'svg'}),
       ...(late&&{'@/components/ServiceMode':{useStoredServiceType:()=>{
         const [type,set]=page.react.useState()
         enable=()=>set('industrial')
@@ -92,7 +93,8 @@ async function garage({search='?ekle=1',strict=false,brands=()=>reply({success:t
         if(args[0]==='service-flags')throw new Error('503')
         return {}
       }},
-      '@/components/panel/PanelPage':{default:({className,children})=>page.react.createElement('div',{className},children)},
+      // The page's title row (and with it the "Araç Ekle" button) is drawn by PanelPage's actions.
+      '@/components/panel/PanelPage':{default:({className,children,actions})=>page.react.createElement('div',{className},actions?page.react.createElement('div',null,actions):null,children)},
       '@/components/panel/RequireAccount':{LoginRequired:()=>null},
       '@/components/panel/useGoBack':{useGoBack:()=>()=>{}},
     },

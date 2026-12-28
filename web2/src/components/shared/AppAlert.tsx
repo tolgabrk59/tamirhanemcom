@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useRef } from 'react'
-import { Check, Info, TriangleAlert, X } from '@/components/icons'
+import { IonCheckmarkCircle, IonCloseCircle, IonInformationCircle, IonWarning } from '@/components/icons/mobil'
 import { cn } from '@/lib/utils'
 
 export type AlertButton = { text: string; style?: 'cancel' | 'destructive'; onPress?: () => void }
@@ -8,11 +8,14 @@ export type AlertButton = { text: string; style?: 'cancel' | 'destructive'; onPr
 export type AlertState = { title: string; message: string; buttons?: AlertButton[]; tone?: 'success' | 'warning' | 'error' | 'info' } | null
 
 const TONES = {
-  success: { Icon: Check, color: 'text-emerald-700 dark:text-emerald-400' },
-  warning: { Icon: TriangleAlert, color: 'text-amber-700 dark:text-amber-400' },
-  error: { Icon: X, color: 'text-red-700 dark:text-red-400' },
-  info: { Icon: Info, color: 'text-sky-800 dark:text-sky-300' },
+  success: { Icon: IonCheckmarkCircle, color: 'text-emerald-700 dark:text-emerald-400', button: 'max-lg:bg-emerald-700 max-lg:text-white' },
+  warning: { Icon: IonWarning, color: 'text-amber-700 dark:text-amber-400', button: 'max-lg:bg-amber-700 max-lg:text-white' },
+  error: { Icon: IonCloseCircle, color: 'text-red-700 dark:text-red-400', button: 'max-lg:bg-red-600 max-lg:text-white' },
+  info: { Icon: IonInformationCircle, color: 'text-sky-800 dark:text-sky-300 max-lg:text-amber-500 dark:max-lg:text-brand-500', button: '' },
 }
+
+/** Every button but the last one and a destructive one is grey in the app. */
+const SOFT = 'max-lg:border-0 max-lg:bg-slate-100 max-lg:text-slate-600 dark:max-lg:bg-th-overlay/10 dark:max-lg:text-th-fg-sub'
 
 const cancellable = (alert: NonNullable<AlertState>) => !alert.buttons?.length || alert.buttons.some((b) => b.style === 'cancel')
 
@@ -71,7 +74,7 @@ export function AppAlert({ alert, onClose }: { alert: AlertState; onClose: () =>
   const buttons = alert.buttons?.length ? alert.buttons : [{ text: 'Tamam' } as AlertButton]
   const tone = alert.tone && TONES[alert.tone]
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 max-lg:bg-slate-900/55 max-lg:p-6">
       <div
         ref={box}
         tabIndex={-1}
@@ -79,27 +82,27 @@ export function AppAlert({ alert, onClose }: { alert: AlertState; onClose: () =>
         aria-modal="true"
         aria-labelledby="app-alert-title"
         aria-describedby="app-alert-message"
-        className="w-full max-w-md max-h-[85vh] overflow-y-auto rounded-2xl border border-th-border/30 bg-th-bg p-5 space-y-3 outline-none [overflow-wrap:anywhere]"
+        className="w-full max-w-md max-h-[85vh] overflow-y-auto rounded-2xl border border-th-border/30 bg-th-bg p-5 space-y-3 outline-none [overflow-wrap:anywhere] max-lg:max-w-[360px] max-lg:rounded-3xl max-lg:border-0 max-lg:p-4 max-lg:pt-[18px] max-lg:shadow-2xl"
       >
         {tone && (
           <div data-tone={alert.tone} className={cn('mx-auto grid size-16 place-items-center', tone.color)}>
             <tone.Icon aria-hidden className="size-12" />
           </div>
         )}
-        <h2 id="app-alert-title" className={cn('text-lg font-bold', tone && 'text-center')}>{alert.title}</h2>
-        <p id="app-alert-message" className={cn('text-sm whitespace-pre-line', tone && 'text-center')}>{alert.message}</p>
-        <div className={cn('flex flex-wrap gap-2 pt-2', tone ? 'justify-center' : 'justify-end')}>
-          {buttons.map((b) => (
+        <h2 id="app-alert-title" className={cn('text-lg font-bold max-lg:text-center max-lg:text-base max-lg:font-extrabold', tone && 'text-center')}>{alert.title}</h2>
+        <p id="app-alert-message" className={cn('text-sm whitespace-pre-line max-lg:px-1 max-lg:text-center max-lg:text-[13px] max-lg:font-medium max-lg:leading-[19px] max-lg:text-gray-600 dark:max-lg:text-th-fg-sub', tone && 'text-center')}>{alert.message}</p>
+        <div className={cn('flex flex-wrap gap-2 pt-2 max-lg:flex-nowrap max-lg:pt-1', buttons.length > 2 && 'max-lg:flex-col', tone ? 'justify-center' : 'justify-end')}>
+          {buttons.map((b, i) => (
             <button
               key={b.text}
               type="button"
               className={
-                'min-h-11 px-4 py-2 rounded-xl font-semibold ' +
+                'min-h-11 px-4 py-2 rounded-xl font-semibold max-lg:w-full max-lg:text-[13px] max-lg:font-bold ' +
                 (b.style === 'destructive'
                   ? 'bg-red-600 text-white'
                   : b.style === 'cancel'
-                    ? 'border border-th-border/40'
-                    : 'bg-[#FFC507] text-[#353535]')
+                    ? 'border border-th-border/40 ' + SOFT
+                    : 'bg-[#FFC507] text-[#353535] ' + (i < buttons.length - 1 ? SOFT : tone ? tone.button : ''))
               }
               onClick={() => {
                 onClose()

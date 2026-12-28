@@ -1,6 +1,7 @@
 import { Children, isValidElement } from 'react'
 import type { LucideIcon } from '@/components/icons'
-import { AlertCircle, ListTree } from '@/components/icons'
+import { ListTree } from '@/components/icons'
+import { MciAlertCircle, MciArrowLeft } from '@/components/icons/mobil'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import remarkBreaks from 'remark-breaks'
@@ -161,7 +162,7 @@ export default async function LegalDocument({ slug, icon: Icon, panel = false }:
           </>
         ) : (
           <div className={`${card} p-8 text-center`}>
-            <AlertCircle className="w-8 h-8 text-red-400 mx-auto mb-3" />
+            <MciAlertCircle className="w-8 h-8 text-red-400 mx-auto mb-3" />
             <p className="text-th-fg">Bu belge şu anda yüklenemedi.</p>
             <p className="text-th-fg-muted text-sm mt-1">
               Lütfen biraz sonra tekrar deneyin veya info@tamirhanem.com adresine yazın.

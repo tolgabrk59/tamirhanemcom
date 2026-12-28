@@ -1,15 +1,16 @@
 'use client'
 import { useState } from 'react'
-import { Info, Lock, LockOpen } from '@/components/icons'
+import { MciInformationOutline, MciLock, MciLockOpenVariantOutline, MciLockOutline } from '@/components/icons/mobil'
 import { field, panel, mobileButton as btn } from '@/lib/mobil'
 import { nextDays, dayRange, startOptions, endOptions, groupBlocks, blockLabel, dayLabel, clock, type Block, type Service } from '@/lib/panelRules'
+import { cn } from '@/lib/utils'
 import { useBusiness } from './BusinessProvider'
 
 /** Weekday short / day / month short, like the mobile chips. */
 const part = (date: string, kind: 'weekday' | 'day' | 'month') =>
   new Date(date + 'T00:00:00').toLocaleDateString('tr-TR',
     kind === 'day' ? { day: 'numeric' } : kind === 'weekday' ? { weekday: 'short' } : { month: 'short' })
-const chip = 'min-h-11 lg:min-h-12 rounded-[14px] border border-th-border/30 px-4 py-2 text-sm lg:text-base font-bold disabled:opacity-50 lg:px-5'
+const chip = 'min-h-11 lg:min-h-12 rounded-[14px] border border-th-border/30 px-4 py-2 text-sm lg:text-base font-bold disabled:opacity-50 max-lg:shrink-0 max-lg:border-mobile-line max-lg:bg-[#FAFBFC] max-lg:px-3.5 dark:border-th-border/30 dark:bg-transparent lg:px-5'
 
 /**
   Keyboard for a group of `role="radio"` buttons, like native radios: one tab stop (the chosen one, else the first),
@@ -50,7 +51,7 @@ function Radio({ value, checked, label, children, disabled, onPick }: {
 }) {
   return (
     <button type="button" role="radio" aria-checked={checked} aria-label={label} disabled={disabled}
-      className={chip + (checked ? ' bg-mobile-brand text-mobile-ink' : '')} onClick={() => onPick(value)}>
+      className={cn(chip, checked && 'bg-mobile-brand text-mobile-ink max-lg:border-mobile-brand max-lg:bg-mobile-brand dark:bg-mobile-brand')} onClick={() => onPick(value)}>
       {children}
     </button>
   )
@@ -77,18 +78,18 @@ export default function PanelClosedHours({ service, blocks, busy, onClose, onOpe
     <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
     <div>
       <div className="mb-2 flex gap-2.5 rounded-2xl border border-[#FDE68A] bg-[#FFF8E1] p-3 dark:bg-brand-500/10 lg:p-4">
-        <Info aria-hidden className="size-5 shrink-0 text-th-fg" />
-        <span className="text-sm lg:text-base text-th-fg">Saatleriniz, siz kapatmadıkça randevuya açıktır. Kapattığınız aralığa müşteriler randevu alamaz; mevcut randevularınız etkilenmez.</span>
+        <MciInformationOutline aria-hidden className="size-5 shrink-0 text-th-fg" />
+        <span className="text-sm lg:text-base text-th-fg max-lg:text-[13px] max-lg:leading-[18px]">Saatleriniz, siz kapatmadıkça randevuya açıktır. Kapattığınız aralığa müşteriler randevu alamaz; mevcut randevularınız etkilenmez.</span>
       </div>
-      <h2 className="font-bold">Saat kapat</h2>
-      <section className={panel + ' lg:p-5'}>
-        <span className="mb-1 block text-sm lg:text-base font-medium text-th-fg-sub">Gün</span>
+      <h2 className="font-bold max-lg:mb-2.5 max-lg:mt-[22px] max-lg:!text-base max-lg:!font-extrabold">Saat kapat</h2>
+      <section className={panel + ' max-lg:rounded-[20px] lg:p-5'}>
+        <span className="mb-1 block text-sm lg:text-base font-medium text-th-fg-sub max-lg:text-xs max-lg:font-bold">Gün</span>
         <div {...radioGroupProps()} role="radiogroup" aria-label="Gün" className="flex gap-2 overflow-x-auto pb-1 md:grid md:grid-cols-7 md:overflow-visible">
           {days.map((d) => (
             <Radio key={d} value={d} checked={d === tarih} disabled={busy}
               label={dayLabel(d) + (blocks.some((b) => b.tarih === d) ? ', kapalı saat var' : '')}
               onPick={value => { pickDay(value); setStart(''); setEnd('') }}>
-              <span className="block text-xs lg:text-sm font-semibold leading-4">{part(d, 'weekday')}</span>
+              <span className="block text-xs lg:text-sm font-semibold leading-4 max-lg:min-w-[26px] max-lg:text-[11px]">{part(d, 'weekday')}</span>
               <span className="block text-lg font-extrabold leading-5">{part(d, 'day')}</span>
               <span className="block text-[11px] font-semibold leading-4">{part(d, 'month')}</span>
               {blocks.some((b) => b.tarih === d) && <span aria-hidden className="mx-auto mt-1 block size-1.5 rounded-full bg-[#EF4444]" />}
@@ -113,8 +114,8 @@ export default function PanelClosedHours({ service, blocks, busy, onClose, onOpe
           >
             <div>
               <div className="flex items-center justify-between">
-                <span className="text-sm lg:text-base font-medium text-th-fg-sub">Başlangıç</span>
-                <button type="button" className="min-h-11 lg:min-h-12 px-2 text-sm lg:text-base font-bold underline disabled:opacity-50" disabled={busy}
+                <span className="text-sm lg:text-base font-medium text-th-fg-sub max-lg:text-xs max-lg:font-bold">Başlangıç</span>
+                <button type="button" className="min-h-11 lg:min-h-12 px-2 text-sm lg:text-base font-bold underline disabled:opacity-50 max-lg:px-0 max-lg:text-[13px]" disabled={busy}
                   onClick={() => { setStart(clock(range.open)); setEnd(clock(range.close)) }}>
                   Tüm günü kapat
                 </button>
@@ -130,7 +131,7 @@ export default function PanelClosedHours({ service, blocks, busy, onClose, onOpe
             </div>
             {baslangic && (
               <div>
-                <span className="text-sm lg:text-base font-medium text-th-fg-sub">Bitiş</span>
+                <span className="text-sm lg:text-base font-medium text-th-fg-sub max-lg:text-xs max-lg:font-bold">Bitiş</span>
                 <div {...radioGroupProps()} role="radiogroup" aria-label="Bitiş" className="mt-1 flex gap-2 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible">
                   {ends.map((s) => (
                     <Radio key={s} value={s} checked={s === bitis} disabled={busy} label={'Bitiş ' + s} onPick={setEnd}>
@@ -140,12 +141,13 @@ export default function PanelClosedHours({ service, blocks, busy, onClose, onOpe
                 </div>
               </div>
             )}
-            <label>
+            <label className="max-lg:!text-xs max-lg:!font-bold">
               Not (isteğe bağlı, yalnız siz görürsünüz)
-              <input className={field + ' lg:min-h-12 lg:text-base'} value={aciklama} onChange={(e) => setNote(e.target.value)} maxLength={120}
+              <input className={field + ' max-lg:rounded-[14px] max-lg:!mt-2 max-lg:bg-[#FAFBFC] max-lg:font-normal lg:min-h-12 lg:text-base'} value={aciklama} onChange={(e) => setNote(e.target.value)} maxLength={120}
                 placeholder="Örn. telefonla gelen müşteri, öğle arası" />
             </label>
-            <button disabled={busy || !baslangic || !bitis} className={btn}>
+            <button disabled={busy || !baslangic || !bitis} className={btn + ' max-lg:min-h-[50px] max-lg:w-full max-lg:gap-2 max-lg:rounded-2xl max-lg:text-[15px] max-lg:font-extrabold'}>
+              <MciLockOutline aria-hidden size={18} className="lg:hidden" />
               {baslangic && bitis ? `${baslangic}–${bitis} arasını kapat` : 'Saat aralığı seçin'}
             </button>
           </form>
@@ -153,32 +155,32 @@ export default function PanelClosedHours({ service, blocks, busy, onClose, onOpe
       </section>
     </div>
     <div>
-      <h2 className="font-bold">Kapalı saatleriniz</h2>
+      <h2 className="font-bold max-lg:mb-2.5 max-lg:!text-base max-lg:!font-extrabold">Kapalı saatleriniz</h2>
       {groups.length === 0 ? (
-        <section className={panel + ' lg:p-5'}>
-          <div className="flex items-center gap-2.5 rounded-xl bg-[#ECFDF5] p-3 dark:bg-emerald-500/10">
-            <LockOpen aria-hidden className="size-5 text-emerald-700 dark:text-emerald-400" />
+        <section className={panel + ' max-lg:rounded-[20px] lg:p-5'}>
+          <div className="flex items-center gap-2.5 rounded-xl bg-[#ECFDF5] p-3 dark:bg-emerald-500/10 max-lg:gap-3 max-lg:bg-transparent max-lg:p-0">
+            <MciLockOpenVariantOutline aria-hidden className="size-5 shrink-0 max-lg:size-[22px] text-emerald-700 dark:text-emerald-400" />
             <div className="min-w-0">
-              <strong className="block font-bold">Kapalı saatiniz yok</strong>
-              <span className="text-sm lg:text-base text-th-fg-sub">Çalışma saatlerinizin tamamı randevuya açık.</span>
+              <strong className="block font-bold max-lg:text-sm">Kapalı saatiniz yok</strong>
+              <span className="text-sm lg:text-base text-th-fg-sub max-lg:block max-lg:text-xs">Çalışma saatlerinizin tamamı randevuya açık.</span>
             </div>
           </div>
         </section>
       ) : (
         <div className="space-y-3">
           {groups.map((g) => (
-            <section key={g.tarih} className={panel + ' !space-y-0 !p-0'}>
-              <strong className="block px-4 py-3">{dayLabel(g.tarih)}</strong>
+            <section key={g.tarih} className={panel + ' !space-y-0 !p-0 max-lg:rounded-[20px]'}>
+              <strong className="block px-4 py-3 max-lg:pb-1.5 max-lg:pt-3.5 max-lg:text-[13px] max-lg:font-extrabold">{dayLabel(g.tarih)}</strong>
               {g.rows.map((b) => (
                 <div key={b.id} className="flex items-center gap-3 border-t border-th-border/10 px-4 py-3">
-                  <span className="grid size-9 shrink-0 place-items-center">
-                    <Lock aria-hidden className="size-6 text-red-600 dark:text-red-400" />
+                  <span className="grid size-9 shrink-0 place-items-center max-lg:size-5">
+                    <MciLock aria-hidden className="size-6 max-lg:size-4 text-red-600 dark:text-red-400" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block font-bold">{b.baslangic} – {b.bitis}</span>
-                    <span className="block truncate text-sm lg:text-base text-th-fg-sub">{blockLabel(b)}</span>
+                    <span className="block font-bold max-lg:text-[15px] max-lg:font-extrabold">{b.baslangic} – {b.bitis}</span>
+                    <span className="block truncate text-sm lg:text-base text-th-fg-sub max-lg:text-xs">{blockLabel(b)}</span>
                   </span>
-                  <button type="button" className="min-h-11 lg:min-h-12 rounded-xl border border-th-border/40 px-4 font-semibold disabled:opacity-50 lg:px-5"
+                  <button type="button" className="min-h-11 lg:min-h-12 rounded-xl border border-th-border/40 px-4 font-semibold disabled:opacity-50 max-lg:border-mobile-line max-lg:bg-[#FAFBFC] max-lg:text-[13px] max-lg:font-bold dark:border-th-border/40 dark:bg-transparent lg:px-5"
                     disabled={busy} onClick={() => {
                       say({
                         title: 'Saati yeniden aç',

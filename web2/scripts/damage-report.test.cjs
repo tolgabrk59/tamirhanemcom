@@ -746,9 +746,11 @@ test('DamageReport card shows server status over a stale local note and the list
   )
   // While unresolved the list swaps Yeniden Al for a functional İnceleme button; resolved gives Yeniden Al back.
   assert.match(list, /if \(damage && !damage\.isResolved\) return <DamageReview/)
-  assert.match(list, /return <Link[^\n]*href=\{'\/randevu\?serviceId=' \+ a\.serviceId[^\n]*\n[^\n]*\n\s+Yeniden Al/)
+  // Phone parity: the link is a card button too (DUGME, its Ion refresh icon below lg); the href and the word are unchanged.
+  assert.match(list, /return <Link[^\n]*href=\{'\/randevu\?serviceId=' \+ a\.serviceId[^\n]*\n[^\n]*\n\s+\{pastView \? <IonRefresh[^\n]*Yeniden Al\n/)
   const review = list.slice(list.indexOf('function DamageReview('), list.indexOf('const terminal ='))
-  assert.match(review, /<button type="button" className=\{plain \? btn \+ plainLg : btn\} aria-expanded=\{open\} onClick=\{\(\) => setOpen\(value => !value\)\}>/)
+  // Phone parity: the same toggle as a card button (DUGME, blue tone) with its Ion shield icon below lg.
+  assert.match(review, /<button type="button" className=\{\(plain \? btn \+ plainLg : btn\) \+ DUGME \+ RENK\.mavi\} aria-expanded=\{open\} onClick=\{\(\) => setOpen\(value => !value\)\}>/)
   assert.match(review, /Kalan süre: \$\{status\.remainingLabel\}/)
   assert.match(review, /status\.isDisputed \? 'İtiraz İncelemede' : expired \? 'Yanıt Süresi Doldu' : 'İnceleme Süreci'/)
   assert.match(review, /Servisin maksimum yanıt süresi doldu\./)

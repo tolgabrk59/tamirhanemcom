@@ -1,7 +1,7 @@
 'use client'
 // Mobile reference: frontend/components/carwash/UcretsizHakModali.tsx.
 import Link from 'next/link'
-import { Gift } from '@/components/icons'
+import { IonArrowForward, IonClose, IonShieldCheckmark, MciCarWash, MciCheckDecagram, MciGiftOpen, MciInformationOutline, MciMapMarkerMultiple, MciMapMarkerPath, MciTimerSand } from '@/components/icons/mobil'
 import { useCallback, useEffect, useState } from 'react'
 
 export type ActiveRight = {
@@ -117,10 +117,10 @@ export default function TelafiReminder({ active }: { active: ActiveRight }) {
             onClick={defer}
             className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-white/70 text-lg leading-none"
           >
-            ×
+            <IonClose size={16} aria-hidden />
           </button>
           <div aria-hidden="true" className="mx-auto flex h-14 w-14 items-center justify-center">
-            <Gift size={44} />
+            <MciGiftOpen size={44} />
           </div>
           <h2 id="telafi-reminder-title" className="mt-2 text-lg font-semibold">
             Ücretsiz randevu hakkınız var
@@ -138,6 +138,7 @@ export default function TelafiReminder({ active }: { active: ActiveRight }) {
               {right.all ? 'GEÇERLİ OLDUĞU YER' : 'SERVİS'}
             </p>
             <p className="truncate text-sm font-semibold">
+              {right.all ? <MciMapMarkerMultiple size={16} className="mr-1.5 inline" aria-hidden /> : <MciCarWash size={16} className="mr-1.5 inline" aria-hidden />}
               {right.all ? 'Tüm oto yıkamalar' : right.service}
             </p>
             {right.services.length > 0 && (
@@ -145,9 +146,9 @@ export default function TelafiReminder({ active }: { active: ActiveRight }) {
                 {right.services.slice(0, 3).map((name) => (
                   <span
                     key={name}
-                    className="rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[11px] font-medium text-[#047857]"
+                    className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-2 py-0.5 text-[11px] font-medium text-[#047857]"
                   >
-                    ✓ {name}
+                    <MciCheckDecagram size={11} aria-hidden /> {name}
                   </span>
                 ))}
               </div>
@@ -173,13 +174,13 @@ export default function TelafiReminder({ active }: { active: ActiveRight }) {
             {time && (
               <span
                 className={
-                  'rounded-full border px-2 py-1 text-[11px] font-semibold ' +
+                  'inline-flex items-center gap-1 rounded-full border px-2 py-1 text-[11px] font-semibold ' +
                   (time.urgent
                     ? 'border-[#FECACA] bg-[#FEF2F2] text-[#DC2626]'
                     : 'border-[#FDE7A7] bg-[#FFF8E1] text-[#B7791F]')
                 }
               >
-                ⏳ {time.text}
+                <MciTimerSand size={11} aria-hidden /> {time.text}
               </span>
             )}
           </div>
@@ -187,6 +188,7 @@ export default function TelafiReminder({ active }: { active: ActiveRight }) {
 
         {(right.all || right.source !== 'gec_iptal') && (
           <p className="mx-4 mt-3 rounded-xl bg-[#F3F8FF] px-3 py-2 text-xs leading-relaxed text-[#64748B]">
+            <MciInformationOutline size={14} className="mr-1.5 inline text-[#3B82F6]" aria-hidden />
             {right.source !== 'gec_iptal' && !right.all ? (
               <>
                 Farklı hizmette <strong className="text-[#5A5A5A]">{money(right.credit)}</strong>{' '}
@@ -211,17 +213,17 @@ export default function TelafiReminder({ active }: { active: ActiveRight }) {
           <Link
             href={sameHref}
             onClick={close}
-            className="flex h-12 items-center justify-center rounded-full bg-gradient-to-br from-[#FFD54A] via-[#FFC507] to-[#FFB300] text-sm font-semibold text-[#5A5A5A] shadow-md"
+            className="flex h-12 items-center justify-center gap-2 rounded-full bg-gradient-to-br from-[#FFD54A] via-[#FFC507] to-[#FFB300] text-sm font-semibold text-[#5A5A5A] shadow-md"
           >
-            {right.all ? 'Aynı Serviste Kullan' : 'Ücretsiz Hakkımı Kullan'} →
+            {right.all ? 'Aynı Serviste Kullan' : 'Ücretsiz Hakkımı Kullan'} <IonArrowForward size={14} aria-hidden />
           </Link>
           {right.all && (
             <Link
               href={'/randevu?telafi=' + right.id}
               onClick={close}
-              className="mt-2 flex h-11 items-center justify-center rounded-full border border-[#CFE0FB] bg-[#F3F8FF] text-sm font-semibold text-[#2563EB]"
+              className="mt-2 flex h-11 items-center justify-center gap-1.5 rounded-full border border-[#CFE0FB] bg-[#F3F8FF] text-sm font-semibold text-[#2563EB]"
             >
-              Başka Serviste Kullan
+              <MciMapMarkerPath size={15} aria-hidden /> Başka Serviste Kullan
             </Link>
           )}
           <button
@@ -232,6 +234,7 @@ export default function TelafiReminder({ active }: { active: ActiveRight }) {
             Hayır, farklı bir randevu alacağım
           </button>
           <p className="text-center text-[10px] text-[#94A3B8]">
+            <IonShieldCheckmark size={10} className="mr-1 inline" aria-hidden />
             Hakkınız süresi dolana kadar Randevularım’da saklanır.
           </p>
         </div>

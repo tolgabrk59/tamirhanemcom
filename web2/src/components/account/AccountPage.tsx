@@ -1,7 +1,8 @@
 'use client'
 import { useCallback, useEffect, useState, type ComponentType, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, type LucideIcon } from '@/components/icons'
+import type { LucideIcon } from '@/components/icons'
+import { MciArrowLeft } from '@/components/icons/mobil'
 import { api } from '@/lib/mobil'
 import { cn } from '@/lib/utils'
 import PanelBack from '@/components/panel/PanelBack'
@@ -41,12 +42,13 @@ export default function AccountPage({ title, subtitle, back = true, onBack, acti
         <div data-panel-title="" className={cn('flex items-center gap-3', PHONE_BAR, PHONE_BLEED, phonePullTop((className ?? '').split(/\s+/)))}>
           {/* The app's round Geri on the phone (the same go: onBack, the fixed href, or the shared helper); from lg the arrow. */}
           <button type="button" onClick={go} aria-label="Geri" className={PHONE_BACK}>
-            <ArrowLeft size={20} />
+            <MciArrowLeft size={24} aria-hidden />
           </button>
           {back && <PanelBack onClick={go} />}
           <div className={cn('min-w-0 flex-1', PHONE_TITLE_BLOCK)}>
             <h1 className={cn('font-display text-2xl lg:text-3xl font-extrabold tracking-tight text-th-fg lg:truncate', PHONE_H1, 'max-lg:text-[#4A4A4A]')}>{title}</h1>
-            {subtitle && <p className={cn('text-sm lg:text-base text-th-fg-sub', PHONE_SUB, 'max-lg:text-[#4A4A4A]')}>{subtitle}</p>}
+            {/* "!": [data-account-panel] p in globals.css outranks a plain utility, which left the desktop line at 14px. */}
+            {subtitle && <p className={cn('text-sm lg:!text-base !text-th-fg-sub', PHONE_SUB, 'max-lg:!text-[#4A4A4A]')}>{subtitle}</p>}
           </div>
           {actions && <div data-panel-actions="" className={cn('flex items-center gap-2 ml-auto', PHONE_ACTIONS)}>{actions}</div>}
         </div>
@@ -77,7 +79,7 @@ export function AccountPhoto({ src, icon: Icon, className }: { src?: string | nu
   return src && src !== broken
     // eslint-disable-next-line @next/next/no-img-element
     ? <img src={src} alt="" loading="lazy" onError={() => setBroken(src)} className={cn(box, 'object-cover')} />
-    : <span aria-hidden data-photo-placeholder className={cn(box, 'flex items-center justify-center bg-white text-th-fg icon-accent dark:bg-th-bg')}><Icon className="size-1/2" /></span>
+    : <span aria-hidden data-photo-placeholder className={cn(box, 'flex items-center justify-center bg-white text-th-fg dark:bg-th-bg')}><Icon className="size-1/2" /></span>
 }
 
 type Stat = { icon: ComponentType<{ className?: string }>; tone: string; value: string | number; label: string }
@@ -93,9 +95,9 @@ export function ProfileSummary({ name, image, icon, subtitle, stats, children }:
 }) {
   const line = 'border-[rgba(255,213,102,0.45)] dark:border-brand-500/20'
   return (
-    <section aria-label="Profil Özeti" className="rounded-2xl border border-[rgba(255,213,102,0.35)] bg-[rgba(255,244,214,0.9)] p-4 shadow-[0_8px_20px_rgba(255,197,7,0.12)] dark:border-brand-500/20 dark:bg-brand-500/10">
+    <section aria-label="Profil Özeti" className="rounded-[18px] border border-[rgba(255,213,102,0.35)] bg-[rgba(255,244,214,0.9)] p-4 shadow-[0_8px_20px_rgba(255,197,7,0.12)] lg:rounded-2xl dark:border-brand-500/20 dark:bg-brand-500/10">
       <h2 className="mb-2.5 !text-sm !font-bold !text-amber-500">Profil Özeti</h2>
-      <div className="flex flex-col items-center gap-1 text-center">
+      <div className="flex flex-col items-center gap-2 text-center lg:gap-1">
         <AccountPhoto src={image} icon={icon} className="mb-1 size-12 border-brand-500/60" />
         <p className="max-w-full break-words !text-[15px] !font-bold !text-th-fg">{name}</p>
         <p className="!text-xs !font-medium !text-th-fg-sub">{subtitle}</p>
@@ -119,7 +121,7 @@ export function ProfileSummary({ name, image, icon, subtitle, stats, children }:
 /** Mobile green list section around the white rows; from lg the ground is the card colour and only the title stays green (a darker one: 4.5:1 on white). */
 export function ListSection({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section aria-label={title} className="min-w-0 rounded-2xl border border-emerald-500/30 bg-[rgba(220,252,231,0.95)] px-4 py-3.5 shadow-[0_8px_18px_rgba(16,185,129,0.08)] dark:bg-emerald-500/10 lg:border-th-border/10 lg:bg-white lg:shadow-sm lg:dark:bg-th-bg">
+    <section aria-label={title} className="min-w-0 rounded-[18px] border border-emerald-500/30 bg-[rgba(220,252,231,0.95)] px-4 py-3.5 shadow-[0_8px_18px_rgba(16,185,129,0.08)] dark:bg-emerald-500/10 lg:rounded-2xl lg:border-th-border/10 lg:bg-white lg:shadow-sm lg:dark:bg-th-bg">
       <h2 className="mb-3 !text-[15px] !font-bold !text-emerald-500 lg:!text-emerald-700 lg:dark:!text-emerald-400">{title}</h2>
       {children}
     </section>

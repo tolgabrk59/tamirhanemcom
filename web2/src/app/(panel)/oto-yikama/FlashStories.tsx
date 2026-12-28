@@ -1,7 +1,8 @@
 'use client'
 /* eslint-disable @next/next/no-img-element */
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react'
-import { ArrowRight, Clock, Gift, Info, List, Medal, Pause, Play, Store, Tag, X, Zap } from '@/components/icons'
+import { List, Pause, Play } from '@/components/icons'
+import { MciArrowRight, MciClock, MciClose, MciFlash, MciGift, MciInformationOutline, MciMedal, MciStore, MciTag } from '@/components/icons/mobil'
 import { useHomePanel } from '@/components/layout/useHomePanel'
 import { api, token } from '@/lib/mobil'
 import { useCampaignGate } from '@/lib/useCampaignGate'
@@ -12,13 +13,13 @@ import type { RoundData } from './HomeCards'
 import { Loader } from '@/components/shared/Loader'
 import styles from './FlashStories.module.css'
 
-const icons = {first_wash:Gift,loyalty:Medal,happy_hours:Clock,vip_package:Tag}
+const icons = {first_wash:MciGift,loyalty:MciMedal,happy_hours:MciClock,vip_package:MciTag}
 const colors = {first_wash:['#FF6B6B','#FF8E53'],loyalty:['#667eea','#764ba2'],happy_hours:['#11998e','#38ef7d'],vip_package:['#F093FB','#F5576C']}
 type Props = {rounds:RoundData[]; ctx:CampaignContext|null}
 
 function RoundFace({data,type,label,count}:{data?:RoundData;type:string;label:string;count:number}) {
   const kind=type as keyof typeof icons
-  const Icon=icons[kind] || Tag
+  const Icon=icons[kind] || MciTag
   const palette=data?.gradientColors || colors[kind] || colors.first_wash
   const [failed,fail]=useState<string[]>([])
   const photos=new Map<number,string>()
@@ -29,7 +30,7 @@ function RoundFace({data,type,label,count}:{data?:RoundData;type:string;label:st
   return <span aria-hidden className={styles.ring}>
     <span className={styles.border} style={{background:'linear-gradient(45deg,'+palette.join(',')+','+palette[0]+')'}}/>
     <span className={styles.face}>
-      {!photos.size ? <><Icon size={21}/>{label}</> : <>
+      {!photos.size ? <><Icon size={20}/>{label}</> : <>
         {Array.from(photos,([id,url])=><img key={id} alt="" src={url} referrerPolicy="no-referrer"
           className={photos.size===1?styles.single:styles.avatar} onError={()=>fail(previous=>[...previous,url])}/>)}
         {photos.size>1 && <span className={styles.extra}>+{count>3?count-3:count}</span>}
@@ -85,8 +86,8 @@ export default function FlashStories({rounds,ctx}:Props) {
       if (active.current===controller) {active.current=null;setBusy('')}
     }
   }
-  return <section className="section-container mb-10" aria-label="Flaş İndirimler">
-    <h2 className="flex items-center gap-2 text-lg font-display font-bold text-th-fg mb-3"><Zap size={20} className="text-th-fg icon-accent"/>Flaş İndirimler</h2>
+  return <section className="section-container mb-[22px] lg:mb-10" aria-label="Flaş İndirimler">
+    <h2 className="flex items-center gap-2 text-[17px] lg:text-lg font-display font-bold text-th-fg mb-2.5 lg:mb-3"><MciFlash size={20} className="text-[#FFB800]" aria-hidden/>Flaş İndirimler</h2>
     <div className={styles.rounds}>
       {displayRounds(rounds).map(r=>
         <button type="button" key={r.id} aria-label={r.subtitle} aria-haspopup="dialog" disabled={!!busy}
@@ -104,7 +105,7 @@ function Artwork({story}:{story:Story}) {
   const [failed,fail]=useState(false)
   const url=story.background || story.image
   const text=storyText(story)
-  const Icon=icons[story.campaignType as keyof typeof icons] || Tag
+  const Icon=icons[story.campaignType as keyof typeof icons] || MciTag
   const vehicle=story.prices?.vehicle
   return <div className={styles.artwork} style={{background:'linear-gradient(155deg,'+story.gradient.join(',')+')'}}>
     {url && !failed && <img alt="" src={url} draggable={false} referrerPolicy="no-referrer" className={styles.cover} onError={()=>fail(true)}/>}
@@ -114,7 +115,7 @@ function Artwork({story}:{story:Story}) {
         <span className={styles.badge}><Icon size={16}/>{text.badge}</span>
         <h3>{story.title}</h3>
         {story.description && <p>{story.description}</p>}
-        <div className={styles.description}><Info size={16}/><span>{text.description}</span></div>
+        <div className={styles.description}><MciInformationOutline size={16}/><span>{text.description}</span></div>
       </div>
       <div className={styles.bottom}>
         {!!text.services.length && <div className={styles.tags}>
@@ -128,7 +129,7 @@ function Artwork({story}:{story:Story}) {
         </div>
       </div>
     </div> : (!url || failed) && <div className={styles.fallback}>
-      <Icon size={112} strokeWidth={1.5}/><h3>{story.title}</h3><strong>{text.fallback}</strong>
+      <Icon size={120}/><h3>{story.title}</h3><strong>{text.fallback}</strong>
     </div>}
   </div>
 }
@@ -263,7 +264,7 @@ function Viewer({stories,ctx,close}:ViewerProps) {
         <div className={styles.toolbar}>
           <span className={styles.logo}>{story.service?.image && story.service.image!==logoError
             ? <img alt="" src={story.service.image} onError={e=>setLogoError(e.currentTarget.src)} referrerPolicy="no-referrer"/>
-            : <Store size={20}/>}</span>
+            : <MciStore size={20}/>}</span>
           <div className={styles.business} aria-live="polite">
             <strong>{story.service?.name || 'Servis'} <small>{storyAge(story.createdAt,now)}</small></strong>
             <span>{text.type} · {index+1}/{stories.length}</span>
@@ -271,7 +272,7 @@ function Viewer({stories,ctx,close}:ViewerProps) {
           </div>
           <button type="button" ref={listButton} aria-label={listing?'Hikâyeye dön':'Kampanya listesi'} aria-expanded={listing} onClick={()=>list(!listing)}><List/></button>
           <button type="button" disabled={listing} aria-label={paused?'Oynat':'Duraklat'} onClick={()=>pause(v=>!v)}>{paused?<Play/>:<Pause/>}</button>
-          <button type="button" aria-label="Kapat" onClick={()=>dismiss()}><X/></button>
+          <button type="button" aria-label="Kapat" onClick={()=>dismiss()}><MciClose/></button>
         </div>
       </header>
       {listing && <div className={styles.list}>
@@ -289,7 +290,7 @@ function Viewer({stories,ctx,close}:ViewerProps) {
           ? <button type="button" onClick={()=>refresh(v=>v+1)}>Tekrar dene</button>
           : gate.busy!=null
             ? <button type="button" disabled aria-busy>Kontrol ediliyor…</button>
-            : <button type="button" disabled={!!reason || !!refusal} onClick={book}>Randevu Al <ArrowRight size={20}/></button>}
+            : <button type="button" disabled={!!reason || !!refusal} onClick={book}>Randevu Al <MciArrowRight size={20}/></button>}
       </footer>}
     </div>
   </dialog>
