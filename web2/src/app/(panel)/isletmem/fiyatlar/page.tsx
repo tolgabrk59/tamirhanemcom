@@ -2,8 +2,8 @@
 
 import { Fragment, useEffect, useRef, useState } from 'react'
 import {
-  Armchair, BriefcaseMedical, Car, Check, ChevronDown, CircleDot, CirclePlus, Clock, Cog, Copy, Droplet, Droplets, Flashlight, Info, Layers, Leaf, Palette, PanelTop,
-  ShieldCheck, Sparkles, Wand2, type LucideIcon,
+  Armchair, Bath, BriefcaseMedical, Car, Check, ChevronDown, CircleDot, CirclePlus, Clock, Cog, Copy, Droplet, Droplets, Flashlight, Info, Layers, Leaf, Paintbrush, Palette, PanelTop,
+  ShieldCheck, type LucideIcon,
 } from '@/components/icons'
 import BottomSheet from '@/components/panel/BottomSheet'
 import { amountInput, amountText, editedPricing, parseAmount, pricingForAll, pricingWithout, type Pricing } from '@/lib/businessRules'
@@ -16,8 +16,8 @@ import { BusinessPage, ServiceGate, useBusiness, useRouteData } from '../Busines
 const VEHICLES = [['otomobil', 'Otomobil', '🚗'], ['suv', 'SUV', '🚘'], ['minibus', 'Minibüs', '🚐'], ['pickup', 'Pickup', '🛻']] as const
 const TYPES = VEHICLES.map(([type]) => type)
 const ICONS: Record<string, LucideIcon> = {
-  dis_yikama: Droplet, ic_temizlik: Car, ic_dis_yikama: Droplets, detayli_temizlik: Sparkles, motor_yikama: Cog, koltuk_yikama: Armchair, tavan_doseme: Layers,
-  jant_temizligi: CircleDot, far_parlatma: Flashlight, pasta_cila: Wand2, seramik_kaplama: ShieldCheck, boya_koruma: Palette, cam_filmi: PanelTop,
+  dis_yikama: Droplet, ic_temizlik: Car, ic_dis_yikama: Droplets, detayli_temizlik: Bath, motor_yikama: Cog, koltuk_yikama: Armchair, tavan_doseme: Layers,
+  jant_temizligi: CircleDot, far_parlatma: Flashlight, pasta_cila: Paintbrush, seramik_kaplama: ShieldCheck, boya_koruma: Palette, cam_filmi: PanelTop,
   koku_giderme: Leaf, antibakteriyel: BriefcaseMedical,
 }
 const changed = (set: Set<string>, key: string, add: boolean) => {
@@ -165,8 +165,8 @@ export default function Prices() {
                   <button type="button" aria-expanded={selected ? open : undefined} disabled={busy}
                     onClick={() => selected ? setExpanded(old => changed(old, key, !open)) : choose(key)}
                     className="flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-xl px-1 text-left">
-                    <span className={cn('grid size-10 shrink-0 place-items-center rounded-xl', selected ? 'bg-mobile-icon text-mobile-ink' : 'bg-black/5 text-th-fg-sub dark:bg-white/10')}>
-                      <Icon aria-hidden className="size-5" />
+                    <span className={cn('grid size-10 shrink-0 place-items-center', selected ? 'text-th-fg icon-accent' : 'text-th-fg-sub')}>
+                      <Icon aria-hidden className="size-7" />
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className={cn('block text-sm lg:text-base font-semibold', selected ? 'text-th-fg' : 'text-th-fg-sub')}>{label}</span>

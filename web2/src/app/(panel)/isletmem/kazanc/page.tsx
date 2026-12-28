@@ -148,7 +148,7 @@ export default function Earnings() {
       {(mode === 'error' || (on && modeFailed)) && failure('Ödeme ayarları doğrulanamadı. Kazançları yenileyin.')}
       {mode === 'lead_gen' && (
         <section className={cn(panel, 'mx-auto max-w-xl space-y-4 py-10 text-center')}>
-          <span aria-hidden className="mx-auto grid size-24 place-items-center rounded-full bg-gradient-to-br from-[#FFD32E] to-[#FFC507] text-mobile-ink"><Hand size={48} /></span>
+          <span aria-hidden className="mx-auto grid size-24 place-items-center text-th-fg icon-accent"><Hand size={64} /></span>
           <h2>Ödeme Takibi</h2>
           <p>Online ödeme şu an kapalı. Randevu başına komisyon alınmıyor; ay sonunda fatura kesilir.</p>
           <Link href="/isletmem" className={btn}>Ana Sayfaya Dön</Link>
@@ -194,11 +194,11 @@ function Summary({ pending, records, onPending }: { pending: PendingRow[]; recor
   const minimum = estimates.reduce((sum, item) => sum + item.minimum, 0)
   const { total, pending: waiting, paid, commission } = settlementTotals(records)
   const share = total > 0 ? Math.min(100, Math.round(paid / total * 100)) : 0
-  const boxes: [string, number, LucideIcon, string][] = [
-    ['Toplam Hakediş', total, Wallet, 'bg-sky-500/15 text-sky-700 dark:text-sky-300'],
-    ['Aktarım Bekleyen', waiting, Clock, 'bg-amber-500/15 text-amber-700 dark:text-amber-300'],
-    ['Aktarılan', paid, CircleCheck, 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'],
-    ['Platform Payı', commission, Percent, 'bg-slate-500/15 text-slate-700 dark:text-slate-300'],
+  const boxes: [string, number, LucideIcon][] = [
+    ['Toplam Hakediş', total, Wallet],
+    ['Aktarım Bekleyen', waiting, Clock],
+    ['Aktarılan', paid, CircleCheck],
+    ['Platform Payı', commission, Percent],
   ]
   return (
     <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
@@ -221,9 +221,9 @@ function Summary({ pending, records, onPending }: { pending: PendingRow[]; recor
       <section aria-labelledby="earnings-summary" className="space-y-3">
         <h2 id="earnings-summary">Kazanç Özeti</h2>
         <dl className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-2">
-          {boxes.map(([label, value, Icon, tone]) => (
+          {boxes.map(([label, value, Icon]) => (
             <div key={label} className={cn(panel, 'min-w-0 space-y-1 lg:p-5')}>
-              <span aria-hidden className={cn('grid size-9 place-items-center rounded-xl', tone)}><Icon size={18} /></span>
+              <span aria-hidden className="flex h-9 items-center text-th-fg icon-accent"><Icon size={28} /></span>
               <dt className="text-xs lg:text-sm text-th-fg-sub">{label}</dt>
               <dd className="break-words font-bold tabular-nums">{money(value)}</dd>
             </div>
@@ -232,7 +232,7 @@ function Summary({ pending, records, onPending }: { pending: PendingRow[]; recor
       </section>
       {pending.length > 0 && (
         <button type="button" onClick={onPending} className={cn(focus, panel, 'flex w-full items-center gap-3 space-y-0 text-left hover:border-brand-500 lg:col-span-2 lg:p-5')}>
-          <CalendarClock aria-hidden size={24} className="shrink-0" />
+          <CalendarClock aria-hidden size={28} className="shrink-0 text-th-fg icon-accent" />
           <span className="min-w-0 flex-1"><strong className="block">{pending.length} Bekleyen Randevu</strong><span className="block text-sm lg:text-base text-th-fg-sub">Detaylar için tıklayın</span></span>
           <ArrowRight aria-hidden size={18} className="shrink-0" />
         </button>

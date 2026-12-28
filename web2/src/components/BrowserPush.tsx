@@ -1,6 +1,6 @@
 'use client'
 import {useEffect,useState} from 'react'
-import {BellRing,Check} from '@/components/icons'
+import {BellRing,CircleCheck} from '@/components/icons'
 import {api,mobileButton,panel,token} from '@/lib/mobil'
 
 const ownerKey='th-browser-push-owner'
@@ -113,7 +113,7 @@ export function BrowserPush({id,onSubscription,tag}:{id:number;onSubscription?:(
   }
   const retryButton=message==='Bildirim servisine ulaşılamadı.'&&<button type="button" className="min-h-11 underline" onClick={()=>{setMessage('');setRetry(v=>v+1)}}>Tekrar dene</button>
   if(onSubscription)return <div data-suggestion="bildirim" className="flex flex-wrap items-center gap-3 border-t border-th-border/10 pt-3">
-    <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#7DD3FC] to-[#0EA5E9] text-white">{enabled?<Check size={20}/>:<BellRing size={20}/>}</span>
+    <span aria-hidden className={'grid size-10 shrink-0 place-items-center '+(enabled?'text-emerald-600 dark:text-emerald-400':'text-th-fg icon-accent')}>{enabled?<CircleCheck size={28}/>:<BellRing size={28}/>}</span>
     <div className="min-w-40 flex-1">
       {tag&&<span className="block text-xs font-bold tracking-wide text-th-fg-sub">{enabled?'TAMAMLANDI':tag}</span>}
       <strong>Bildirimleri açın</strong>

@@ -9,13 +9,14 @@ import { cn } from '@/lib/utils'
 
 type Flow = ReturnType<typeof flowCounts>
 type State = 'done' | 'ongoing' | 'due' | 'next' | 'future' | 'closed'
-const STATES: Record<State, { fill: string; pill: string; border: string; Icon: LucideIcon }> = {
-  done: { fill: 'from-[#6EE7B7] to-[#10B981]', pill: '', border: '', Icon: Check },
-  ongoing: { fill: 'from-[#7DD3FC] to-[#0EA5E9]', pill: 'bg-sky-50 text-sky-800 dark:bg-sky-500/15 dark:text-sky-300', border: 'border-sky-500', Icon: CarFront },
-  due: { fill: 'from-[#FCD34D] to-[#F59E0B]', pill: 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300', border: 'border-amber-500', Icon: BellRing },
-  next: { fill: 'from-[#FFE27A] to-[#FFC507]', pill: 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300', border: 'border-[#FFC507]', Icon: Timer },
-  future: { fill: 'from-[#BFDBFE] to-[#3B82F6]', pill: 'bg-blue-50 text-blue-800 dark:bg-blue-500/15 dark:text-blue-300', border: 'border-mobile-line dark:border-th-border/30', Icon: Clock },
-  closed: { fill: 'from-[#CBD5E1] to-[#94A3B8]', pill: '', border: 'border-mobile-line dark:border-th-border/30', Icon: Lock },
+/** icon: the colour of the bare icon; solid: the bar and the tag of a card, for the states that draw them. */
+const STATES: Record<State, { icon: string; solid: string; pill: string; border: string; Icon: LucideIcon }> = {
+  done: { icon: 'text-emerald-600 dark:text-emerald-400', solid: 'bg-[#10B981]', pill: '', border: '', Icon: Check },
+  ongoing: { icon: 'text-sky-600 dark:text-sky-400', solid: 'bg-[#0EA5E9]', pill: 'bg-sky-50 text-sky-800 dark:bg-sky-500/15 dark:text-sky-300', border: 'border-sky-500', Icon: CarFront },
+  due: { icon: 'text-amber-700 dark:text-amber-400', solid: 'bg-[#F59E0B]', pill: 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300', border: 'border-amber-500', Icon: BellRing },
+  next: { icon: 'text-th-fg icon-accent', solid: 'bg-[#FFC507]', pill: 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300', border: 'border-[#FFC507]', Icon: Timer },
+  future: { icon: 'text-blue-600 dark:text-blue-400', solid: '', pill: 'bg-blue-50 text-blue-800 dark:bg-blue-500/15 dark:text-blue-300', border: 'border-mobile-line dark:border-th-border/30', Icon: Clock },
+  closed: { icon: 'text-th-fg-sub', solid: '', pill: '', border: 'border-mobile-line dark:border-th-border/30', Icon: Lock },
 }
 const focus = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500'
 const time = (date: Date) => date.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
@@ -71,10 +72,10 @@ export default function PanelFlow({ flow, now, hoursState }: { flow: Flow; now: 
           {flow.today > 0 && <>
             <ul className="grid grid-cols-3 gap-2">
               {counters.map(([count, text, state]) => {
-                const { fill, Icon } = STATES[state]
+                const { icon, Icon } = STATES[state]
                 return (
                   <li key={text} className="flex flex-wrap items-center justify-center gap-1.5 rounded-xl bg-white/80 px-1 py-2 text-xs lg:text-sm dark:bg-th-overlay/[0.06]">
-                    <span aria-hidden className={cn('grid size-6 place-items-center rounded-lg bg-gradient-to-br text-white', fill)}><Icon size={13} /></span>
+                    <span aria-hidden className={cn('grid size-6 place-items-center', icon)}><Icon size={20} /></span>
                     <span><b className="text-sm lg:text-base">{count}</b> {text}</span>
                   </li>
                 )
@@ -83,7 +84,7 @@ export default function PanelFlow({ flow, now, hoursState }: { flow: Flow; now: 
             <div className="flex items-center gap-3">
               <div role="progressbar" aria-label="Tamamlanan randevular" aria-valuemin={0} aria-valuemax={flow.today} aria-valuenow={flow.finished} className="flex h-2 flex-1 gap-1">
                 {states.map((state, i) => state !== 'closed' && (
-                  <span key={i} className={cn('flex-1 rounded-full', state === 'done' || state === 'ongoing' || state === 'due' ? 'bg-gradient-to-r ' + STATES[state].fill : 'bg-[#E8ECF0] dark:bg-th-overlay/15')} />
+                  <span key={i} className={cn('flex-1 rounded-full', state === 'done' || state === 'ongoing' || state === 'due' ? STATES[state].solid : 'bg-[#E8ECF0] dark:bg-th-overlay/15')} />
                 ))}
               </div>
               <span className="text-xs lg:text-sm font-bold tabular-nums">%{Math.round(flow.finished / flow.today * 100)}</span>
@@ -107,7 +108,7 @@ export default function PanelFlow({ flow, now, hoursState }: { flow: Flow; now: 
           </ol>
         ) : hoursState === 'ready' && (
           <div className="flex flex-col items-center gap-2 px-4 py-6 text-center">
-            <span aria-hidden className="grid size-14 place-items-center rounded-full bg-gradient-to-br from-[#FFE27A] to-[#FFC507] text-mobile-ink"><CalendarCheck size={28} /></span>
+            <span aria-hidden className="grid size-14 place-items-center text-th-fg icon-accent"><CalendarCheck size={40} /></span>
             <strong>Bugün takviminiz boş</strong>
             <p>Yeni randevu geldiğinde bildirim alırsınız; randevular burada saat sırasıyla görünür.</p>
             <Link href="/isletmem/kapali-saatler" className={cn(focus, 'inline-flex min-h-11 lg:min-h-12 items-center gap-2 rounded-xl border border-th-border/20 px-4 text-sm lg:text-base font-semibold lg:px-5')}>
@@ -133,7 +134,7 @@ export default function PanelFlow({ flow, now, hoursState }: { flow: Flow; now: 
 }
 
 function Row({ item, state, now, priority, last }: { item: Flow['items'][number]; state: State; now: Date; priority: boolean; last: boolean }) {
-  const { fill, border, pill, Icon } = STATES[state]
+  const { icon, solid, border, pill, Icon } = STATES[state]
   const done = state === 'done'
   const line = (under: string | null | undefined, content: React.ReactNode) => (
     <li data-state={state} className="flex gap-2.5">
@@ -142,7 +143,7 @@ function Row({ item, state, now, priority, last }: { item: Flow['items'][number]
         {under && <span className="block text-xs lg:text-sm font-normal text-th-fg-sub">{under}</span>}
       </span>
       <span aria-hidden className="flex w-7 shrink-0 flex-col items-center">
-        <span className={cn('mt-0.5 grid shrink-0 place-items-center rounded-full bg-gradient-to-br text-white', done ? 'size-5 from-[#CBD5E1] to-[#94A3B8]' : 'size-7 ' + fill, priority && 'ring-4 ring-brand-500/25 motion-safe:animate-pulse')}><Icon size={done ? 11 : 14} /></span>
+        <span className={cn('mt-0.5 grid shrink-0 place-items-center rounded-full', done ? 'size-5 text-th-fg-sub' : 'size-7 ' + icon, priority && 'ring-4 ring-brand-500/25 motion-safe:animate-pulse')}><Icon size={done ? 16 : 22} /></span>
         {!last && <span className="w-0.5 flex-1 bg-mobile-line dark:bg-th-border/30" />}
       </span>
       <div className={cn('min-w-0 flex-1', !last && 'pb-3')}>{content}</div>
@@ -173,8 +174,8 @@ function Row({ item, state, now, priority, last }: { item: Flow['items'][number]
   return line(otherDay ? originalDay(original, now) : end, (
     <Link href={href} prefetch={false} className={cn(focus, 'block space-y-1.5 rounded-xl border p-3 text-sm lg:text-base hover:border-brand-500 lg:p-4', border, priority && 'bg-brand-500/[0.06] shadow-md')}>
       {tag && <span className="flex flex-wrap items-center gap-2 text-xs lg:text-sm">
-        {/* The ink reads 4.43:1 on the dark end of the blue (#0EA5E9); sky-950 reads 5.01:1 there. The yellow tags keep the ink (5.71:1 or more). */}
-        <span className={cn('rounded-full bg-gradient-to-r px-2.5 py-0.5 font-bold', state === 'ongoing' ? 'text-sky-950' : 'text-mobile-ink', fill)}>{tag}</span>
+        {/* The ink reads 4.43:1 on the blue (#0EA5E9); sky-950 reads 5.01:1 there. The yellow tags keep the ink (5.71:1 or more). */}
+        <span className={cn('rounded-full px-2.5 py-0.5 font-bold', state === 'ongoing' ? 'text-sky-950' : 'text-mobile-ink', solid)}>{tag}</span>
         {otherDay && <span className="text-th-fg-sub">{originalDay(original, now)} · {time(original)} randevusu</span>}
       </span>}
       <span className="flex items-center gap-2"><Plate plate={a.vehiclePlate} />{customer}<b className="tabular-nums">{price}</b></span>

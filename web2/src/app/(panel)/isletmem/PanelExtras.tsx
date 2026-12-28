@@ -1,7 +1,7 @@
 'use client'
 import { useRouter } from 'next/navigation'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { ArrowRight, Check, Images, Rocket, Sofa, X, type LucideIcon } from '@/components/icons'
+import { ArrowRight, Check, CircleCheck, Images, Sofa, TrendingUp, X, type LucideIcon } from '@/components/icons'
 import { BrowserPush } from '@/components/BrowserPush'
 import { galleryAfterAdd, mediaList } from '@/lib/businessRules'
 import { api, mobileButton as btn, panel, token } from '@/lib/mobil'
@@ -20,7 +20,7 @@ type Props = {
   onChanged: () => Promise<void>
 }
 
-const COLORS = ['#FFFFFF', '#10B981', '#3B82F6', '#EC4899', '#8B5CF6', '#F97316']
+const COLORS = ['#FFFFFF', '#5A5A5A', '#10B981']
 const CONFETTI = Array.from({ length: 34 }, (_, i): CSSProperties => ({
   left: (i * 37) % 100 + '%', width: 7 + i % 4 * 2, height: 10 + i % 3 * 4, backgroundColor: COLORS[i % COLORS.length],
   animationDelay: (i * 73) % 900 + 'ms', animationDuration: 2400 + (i * 131) % 1400 + 'ms',
@@ -48,7 +48,7 @@ export function SetupComplete({ name }: { name: string }) {
       {CONFETTI.map((style, i) => <span key={i} aria-hidden data-confetti style={style} />)}
       <div className="relative flex h-full flex-col items-center justify-center overflow-y-auto p-7">
         <span aria-hidden className="grid size-40 shrink-0 place-items-center rounded-full border-8 border-emerald-500 bg-white shadow-xl">
-          <span data-setup-tick className="grid size-24 place-items-center rounded-full bg-gradient-to-br from-[#34D399] to-[#10B981] text-white"><Check size={48} strokeWidth={3} /></span>
+          <span data-setup-tick className="text-emerald-600"><Check size={80} strokeWidth={3} /></span>
         </span>
         <span className="mt-8 text-xs font-bold tracking-widest">KURULUM TAMAMLANDI</span>
         <h2 id="setup-complete" className="mt-2 !text-3xl !text-mobile-ink">Hazırsınız!</h2>
@@ -62,12 +62,12 @@ export function SetupComplete({ name }: { name: string }) {
 }
 
 /** One suggestion; in the setup it also stays when it is done. */
-function Suggestion({ name, title, text, Icon, fill, done, setup, children }: {
-  name: string; title: string; text: string; Icon: LucideIcon; fill: string; done: boolean; setup: boolean; children: ReactNode
+function Suggestion({ name, title, text, Icon, done, setup, children }: {
+  name: string; title: string; text: string; Icon: LucideIcon; done: boolean; setup: boolean; children: ReactNode
 }) {
   return (
     <div data-suggestion={name} className="flex flex-wrap items-center gap-3 border-t border-th-border/10 pt-3">
-      <span aria-hidden className={cn('grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br text-white', done ? 'from-[#34D399] to-[#10B981]' : fill)}>{done ? <Check size={20} /> : <Icon size={20} />}</span>
+      <span aria-hidden className={cn('grid size-10 shrink-0 place-items-center', done ? 'text-emerald-600 dark:text-emerald-400' : 'text-th-fg icon-accent')}>{done ? <CircleCheck size={28} /> : <Icon size={28} />}</span>
       <div className="min-w-40 flex-1">
         {setup && <span className="block text-xs font-bold tracking-wide text-th-fg-sub">{done ? 'TAMAMLANDI' : 'İSTEĞE BAĞLI'}</span>}
         <strong>{title}</strong>
@@ -146,7 +146,7 @@ export function PanelExtras({ service, userId, setup, onChanged }: Props) {
   return (
     <section className={panel} aria-label="Öneriler">
       <div className="flex items-center gap-3">
-        {!setup && <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#C4B5FD] to-[#8B5CF6] text-white"><Rocket size={20} /></span>}
+        {!setup && <span aria-hidden className="grid size-11 shrink-0 place-items-center text-th-fg icon-accent"><TrendingUp size={28} /></span>}
         <div className="min-w-0 flex-1">
           <h2>{setup ? 'Öneriler' : 'İşletmenizi güçlendirin'}</h2>
           <p>{setup ? 'sonra da yapabilirsiniz' : done + '/3 öneri tamam · müşteriler dolu sayfaları tercih eder'}</p>
@@ -160,15 +160,15 @@ export function PanelExtras({ service, userId, setup, onChanged }: Props) {
         <div aria-hidden data-ladder className="flex items-center px-1">
           {[1, 2, 3].map(n => (
             <span key={n} className={cn('flex items-center', n > 1 && 'flex-1')}>
-              {n > 1 && <span className={cn('h-1 flex-1', n <= done ? 'bg-violet-500' : 'bg-violet-500/15')} />}
-              <span className={cn('grid size-7 place-items-center rounded-full border-2 text-xs font-bold', n <= done ? 'border-violet-600 bg-violet-600 text-white' : 'border-violet-500/30 text-th-fg-sub')}>{n <= done ? <Check size={14} /> : n}</span>
+              {n > 1 && <span className={cn('h-1 flex-1', n <= done ? 'bg-mobile-brand' : 'bg-th-border/20')} />}
+              <span className={cn('grid size-7 place-items-center rounded-full border-2 text-xs font-bold', n <= done ? 'border-mobile-brand bg-mobile-brand text-mobile-ink' : 'border-th-border/30 text-th-fg-sub')}>{n <= done ? <Check size={14} /> : n}</span>
             </span>
           ))}
         </div>
       )}
       {finished && (
         <div role="status" className="flex items-center gap-3">
-          <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#34D399] to-[#10B981] text-white"><Check size={18} /></span>
+          <span aria-hidden className="grid size-9 shrink-0 place-items-center text-emerald-600 dark:text-emerald-400"><CircleCheck size={28} /></span>
           <div><strong>Tüm öneriler tamam</strong><p>Sayfanız en güçlü haliyle görünüyor.</p></div>
         </div>
       )}
@@ -178,7 +178,7 @@ export function PanelExtras({ service, userId, setup, onChanged }: Props) {
           row under them (basis-full); in a grid it would span every track and keep the empty ones. The notification row
           is always the last item here, so it is never mounted again. */}
       <div data-suggestions className={cn('space-y-3 empty:hidden', !setup && 'lg:flex lg:flex-wrap lg:items-start lg:gap-x-6 lg:gap-y-3 lg:space-y-0 lg:[&>[data-suggestion]]:min-w-64 lg:[&>[data-suggestion]]:flex-1')}>
-      {(setup || !galleryDone) && <Suggestion name="galeri" setup={setup} done={galleryDone} Icon={Images} fill="from-[#F9A8D4] to-[#EC4899]" title="Galeri fotoğrafları"
+      {(setup || !galleryDone) && <Suggestion name="galeri" setup={setup} done={galleryDone} Icon={Images} title="Galeri fotoğrafları"
         text={count ? count + '/3 fotoğraf. Bekleme alanı ve yıkama hattından kareler ekleyin.' : 'Bekleme alanı, yıkama hattı ve biten işlerden en az 3 fotoğraf ekleyin.'}>
         <label className={cn(btn, '!text-mobile-ink cursor-pointer focus-within:ring-2 focus-within:ring-brand-500', busy && 'opacity-50')}>
           {busy ? 'Yükleniyor…' : 'Fotoğraf ekle'}
@@ -187,7 +187,7 @@ export function PanelExtras({ service, userId, setup, onChanged }: Props) {
         </label>
       </Suggestion>}
       {message && <p role="alert" className={setup ? undefined : 'lg:order-last lg:basis-full'}>{message}</p>}
-      {(setup || !amenitiesDone) && <Suggestion name="imkan" setup={setup} done={amenitiesDone} Icon={Sofa} fill="from-[#C4B5FD] to-[#8B5CF6]" title="Servis imkanları"
+      {(setup || !amenitiesDone) && <Suggestion name="imkan" setup={setup} done={amenitiesDone} Icon={Sofa} title="Servis imkanları"
         text="Bekleme salonu, çay-kahve, WiFi gibi imkanlarınızı işaretleyin.">
         <button type="button" className={btn} disabled={busy} onClick={() => router.push('/isletmem/imkanlar')}>İmkanları seç</button>
       </Suggestion>}

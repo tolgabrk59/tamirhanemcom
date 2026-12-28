@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Camera, Check, ChevronRight, CircleCheck, CircleX, Droplets, LocateFixed, Map as MapIcon, MapPin, Pencil, Phone, Sparkles, Store, Tags, Trash2, type LucideIcon } from '@/components/icons'
+import { Camera, Check, ChevronRight, CircleCheck, CircleX, Droplets, LocateFixed, Map as MapIcon, MapPin, Pencil, Phone, Sofa, Store, Tags, Trash2, type LucideIcon } from '@/components/icons'
 import BottomSheet from '@/components/panel/BottomSheet'
 import { useGoBack } from '@/components/panel/useGoBack'
 import { Loader } from '@/components/shared/Loader'
@@ -84,9 +84,9 @@ function Info({ data, edited, setEdited }: { data: BusinessService; edited?: boo
       </button>
     </div>
   )
-  const link = (href: string, Icon: LucideIcon, color: string, title: string, text: string) => (
+  const link = (href: string, Icon: LucideIcon, title: string, text: string) => (
     <Link href={href} className={cn(panel, 'flex min-h-11 lg:min-h-12 items-center gap-3 space-y-0 lg:p-5')}>
-      <span className={'grid size-10 shrink-0 place-items-center rounded-xl ' + color}><Icon aria-hidden className="size-5" /></span>
+      <RowIcon Icon={Icon} />
       <span className="min-w-0 flex-1">
         <span className="block text-sm lg:text-base font-semibold text-th-fg">{title}</span>
         <span className="block text-xs lg:text-sm text-th-fg-sub">{text}</span>
@@ -111,8 +111,8 @@ function Info({ data, edited, setEdited }: { data: BusinessService; edited?: boo
         <Switch name="available" aria-label="Müsaitlik" disabled={busy} checked={available} onChange={e => setEdited(e.target.checked)} />
       </label>
       <nav aria-label="Diğer işletme ayarları" className="grid gap-3 md:grid-cols-2">
-        {link('/isletmem/fiyatlar', Droplets, 'bg-blue-500/10 text-blue-700 dark:text-blue-300', 'Hizmetler ve Fiyatlar', 'Sunduğunuz hizmetleri seçin ve fiyatlandırın')}
-        {link('/isletmem/imkanlar', Sparkles, 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300', 'Servis İmkanları', 'WiFi, otopark, çay/kahve ve diğer özellikler')}
+        {link('/isletmem/fiyatlar', Droplets, 'Hizmetler ve Fiyatlar', 'Sunduğunuz hizmetleri seçin ve fiyatlandırın')}
+        {link('/isletmem/imkanlar', Sofa, 'Servis İmkanları', 'WiFi, otopark, çay/kahve ve diğer özellikler')}
       </nav>
       <button type="button" disabled={busy} onClick={() => void saveAll()} className={cn(btn, 'min-h-12 w-full gap-2')}>
         <Check aria-hidden className="size-5" /> Kaydet
@@ -125,7 +125,7 @@ function Info({ data, edited, setEdited }: { data: BusinessService; edited?: boo
 }
 
 function RowIcon({ Icon }: { Icon: LucideIcon }) {
-  return <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-mobile-icon text-mobile-ink"><Icon aria-hidden className="size-5" /></span>
+  return <span className="grid size-10 shrink-0 place-items-center text-th-fg icon-accent"><Icon aria-hidden className="size-7" /></span>
 }
 
 /** Sends the one field of an edit window; the window closes after a save and shows the error of a failed one. */

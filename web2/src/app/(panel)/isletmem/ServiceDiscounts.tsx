@@ -464,7 +464,7 @@ function BusinessDiscounts({ id, revision = 0, onLoading }: ListProps) {
       {list.loading && <Loader label="İndirimler yükleniyor…" className="flex justify-center" />}
       {!list.loading && !list.error && list.items?.length === 0 && (
         <div className="rounded-2xl border border-th-border/20 p-6 text-center">
-          <Tag aria-hidden className="mx-auto size-14 text-th-fg-sub" />
+          <Tag aria-hidden className="mx-auto size-14 text-th-fg icon-accent" />
           <p className="mt-2 font-bold">Henüz indirim eklenmemiş</p>
           <p className="text-sm lg:text-base text-th-fg-sub">
             <span className="lg:hidden">Sağ alttaki butona basarak başlayın</span>

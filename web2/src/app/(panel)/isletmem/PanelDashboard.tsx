@@ -79,13 +79,13 @@ export default function PanelDashboard({ session, refresh, visitsState, visitsFa
   const label = PERIODS.find(p => p.key === period)?.label
   const count = Object.keys(service.car_wash_pricing ?? {}).length
   const reviews = Number(service.ratingCount || 0)
-  const shortcuts: { title: string; icon: LucideIcon; href: string; hint: ReactNode; fill: string; badge?: number | null }[] = [
-    { title: 'Saat Kapat', icon: Lock, href: '/isletmem/kapali-saatler', fill: 'from-[#94A3B8] to-[#5A5A5A]', hint: hoursState === 'error' ? 'Saatler alınamadı' : hoursState === 'loading' ? <Loader size="small" label="Yükleniyor…" /> : blocks.length ? blocks.length + ' kapalı saat' : 'Hepsi açık' },
-    { title: 'Fiyatlar', icon: Tag, href: '/isletmem/fiyatlar', fill: 'from-[#FDBA74] to-[#F97316]', hint: count ? count + ' hizmet' : 'Hizmet ekleyin' },
-    { title: 'Çalışma Saatleri', icon: Clock, href: '/isletmem/calisma-saatleri', fill: 'from-[#93C5FD] to-[#3B82F6]', hint: todayHours(service, now) },
-    { title: 'İndirimler', icon: Percent, href: '/isletmem/indirimler', fill: 'from-[#FDA4AF] to-[#F43F5E]', hint: 'Kampanya oluştur' },
-    { title: 'Yorumlar', icon: Star, href: '/isletmem/yorumlar', fill: 'from-[#6EE7B7] to-[#10B981]', hint: reviews ? ratingText(service) + ' · ' + reviews : 'Henüz yok' },
-    { title: 'Sorular', icon: MessagesSquare, href: '/isletmem/sorular', fill: 'from-[#C4B5FD] to-[#8B5CF6]', hint: unanswered === null ? (questionsFailed ? 'Yüklenemedi' : <Loader size="small" label="Yükleniyor…" />) : unanswered ? 'yanıt bekliyor' : 'Hepsi yanıtlı', badge: unanswered },
+  const shortcuts: { title: string; icon: LucideIcon; href: string; hint: ReactNode; badge?: number | null }[] = [
+    { title: 'Saat Kapat', icon: Lock, href: '/isletmem/kapali-saatler', hint: hoursState === 'error' ? 'Saatler alınamadı' : hoursState === 'loading' ? <Loader size="small" label="Yükleniyor…" /> : blocks.length ? blocks.length + ' kapalı saat' : 'Hepsi açık' },
+    { title: 'Fiyatlar', icon: Tag, href: '/isletmem/fiyatlar', hint: count ? count + ' hizmet' : 'Hizmet ekleyin' },
+    { title: 'Çalışma Saatleri', icon: Clock, href: '/isletmem/calisma-saatleri', hint: todayHours(service, now) },
+    { title: 'İndirimler', icon: Percent, href: '/isletmem/indirimler', hint: 'Kampanya oluştur' },
+    { title: 'Yorumlar', icon: Star, href: '/isletmem/yorumlar', hint: reviews ? ratingText(service) + ' · ' + reviews : 'Henüz yok' },
+    { title: 'Sorular', icon: MessagesSquare, href: '/isletmem/sorular', hint: unanswered === null ? (questionsFailed ? 'Yüklenemedi' : <Loader size="small" label="Yükleniyor…" />) : unanswered ? 'yanıt bekliyor' : 'Hepsi yanıtlı', badge: unanswered },
   ]
   const logo = logoUrl(service)
   return (
@@ -151,11 +151,12 @@ export default function PanelDashboard({ session, refresh, visitsState, visitsFa
         <section aria-labelledby="shortcuts-title" className={'min-w-0 space-y-3 ' + IDLE_RIGHT}>
           <h2 id="shortcuts-title" className="lg:flex lg:min-h-11 lg:items-center lg:text-lg">Hızlı işlemler</h2>
           <nav aria-label="Hızlı işlemler" className="grid grid-cols-3 gap-2.5">
-            {shortcuts.map(({ title, icon: Icon, href, hint, fill, badge }) => (
+            {shortcuts.map(({ title, icon: Icon, href, hint, badge }) => (
               <Link key={title} href={href} className={cn(focus, 'flex min-w-0 flex-col items-center gap-1.5 rounded-2xl border border-mobile-line bg-white px-1.5 py-3.5 text-center hover:border-brand-500 dark:border-th-border/30 dark:bg-th-bg')}>
-                <span className={cn('relative grid size-12 place-items-center rounded-2xl bg-gradient-to-br text-white', fill)}>
-                  <Icon size={23} aria-hidden />
-                  {!!badge && <span className="absolute -right-2 -top-1.5 rounded-full bg-red-600 px-1.5 text-xs lg:text-sm font-bold text-white">{badge > 9 ? '9+' : badge}</span>}
+                <span className="relative grid size-12 place-items-center">
+                  {/* The star is an outline, without an accent layer: its inside takes the yellow. */}
+                  <Icon size={30} aria-hidden className="text-th-fg icon-accent [&.lucide-star]:fill-mobile-brand" />
+                  {!!badge && <span className="absolute right-0 top-0 rounded-full bg-red-600 px-1.5 text-xs lg:text-sm font-bold text-white">{badge > 9 ? '9+' : badge}</span>}
                 </span>
                 <span className="text-xs font-bold sm:text-sm lg:text-base">{title}</span>
                 <span className="max-w-full break-words text-xs lg:text-sm text-th-fg-sub">{hint}</span>
@@ -168,11 +169,11 @@ export default function PanelDashboard({ session, refresh, visitsState, visitsFa
 
         {!!service.id && (
           <Link href={'/servis-ara/' + service.id} className={cn(focus, 'flex items-center gap-4 rounded-2xl border border-mobile-line bg-white p-3 hover:border-brand-500 dark:border-th-border/30 dark:bg-th-bg lg:col-span-2 lg:group-has-[[data-todo-idle]]/panel:col-[1] lg:p-4')}>
-            <span className="grid size-[74px] shrink-0 place-items-center overflow-hidden rounded-2xl bg-brand-500/15">
+            <span className={cn('grid size-[74px] shrink-0 place-items-center overflow-hidden rounded-2xl', logo && 'bg-brand-500/15')}>
               {logo
                 // eslint-disable-next-line @next/next/no-img-element
                 ? <img src={logo} alt="" className="size-full object-cover" />
-                : <Eye size={28} aria-hidden />}
+                : <Eye size={34} aria-hidden className="text-th-fg icon-accent" />}
             </span>
             <span className="min-w-0 flex-1"><strong className="block">Sayfam nasıl görünüyor?</strong>
               <span className="block text-sm lg:text-base text-th-fg-sub">İşletmenizi müşterinin gördüğü haliyle açın</span>
@@ -231,7 +232,7 @@ function Satisfaction({ ratings, failed, service, reviews }: { ratings: Rating[]
           </div>
         </> : (
           <div className="flex items-center gap-3">
-            <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#FFE27A] to-[#FFC507] text-mobile-ink"><Star size={20} /></span>
+            <span aria-hidden className="grid size-11 shrink-0 place-items-center text-th-fg"><Star size={28} className="fill-mobile-brand" /></span>
             <div className="min-w-0">
               <strong>Henüz yorum yok</strong>
               <p>Tamamlanan randevulardan sonra müşterileriniz değerlendirme yapabilir.</p>

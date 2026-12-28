@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import {
-  Bath, Car, CircleCheck, CircleX, Clock, Coffee, CreditCard, Footprints, Home, Info, Navigation, Smartphone, Snowflake, Sparkles, Tv, Wallet, Wifi, Wrench,
+  Bath, Car, CircleCheck, CircleX, Clock, Coffee, CreditCard, Footprints, Home, Info, Navigation, Smartphone, Snowflake, Sofa, Tv, Wallet, Wifi, Wrench,
 } from '@/components/icons'
 import { panel } from '@/lib/mobil'
 import { cn } from '@/lib/utils'
@@ -10,7 +10,7 @@ import { BusinessPage, ServiceGate, useBusiness, useRouteData } from '../Busines
 import Switch from '../servis-bilgileri/Switch'
 
 const GROUPS = [
-  { title: 'Konfor & Olanaklar', Icon: Sparkles, items: [
+  { title: 'Konfor & Olanaklar', Icon: Sofa, items: [
     { key: 'has_waiting_room', label: 'Bekleme Salonu', text: 'Müşterileriniz için rahat bir bekleme alanı', Icon: Home },
     { key: 'has_tea_coffee', label: 'Çay / Kahve İkramı', text: 'Bekleyen müşterilere ikram', Icon: Coffee },
     { key: 'has_wifi', label: 'Ücretsiz WiFi', text: 'Müşteriler için internet erişimi', Icon: Wifi },
@@ -122,7 +122,7 @@ export default function Amenities() {
             return (
               <section key={title} aria-label={title} className={cn(panel, index === 0 && 'md:row-span-2 xl:row-span-1')}>
                 <div className="flex items-center gap-3">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-mobile-icon text-mobile-ink"><Icon aria-hidden className="size-5" /></span>
+                  <span className="grid size-10 shrink-0 place-items-center text-th-fg icon-accent"><Icon aria-hidden className="size-7" /></span>
                   <div className="min-w-0 flex-1">
                     <h2>{title}</h2>
                     <span className="block text-xs lg:text-sm text-th-fg-sub">{active} / {items.length} aktif</span>
@@ -132,8 +132,8 @@ export default function Amenities() {
                 <div className="divide-y divide-th-border/20">
                   {items.map(({ key, label, text, Icon }) => (
                     <label key={key} className="flex min-h-14 cursor-pointer items-center gap-3 py-2">
-                      <span className={cn('grid size-9 shrink-0 place-items-center rounded-lg', on(key) ? 'bg-mobile-icon text-mobile-ink' : 'bg-black/5 text-th-fg-sub dark:bg-white/10')}>
-                        <Icon aria-hidden className="size-[18px]" />
+                      <span className={cn('grid size-9 shrink-0 place-items-center', on(key) ? 'text-th-fg icon-accent' : 'text-th-fg-sub')}>
+                        <Icon aria-hidden className="size-6" />
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block text-sm lg:text-base font-semibold text-th-fg">{label}</span>

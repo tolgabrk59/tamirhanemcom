@@ -59,7 +59,7 @@ function Campaigns({ promos, failed }: { promos: Promo[] | null; failed: boolean
   if (!promos) return <LoadingSpinner label="İndirimler yükleniyor..." className="flex justify-center" />
   if (!promos.length) return (
     <section id="indirimler" className="rounded-2xl border border-th-border/20 p-6 text-center">
-      <Tags aria-hidden className="mx-auto size-16 text-th-fg-sub" />
+      <Tags aria-hidden className="mx-auto size-16 text-th-fg icon-accent" />
       <h2 className="mt-2 font-bold">Henüz indirim yok</h2>
       <p className="mt-1 text-sm lg:text-base text-th-fg-sub">İlk indiriminizi oluşturarak müşterilerinize özel fırsatlar sunun</p>
       <Link href={DISCOUNTS + '/yeni'} className={btn + ' mt-4 inline-flex'}>İndirim Oluştur</Link>
@@ -89,7 +89,7 @@ function Campaigns({ promos, failed }: { promos: Promo[] | null; failed: boolean
               <div className="p-3">
                 <div className="flex items-center justify-between gap-2">
                   {info ? (
-                    <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs lg:text-sm font-bold" style={{ backgroundColor: from + '20', color: from }}>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-th-overlay/5 px-2 py-0.5 text-xs lg:text-sm font-bold text-th-fg">
                       <Icon aria-hidden className="size-3.5" /> {info.subtitle}
                     </span>
                   ) : <span className="text-xs lg:text-sm font-bold text-th-fg-sub">Eski indirim</span>}
@@ -118,7 +118,7 @@ function Campaigns({ promos, failed }: { promos: Promo[] | null; failed: boolean
                 </div>
                 <div className="mt-1 flex items-center justify-between gap-2 pt-1">
                   <Link href={DISCOUNTS + '/' + c.id} className="inline-flex min-h-11 lg:min-h-12 items-center gap-1 px-1 font-bold text-th-fg">
-                    <Pencil aria-hidden className="size-4" style={{ color: from }} /> Düzenle
+                    <Pencil aria-hidden className="size-4" /> Düzenle
                   </Link>
                   <button type="button" disabled={busy} className="inline-flex min-h-11 lg:min-h-12 items-center px-1 font-bold"
                     onClick={() => save(CAMPAIGNS + '/' + c.id + '/toggle-active', 'PATCH', {}, {

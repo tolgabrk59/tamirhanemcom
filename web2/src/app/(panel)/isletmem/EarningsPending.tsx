@@ -18,12 +18,12 @@ export type PendingRow = PaymentCard & PendingAppointment & {
 type Visit = Omit<PaymentCard, 'status'> & { serviceItems?: { name: string; price: number }[]; services?: string[] }
 
 export type Tone = 'green' | 'sky' | 'amber' | 'red' | 'gray'
-const TONES: Record<Tone, { strip: string; fill: string }> = {
-  green: { strip: 'bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300', fill: 'from-[#6EE7B7] to-[#10B981]' },
-  sky: { strip: 'bg-sky-50 text-sky-800 dark:bg-sky-500/15 dark:text-sky-300', fill: 'from-[#7DD3FC] to-[#0EA5E9]' },
-  amber: { strip: 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300', fill: 'from-[#FCD34D] to-[#F59E0B]' },
-  red: { strip: 'bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-300', fill: 'from-[#FCA5A5] to-[#EF4444]' },
-  gray: { strip: 'bg-slate-100 text-slate-700 dark:bg-slate-500/15 dark:text-slate-300', fill: 'from-[#CBD5E1] to-[#94A3B8]' },
+const TONES: Record<Tone, string> = {
+  green: 'bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300',
+  sky: 'bg-sky-50 text-sky-800 dark:bg-sky-500/15 dark:text-sky-300',
+  amber: 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300',
+  red: 'bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-300',
+  gray: 'bg-slate-100 text-slate-700 dark:bg-slate-500/15 dark:text-slate-300',
 }
 const STATUS: Record<string, { label: string; tone: Tone }> = {
   'Onaylandı': { label: 'ONAYLANDI', tone: 'green' },
@@ -48,7 +48,7 @@ export const carText = (a?: { vehicleBrand?: string; vehicleModel?: string } | n
 export function CardFrame({ tone, label, side, children }: { tone: Tone; label: string; side?: string; children: ReactNode }) {
   return (
     <article className={cn(panel, 'min-w-0 space-y-0 overflow-hidden p-0')}>
-      <div data-tone={tone} className={cn('flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 px-4 py-2.5 text-xs lg:text-sm font-bold', TONES[tone].strip)}>
+      <div data-tone={tone} className={cn('flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 px-4 py-2.5 text-xs lg:text-sm font-bold', TONES[tone])}>
         <span>{label}</span>{side && <span className="font-semibold tabular-nums">{side}</span>}
       </div>
       <div className="space-y-3 p-4">{children}</div>
@@ -59,12 +59,12 @@ export function CardFrame({ tone, label, side, children }: { tone: Tone; label: 
 export function Identity({ tone, name, id, car, service, plate }: { tone: Tone; name: string; id?: number; car?: string; service?: string; plate?: string }) {
   return (
     <div className="flex items-center gap-3">
-      <span aria-hidden className={cn('grid size-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br text-white', TONES[tone].fill)}><CarFront size={28} /></span>
+      <span aria-hidden className="grid size-14 shrink-0 place-items-center text-th-fg icon-accent"><CarFront size={36} /></span>
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex items-center gap-2"><strong className="min-w-0 truncate">{name}</strong>{id != null && <span className="shrink-0 rounded-md bg-th-overlay/[0.025] px-1.5 text-xs lg:text-sm text-th-fg-sub">#{id}</span>}</div>
         {car && <span className="block truncate text-sm lg:text-base text-th-fg-sub">{car}</span>}
         <div className="flex flex-wrap items-center gap-1.5">
-          {service && <span className={cn('rounded-md px-2 py-0.5 text-xs lg:text-sm font-bold', TONES[tone].strip)}>{service.toLocaleUpperCase('tr-TR')}</span>}
+          {service && <span className={cn('rounded-md px-2 py-0.5 text-xs lg:text-sm font-bold', TONES[tone])}>{service.toLocaleUpperCase('tr-TR')}</span>}
           <Plate plate={plate} />
         </div>
       </div>
@@ -121,7 +121,7 @@ export function VisitLink({ id }: { id?: number }) {
 export function Empty({ Icon, title, text }: { Icon: LucideIcon; title: string; text: string }) {
   return (
     <div className={cn(panel, 'py-10 text-center')}>
-      <Icon aria-hidden size={44} className="mx-auto text-th-fg-sub" />
+      <Icon aria-hidden size={44} className="mx-auto text-th-fg icon-accent [&.lucide-star]:fill-mobile-brand" />
       <strong className="block">{title}</strong>
       <p>{text}</p>
     </div>
@@ -308,7 +308,7 @@ function ReminderDialog({ id, sent, busy, error, close, send }: {
       onClick={event => { if (!busy && event.target === event.currentTarget) close() }}
     >
       <div className="space-y-4 p-5 text-sm lg:text-base">
-        <span aria-hidden className={cn('mx-auto grid size-14 place-items-center rounded-full', sent ? TONES.green.strip : TONES.sky.strip)}>{sent ? <Check size={28} /> : <BellRing size={28} />}</span>
+        <span aria-hidden className={cn('mx-auto grid size-14 place-items-center', sent ? 'text-emerald-600 dark:text-emerald-400' : 'text-th-fg icon-accent')}>{sent ? <CheckCircle size={40} /> : <BellRing size={40} />}</span>
         <h3 id="earnings-reminder-title" className="text-center text-lg font-bold" aria-live="polite">
           {sent ? 'Hatırlatma Gönderildi' : 'Müşteriye Hatırlat'}
         </h3>

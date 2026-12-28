@@ -80,8 +80,8 @@ export default function PanelStaff({ people, counts, form, onForm, ...props }: P
     <div className="space-y-4">
       {people.length === 0 && (
         <section className={panel + ' mx-auto max-w-sm text-center lg:p-5'}>
-          <span className="mx-auto grid size-16 place-items-center rounded-full bg-gradient-to-br from-[#FFD32E] to-[#FFC507]">
-            <HardHat aria-hidden className="size-8 text-mobile-ink" />
+          <span className="mx-auto grid size-16 place-items-center">
+            <HardHat aria-hidden className="size-12 text-th-fg icon-accent" />
           </span>
           <h2 className="mt-3 font-bold">Henüz {role} Yok</h2>
           <p className="mt-1 text-sm lg:text-base text-th-fg-sub">

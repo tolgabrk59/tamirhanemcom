@@ -417,9 +417,9 @@ test('E39-12 the page card has the logo, or the eye without a photo', async t =>
   assert.equal(card(w)[0].props.src, 'https://api.tamirhanem.com/kapak.webp')
 })
 
-test('E39-13b flow: the tag of a card (SAATİ GELDİ, ŞİMDİ, SIRADAKİ) reads at 4.5:1 or more on both ends of its gradient', async t => {
+test('E39-13b flow: the tag of a card (SAATİ GELDİ, ŞİMDİ, SIRADAKİ) reads at 4.5:1 or more on its flat colour', async t => {
   const w = await panel(t, { visits: [near(35), near(-30, { id: 7, status: 'İşlem Başladı' }), near(-10, { id: 8 })] })
-  const tags = w.r.find(node => node.type === 'span' && /\bbg-gradient-to-r\b/.test(node.props.className || '') && /^(SAATİ GELDİ|ŞİMDİ|SIRADAKİ)/.test(w.r.text(node)))
+  const tags = w.r.find(node => node.type === 'span' && /\bfont-bold\b/.test(node.props.className || '') && /^(SAATİ GELDİ|ŞİMDİ$|SIRADAKİ)/.test(w.r.text(node)))
   assert.deepEqual(tags.map(node => w.r.text(node).split(' · ')[0]).sort(), ['SAATİ GELDİ', 'SIRADAKİ', 'ŞİMDİ'], 'the three states that draw a tag')
   // The colours behind the class names: the fixed mobile ink of tailwind.config.ts and the stock palette.
   const config = fs.readFileSync(path.join(__dirname, '..', 'tailwind.config.ts'), 'utf8')
@@ -433,9 +433,23 @@ test('E39-13b flow: the tag of a card (SAATİ GELDİ, ŞİMDİ, SIRADAKİ) reads
     assert.equal(classes.some(name => name.startsWith('dark:')), false, 'one look in both themes: ' + node.props.className)
     const text = classes.filter(name => name in ink)
     assert.equal(text.length, 1, 'one known text colour: ' + node.props.className)
-    const ends = classes.map(name => /^(?:from|to)-\[(#[0-9A-Fa-f]{6})\]$/.exec(name)?.[1]).filter(Boolean)
-    assert.equal(ends.length, 2, 'both ends of the gradient: ' + node.props.className)
-    for (const end of ends) assert.ok(ratio(ink[text[0]], end) >= 4.5, `${w.r.text(node)}: ${text[0]} on ${end} is ${ratio(ink[text[0]], end).toFixed(2)}:1`)
+    assert.equal(classes.some(name => /gradient|^from-|^to-/.test(name)), false, 'a flat colour: ' + node.props.className)
+    const grounds = classes.map(name => /^bg-\[(#[0-9A-Fa-f]{6})\]$/.exec(name)?.[1]).filter(Boolean)
+    assert.equal(grounds.length, 1, 'one flat ground: ' + node.props.className)
+    assert.ok(ratio(ink[text[0]], grounds[0]) >= 4.5, `${w.r.text(node)}: ${text[0]} on ${grounds[0]} is ${ratio(ink[text[0]], grounds[0]).toFixed(2)}:1`)
+  }
+})
+
+test('P21 panel: no gradient or tinted box behind an icon, no decorative icon names', () => {
+  const root = path.join(__dirname, '..', 'src')
+  const panelDir = path.join(root, 'app', '(panel)', 'isletmem')
+  const files = [path.join(root, 'components', 'BrowserPush.tsx'), ...fs.readdirSync(panelDir, { recursive: true }).filter(name => name.endsWith('.tsx')).map(name => path.join(panelDir, name))]
+  for (const file of files) {
+    const source = fs.readFileSync(file, 'utf8')
+    assert.doesNotMatch(source, /\b(Sparkles|Rocket|Wand2|WandSparkles|Brain|Bot)\b/, file)
+    assert.doesNotMatch(source, /bg-gradient-to-\w+[^\n]*text-white/, file)
+    assert.doesNotMatch(source, /(violet|purple|pink|fuchsia)-\d|#8B5CF6|#EC4899/, file)
+    assert.doesNotMatch(source, /rounded-(?:xl|lg)[^"'\n]*bg-mobile-icon text-mobile-ink"><Icon/, file)
   }
 })
 

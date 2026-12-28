@@ -460,8 +460,8 @@ function CampaignForm({ page, campaign, service }: { page: { title: string; subt
       {help && (
         <BottomSheet title={CAMPAIGN_TYPE_INFO[help.type]?.subtitle ?? 'Bilgi'} onClose={closeHelp}>
           <div className="text-center">
-            <span className="mx-auto grid size-14 place-items-center rounded-full text-white" style={{ background: `linear-gradient(135deg, ${CAMPAIGN_TYPE_INFO[help.type]?.gradientColors[0] ?? '#FFC507'}, ${CAMPAIGN_TYPE_INFO[help.type]?.gradientColors[1] ?? '#e6b006'})` }}>
-              <Info aria-hidden className="size-7" />
+            <span className="mx-auto grid size-14 place-items-center">
+              <Info aria-hidden className="size-10 text-th-fg icon-accent" />
             </span>
             <p className="mt-2 text-sm lg:text-base text-th-fg">{CAMPAIGN_TYPE_HELP[help.type]}</p>
             <label className="mt-1 inline-flex min-h-11 lg:min-h-12 items-center gap-2 text-sm lg:text-base">

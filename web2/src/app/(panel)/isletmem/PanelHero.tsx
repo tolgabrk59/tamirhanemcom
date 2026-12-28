@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import Link from 'next/link'
 import { createPortal } from 'react-dom'
-import { Bell, CarFront, Check, ChevronDown, Lock, Star } from '@/components/icons'
+import { Bell, CarFront, Check, ChevronDown, CircleCheck, Lock, Star } from '@/components/icons'
 import NotificationPanel from '@/components/layout/NotificationPanel'
 import { mediaUrl } from '@/lib/businessRules'
 import { panel } from '@/lib/mobil'
@@ -227,10 +227,10 @@ export function OpenSwitch() {
       buttons: [{ text: 'Vazgeç', style: 'cancel' }, { text: 'Kapat', style: 'destructive', onPress: () => void apply(false) }],
     })
   }
-  const Icon = open ? Check : Lock
+  const Icon = open ? CircleCheck : Lock
   return (
     <div className={cn(panel, 'flex items-center gap-3 space-y-0 lg:col-span-2 lg:p-5')}>
-      <span aria-hidden className={cn('grid size-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br text-white', open ? 'from-[#34D399] to-[#10B981]' : 'from-[#FCA5A5] to-[#EF4444]')}><Icon size={20} /></span>
+      <span aria-hidden className={cn('grid size-11 shrink-0 place-items-center', open ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400')}><Icon size={28} /></span>
       <div className="min-w-0 flex-1">
         <strong>{open ? 'Randevuya açık' : 'Randevuya kapalı'}</strong>
         <p id="open-switch-text">{open ? 'Müşteriler işletmenize randevu alabilir' : 'Yeniden açana kadar randevu alınamaz'}</p>

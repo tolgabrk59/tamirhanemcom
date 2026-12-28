@@ -171,8 +171,8 @@ export default function PanelClosedHours({ service, blocks, busy, onClose, onOpe
               <strong className="block px-4 py-3">{dayLabel(g.tarih)}</strong>
               {g.rows.map((b) => (
                 <div key={b.id} className="flex items-center gap-3 border-t border-th-border/10 px-4 py-3">
-                  <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-[#FEF2F2] dark:bg-red-500/10">
-                    <Lock aria-hidden className="size-4 text-red-600 dark:text-red-400" />
+                  <span className="grid size-9 shrink-0 place-items-center">
+                    <Lock aria-hidden className="size-6 text-red-600 dark:text-red-400" />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block font-bold">{b.baslangic} – {b.bitis}</span>

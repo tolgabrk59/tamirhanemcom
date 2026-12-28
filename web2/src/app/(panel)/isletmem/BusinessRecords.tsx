@@ -113,7 +113,7 @@ function Reviews({ id, accountId, card }: { id: number; accountId?: number; card
         </section>
       </div>
       <section aria-labelledby="reviews-title" className="min-w-0 space-y-3">
-        <div className="flex items-center justify-between gap-2"><h2 id="reviews-title" ref={title} tabIndex={-1} className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">Müşteri Yorumları</h2><MessagesSquare aria-hidden size={24} className="text-amber-500" /></div>
+        <div className="flex items-center justify-between gap-2"><h2 id="reviews-title" ref={title} tabIndex={-1} className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">Müşteri Yorumları</h2><MessagesSquare aria-hidden size={24} className="text-th-fg icon-accent" /></div>
         {!rows.length ? <Empty Icon={Star} title="Henüz Değerlendirme Yok" text="Müşterilerinizden ilk değerlendirmeyi almak için onaylanmış randevular tamamlanmalıdır." /> : (
           <div className="grid gap-4 md:grid-cols-2 md:items-start">
             {rows.map(row => {

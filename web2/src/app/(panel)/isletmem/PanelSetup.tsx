@@ -2,7 +2,7 @@
 // Mobile reference: components/servisPaneli/IsletmeKurulumu.tsx.
 import type { ReactNode } from 'react'
 import Link from 'next/link'
-import { ArrowRight, Camera, CarFront, Check, ChevronRight, Clock, Lock, MapPin, Pencil, Tags } from '@/components/icons'
+import { ArrowRight, Camera, CarFront, ChevronRight, CircleCheck, Clock, Lock, MapPin, Pencil, Tags } from '@/components/icons'
 import { setupSteps, type SetupStep } from '@/lib/panelRules'
 import { avatarError } from '@/lib/profileRules'
 import { cn } from '@/lib/utils'
@@ -10,12 +10,7 @@ import { uploadImage, useBusiness, type BusinessService } from './BusinessProvid
 import { logoUrl } from './PanelHero'
 
 const sections = { fiyat: 'fiyatlar', saat: 'calisma-saatleri', iletisim: 'servis-bilgileri' } as const
-const looks = {
-  foto: { Icon: Camera, fill: 'from-[#F9A8D4] to-[#EC4899]' },
-  fiyat: { Icon: Tags, fill: 'from-[#FCD34D] to-[#F59E0B]' },
-  saat: { Icon: Clock, fill: 'from-[#93C5FD] to-[#3B82F6]' },
-  iletisim: { Icon: MapPin, fill: 'from-[#6EE7B7] to-[#10B981]' },
-}
+const icons = { foto: Camera, fiyat: Tags, saat: Clock, iletisim: MapPin }
 const RADIUS = 58
 const AROUND = 2 * Math.PI * RADIUS
 const FAILED = 'Tamamlanamadı'
@@ -102,11 +97,11 @@ export default function PanelSetup({ service, name, children }: { service: Busin
 }
 
 function StepContent({ step, number, active, waiting }: { step: SetupStep; number: number; active: boolean; waiting: boolean }) {
-  const { Icon, fill } = looks[step.key]
+  const Icon = step.done ? CircleCheck : icons[step.key]
   const End = step.done ? Pencil : ChevronRight
   return <>
     <span className="flex items-center gap-3">
-      <span aria-hidden className={cn('grid size-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br text-white', step.done ? 'from-[#34D399] to-[#10B981]' : fill)}>{step.done ? <Check size={22} /> : <Icon size={21} />}</span>
+      <span aria-hidden className={cn('grid size-11 shrink-0 place-items-center', step.done ? 'text-emerald-600 dark:text-emerald-400' : 'text-th-fg icon-accent')}><Icon size={28} /></span>
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-2 text-xs font-bold tracking-wide">
           {step.done ? <span className="text-emerald-700 dark:text-emerald-400">TAMAMLANDI</span> : <span className="text-th-fg-sub">{number}. ADIM</span>}
