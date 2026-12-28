@@ -391,7 +391,7 @@ export default function ArizaTespitPage() {
             {step === 'verified' && (
               <div className="relative" style={{ height: '800px' }}>
                 <div className="absolute top-4 right-4 z-10 flex flex-col items-end gap-2">
-                  <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-green-500/15 border border-green-500/25 text-green-400 text-sm font-medium">
+                  <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-green-500/15 border border-green-500/25 text-green-800 dark:text-green-400 text-sm font-medium">
                     <CheckCircle className="w-4 h-4" />
                     Doğrulanmış
                   </div>

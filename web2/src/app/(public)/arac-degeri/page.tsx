@@ -342,7 +342,7 @@ export default function AracDegeriPage() {
                     {result.source === 'estimate' && (
                       <div className="flex items-start gap-2 p-3 rounded-xl bg-orange-500/5 border border-orange-500/10 mb-4">
                         <Info className="w-4 h-4 text-orange-700 dark:text-orange-400 shrink-0 mt-0.5" />
-                        <p className="text-xs text-orange-400">
+                        <p className="text-xs text-orange-700 dark:text-orange-400">
                           arabam.com&apos;dan canlı veri alınamadı. Gösterilen fiyatlar piyasa tahminine dayalıdır.
                           Güncel fiyatlar için aşağıdaki arabam.com linkini kullanın.
                         </p>

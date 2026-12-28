@@ -177,7 +177,7 @@ function Slide2() {
             className="flex items-center gap-3 rounded-xl bg-th-bg-alt border border-th-border/10 p-3"
           >
             <div className="w-9 h-9 flex items-center justify-center shrink-0">
-              <f.icon className="w-5 h-5 text-th-fg icon-accent" />
+              <f.icon className="w-6 h-6 text-th-fg icon-accent" />
             </div>
             <div className="flex-1 min-w-0">
               <div className="text-sm font-semibold text-th-fg">{f.title}</div>

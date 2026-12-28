@@ -49,9 +49,9 @@ const quickIssues: QuickIssue[] = [
 ]
 
 const urgencyConfig = {
-  low: { color: 'text-green-700 dark:text-green-400', bg: 'bg-green-500/10', border: 'border-green-500/20', icon: Clock },
-  medium: { color: 'text-amber-700 dark:text-amber-400', bg: 'bg-amber-500/10', border: 'border-amber-500/20', icon: CircleDot },
-  high: { color: 'text-red-600 dark:text-red-400', bg: 'bg-red-500/10', border: 'border-red-500/20', icon: ShieldAlert },
+  low: { color: 'text-green-800 dark:text-green-400', bg: 'bg-green-500/10', border: 'border-green-500/20', icon: Clock },
+  medium: { color: 'text-amber-800 dark:text-amber-400', bg: 'bg-amber-500/10', border: 'border-amber-500/20', icon: CircleDot },
+  high: { color: 'text-red-700 dark:text-red-400', bg: 'bg-red-500/10', border: 'border-red-500/20', icon: ShieldAlert },
 }
 
 // ─── Sonuç Kartı ───────────────────────────────────

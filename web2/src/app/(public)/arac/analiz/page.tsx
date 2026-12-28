@@ -539,7 +539,7 @@ function VehicleAnalysisContent() {
             <AnimatedSection delay={0.05} direction="right">
               <div className="glass-card p-6">
                 <h3 className="text-lg font-display font-bold text-th-fg mb-5 flex items-center gap-2">
-                  <CircleDot className="w-5 h-5 text-th-fg-sub" />
+                  <CircleDot className="w-5 h-5 text-th-fg icon-accent" />
                   Lastik &amp; Basınç
                 </h3>
                 <div className="space-y-4">
@@ -632,7 +632,7 @@ function VehicleAnalysisContent() {
             {/* Artılar & Eksiler */}
             <AnimatedSection delay={0.16} direction="right">
               <div className="glass-card p-6 border-green-500/10">
-                <h4 className="font-display font-bold text-green-400 mb-4 flex items-center gap-2">
+                <h4 className="font-display font-bold text-green-700 dark:text-green-400 mb-4 flex items-center gap-2">
                   <ThumbsUp className="w-4 h-4" /> Artıları
                 </h4>
                 <ul className="space-y-2">
@@ -647,7 +647,7 @@ function VehicleAnalysisContent() {
 
             <AnimatedSection delay={0.18} direction="right">
               <div className="glass-card p-6 border-red-500/10">
-                <h4 className="font-display font-bold text-red-400 mb-4 flex items-center gap-2">
+                <h4 className="font-display font-bold text-red-700 dark:text-red-400 mb-4 flex items-center gap-2">
                   <ThumbsDown className="w-4 h-4" /> Eksileri
                 </h4>
                 <ul className="space-y-2">

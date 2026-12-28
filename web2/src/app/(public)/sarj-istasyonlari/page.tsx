@@ -721,7 +721,7 @@ export default function SarjIstasyonlariPage() {
                         <div className="flex flex-wrap items-center gap-3 mt-3">
                           {station.maxPowerKw && (
                             <div className="flex items-center gap-1.5 text-brand-500 text-sm">
-                              <Zap className="w-4 h-4" />
+                              <Zap className="w-4 h-4 text-th-fg icon-accent" />
                               {formatPower(station.maxPowerKw)}
                             </div>
                           )}

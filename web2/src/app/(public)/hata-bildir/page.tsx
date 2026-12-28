@@ -151,7 +151,7 @@ export default function HataBildirPage() {
             {/* Form */}
             <form onSubmit={handleSubmit} className="p-6 sm:p-8 space-y-6">
               {error && (
-                <div role="alert" className="flex items-center gap-2 p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm">
+                <div role="alert" className="flex items-center gap-2 p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-700 dark:text-red-400 text-sm">
                   <AlertTriangle className="w-4 h-4 shrink-0" />
                   {error}
                 </div>
@@ -260,7 +260,7 @@ export default function HataBildirPage() {
                       <Mail
                         className={`w-4 h-4 ${
                           formData.feedbackPreference === 'email'
-                            ? 'text-brand-500'
+                            ? 'text-th-fg icon-accent'
                             : 'text-th-fg-muted'
                         }`}
                       />
@@ -298,7 +298,7 @@ export default function HataBildirPage() {
                       <Phone
                         className={`w-4 h-4 ${
                           formData.feedbackPreference === 'phone'
-                            ? 'text-brand-500'
+                            ? 'text-th-fg icon-accent'
                             : 'text-th-fg-muted'
                         }`}
                       />

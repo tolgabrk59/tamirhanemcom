@@ -463,7 +463,7 @@ function ComparisonResultContent() {
             {/* Car 1 */}
             <div className="space-y-4">
               <div className="glass-card p-5 border-green-500/10">
-                <h4 className="font-display font-bold text-green-400 mb-3 flex items-center gap-2 text-sm">
+                <h4 className="font-display font-bold text-green-700 dark:text-green-400 mb-3 flex items-center gap-2 text-sm">
                   <ThumbsUp className="w-4 h-4" /> {brand1} {model1} Artıları
                 </h4>
                 <ul className="space-y-2">
@@ -475,7 +475,7 @@ function ComparisonResultContent() {
                 </ul>
               </div>
               <div className="glass-card p-5 border-red-500/10">
-                <h4 className="font-display font-bold text-red-400 mb-3 flex items-center gap-2 text-sm">
+                <h4 className="font-display font-bold text-red-700 dark:text-red-400 mb-3 flex items-center gap-2 text-sm">
                   <ThumbsDown className="w-4 h-4" /> {brand1} {model1} Eksileri
                 </h4>
                 <ul className="space-y-2">
@@ -491,7 +491,7 @@ function ComparisonResultContent() {
             {/* Car 2 */}
             <div className="space-y-4">
               <div className="glass-card p-5 border-green-500/10">
-                <h4 className="font-display font-bold text-green-400 mb-3 flex items-center gap-2 text-sm">
+                <h4 className="font-display font-bold text-green-700 dark:text-green-400 mb-3 flex items-center gap-2 text-sm">
                   <ThumbsUp className="w-4 h-4" /> {brand2} {model2} Artıları
                 </h4>
                 <ul className="space-y-2">
@@ -503,7 +503,7 @@ function ComparisonResultContent() {
                 </ul>
               </div>
               <div className="glass-card p-5 border-red-500/10">
-                <h4 className="font-display font-bold text-red-400 mb-3 flex items-center gap-2 text-sm">
+                <h4 className="font-display font-bold text-red-700 dark:text-red-400 mb-3 flex items-center gap-2 text-sm">
                   <ThumbsDown className="w-4 h-4" /> {brand2} {model2} Eksileri
                 </h4>
                 <ul className="space-y-2">

@@ -738,7 +738,7 @@ export default function Hero() {
                                   : 'text-th-fg hover:bg-th-overlay/[0.06]'
                               )}
                             >
-                              <Tag className="w-4 h-4 text-brand-500/60 shrink-0" />
+                              <Tag className="w-4 h-4 text-th-fg icon-accent shrink-0" />
                               <p className="text-sm font-medium truncate">{cat.name}</p>
                             </button>
                           )
@@ -785,7 +785,7 @@ export default function Hero() {
                             : 'text-th-fg hover:bg-th-overlay/[0.06]'
                         )}
                       >
-                        <MapPin className={cn('w-4 h-4 shrink-0', item.type === 'city' ? 'text-brand-500' : 'text-th-fg-sub')} />
+                        <MapPin className={cn('w-4 h-4 shrink-0', item.type === 'city' ? 'text-th-fg icon-accent' : 'text-th-fg-sub')} />
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-medium truncate">{item.label}</p>
                           <p className="text-[10px] text-th-fg-muted">{item.type === 'city' ? 'İl' : 'İlçe'}</p>
@@ -833,7 +833,7 @@ export default function Hero() {
                   aria-busy={loading || (active && opening)}
                   aria-label={cat.label + (loading ? ' · Kontrol ediliyor' : active ? ' · Aktif' : ' · Yakında')}
                 >
-                  <Icon className={cn('w-3.5 h-3.5', active ? 'text-brand-500' : 'text-th-fg-sub')} />
+                  <Icon className={cn('w-3.5 h-3.5', active ? 'text-th-fg icon-accent' : 'text-th-fg-sub')} />
                   {cat.label}
                   {loading ? (
                     <Loader2 className="w-3 h-3 text-th-fg-sub animate-spin" aria-hidden="true" />

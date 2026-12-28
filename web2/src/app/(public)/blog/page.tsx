@@ -187,7 +187,7 @@ export default function BlogPage() {
         <AnimatedSection delay={0.4}>
           <div className="mt-10 text-center">
             <div className="inline-flex items-center gap-2 bg-brand-500/10 border border-brand-500/20 text-brand-500 px-6 py-3 rounded-full">
-              <Clock className="w-4 h-4" />
+              <Clock className="w-4 h-4 text-th-fg icon-accent" />
               <span className="font-medium text-sm">
                 Daha fazla içerik yakında eklenecek!
               </span>

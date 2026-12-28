@@ -180,7 +180,7 @@ export default function BakimPlanlamaPage() {
         <AnimatedSection>
           <div className="text-center">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-brand-500/10 border border-brand-500/20 text-brand-500 text-sm font-medium mb-4">
-              <Calendar className="w-4 h-4" />
+              <Calendar className="w-4 h-4 text-th-fg icon-accent" />
               Bakım Rehberi
             </div>
             <h1 className="text-4xl md:text-5xl font-display font-extrabold mb-4">
