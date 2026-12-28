@@ -63,6 +63,10 @@ test('the weather link sends every recommended service the booking page knows', 
   r.set(h(r.load(appPath('oto-yikama/HomeCards.tsx')).WeatherCard))
   await r.settle()
   assert.equal(r.find(n => n.type === 'a')[0].props.href, '/randevu?hizmet=dis_yikama,jant_temizligi')
+  // Phone sizes of mobile WeatherSection: card, button and stacked mini info.
+  const classes = r.find(n => n.props.className).map(n => String(n.props.className))
+  for (const names of [['min-h-[88px]', 'rounded-2xl', 'p-3'], ['rounded-[10px]', 'bg-white/25', 'px-2.5', 'py-[7px]', 'text-xs'], ['flex-col', 'items-end', 'text-[10px]', 'md:flex-row']])
+    assert.ok(classes.some(value => names.every(name => value.split(' ').includes(name))), names.join(' '))
   assert.deepEqual(r.load(srcPath('src/lib/homeRules.ts')).bookingKeys(['yok']), ['dis_yikama'])
   r.set(null); await r.settle()
 })
@@ -156,6 +160,18 @@ test('charging stations: saved ones within 15 km, nearest first, with the map ca
   assert.deepEqual(links, ['/sarj-istasyonlari', '/sarj-istasyonlari', 'https://www.google.com/maps/dir/?api=1&destination=41.15,27.82', 'https://www.google.com/maps/dir/?api=1&destination=41.2,27.8'])
   const text = r.text()
   for (const part of ['Şarj İstasyonları2', 'Tümünü Gör', 'Haritada Keşfet', 'Tüm şarj noktaları tek ekranda', '2istasyon', '1hızlı DC', '≈ 3,0 kmen yakın', '2 priz', '50 kW', 'Type 2', 'CCS', '≈ 6,0 km uzaklıkta']) assert.ok(text.includes(part), part + ' in ' + text)
+  // The map card looks like mobile EVChargingSection haritaKarti.
+  const has = (n, ...names) => names.every(name => String(n.props.className).split(' ').includes(name))
+  const [card] = r.find(n => n.type === 'a' && r.text(n).includes('Haritada Keşfet'))
+  assert.ok(has(card, 'relative', 'overflow-hidden', 'rounded-2xl', 'bg-[linear-gradient(106deg,#064E3B,#047857,#10B981)]', 'shadow-[0_8px_16px_rgba(4,120,87,0.25)]'), card.props.className)
+  const one = (...names) => assert.equal(r.find(n => n.type === 'span' && has(n, ...names)).length, 1, names.join(' '))
+  one('size-[30px]', 'rounded-[10px]', 'bg-white/[0.18]', 'border-white/[0.28]')
+  one('size-6', 'rounded-full', 'bg-white', 'text-[#047857]')
+  one('rounded-xl', 'bg-white/[0.14]', 'border-white/20')
+  const dividers = r.find(n => n.type === 'span' && has(n, 'h-5', 'w-px', 'bg-white/25'))
+  assert.deepEqual(dividers.map(n => n.props['aria-hidden']), [true, true])
+  const [decor] = r.find(n => n.type === 'span' && n.props['aria-hidden'] && has(n, 'absolute', 'inset-0', 'pointer-events-none'))
+  assert.equal(r.text(decor), '')
 })
 test('charging stations: Çorlu without a location; empty and failed replies show the mobile text and no "Tümünü Gör"', async () => {
   for (const reply of [() => ({ data: { stations: [] } }), () => { throw Error('down') }]) {

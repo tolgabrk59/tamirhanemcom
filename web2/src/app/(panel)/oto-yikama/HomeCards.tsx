@@ -225,27 +225,32 @@ export function WeatherCard() {
     <section className="section-container mb-6">
       <Link
         href={`/randevu?hizmet=${bookingKeys(card.services).join(',')}`}
-        className="flex items-center justify-between gap-3 rounded-2xl p-4 text-white bg-gradient-to-br from-[#FF9500] to-[#FF6B00] hover:brightness-105"
+        className="relative flex min-h-[88px] gap-2 overflow-hidden rounded-2xl p-3 text-white bg-gradient-to-br from-[#FF9500] to-[#FF6B00] shadow-[0_3px_8px_rgba(0,0,0,0.12)] hover:brightness-105 md:gap-3 md:p-4"
       >
-        <div className="min-w-0">
-          <p className="flex items-center gap-2 text-2xl font-extrabold">
+        {/* Below md the sizes are those of mobile WeatherSection; from md the same card is larger. */}
+        <span aria-hidden className="pointer-events-none absolute inset-0">
+          <span className="absolute -right-[30px] -top-[30px] size-[100px] rounded-full bg-white/[0.08]" />
+          <span className="absolute -bottom-10 left-[60px] size-20 rounded-full bg-white/5" />
+        </span>
+        <div className="relative flex min-w-0 flex-1 flex-col justify-center">
+          <p className="mb-[3px] flex items-center gap-1.5 text-[28px] font-bold leading-[1.2] md:mb-0 md:gap-2">
             <span aria-hidden>{card.emoji}</span>
             {card.temperature}
           </p>
-          <p className="font-bold truncate">{card.title}</p>
-          <p className="text-sm text-white/90 line-clamp-2">{card.subtitle}</p>
+          <p className="mb-0.5 truncate text-sm font-bold leading-[1.2] md:mb-0 md:text-base">{card.title}</p>
+          <p className="line-clamp-2 text-[11px] leading-[14px] text-white/85 md:text-sm md:text-white/90">{card.subtitle}</p>
         </div>
-        <div className="shrink-0 flex flex-col items-end gap-2">
-          <p className="flex items-center gap-3 text-xs text-white/85">
-            <span className="inline-flex items-center gap-1"><Droplets className="w-3 h-3" />{card.humidity}</span>
-            <span className="inline-flex items-center gap-1"><Wind className="w-3 h-3" />{card.wind}</span>
+        <div className="relative flex shrink-0 flex-col items-end justify-between md:justify-center md:gap-2">
+          <p className="flex flex-col items-end text-[10px] leading-[1.2] text-white/85 md:flex-row md:items-center md:gap-3 md:text-xs">
+            <span className="mb-0.5 inline-flex items-center gap-[3px] md:mb-0 md:gap-1"><Droplets className="size-3 text-white/80" />{card.humidity}</span>
+            <span className="mb-0.5 inline-flex items-center gap-[3px] md:mb-0 md:gap-1"><Wind className="size-3 text-white/80" />{card.wind}</span>
           </p>
-          <span className="inline-flex items-center gap-1 rounded-full bg-white/25 px-3 py-1.5 text-sm font-bold whitespace-nowrap">
+          <span className="mt-1 inline-flex items-center gap-0.5 whitespace-nowrap rounded-[10px] bg-white/25 px-2.5 py-[7px] text-xs font-semibold leading-[1.2] md:mt-0 md:gap-1 md:px-3 md:text-sm">
             {card.button}
-            <ChevronRight className="w-4 h-4" />
+            <ChevronRight className="size-3.5 md:size-4" />
           </span>
           {card.precipitation && (
-            <span className="inline-flex items-center gap-1 text-[11px] text-white/90"><Umbrella className="w-3 h-3" />{card.precipitation}</span>
+            <span className="mt-[3px] inline-flex items-center gap-[3px] text-[9px] leading-[1.2] text-white/80 md:mt-0 md:gap-1 md:text-[11px] md:text-white/90"><Umbrella className="size-2.5 text-white/90 md:size-3" />{card.precipitation}</span>
           )}
         </div>
       </Link>

@@ -1,8 +1,8 @@
 'use client'
 // "Şarj İstasyonları" of the wash home (mobile EVChargingSection). Only the stations saved in Strapi, within 15 km.
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import Link from 'next/link'
-import { ArrowUpRight, ChevronRight, MapPinned, Navigation, PlugZap, Zap } from '@/components/icons'
+import { ArrowUpRight, ChevronRight, Map as MapIcon, MapPinned, Navigation, PlugZap, Zap } from '@/components/icons'
 import { api } from '@/lib/mobil'
 import { distanceText, type LatLng } from '@/lib/homeRules'
 
@@ -90,25 +90,34 @@ export default function ChargingStations({ location }: { location: LatLng | null
         </div>
       ) : (
         <>
-          <Link href="/sarj-istasyonlari" className="mb-3 block rounded-2xl bg-gradient-to-br from-[#064E3B] via-[#047857] to-[#059669] p-4 text-white hover:brightness-105">
-            <span className="flex items-center gap-3">
-              <span className="grid size-9 shrink-0 place-items-center"><MapPinned className="w-7 h-7" /></span>
-              <span className="min-w-0 flex-1">
-                <span className="block font-bold">Haritada Keşfet</span>
-                <span className="block text-xs text-white/85">Tüm şarj noktaları tek ekranda</span>
-              </span>
-              <span className="grid size-7 shrink-0 place-items-center rounded-full bg-white text-[#047857]"><ArrowUpRight className="w-4 h-4" /></span>
+          {/* Mobile EVChargingSection haritaKarti, same sizes. 106deg is its corner-to-corner gradient on a phone-wide card. */}
+          <Link href="/sarj-istasyonlari" className="relative mb-2.5 block overflow-hidden rounded-2xl bg-[linear-gradient(106deg,#064E3B,#047857,#10B981)] p-2.5 text-white shadow-[0_8px_16px_rgba(4,120,87,0.25)] hover:brightness-105">
+            <span aria-hidden className="pointer-events-none absolute inset-0">
+              <span className="absolute -right-10 -top-20 size-[180px] rounded-full bg-white/[0.06]" />
+              <span className="absolute -bottom-[60px] left-10 size-[120px] rounded-full bg-white/5" />
+              <MapIcon className="absolute -bottom-3.5 right-2 size-[74px] text-white opacity-[0.07]" />
             </span>
-            <span className="mt-3 grid grid-cols-3 gap-2 text-center">
+            <span className="relative flex items-center gap-2.5">
+              <span className="grid size-[30px] shrink-0 place-items-center rounded-[10px] border border-white/[0.28] bg-white/[0.18]"><MapPinned className="size-4" /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-extrabold leading-[1.2] tracking-[0.2px]">Haritada Keşfet</span>
+                <span className="mt-px block text-[11px] leading-[1.2] text-white/85">Tüm şarj noktaları tek ekranda</span>
+              </span>
+              <span className="grid size-6 shrink-0 place-items-center rounded-full bg-white text-[#047857]"><ArrowUpRight className="size-3.5" /></span>
+            </span>
+            <span className="relative mt-2 flex items-center rounded-xl border border-white/20 bg-white/[0.14] py-1 text-center">
               {[
                 [String(count), 'istasyon'],
                 [String(stations.filter((s) => s.fast).length), 'hızlı DC'],
                 [distanceText(stations[0].distance) || '—', 'en yakın'],
-              ].map(([value, label]) => (
-                <span key={label}>
-                  <span className="block font-bold">{value}</span>
-                  <span className="block text-[11px] text-white/85">{label}</span>
-                </span>
+              ].map(([value, label], i) => (
+                <Fragment key={label}>
+                  {i > 0 && <span aria-hidden className="h-5 w-px shrink-0 bg-white/25" />}
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[13px] font-extrabold leading-[1.2]">{value}</span>
+                    <span className="mt-px block text-[10px] leading-[1.2] text-white/80">{label}</span>
+                  </span>
+                </Fragment>
               ))}
             </span>
           </Link>
