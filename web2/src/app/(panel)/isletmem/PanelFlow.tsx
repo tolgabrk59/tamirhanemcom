@@ -50,7 +50,8 @@ export default function PanelFlow({ flow, now, hoursState }: { flow: Flow; now: 
   const counters: [number, string, State][] = [[flow.finished, 'biten', 'done'], [flow.underway, 'süren', 'ongoing'], [flow.waiting, 'sırada', 'next']]
   const footer: [string, number, LucideIcon][] = [['Yarın', flow.tomorrow, CalendarDays], ['Bu hafta', flow.weekRemaining, CalendarRange]]
   return (
-    <section aria-labelledby="flow-title" className="min-w-0 space-y-3">
+    // From lg, while "Şimdi yapılacaklar" is idle, the flow heads the right column over two rows (PanelDashboard.tsx).
+    <section aria-labelledby="flow-title" className="min-w-0 space-y-3 lg:group-has-[[data-todo-idle]]/panel:col-start-2 lg:group-has-[[data-todo-idle]]/panel:row-span-2">
       <h2 id="flow-title" className="lg:flex lg:min-h-11 lg:items-center lg:text-lg">Bugünün akışı</h2>
       <div className={cn(panel, 'space-y-0 overflow-hidden p-0')}>
         <div className="space-y-3 bg-gradient-to-br from-[#FFF4CC] to-white p-4 dark:from-brand-500/15 dark:to-transparent">

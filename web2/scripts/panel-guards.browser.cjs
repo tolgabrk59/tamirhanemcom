@@ -1540,14 +1540,22 @@ module.exports = async function run(browser, origin, width, only) {
       await done(state, current)
 
       // ---- The panel home (/isletmem). Suggestions: three, two or one left fill one row from lg, with and without an
-      // error, which takes its own row under them; below lg they are stacked. "Şimdi yapılacaklar": idle it stands beside
-      // "Bugünün akışı" and the link to the page beside "Müşteri memnuniyeti"; with a visit to act on both take the row.
+      // error, which takes its own row under them; below lg they are stacked. The six cards (P20-11): while "Şimdi
+      // yapılacaklar" is idle, from lg, two packed columns: left to-do, earnings, satisfaction, my page; right the flow and
+      // the shortcuts, so the earnings stand right under the to-do box. With a visit to act on the rows are as before,
+      // and below lg there is one column in the order of the DOM. No card overlaps another, a long flow included.
       const soon = new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10)
       const waiting = { id: 7, status: 'Beklemede', appointmentDate: soon, timeSlot: '10:00-11:00', panelSlot: { date: soon, timeSlot: '10:00-11:00' }, serviceId: SERVICE.id, serviceName: SERVICE.name,
         customerName: 'Müşteri Yedi', vehicleBrand: 'Fiat', vehicleModel: 'Egea', vehiclePlate: '34 ABC 7', services: ['Dış Yıkama'], serviceKeys: ['dis_yikama'], price: 350, paid: 'paid', refund: '',
         paymentMethod: 'card', mine: 907, estimated: 30, rebookUntil: '', percent: 0, createdAt: new Date().toISOString() }
-      for (const [count, busy, dark] of [[3, false, false], [2, false, false], [1, false, true], [2, true, false]]) {
-        current = `LAYOUT panel ${count} oneri${busy ? ', is var' : ''}${dark ? ', koyu' : ''}`
+      // A full day with nothing to act on: seven finished visits make "Bugünün akışı" much taller than the cards beside it.
+      const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(new Date())
+      const finished = Array.from({ length: 7 }, (_, i) => {
+        const timeSlot = `${String(i + 1).padStart(2, '0')}:00-${String(i + 1).padStart(2, '0')}:30`
+        return { ...waiting, id: 20 + i, status: 'Tamamlandı', appointmentDate: today, timeSlot, panelSlot: { date: today, timeSlot }, customerName: 'Biten ' + (i + 1), vehiclePlate: '34 BTN ' + i }
+      })
+      for (const [count, busy, dark, long] of [[3, false, false], [2, false, false], [1, false, true], [2, true, false], [3, false, false, true]]) {
+        current = `LAYOUT panel ${count} oneri${busy ? ', is var' : ''}${dark ? ', koyu' : ''}${long ? ', uzun akis' : ''}`
         const store = business()
         store.service.ProfilePicture = { url: '/brand-logo.png' }
         // has_wifi and has_tv: the amenities suggestion is done.
@@ -1561,7 +1569,7 @@ module.exports = async function run(browser, origin, width, only) {
           Object.defineProperty(Notification, 'permission', { value: 'granted' })
           Object.defineProperty(navigator, 'serviceWorker', { value: { getRegistration: async () => ({ active: { scriptURL: location.origin + '/th-push.js' }, pushManager: { getSubscription: async () => ({}) } }), addEventListener() {}, removeEventListener() {} } })
         })
-        if (busy) await page.route('**/api/user/appointments**', route => route.fulfill({ json: { success: true, data: [waiting] } }))
+        if (busy || long) await page.route('**/api/user/appointments**', route => route.fulfill({ json: { success: true, data: busy ? [waiting] : finished } }))
         await go(state, '/isletmem')
         await main(state).locator('[data-suggestions]').waitFor()
         await main(state).getByRole('region', { name: 'Şimdi yapılacaklar' }).waitFor()
@@ -1587,15 +1595,39 @@ module.exports = async function run(browser, origin, width, only) {
         }
         const one = async selector => (await rects(state, selector))[0]
         const grid = await one('.group\\/panel'), todo = await one('section[aria-label="Şimdi yapılacaklar"]'), flow = await one('section[aria-labelledby="flow-title"]')
+        const earnings = await one('section[aria-labelledby="earnings-title"]'), quick = await one('section[aria-labelledby="shortcuts-title"]')
         const satisfaction = await one('section[aria-labelledby="satisfaction-title"]'), myPage = await one(`.group\\/panel > a[href="/servis-ara/${SERVICE.id}"]`)
-        const note = JSON.stringify({ grid, todo, flow, satisfaction, myPage })
-        if (!lg) assert.ok(todo.w === flow.w && todo.w === myPage.w, 'one column below lg ' + note)
+        // The six cards in the order of the DOM, which is the order of the phone.
+        const cards = { todo, flow, earnings, quick, satisfaction, myPage }
+        const note = JSON.stringify({ grid, ...cards })
+        const names = Object.keys(cards)
+        for (const [i, a] of names.entries()) for (const b of names.slice(i + 1)) {
+          const [p, q] = [cards[a], cards[b]]
+          assert.ok(p.right <= q.x || q.right <= p.x || p.bottom <= q.y || q.bottom <= p.y, `${a} and ${b} do not overlap ${note}`)
+        }
+        /** One column: the same left edge and width, each card under the one before. */
+        const stacked = list => list.every((card, i) => !i || (card.x === list[0].x && card.w === list[0].w && card.y >= list[i - 1].bottom))
+        assert.equal(await main(state).locator('[data-todo-idle]').count(), busy ? 0 : 1, 'the to-do list says whether it is idle')
+        if (!lg) assert.ok(stacked(Object.values(cards)), 'one column below lg, in the order of the DOM ' + note)
         else if (busy) {
-          assert.ok(todo.w >= grid.w - 1 && myPage.w >= grid.w - 1, 'with a visit to act on both take the whole row ' + note)
+          // With a visit to act on: to-do, flow | earnings, shortcuts | satisfaction, my page, as before.
+          assert.ok(todo.w >= grid.w - 1 && myPage.w >= grid.w - 1, 'the to-do list and the link take the whole row ' + note)
+          assert.ok(flow.y === earnings.y && flow.right < earnings.x && quick.y === satisfaction.y && quick.right < satisfaction.x, 'the four cards between them in two rows ' + note)
+          assert.ok(todo.bottom <= flow.y && Math.max(quick.bottom, satisfaction.bottom) <= myPage.y, 'the rows follow each other ' + note)
           assert.ok(await main(state).getByText(waiting.customerName).count() > 0, 'the visit is drawn')
         } else {
-          assert.ok(todo.y === flow.y && todo.right < flow.x, 'idle: the to-do list beside the flow ' + note)
-          assert.ok(satisfaction.y === myPage.y && satisfaction.right < myPage.x, 'idle: the link to the page beside the satisfaction ' + note)
+          // Idle: left to-do, earnings, satisfaction, my page; right the flow and the shortcuts.
+          assert.ok(stacked([todo, earnings, satisfaction, myPage]) && todo.x === grid.x, 'the left column ' + note)
+          assert.ok(stacked([flow, quick]) && flow.right === grid.right && todo.right < flow.x, 'the right column ' + note)
+          assert.equal(todo.y, flow.y, 'both columns start on one line ' + note)
+          const gap = earnings.y - todo.bottom
+          // The long flow is taller than the two cards beside it: their two rows stretch (room is left on the left), the
+          // shortcuts start under it and the satisfaction not above it.
+          if (long) assert.ok(flow.bottom > earnings.bottom && gap > 60 && quick.y >= flow.bottom && satisfaction.y >= flow.bottom, 'the long flow stretches its rows ' + note)
+          // The grid's own gap is 20px; the flow, a little taller than the two cards beside it, may stretch their rows.
+          else if (width === 1366) assert.ok(gap >= 0 && gap <= 60, `the earnings stand right under the to-do box (${gap}px) ${note}`)
+          console.log(width, current, 'gap under the to-do box', gap)
+          if (count === 3 && !long) await page.screenshot({ path: path.join(out, width + '-layout-panel-idle.png'), fullPage: true })
         }
         await stands(state, current)
         await done(state, current)

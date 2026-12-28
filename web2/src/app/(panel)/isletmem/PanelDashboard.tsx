@@ -47,6 +47,9 @@ const warningIcons = { saat: AlarmClock, fiyat: Tags, foto: ImageOff, iletisim: 
 const EXPECTED = ['Onaylandı', 'İşlem Başladı', 'Araç Hazır']
 const focus = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500'
 const more = focus + ' inline-flex min-h-11 lg:min-h-12 min-w-11 items-center justify-end text-sm lg:text-base font-semibold underline'
+// From lg, while the to-do list is idle (see the grid below): a card of the left column, a card of the right one.
+const IDLE_LEFT = 'lg:group-has-[[data-todo-idle]]/panel:col-start-1'
+const IDLE_RIGHT = 'lg:group-has-[[data-todo-idle]]/panel:col-start-2 lg:group-has-[[data-todo-idle]]/panel:row-span-2'
 
 export default function PanelDashboard({ session, refresh, visitsState, visitsFailed, service, appointments, summary, summaryFailed, ratings, ratingsFailed, unanswered, questionsFailed, blocks, hoursState, children }: Props) {
   const [period, pick] = useState<Period>('hafta')
@@ -87,9 +90,13 @@ export default function PanelDashboard({ session, refresh, visitsState, visitsFa
   const logo = logoUrl(service)
   return (
     // group/panel: while "Şimdi yapılacaklar" has nothing to do it carries data-todo-idle and is one column from lg
-    // (AppointmentList.tsx); the last link then takes one column too, so the rows are to-do | flow, earnings | shortcuts,
-    // satisfaction | my page, without a hole. With work to do the to-do list and the link keep the whole row.
-    <div className="group/panel grid gap-5 lg:grid-cols-2 lg:items-start">
+    // (AppointmentList.tsx). The grid then packs two columns (dense), in the same DOM order as on the phone:
+    //   left : to-do, earnings, satisfaction, my page   (one row each, IDLE_LEFT)
+    //   right: flow, shortcuts                           (two rows each: PanelFlow.tsx, IDLE_RIGHT)
+    // so the earnings stand right under the short to-do box instead of under the flow. No row is numbered: the full rows
+    // above (warnings, suggestions, the error box) vary. A long flow stretches its two rows; nothing overlaps.
+    // With work to do nothing of this applies: the to-do list and the last link keep the whole row, as before.
+    <div className="group/panel grid gap-5 lg:grid-cols-2 lg:items-start lg:has-[[data-todo-idle]]:grid-flow-dense">
       <SummaryStrip today={visitsReady ? flow.today : null} pending={visitsReady ? flow.pending : null} amount={earned} period={period} onPeriod={selectPeriod} />
       <OpenSwitch />
       {visitsState === 'loading' ? <Loader label="Panel hazırlanıyor…" className="flex justify-center py-8 lg:col-span-2" /> : <>
@@ -116,7 +123,7 @@ export default function PanelDashboard({ session, refresh, visitsState, visitsFa
           <PanelFlow flow={flow} now={now} hoursState={hoursState} />
         </>}
 
-        <section aria-labelledby="earnings-title" className="min-w-0 space-y-3">
+        <section aria-labelledby="earnings-title" className={'min-w-0 space-y-3 ' + IDLE_LEFT}>
           <div className="flex items-center justify-between gap-2">
             <h2 id="earnings-title">Kazanç</h2>
             <Link href="/isletmem/kazanc" className={more}>Detay</Link>
@@ -141,7 +148,7 @@ export default function PanelDashboard({ session, refresh, visitsState, visitsFa
           </Link>
         </section>
 
-        <section aria-labelledby="shortcuts-title" className="min-w-0 space-y-3">
+        <section aria-labelledby="shortcuts-title" className={'min-w-0 space-y-3 ' + IDLE_RIGHT}>
           <h2 id="shortcuts-title" className="lg:flex lg:min-h-11 lg:items-center lg:text-lg">Hızlı işlemler</h2>
           <nav aria-label="Hızlı işlemler" className="grid grid-cols-3 gap-2.5">
             {shortcuts.map(({ title, icon: Icon, href, hint, fill, badge }) => (
@@ -160,7 +167,7 @@ export default function PanelDashboard({ session, refresh, visitsState, visitsFa
         <Satisfaction ratings={ratings} failed={ratingsFailed} service={service} reviews={reviews} />
 
         {!!service.id && (
-          <Link href={'/servis-ara/' + service.id} className={cn(focus, 'flex items-center gap-4 rounded-2xl border border-mobile-line bg-white p-3 hover:border-brand-500 dark:border-th-border/30 dark:bg-th-bg lg:col-span-2 lg:group-has-[[data-todo-idle]]/panel:col-span-1 lg:p-4')}>
+          <Link href={'/servis-ara/' + service.id} className={cn(focus, 'flex items-center gap-4 rounded-2xl border border-mobile-line bg-white p-3 hover:border-brand-500 dark:border-th-border/30 dark:bg-th-bg lg:col-span-2 lg:group-has-[[data-todo-idle]]/panel:col-[1] lg:p-4')}>
             <span className="grid size-[74px] shrink-0 place-items-center overflow-hidden rounded-2xl bg-brand-500/15">
               {logo
                 // eslint-disable-next-line @next/next/no-img-element
@@ -191,7 +198,7 @@ function Satisfaction({ ratings, failed, service, reviews }: { ratings: Rating[]
   const at = (r: Rating) => Date.parse(r.createdAt || '') || 0
   const latest = ratings && [...ratings].sort((a, b) => at(b) - at(a))[0]
   return (
-    <section aria-labelledby="satisfaction-title" className="min-w-0 space-y-3">
+    <section aria-labelledby="satisfaction-title" className={'min-w-0 space-y-3 ' + IDLE_LEFT}>
       <div className="flex min-h-11 lg:min-h-12 flex-wrap items-center justify-between gap-2">
         <h2 id="satisfaction-title">Müşteri memnuniyeti</h2>
         {latest && <Link href="/isletmem/yorumlar" className={more}>Tüm yorumlar</Link>}

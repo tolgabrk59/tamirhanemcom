@@ -284,12 +284,55 @@ test('E39-06/07/14/18 order of the blocks, separate warnings, no staff link and 
   // (data-todo-idle, set by AppointmentList from the rows it draws). Below lg the grid has one column either way.
   const grid = w.r.find(node => (node.props.className || '').split(' ').includes('group/panel'))
   assert.equal(grid.length, 1)
-  assert.deepEqual(grid[0].props.className.split(' '), ['group/panel', 'grid', 'gap-5', 'lg:grid-cols-2', 'lg:items-start'])
+  // P20-11: idle, the grid packs its items (dense) and each card names its column; nothing else changes.
+  assert.deepEqual(grid[0].props.className.split(' '), ['group/panel', 'grid', 'gap-5', 'lg:grid-cols-2', 'lg:items-start', 'lg:has-[[data-todo-idle]]:grid-flow-dense'])
   const myPage = w.r.find(node => node.type === 'a' && node.props.href === '/servis-ara/12')
   assert.equal(myPage.length, 1)
   assert.equal(myPage[0].parents.at(-1), grid[0], 'the link is an item of that grid')
-  const spans = myPage[0].props.className.split(' ').filter(name => name.includes('col-span'))
-  assert.deepEqual(spans, ['lg:col-span-2', 'lg:group-has-[[data-todo-idle]]/panel:col-span-1'])
+  const IDLE = 'lg:group-has-[[data-todo-idle]]/panel:'
+  const placing = node => (node.props.className || '').split(' ').filter(name => /(^|:)(col|row|order)-|grid-flow/.test(name))
+  assert.deepEqual(placing(myPage[0]), ['lg:col-span-2', IDLE + 'col-[1]'])
+  const titled = id => w.r.find(node => node.type === 'section' && node.props['aria-labelledby'] === id)[0]
+  const [flowCard, earnings, quick, satisfaction] = ['flow-title', 'earnings-title', 'shortcuts-title', 'satisfaction-title'].map(titled)
+  for (const card of [earnings, satisfaction]) assert.deepEqual(placing(card), [IDLE + 'col-start-1'], 'a card of the left column while idle')
+  for (const card of [flowCard, quick]) assert.deepEqual(placing(card), [IDLE + 'col-start-2', IDLE + 'row-span-2'], 'a card of the right column, two rows high, while idle')
+  // The items of the grid in the order of the phone, and where the browser's dense placement puts them from lg. The
+  // rule is worked out for any number of full rows above (warnings, suggestions, an error box) and without the link.
+  const items = grid[0].children.filter(node => typeof node !== 'string')
+  const cards = [w.r.find(node => node.type === 'x-visits')[0], flowCard, earnings, quick, satisfaction, myPage[0]]
+  assert.deepEqual(cards.map(card => items.indexOf(card)), cards.map((_, i) => items.indexOf(cards[0]) + i), 'to-do, flow, earnings, shortcuts, satisfaction, my page: the DOM order is the phone order')
+  for (const item of items) assert.ok(placing(item).every(name => !/row-start|row-end|row-\[|order-/.test(name)), 'no numbered row, no CSS order: ' + placing(item))
+  const place = (list, idle) => {
+    const taken = new Set(), out = new Map()
+    let cursor = 0
+    for (const item of list) {
+      const has = name => placing(item).includes(name)
+      const start = idle && (has(IDLE + 'col-start-1') || has(IDLE + 'col-[1]')) ? 0 : idle && has(IDLE + 'col-start-2') ? 1 : null
+      const wide = has('lg:col-span-2') && !(idle && has(IDLE + 'col-[1]')) ? 2 : 1, high = idle && has(IDLE + 'row-span-2') ? 2 : 1
+      const free = (row, col) => { for (let r = row; r < row + high; r++) for (let c = col; c < col + wide; c++) if (c > 1 || taken.has(r + ':' + c)) return false; return true }
+      // Dense: every item is tried from the first row (the grid is dense only while idle; otherwise from the cursor).
+      let found
+      for (let row = idle ? 0 : Math.floor(cursor / 2); !found; row++) for (const col of start === null ? [0, 1] : [start]) {
+        if (!idle && row * 2 + col < cursor) continue
+        if (free(row, col)) { found = [row, col]; break }
+      }
+      for (let r = found[0]; r < found[0] + high; r++) for (let c = found[1]; c < found[1] + wide; c++) taken.add(r + ':' + c)
+      if (!idle) cursor = found[0] * 2 + found[1] + wide
+      out.set(item, { row: found[0], col: found[1], wide, high })
+    }
+    return out
+  }
+  const full = { type: 'a', props: { className: 'lg:col-span-2' } }
+  for (const above of [0, 1, 4]) for (const link of [true, false]) {
+    const list = [...Array.from({ length: above }, () => full), ...cards.filter(card => link || card !== myPage[0])]
+    const at = place(list, true), spot = card => { const p = at.get(card); return p && [p.row - above, p.col, p.high] }
+    assert.deepEqual(cards.map(spot), [[0, 0, 1], [0, 1, 2], [1, 0, 1], [2, 1, 2], [2, 0, 1], link ? [3, 0, 1] : undefined],
+      'idle, ' + above + ' full rows above' + (link ? '' : ', no link') + ': left to-do, earnings, satisfaction, my page; right flow over rows 1-2, shortcuts over 3-4')
+    // With work to do the to-do list is a full row (lg:col-span-2 from AppointmentList) and nothing is packed: the old rows.
+    const busyList = list.map(item => item === cards[0] ? full : item), old = place(busyList, false)
+    const rest = busyList.slice(above).map(item => { const p = old.get(item); return [p.row - above, p.col, p.wide, p.high] })
+    assert.deepEqual(rest, [[0, 0, 2, 1], [1, 0, 1, 1], [1, 1, 1, 1], [2, 0, 1, 1], [2, 1, 1, 1], ...(link ? [[3, 0, 2, 1]] : [])], 'with work: to-do, flow | earnings, shortcuts | satisfaction, my page')
+  }
   assert.equal(w.r.find(node => node.type === 'x-visits')[0].parents.at(-1), grid[0], 'the to-do list is an item of the same grid')
   const visits = w.r.find(node => node.type === 'x-visits')[0]
   const order = w.r.find(() => true)

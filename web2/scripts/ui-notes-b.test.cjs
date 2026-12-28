@@ -318,14 +318,16 @@ test('P20-8 panel home from lg: an idle "Şimdi yapılacaklar" is one column bes
   assert.match(list, /\{!visible\.length && <div className=\{panel \+ ' lg:p-5'\}>\s*<strong>Bekleyen işlem yok<\/strong>/)
   // The grid: to-do | flow, earnings | shortcuts, satisfaction | my page; the items follow each other in that order.
   const home = read(appPath('isletmem/PanelDashboard.tsx'))
-  assert.match(home, /<div className="group\/panel grid gap-5 lg:grid-cols-2 lg:items-start">/)
+  assert.match(home, /<div className="group\/panel grid gap-5 lg:grid-cols-2 lg:items-start lg:has-\[\[data-todo-idle\]\]:grid-flow-dense">/)
   assert.match(home, /<AppointmentList session=\{session\} embedded=\{\{ rows: appointments, actionIds: flow\.actionIds, refresh \}\} \/>\s*<PanelFlow flow=\{flow\} now=\{now\} hoursState=\{hoursState\} \/>/)
-  const at = ['<PanelFlow ', 'aria-labelledby="earnings-title" className="min-w-0 space-y-3"', 'aria-labelledby="shortcuts-title" className="min-w-0 space-y-3"', '<Satisfaction ratings=', "{!!service.id && (\n          <Link href={'/servis-ara/' + service.id}"].map(text => home.indexOf(text))
+  const at = ['<PanelFlow ', 'aria-labelledby="earnings-title" className={\'min-w-0 space-y-3 \' + IDLE_LEFT}', 'aria-labelledby="shortcuts-title" className={\'min-w-0 space-y-3 \' + IDLE_RIGHT}', '<Satisfaction ratings=', "{!!service.id && (\n          <Link href={'/servis-ara/' + service.id}"].map(text => home.indexOf(text))
   assert.ok(at.every(index => index > 0) && at.every((index, i) => !i || at[i - 1] < index), 'flow, earnings, shortcuts, satisfaction, my page: ' + at)
-  assert.match(home, /<section aria-labelledby="satisfaction-title" className="min-w-0 space-y-3">/, 'satisfaction is one column')
+  assert.match(home, /<section aria-labelledby="satisfaction-title" className=\{'min-w-0 space-y-3 ' \+ IDLE_LEFT\}>/, 'satisfaction is one column, the left one while idle (P20-11)')
   // Only lg classes were added: below lg the grid is one column and nothing spans.
-  assert.ok(home.includes(" lg:col-span-2 lg:group-has-[[data-todo-idle]]/panel:col-span-1 lg:p-4')}>"), 'the link: the whole row, one column while the to-do list is idle')
-  assert.equal(home.split('data-todo-idle').length - 1, 2, 'the mark is read once (and named once in the note)')
+  assert.ok(home.includes(" lg:col-span-2 lg:group-has-[[data-todo-idle]]/panel:col-[1] lg:p-4')}>"), 'the link: the whole row, the left column while the to-do list is idle')
+  // P20-11: the mark is read by the grid (dense), the two column constants and the link; each class is written out whole.
+  assert.ok(home.includes("const IDLE_LEFT = 'lg:group-has-[[data-todo-idle]]/panel:col-start-1'\nconst IDLE_RIGHT = 'lg:group-has-[[data-todo-idle]]/panel:col-start-2 lg:group-has-[[data-todo-idle]]/panel:row-span-2'\n"))
+  assert.ok(read(appPath('isletmem/PanelFlow.tsx')).includes('<section aria-labelledby="flow-title" className="min-w-0 space-y-3 lg:group-has-[[data-todo-idle]]/panel:col-start-2 lg:group-has-[[data-todo-idle]]/panel:row-span-2">'))
 })
 
 // P20-8, really drawn: the embedded list of the panel home with no visit to act on, then with one. The mark the panel
