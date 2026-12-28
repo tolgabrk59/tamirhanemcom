@@ -99,3 +99,47 @@ test('padding: a given side overrides only itself; the other side keeps 16px / 2
   const html = render({ className: 'space-y-5 pt-0' }, [React.createElement('p', { key: 'a' }, 'A')])
   assert.match(html, /data-panel-page="true" class="[^"]*pt-0 md:pt-0 pb-4 md:pb-6/)
 })
+
+// The box never stands under the rail. From lg its left margin is max(0px, (100% - top width) / 2 - 2.5rem): the middle
+// of the whole window where there is room, the rail's edge where there is none. (Before: lg:-translate-x-10 moved it
+// 40px left at every width, 16px under the 80px rail at 1024.) The rule is read from the class that is really drawn
+// and worked out like the browser does; scripts/panel-guards.browser.cjs layout measures the same in Chrome.
+test('from lg the box is centred in the window where there is room and starts at the rail where there is none; no transform', () => {
+  const RAIL = 80, REM = 16
+  const TOP = { 'max-w-6xl': 72, 'max-w-3xl': 48 }
+  const body = [React.createElement('p', { key: 'a' }, 'A')]
+  const drawn = props => {
+    const classes = /data-panel-page="true" class="([^"]*)"/.exec(render(props, body))[1].replace(/&amp;/g, '&').split(' ')
+    const max = classes.filter(name => name.startsWith('max-w-'))
+    assert.equal(max.length, 1, 'one top width: ' + classes)
+    const left = classes.filter(name => /(^|:)-?m[lrxs]-/.test(name) && name !== 'mx-auto')
+    assert.equal(left.length, 1, 'one margin rule beside mx-auto: ' + left)
+    const rule = /^lg:ml-\[max\(0px,calc\(\(100%_-_(\d+)rem\)_\/_2_-_2\.5rem\)\)\]$/.exec(left[0])
+    assert.ok(rule, 'from lg only, never below 0: ' + left[0])
+    assert.equal(Number(rule[1]), TOP[max[0]], 'the rule takes the top width of this very box (' + max[0] + ')')
+    assert.ok(classes.includes('mx-auto') && classes.includes('w-full'), 'below lg: centred as before; the right margin stays auto')
+    assert.ok(!classes.some(name => /translate|transform|(^|:)(left|right|inset)-/.test(name)), 'no transform, no offset: ' + classes)
+    const top = Number(rule[1]) * REM
+    // The left and right edge of the box in a window of this width (main is the window less the rail).
+    return window => {
+      const room = window - RAIL, width = Math.min(room, top)
+      const x = RAIL + Math.max(0, (room - top) / 2 - 2.5 * REM)
+      return [x, x + width]
+    }
+  }
+  const page = drawn({}), form = drawn({ variant: 'form' })
+  for (const props of [{ variant: 'grid' }, { variant: 'split' }, { variant: 'form', aside: React.createElement('i') }, { columns: 2 }])
+    assert.deepEqual(drawn(props)(1366), page(1366), 'list, grid, split and every page with an aside share the wide box')
+  // 1366 and 1920: where the box stood before (centred in the whole window).
+  assert.deepEqual([page(1366), page(1920)], [[107, 1259], [384, 1536]])
+  // No room for the rail's width on both sides (below 1312): at the rail; the box ends at the window (1024) or at its top width.
+  assert.deepEqual([page(1024), page(1232), page(1280), page(1311), page(1312), page(1314)], [[80, 1024], [80, 1232], [80, 1232], [80, 1232], [80, 1232], [81, 1233]])
+  // The readable column has room at 1024 already: centred in the window there too.
+  assert.deepEqual([form(1024), form(1366), form(1920)], [[128, 896], [299, 1067], [576, 1344]])
+  for (let window = 1024; window <= 2560; window++) for (const box of [page, form]) {
+    const [left, right] = box(window)
+    assert.ok(left >= RAIL && right <= window, window + ': inside the window, right of the rail')
+    // Centred in the window whenever the rail leaves room for it.
+    if (left > RAIL) assert.equal(left, window - right, window + ': the same room on both sides')
+  }
+})

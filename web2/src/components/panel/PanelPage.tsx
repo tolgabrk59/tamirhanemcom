@@ -31,6 +31,17 @@ const WIDTH: Record<PanelVariant, string> = {
   // A form stays readable; with an aside the page width is used by the two columns.
   form: 'max-w-3xl',
 }
+/**
+  From lg the box stands in the middle of the whole window, not of the room right of the 80px rail: its left margin is the
+  centring margin less half the rail (2.5rem), and never less than 0, so on a window too narrow for that the box starts at
+  the rail's edge instead of sliding under it. The right margin stays auto (mx-auto). 100% is the width of main; the
+  length taken from it is the top width of the box (max-w-6xl = 72rem, max-w-3xl = 48rem). Written out in full: Tailwind
+  only makes the classes it can read.
+*/
+const LEFT: Record<string, string> = {
+  'max-w-6xl': 'lg:ml-[max(0px,calc((100%_-_72rem)_/_2_-_2.5rem))]',
+  'max-w-3xl': 'lg:ml-[max(0px,calc((100%_-_48rem)_/_2_-_2.5rem))]',
+}
 // Grid items keep their own height (items-start): a short slider or card does not stretch over its row.
 const COLUMNS = { 1: '', 2: 'md:grid md:grid-cols-2 md:items-start md:gap-4', 3: 'md:grid md:grid-cols-2 xl:grid-cols-3 md:items-start md:gap-4' }
 const isPad = (token: string) => /^(md:)?(p|px|py|pt|pb)-/.test(token)
@@ -56,8 +67,9 @@ export function paddingClasses(tokens: string[]): string {
 /**
   Page container of the panel (DESIGN-SYSTEM.md §4.7). It adds no outer offset: PanelShell owns the top
   bar, the rail and the bottom bar. Phone: one column, px-4; 768–1023: two columns where asked; ≥1024: max-w-6xl.
- *  From lg the box moves half the rail's width to the left (lg:-translate-x-10): mx-auto centres it in the room right of
- *  the rail (147px left, 67px right at 1366); the shift centres it in the whole window (107px both sides at its top width).
+  From lg the box is centred in the whole window where there is room (LEFT above: 107px both sides at 1366 for max-w-6xl)
+  and starts at the rail where there is none (below 1312px for max-w-6xl). A margin, not a transform: a transformed box slid under
+  the rail on a narrow window and was the containing block of every fixed child (windows, the bubble).
 */
 export default function PanelPage({
   variant = 'list', aside, columns = 1, title, wrapTitle, subtitle, icon, back, onBack, actions, className, children,
@@ -73,8 +85,9 @@ export default function PanelPage({
   const direct = !aside && columns === 1
   // With space-y on the box the header's own margin would double the gap to the first block.
   const spaced = direct && rest.some(token => token.startsWith('space-y-'))
+  const width = aside ? 'max-w-6xl' : WIDTH[variant]
   return (
-    <div data-panel-page className={cn('mx-auto w-full px-4 md:px-6 xl:px-8 lg:-translate-x-10', padding, aside ? 'max-w-6xl' : WIDTH[variant], direct && rest)}>
+    <div data-panel-page className={cn('mx-auto w-full px-4 md:px-6 xl:px-8', LEFT[width], padding, width, direct && rest)}>
       {header && (
         <div className={cn('flex items-center gap-3', !spaced && 'mb-4')}>
           {back && (

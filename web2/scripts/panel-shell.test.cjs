@@ -431,8 +431,12 @@ test('PanelPage: widths per variant, aside column from lg (tablet is one flow), 
   const source = read(srcPath('src/components/panel/PanelPage.tsx'))
   assert.match(source, /list: 'max-w-6xl',\s*grid: 'max-w-6xl',\s*split: 'max-w-6xl',/)
   assert.match(source, /form: 'max-w-3xl',/, 'a form stays readable; widened to 6xl when an aside is given')
-  assert.match(source, /aside \? 'max-w-6xl' : WIDTH\[variant\]/)
-  assert.match(source, /'mx-auto w-full px-4 md:px-6 xl:px-8 lg:-translate-x-10', padding, aside \? 'max-w-6xl' : WIDTH\[variant\], direct && rest\)/, 'phone px-4; padding on the outer box, the rest on the children parent')
+  assert.match(source, /const width = aside \? 'max-w-6xl' : WIDTH\[variant\]\n/)
+  assert.match(source, /'mx-auto w-full px-4 md:px-6 xl:px-8', LEFT\[width\], padding, width, direct && rest\)/, 'phone px-4; padding on the outer box, the rest on the children parent')
+  // From lg the left margin is the centring margin less half the rail and never below 0 (the box cannot stand under the
+  // rail); each class is written out whole so Tailwind makes it. The drawn rule is worked out in panel-page-render.test.cjs.
+  assert.match(source, /'max-w-6xl': 'lg:ml-\[max\(0px,calc\(\(100%_-_72rem\)_\/_2_-_2\.5rem\)\)\]',\n  'max-w-3xl': 'lg:ml-\[max\(0px,calc\(\(100%_-_48rem\)_\/_2_-_2\.5rem\)\)\]',\n\}/)
+  assert.doesNotMatch(source.replace(/\/\*[\s\S]*?\*\//g, ''), /translate|transform/, 'no transform on the page box: it would be the containing block of every fixed child')
   assert.match(source, /lg:grid-cols-\[minmax\(0,1fr\)_320px\] xl:grid-cols-\[minmax\(0,1fr\)_360px\]/, 'aside column from lg')
   assert.doesNotMatch(source, /md:grid-cols-\[minmax/, 'no aside column on tablet')
   assert.match(source, /lg:sticky/, 'aside sticks')
@@ -451,7 +455,7 @@ test('the custom `tablet` breakpoint is gone from tailwind and from the source',
 test('PanelPage: page classes reach the children (no inner wrapper without aside/columns; space-y stays off the grid from md)', () => {
   const source = read(srcPath('src/components/panel/PanelPage.tsx'))
   assert.match(source, /const direct = !aside && columns === 1/, 'direct rendering when there is nothing to wrap for')
-  assert.match(source, /aside \? 'max-w-6xl' : WIDTH\[variant\], direct && rest\)/, 'the non-padding classes go on the children direct parent (the outer box when direct)')
+  assert.match(source, /LEFT\[width\], padding, width, direct && rest\)/, 'the non-padding classes go on the children direct parent (the outer box when direct)')
   assert.match(source, /\{direct \? children : aside \? \(/, 'children are rendered directly when direct (no wrapper at all)')
   assert.match(source, /<div className=\{cn\('min-w-0', COLUMNS\[columns\], rest, rest\.some\(token => token\.startsWith\('space-y-'\)\) && 'md:space-y-0'\)\}>\{children\}<\/div>/, 'with a grid: classes on the inner box, space-y yields to the gap from md')
   assert.match(source, /<div className=\{cn\('flex items-center gap-3', !spaced && 'mb-4'\)\}>/, 'the header margin yields to space-y')

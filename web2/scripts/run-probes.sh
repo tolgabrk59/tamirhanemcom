@@ -11,6 +11,8 @@ export JOBS=${JOBS:-4}
 
 list() {
   for width in 390 820 1366; do for group in guest login state pages business forms home; do echo "$main panel-guards-$group panel-guards $width $group"; done; done
+  # The layout group runs only when named: the page box against the rail at the narrow desktop widths too.
+  for width in 390 1024 1280 1366 1920; do echo "$main panel-guards-layout panel-guards $width layout"; done
   for width in 390 1366; do echo "$main auth-host auth-host $width"; echo "$main wash-entry wash-entry $width"; echo "$main industrial-search industrial-search $width"; done
   for width in 390 820 1366; do echo "$main card-payment card-payment $width"; done
   for width in 390 820 1366; do echo "$main booking-steps booking-steps $width"; done

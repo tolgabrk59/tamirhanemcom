@@ -1,6 +1,7 @@
 // Loopback-only probe for P06 (panel guards). Boots the existing production build; every /api call of the page is
 // answered here, so nothing leaves 127.0.0.1. `PROBE_WIDTH=390 node scripts/panel-guards.browser.cjs guest` runs one
-// width and one group (guest, login, state, pages, business, forms, home); without them every width and group runs.
+// width and one group (guest, login, state, pages, business, forms, home); without them every width and those groups run.
+// The group "layout" runs only when named (its widths: 390, 1024, 1280, 1366, 1920).
 //
 // GUEST      : every (hesap) page shows "Giriş Gerekli" at its own address; no login window opens by itself. /isletmem* sends
 //              a guest to /profilim with one "Erişim yok" notice (mobile (user)/_layout.tsx:44-55), like a customer.
@@ -21,6 +22,8 @@
 // PAGES      : /profilim/randevular/gecmis and /profilim/yasal (P08), their old hash addresses and the seven documents.
 // HOME       : '/' is for guests: a session goes to /hizmet-sec or /isletmem without one visible landing frame (P10).
 // SESSION    : logout and account change on a guarded page; logout on /profilim; account deletion message.
+// LAYOUT     : (named only) as guest, customer and owner the page box of every main panel page starts right of the rail
+//              and ends inside the window, at every width from lg; then the looks of prices and of the panel home.
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
@@ -1400,6 +1403,203 @@ module.exports = async function run(browser, origin, width, only) {
     assert.equal(await modal(state).isVisible(), true, 'the sign-up window stays open on the landing')
     assert.match(String(await code(state)), /ABC123/, 'a guest keeps the code')
     await done(state, current)
+    }
+
+    // Only when named (run-probes.sh runs it at 390, 1024, 1280, 1366 and 1920): the other groups keep their three widths.
+    if (only === 'layout') {
+      const lg = width >= 1024
+      const RAIL = 80
+      /** Edges of the visible elements a selector finds, in whole pixels. */
+      const rects = (target, selector) => target.page.evaluate(query => [...document.querySelectorAll(query)].map(node => node.getBoundingClientRect())
+        .filter(box => box.width).map(box => ({ x: Math.round(box.x), y: Math.round(box.y), w: Math.round(box.width), right: Math.round(box.right), bottom: Math.round(box.bottom) })), selector)
+
+      // ---- The page box and the rail. From lg no page box and no heading, link, button or field of main may start left of
+      // the rail's right edge (PanelPage once moved its box 40px left at every width: 16px under the rail at 1024). The box
+      // stands where its rule puts it: in the middle of the window where there is room, at the rail where there is none.
+      const measure = target => target.page.evaluate(wide => {
+        const shown = node => { const box = node.getBoundingClientRect(); return box.width > 0 && box.height > 0 }
+        const edges = node => { const box = node.getBoundingClientRect(); return { left: box.left, right: box.right } }
+        // A window or a floating button is placed by the screen, not by the page.
+        const floating = node => { for (let at = node; at && at !== document.body; at = at.parentElement) if (getComputedStyle(at).position === 'fixed') return true; return false }
+        // Below lg the same name belongs to the phone's tab bar at the bottom: there is no rail to clear.
+        const rail = wide ? [...document.querySelectorAll('nav[aria-label="Uygulama"]')].find(shown) : null
+        const railRight = rail ? rail.getBoundingClientRect().right : 0
+        const main = document.querySelector('main')
+        const boxes = [...main.querySelectorAll('[data-panel-page]')].filter(shown).map(node => {
+          // The block the margins are worked out in: the nearest parent that has a box of its own (display: contents has none).
+          let parent = node.parentElement
+          while (getComputedStyle(parent).display === 'contents') parent = parent.parentElement
+          const style = getComputedStyle(node), around = getComputedStyle(parent), outer = parent.getBoundingClientRect()
+          const pad = side => parseFloat(around['padding' + side]) + parseFloat(around['border' + side + 'Width'])
+          const room = outer.width - pad('Left') - pad('Right'), top = parseFloat(style.maxWidth)
+          // The rule of PanelPage from lg: the centring margin less half the rail, never below 0.
+          return { ...edges(node), top, transform: style.transform, wanted: outer.left + pad('Left') + Math.max(0, (room - top) / 2 - 40) }
+        })
+        const under = [...main.querySelectorAll('h1, h2, h3, a[href], button, input, select, textarea')].filter(node => shown(node) && !floating(node))
+          .filter(node => node.getBoundingClientRect().left < railRight - 0.5)
+          .map(node => node.tagName + ' ' + (node.getAttribute('aria-label') || node.textContent || '').trim().slice(0, 40) + ' @' + Math.round(node.getBoundingClientRect().left))
+        return { window: innerWidth, rail: rail ? edges(rail) : null, main: edges(main), boxes, under }
+      }, lg)
+      const stands = async (target, name) => {
+        const seen = await measure(target)
+        const note = name + ' ' + JSON.stringify(seen)
+        if (lg) assert.deepEqual(seen.rail, { left: 0, right: RAIL }, name + ': the rail')
+        const edge = lg ? RAIL : 0
+        assert.ok(seen.main.left >= edge && seen.main.right <= seen.window, 'main is right of the rail, inside the window: ' + note)
+        for (const box of seen.boxes) {
+          assert.ok(box.left >= edge - 0.5, 'the box starts right of the rail: ' + note)
+          assert.ok(box.right <= seen.window + 0.5, 'the box ends inside the window: ' + note)
+          assert.equal(box.transform, 'none', 'the box is not moved by a transform (it would hold every fixed child): ' + note)
+          if (lg) assert.ok(Math.abs(box.left - box.wanted) <= 1, 'the box stands where its rule puts it: ' + note)
+        }
+        assert.deepEqual(seen.under, [], name + ': nothing of the page under the rail')
+        await fits(target, name)
+        return seen.boxes
+      }
+      // The pages found without a PanelPage box: they are held by main and their controls alone. Named below, so a page
+      // that loses its box (or a new one that draws its own) is noticed.
+      const bare = new Set()
+      const visit = async (target, url) => {
+        current = 'LAYOUT ' + target.user + ' ' + url
+        await go(target, url)
+        await main(target).locator('[data-panel-page], h1, h2').first().waitFor()
+        // The session check, the first reads and the width hooks have settled.
+        await pause(700)
+        const boxes = await stands(target, current)
+        if (!boxes.length) bare.add(url)
+        return boxes
+      }
+      const lefts = {}
+      const keep = (name, boxes) => { if (boxes[0]) lefts[name] = Math.round(boxes[0].left) }
+      state = await session()
+      state.user = 'misafir'
+      // /yardim is the public page of the same content (no rail); its panel twin is /profilim/yardim.
+      for (const url of [...OPEN.filter(url => url !== '/yardim'), '/profilim/yardim', '/profilim/araclar', '/profilim/randevular']) keep(url, await visit(state, url))
+      await done(state, 'LAYOUT misafir')
+      state = await session('musteri')
+      state.user = 'musteri'
+      for (const url of ['/hizmet-sec', '/oto-yikama', '/servis-ara', '/firsatlar', '/asistan', '/profilim', '/profilim/randevular', ...HESAP]) await visit(state, url)
+      await done(state, 'LAYOUT musteri')
+      state = await session('isletme', { store: business() })
+      state.user = 'isletme'
+      // A discount that does not exist: the one page drawn in the readable form column (no aside beside it).
+      const FORM = '/isletmem/indirimler/999'
+      for (const url of [...OWNER, FORM]) keep(url, await visit(state, url))
+      assert.ok(await main(state).getByText('İndirim bulunamadı.').count() > 0, 'the form column page')
+      await done(state, 'LAYOUT isletme')
+      assert.deepEqual([...bare].sort(), [], 'every page visited draws the PanelPage box')
+      // The wide box (list, grid, split, every page with an aside) and the readable form column.
+      if (lg) {
+        const wide = RAIL + Math.max(0, (width - RAIL - 1152) / 2 - 40), form = RAIL + Math.max(0, (width - RAIL - 768) / 2 - 40)
+        assert.deepEqual([lefts['/hizmet-sec'], lefts['/isletmem'], lefts['/isletmem/servis-bilgileri'], lefts[FORM]], [wide, wide, wide, form].map(Math.round), 'the wide box (also a form with an aside) and the form column')
+        if (width === 1024) assert.deepEqual([wide, form], [80, 128], '1024: the wide box at the rail, the form in the middle of the window')
+        if (width === 1366) assert.equal(wide, 107, '1366: 107px on both sides')
+      }
+      console.log(width, 'layout box left', JSON.stringify({ wide: lefts['/hizmet-sec'], form: lefts[FORM] }))
+
+      // ---- Prices (/isletmem/fiyatlar): from lg "Kayıtlı hizmetler" then "Eklenebilecek hizmetler". A card that changes
+      // part after a real save stays on the screen; below lg there is no heading and the order never changes.
+      current = 'LAYOUT fiyatlar'
+      state = await session('isletme', { store: business() })
+      let { page } = state
+      await page.setViewportSize({ width, height: 768 })
+      await go(state, '/isletmem/fiyatlar')
+      const key = 'antibakteriyel', priceCard = page.locator('#service-' + key)
+      await priceCard.waitFor()
+      await pause(500)
+      const order = () => page.evaluate(() => [...document.querySelectorAll('main [id^="service-"], main h2')].map(node => node.id ? node.id.slice(8) : '#' + node.textContent).filter(name => name !== '#'))
+      const onScreen = () => page.evaluate(id => { const box = document.getElementById(id).getBoundingClientRect(); return box.top >= -1 && box.bottom <= innerHeight + 1 }, 'service-' + key)
+      const before = await order()
+      assert.equal(before.includes('#Kayıtlı hizmetler'), lg, 'the two headings from lg only')
+      assert.equal(before.includes('#Eklenebilecek hizmetler'), lg)
+      const label = await priceCard.getAttribute('aria-label')
+      await priceCard.scrollIntoViewIfNeeded()
+      await priceCard.getByRole('checkbox').click()
+      assert.deepEqual(await order(), before, 'a ticked card keeps its place')
+      await priceCard.locator('button[aria-expanded]').click()
+      await priceCard.getByRole('button', { name: label + ', Otomobil: Fiyat Ekle' }).click()
+      const sheet = page.getByRole('dialog', { name: label, exact: true })
+      await sheet.getByLabel('Fiyat (₺)').fill('500')
+      await button(sheet, 'Kaydet').click()
+      await sheet.waitFor({ state: 'detached' })
+      await pause(900)
+      const moved = await order()
+      if (lg) {
+        assert.ok(moved.indexOf(key) < moved.indexOf('#Eklenebilecek hizmetler'), 'the saved card moved under "Kayıtlı hizmetler"')
+        assert.ok(await onScreen(), 'the saved card is on the screen')
+      } else assert.deepEqual(moved, before, 'below lg the order never changes')
+      assert.equal(await priceCard.locator('button[aria-expanded]').getAttribute('aria-expanded'), 'true', 'the card stays open')
+      await priceCard.getByRole('checkbox').click()
+      await button(alert(state), 'Kaldır').click()
+      await pause(1500)
+      assert.deepEqual(await order(), before, 'the removed card is back in its place')
+      if (lg) assert.ok(await onScreen(), 'the removed card is on the screen')
+      await stands(state, current)
+      // The two saves of this scenario are its own.
+      state.unexpected = []
+      await done(state, current)
+
+      // ---- The panel home (/isletmem). Suggestions: three, two or one left fill one row from lg, with and without an
+      // error, which takes its own row under them; below lg they are stacked. "Şimdi yapılacaklar": idle it stands beside
+      // "Bugünün akışı" and the link to the page beside "Müşteri memnuniyeti"; with a visit to act on both take the row.
+      const soon = new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10)
+      const waiting = { id: 7, status: 'Beklemede', appointmentDate: soon, timeSlot: '10:00-11:00', panelSlot: { date: soon, timeSlot: '10:00-11:00' }, serviceId: SERVICE.id, serviceName: SERVICE.name,
+        customerName: 'Müşteri Yedi', vehicleBrand: 'Fiat', vehicleModel: 'Egea', vehiclePlate: '34 ABC 7', services: ['Dış Yıkama'], serviceKeys: ['dis_yikama'], price: 350, paid: 'paid', refund: '',
+        paymentMethod: 'card', mine: 907, estimated: 30, rebookUntil: '', percent: 0, createdAt: new Date().toISOString() }
+      for (const [count, busy, dark] of [[3, false, false], [2, false, false], [1, false, true], [2, true, false]]) {
+        current = `LAYOUT panel ${count} oneri${busy ? ', is var' : ''}${dark ? ', koyu' : ''}`
+        const store = business()
+        store.service.ProfilePicture = { url: '/brand-logo.png' }
+        // has_wifi and has_tv: the amenities suggestion is done.
+        if (count <= 2) store.service.has_tv = true
+        state = await session('isletme', { store })
+        page = state.page
+        if (dark) await page.addInitScript(() => localStorage.setItem('tamirhanem-theme', 'dark'))
+        // Notifications already allowed on this device: that suggestion is done too.
+        if (count === 1) await page.addInitScript(() => {
+          localStorage.setItem('th-browser-push-owner', '73')
+          Object.defineProperty(Notification, 'permission', { value: 'granted' })
+          Object.defineProperty(navigator, 'serviceWorker', { value: { getRegistration: async () => ({ active: { scriptURL: location.origin + '/th-push.js' }, pushManager: { getSubscription: async () => ({}) } }), addEventListener() {}, removeEventListener() {} } })
+        })
+        if (busy) await page.route('**/api/user/appointments**', route => route.fulfill({ json: { success: true, data: [waiting] } }))
+        await go(state, '/isletmem')
+        await main(state).locator('[data-suggestions]').waitFor()
+        await main(state).getByRole('region', { name: 'Şimdi yapılacaklar' }).waitFor()
+        await pause(900)
+        const suggestions = async what => {
+          const [box] = await rects(state, '[data-suggestions]'), rows = await rects(state, '[data-suggestions] > [data-suggestion]')
+          const note = `${what}: ${JSON.stringify({ box, rows })}`
+          assert.equal(rows.length, count, 'the suggestions left, ' + note)
+          if (!lg) return assert.equal(new Set(rows.map(row => row.x)).size, 1, 'stacked below lg, ' + note)
+          assert.equal(new Set(rows.map(row => row.y)).size, 1, 'one row, ' + note)
+          assert.ok(Math.abs(rows[0].x - box.x) <= 1 && Math.abs(rows.at(-1).right - box.right) <= 1, 'the row is filled, ' + note)
+          assert.ok(Math.max(...rows.map(row => row.w)) - Math.min(...rows.map(row => row.w)) <= 1, 'equal widths, ' + note)
+          return rows
+        }
+        await suggestions('no error')
+        // Seven photos chosen: refused in the box, nothing is sent.
+        await main(state).locator('[data-suggestions] input[type=file]').setInputFiles(Array.from({ length: 7 }, (_, i) => ({ name: i + '.png', mimeType: 'image/png', buffer: Buffer.from('x') })))
+        await main(state).locator('[data-suggestions] [role=alert]').waitFor()
+        const rows = await suggestions('with an error')
+        if (lg) {
+          const [error] = await rects(state, '[data-suggestions] [role=alert]')
+          assert.ok(error.y >= Math.max(...rows.map(row => row.bottom)), 'the error is under the row of suggestions')
+        }
+        const one = async selector => (await rects(state, selector))[0]
+        const grid = await one('.group\\/panel'), todo = await one('section[aria-label="Şimdi yapılacaklar"]'), flow = await one('section[aria-labelledby="flow-title"]')
+        const satisfaction = await one('section[aria-labelledby="satisfaction-title"]'), myPage = await one(`.group\\/panel > a[href="/servis-ara/${SERVICE.id}"]`)
+        const note = JSON.stringify({ grid, todo, flow, satisfaction, myPage })
+        if (!lg) assert.ok(todo.w === flow.w && todo.w === myPage.w, 'one column below lg ' + note)
+        else if (busy) {
+          assert.ok(todo.w >= grid.w - 1 && myPage.w >= grid.w - 1, 'with a visit to act on both take the whole row ' + note)
+          assert.ok(await main(state).getByText(waiting.customerName).count() > 0, 'the visit is drawn')
+        } else {
+          assert.ok(todo.y === flow.y && todo.right < flow.x, 'idle: the to-do list beside the flow ' + note)
+          assert.ok(satisfaction.y === myPage.y && satisfaction.right < myPage.x, 'idle: the link to the page beside the satisfaction ' + note)
+        }
+        await stands(state, current)
+        await done(state, current)
+      }
     }
 
     assert.ok(passed.length, 'unknown group ' + only)
