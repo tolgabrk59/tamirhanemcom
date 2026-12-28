@@ -95,7 +95,7 @@ test('the eight double-shell wrappers no longer pad; the icon box is the mobile 
   }
   assert.match(read(files[0]), /<div className="bg-th-bg">[^<]*<PanelPage variant="list" className="animate-fade-in">/)
   assert.match(read(srcPath('src/components/account/AccountPage.tsx')), /<section data-account-panel className="bg-th-bg">/)
-  assert.match(read(srcPath('src/components/account/AccountPage.tsx')), /<div className="w-9 h-9 rounded-\[10px\] bg-mobile-icon dark:bg-brand-500\/15 flex items-center justify-center">\s*<Icon className="w-5 h-5/)
+  assert.match(read(srcPath('src/components/account/AccountPage.tsx')), /<div className="w-9 h-9 rounded-\[10px\] bg-mobile-icon dark:bg-brand-500\/15 flex items-center justify-center lg:hidden">\s*<Icon className="w-5 h-5/)
 })
 
 test('mobil.ts binds the shared mobile classes to the fixed palette, no literal hex left', () => {

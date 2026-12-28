@@ -6,6 +6,7 @@ import remarkGfm from 'remark-gfm'
 import remarkBreaks from 'remark-breaks'
 import { getActiveLegalDocument, resolveLegalPlaceholders, type LegalSlug } from '@/lib/legal'
 import { foldTr } from '@/lib/tr-text'
+import PanelBack from '@/components/panel/PanelBack'
 import PanelPage from '@/components/panel/PanelPage'
 
 interface LegalDocumentProps {
@@ -92,26 +93,30 @@ export default async function LegalDocument({ slug, icon: Icon, panel = false }:
     <>
         {doc ? (
           <>
-            <div className={panel ? 'text-center mb-6' : 'text-center mb-10'}>
-              <div className="w-16 h-16 rounded-full bg-brand-500/10 border-2 border-brand-500 flex items-center justify-center mx-auto mb-5">
+            {/* Panel: from lg the title row of PanelPage (arrow, title, version line); below lg centred, 16px under the bar. */}
+            <div className={panel ? 'text-center mt-4 mb-6 lg:mt-0 lg:flex lg:items-center lg:gap-3 lg:text-left' : 'text-center mb-10'}>
+              {panel && <PanelBack />}
+              <div className={`w-16 h-16 rounded-full bg-brand-500/10 border-2 border-brand-500 flex items-center justify-center mx-auto mb-5${panel ? ' lg:hidden' : ''}`}>
                 <Icon className="w-8 h-8 text-brand-500" />
               </div>
-              <h1 className={panel ? 'text-2xl font-display font-extrabold mb-2' : 'text-3xl md:text-4xl font-display font-extrabold mb-3'}>{doc.title}</h1>
-              {panel ? (
-                // The panel copy reads like mobile LegalModal.tsx: "Sürüm v1.5 • Yürürlük 2026-12-10".
+              <div className={panel ? 'lg:min-w-0 lg:flex-1' : undefined}>
+                <h1 className={panel ? 'text-2xl font-display font-extrabold mb-2 lg:mb-0 lg:text-3xl lg:tracking-tight' : 'text-3xl md:text-4xl font-display font-extrabold mb-3'}>{doc.title}</h1>
+                {panel ? (
+                  // The panel copy reads like mobile LegalModal.tsx: "Sürüm v1.5 • Yürürlük 2026-12-10".
+                  <p className="text-th-fg-muted text-sm lg:text-base lg:text-th-fg-sub">
+                    Sürüm {doc.version}
+                    {doc.effectiveDate && <> • Yürürlük {doc.effectiveDate}</>}
+                  </p>
+                ) : (
                 <p className="text-th-fg-muted text-sm">
-                  Sürüm {doc.version}
-                  {doc.effectiveDate && <> • Yürürlük {doc.effectiveDate}</>}
+                  Sürüm {doc.version.replace(/^v/i, '')}
+                  {doc.effectiveDate && <> · Yürürlük: {formatDate(doc.effectiveDate)}</>}
                 </p>
-              ) : (
-              <p className="text-th-fg-muted text-sm">
-                Sürüm {doc.version.replace(/^v/i, '')}
-                {doc.effectiveDate && <> · Yürürlük: {formatDate(doc.effectiveDate)}</>}
-              </p>
-              )}
+                )}
+              </div>
             </div>
 
-            <div className={showToc ? 'lg:grid lg:grid-cols-[250px_minmax(0,1fr)] lg:gap-8 lg:items-start' : panel ? 'mx-auto max-w-4xl' : ''}>
+            <div className={showToc ? 'lg:grid lg:grid-cols-[250px_minmax(0,1fr)] lg:gap-8 lg:items-start' : panel ? 'mx-auto max-w-4xl lg:mx-0' : ''}>
               {showToc && (
                 <>
                   {/* Mobil: açılır liste */}
@@ -165,7 +170,7 @@ export default async function LegalDocument({ slug, icon: Icon, panel = false }:
         )}
     </>
   )
-  if (panel) return <PanelPage variant="list" back>{body}</PanelPage>
+  if (panel) return <PanelPage variant="list" back={!doc}>{body}</PanelPage>
   return (
     <div className="min-h-screen pt-24 pb-16">
       <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />

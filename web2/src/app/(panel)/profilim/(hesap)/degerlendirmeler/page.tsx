@@ -1,12 +1,13 @@
 'use client'
 
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { ArrowLeft, CarFront, Star, StarHalf, Heart, MessageSquareText, RefreshCw, Clock, UserRound } from 'lucide-react'
+import { CarFront, Star, StarHalf, Heart, MessageSquareText, RefreshCw, Clock, UserRound } from 'lucide-react'
 import { AccountPhoto, ListSection, ProfileSummary, usePerson } from '@/components/account/AccountPage'
 import { useStoredServiceType } from '@/components/ServiceMode'
 import { api, useAccount } from '@/lib/mobil'
 import { cn } from '@/lib/utils'
 import { ratingStats, formatAverage, ratingDate, emptyText } from '@/lib/ratingRules'
+import PanelBack from '@/components/panel/PanelBack'
 import PanelPage from '@/components/panel/PanelPage'
 import { useGoBack } from '@/components/panel/useGoBack'
 import { Loader } from '@/components/shared/Loader'
@@ -132,20 +133,15 @@ function Ratings({ accountId }: { accountId: number }) {
     <section className="bg-th-bg">
       <PanelPage variant="list">
 
-        {/* Geri */}
-        <button onClick={back} className="hidden lg:flex items-center gap-2 text-th-fg-muted hover:text-th-fg text-sm font-semibold mb-5 transition-colors group">
-          <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
-          Geri
-        </button>
-
         {/* Başlık */}
         <div className="flex items-center gap-3 mb-5">
-          <div className="w-9 h-9 rounded-[10px] bg-mobile-icon dark:bg-brand-500/15 flex items-center justify-center">
+          <PanelBack onClick={back} />
+          <div className="w-9 h-9 rounded-[10px] bg-mobile-icon dark:bg-brand-500/15 flex items-center justify-center lg:hidden">
             <Star className="w-5 h-5 text-brand-950 dark:text-gold" />
           </div>
           <div className="flex-1 min-w-0">
-            <h1 className="text-xl font-black text-th-fg">Yorum ve Beğenilerim</h1>
-            <p className="text-sm text-th-fg-sub">{!type ? '\u00a0' : carWash ? 'Oto yıkama değerlendirmeleriniz' : 'Tüm değerlendirmeleriniz'}</p>
+            <h1 className="text-xl font-black text-th-fg lg:font-display lg:text-3xl lg:font-extrabold lg:tracking-tight">Yorum ve Beğenilerim</h1>
+            <p className="text-sm lg:text-base text-th-fg-sub">{!type ? '\u00a0' : carWash ? 'Oto yıkama değerlendirmeleriniz' : 'Tüm değerlendirmeleriniz'}</p>
           </div>
           <button aria-label="Yenile" disabled={loading} onClick={refresh} className="flex size-11 items-center justify-center rounded-full text-th-fg-sub hover:text-th-fg">
             <RefreshCw className={`w-5 h-5 ${loading ? 'animate-spin' : ''}`} />

@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
-  ArrowLeft, Car, Check, Coffee, Heart, LocateFixed, MapPin, Navigation, ParkingCircle,
+  ArrowLeft, Car, Check, ChevronLeft, Coffee, Heart, LocateFixed, MapPin, Navigation, ParkingCircle,
   RefreshCw, Search, Sofa, Star, Users, Wifi, X,
 } from 'lucide-react'
 import { useStoredServiceType } from '@/components/ServiceMode'
@@ -133,12 +133,12 @@ export function FavoritePanel({ userId, dismiss }: { userId: number; dismiss?: (
     }
   }
   return <div className={dismiss ? 'flex h-full min-h-0 flex-col' : undefined}>
-    <div className={'flex items-center gap-2 ' + (dismiss ? 'bg-[#FFC507] px-3 pb-3 pt-[max(.75rem,env(safe-area-inset-top))] text-slate-900' : 'pb-4')}>
+    <div className={'flex items-center gap-2 ' + (dismiss ? 'bg-[#FFC507] px-3 pb-3 pt-[max(.75rem,env(safe-area-inset-top))] text-slate-900' : 'pb-4 lg:gap-3')}>
       <button aria-label="Geri" className={'grid size-11 shrink-0 place-items-center rounded-full hover:bg-black/5 ' + (dismiss ? '' : 'invisible lg:visible')}
-        onClick={()=>dismiss ? dismiss() : goBack()}><ArrowLeft size={21}/></button>
+        onClick={()=>dismiss ? dismiss() : goBack()}>{dismiss ? <ArrowLeft size={21}/> : <ChevronLeft size={20} aria-hidden/>}</button>
       <div className="min-w-0 flex-1">
-        <Heading id="favorite-title" className="text-lg font-extrabold tracking-tight sm:text-xl">{title}</Heading>
-        <p className="text-xs lg:text-sm">{loading || mode === undefined ? <Loader size="small" label="Yükleniyor..." /> : dismiss ? items.length+(wash?' oto yıkama':' servis') :
+        <Heading id="favorite-title" className={'text-lg font-extrabold tracking-tight sm:text-xl' + (dismiss ? '' : ' lg:font-display lg:text-3xl')}>{title}</Heading>
+        <p className={'text-xs ' + (dismiss ? 'lg:text-sm' : 'lg:text-base lg:text-th-fg-sub')}>{loading || mode === undefined ? <Loader size="small" label="Yükleniyor..." /> : dismiss ? items.length+(wash?' oto yıkama':' servis') :
           wash ? 'Beğendiğiniz oto yıkama servisleri' : 'Beğendiğiniz servisler'}</p>
       </div>
       <button className="grid size-11 place-items-center rounded-full hover:bg-black/5" disabled={busy || loading} aria-label="Favorileri yenile" onClick={reload}>

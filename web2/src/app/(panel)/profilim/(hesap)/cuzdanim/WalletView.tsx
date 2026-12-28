@@ -2,7 +2,7 @@
 import {useState,useEffect,useCallback} from 'react'
 import Link from 'next/link'
 import {
-  AlertCircle,ArrowLeft,Banknote,CalendarDays,ChevronRight,CircleX,Clock,CreditCard,Gift,Hand,MinusCircle,Receipt,RefreshCw,ShieldCheck,
+  AlertCircle,Banknote,CalendarDays,ChevronLeft,ChevronRight,CircleX,Clock,CreditCard,Gift,Hand,MinusCircle,Receipt,RefreshCw,ShieldCheck,
   TicketPercent,Undo2,Wallet,
 } from 'lucide-react'
 import {api,token,panel,mobileButton,useRole} from '@/lib/mobil'
@@ -218,10 +218,11 @@ export default function WalletView({historyOnly=false}:{historyOnly?:boolean}){
       {rows.map(tx=><Row key={tx.id} tx={tx} historyOnly={historyOnly}/>)}
     </div>}
   </section>
-  return <PanelPage variant="list" className="space-y-5 pt-4">
-    <header className="flex items-center justify-between gap-2">
-      <button aria-label="Geri" onClick={back} className="invisible lg:visible"><ArrowLeft className="mx-[10px] my-[10px] size-6"/></button>
-      <div className="text-center"><h1 className="text-xl lg:text-2xl font-bold">{title}</h1><p className="text-sm lg:text-base opacity-70">{subtitle}</p></div>
+  return <PanelPage variant="list" className="space-y-5 pt-4 lg:pt-6">
+    {/* Below lg the hidden button keeps the title in the middle; from lg the header is the PanelPage one. */}
+    <header className="flex items-center justify-between gap-2 lg:gap-3">
+      <button aria-label="Geri" onClick={back} className="invisible grid size-11 shrink-0 place-items-center text-th-fg lg:visible"><ChevronLeft aria-hidden className="size-5"/></button>
+      <div className="text-center lg:min-w-0 lg:flex-1 lg:text-left"><h1 className="text-xl font-bold lg:font-display lg:text-3xl lg:font-extrabold lg:tracking-tight">{title}</h1><p className="text-sm lg:text-base opacity-70 lg:text-th-fg-sub lg:opacity-100">{subtitle}</p></div>
       {closed?<span aria-hidden className="w-11 shrink-0"/>:<button disabled={busy} aria-label="Yenile" onClick={reload} className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-th-overlay/5 disabled:opacity-50"><RefreshCw className={busy?'animate-spin':''}/></button>}
     </header>
     {closed?<PaymentsClosed title={closedTitle} back={back}

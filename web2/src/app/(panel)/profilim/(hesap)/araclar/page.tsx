@@ -6,7 +6,7 @@ import { Loader } from '@/components/shared/Loader'
 import { api, mobileButton, token } from '@/lib/mobil'
 import { useRouter } from 'next/navigation'
 import {
-  ArrowLeft, Car, Plus, Pencil, Trash2, X, Check, CheckCircle, XCircle, ShieldCheck, ShieldAlert, Camera, ChevronRight, ChevronDown, FileText, AlertCircle,
+  Car, Plus, Pencil, Trash2, X, Check, CheckCircle, XCircle, ShieldCheck, ShieldAlert, Camera, ChevronRight, ChevronDown, FileText, AlertCircle,
   Barcode, CalendarCheck, Fuel, Gauge, Images, LayoutGrid, ListFilter, Search, SearchX, Wrench,
 } from 'lucide-react'
 import { FUEL_TYPES, garagePlateUpper, ownPlateDuplicate, vehicleError, vehiclePayload } from '@/lib/profileRules'
@@ -15,6 +15,7 @@ import {
   plateCountry, plateFormatError, plateMaxLength, platePlaceholder, plateUpper, postRegisterError,
   registrationFileError, registrationInfo, toggleForeign, vehicleImageError, type PlateCheck,
 } from '@/lib/vehicleRules'
+import PanelBack from '@/components/panel/PanelBack'
 import PanelPage from '@/components/panel/PanelPage'
 import { LoginRequired } from '@/components/panel/RequireAccount'
 import { useGoBack } from '@/components/panel/useGoBack'
@@ -849,23 +850,15 @@ function Garage({ user }: { user: ThUser }) {
     <div className="bg-th-bg">
       {/* The windows and the toast stay outside the animated box: its kept opacity makes a stacking context under the panel bars. */}
       <PanelPage variant="list" className="animate-fade-in">
-
-        <button
-          onClick={back}
-          className="hidden lg:flex items-center gap-2 text-th-fg-muted hover:text-th-fg text-sm lg:text-base font-semibold mb-6 transition-colors duration-200 group"
-        >
-          <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform duration-200" />
-          Geri
-        </button>
-
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-brand-500/15 flex items-center justify-center">
+            <PanelBack onClick={back} />
+            <div className="w-10 h-10 rounded-xl bg-brand-500/15 flex items-center justify-center lg:hidden">
               <Car className="w-5 h-5 text-brand-500" />
             </div>
             <div>
-              <h1 className="text-xl font-black text-th-fg">Araçlarım</h1>
-              <p className="text-xs lg:text-sm text-th-fg-muted">Garajını yönet</p>
+              <h1 className="text-xl font-black text-th-fg lg:font-display lg:text-3xl lg:font-extrabold lg:tracking-tight">Araçlarım</h1>
+              <p className="text-xs lg:text-base text-th-fg-muted lg:text-th-fg-sub">Garajını yönet</p>
             </div>
           </div>
           <button

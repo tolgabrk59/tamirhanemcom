@@ -4,7 +4,8 @@
 // The server, its free ports and the loopback guard are those of card-payment.browser.cjs; every /api call of the page is answered here.
 //
 // RATINGS   : stored type filter, summary, likes tab, a failing profile.
-// HEADERS   : both pages draw the same header: place, size and gap (mobile: one GlobalHeader).
+// HEADERS   : both pages draw the same header: place, size and gap (mobile: one GlobalHeader). From lg it is the PanelPage row:
+//             44px arrow, 30px title beside it, no icon box.
 // CUSTOMER  : lists per type, the floating button, the ask window with its result windows, search and filter.
 // OWNER     : report and block menu, the answer window, the full-page error and retry, dark theme.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path')
@@ -53,12 +54,14 @@ async function run(browser,origin,width){
   // Place and size of the header parts; the two pages must agree.
   const header=async()=>{await page.evaluate(()=>document.fonts.ready);return main.evaluate(root=>{
     const h1=root.querySelector('h1'),r=n=>{const b=n.getBoundingClientRect();return [b.left,b.top,b.height].map(Math.round)},s=getComputedStyle(h1),sub=h1.nextElementSibling
-    return {title:r(h1),font:[s.fontFamily,s.fontSize,s.fontWeight,s.letterSpacing],sub:r(sub),subSize:getComputedStyle(sub).fontSize,icon:r(h1.parentElement.previousElementSibling),summary:r(root.querySelector('[aria-label="Profil Özeti"]')).slice(0,2)}
+    return {title:r(h1),font:[s.fontFamily,s.fontSize,s.fontWeight,s.letterSpacing],sub:r(sub),subSize:getComputedStyle(sub).fontSize,icon:r(h1.parentElement.previousElementSibling),back:r([...root.querySelectorAll('button')].find(b=>b.textContent.trim()==='Geri')),summary:r(root.querySelector('[aria-label="Profil Özeti"]')).slice(0,2)}
   })}
   const uncut=async n=>assert.deepEqual(await main.getByRole('group',{name:'Durum'}).locator('button span').evaluateAll(list=>list.filter(x=>x.scrollWidth>x.clientWidth).map(x=>x.textContent)),[],'filter label cut '+n)
   step('RATINGS')
   await go('/profilim/degerlendirmeler','car_wash'); await region('Değerlendirmeler').waitFor(); await main.getByText('Ayşe Yılmaz').waitFor(); await pause(400)
   assert.ok(asked.includes('/api/user/likescar_wash')); await main.getByText('Oto yıkama değerlendirmeleriniz').waitFor(); await fits('ratings'); await layout(region('Profil Özeti'),region('Değerlendirmeler')); await look(main.getByRole('heading',{name:'Profil Özeti'}),['rgb(245, 158, 11)','14px']); await shot('degerlendirmeler'); const ratingsHeader=await header()
+  if(width>=1024){const {title,back,icon,font}=ratingsHeader;assert.deepEqual([back[2],icon[2],font[1],title[0]-back[0]],[44,0,'30px',56],'desktop title row');assert.ok(back[1]<title[1]+title[2]&&back[1]+back[2]>title[1],'arrow beside the title')}
+  else assert.deepEqual([ratingsHeader.back[2],ratingsHeader.icon[2],ratingsHeader.font[1]],[0,36,'20px'],'phone header')
   await main.getByRole('tab',{name:/Beğeni/}).click(); await region('Beğeniler').waitFor(); await pause(400); await shot('begeniler')
   state.failProfile=true; await go('/profilim/degerlendirmeler',''); await region('Değerlendirmeler').waitFor(); await main.getByText('Kullanıcı',{exact:true}).waitFor(); await main.getByText('Tüm değerlendirmeleriniz').waitFor(); assert.ok(asked.includes('/api/user/likes')&&!asked.includes('/api/user/likescar_wash')); assert.equal(await region('Profil Özeti').locator('[data-photo-placeholder]').count(),1); await shot('degerlendirmeler-profil-hatasi'); state.failProfile=false
   for(const owner of [false,true]){

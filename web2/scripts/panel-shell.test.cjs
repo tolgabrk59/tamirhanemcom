@@ -567,22 +567,70 @@ test('favourites page: PanelPage owns width and padding; the confirm dialog keep
 test('the page back buttons are hidden below lg (the header owns Geri on the phone) and use the shared helper; pages with their own behaviour keep theirs', () => {
   for (const rel of ['profilim/araclar/page.tsx', 'profilim/bildirimler/page.tsx', 'profilim/degerlendirmeler/page.tsx', 'profilim/teklifler/page.tsx']) {
     const text = read(srcPath('src/app/' + rel))
-    assert.match(text, /className="hidden lg:flex items-center gap-2 text-th-fg-muted/, rel + ': back button below lg hidden')
-    assert.match(text, /onClick=\{back\}/, rel + ': shared helper')
+    assert.match(text, /<PanelBack onClick=\{back\} \/>/, rel + ': the shared arrow (hidden below lg) with the shared helper')
     assert.doesNotMatch(text, /router\.back\(\)/, rel + ': no bare router.back')
   }
   // profilim/duzenle: drawn in "profile edit: no window or toast…" below. odeme's redirect: profile-rules E30-07.
   const wallet = read(srcPath('src/app/profilim/cuzdanim/WalletView.tsx'))
-  assert.match(wallet, /<button aria-label="Geri" onClick=\{back\} className="invisible lg:visible">/, 'wallet: keeps the centred header layout')
+  assert.match(wallet, /<button aria-label="Geri" onClick=\{back\} className="invisible grid size-11 shrink-0 place-items-center text-th-fg lg:visible">/, 'wallet: below lg the hidden button keeps the title in the middle')
   const questions = read(srcPath('src/components/shared/Questions.tsx'))
   assert.doesNotMatch(questions, /onBack=\{\(\) => router\.back\(\)\}/, 'questions: no fake custom behaviour')
   const destek = read(path.join(APP, '(panel)', 'profilim', 'destek', 'page.tsx'))
   // mobile Support.tsx:780-782: the topic list has the back button too (previous page); the sub-views step back inside the page.
   assert.match(destek, /icon=\{LifeBuoy\} onBack=\{view !== 'categories' \? back : undefined\}/, 'destek keeps its own sub-view back; the root uses the shared one')
   const account = read(srcPath('src/components/account/AccountPage.tsx'))
-  assert.match(account, /onBack \? 'flex' : 'hidden lg:flex'/, 'AccountPage rule')
+  assert.match(account, /\{back && <PanelBack onClick=\{go\} phone=\{!!onBack\} \/>\}/, 'AccountPage rule: on the phone only a sub-view draws its own')
+  assert.match(read(srcPath('src/components/panel/PanelBack.tsx')), /phone \? 'flex gap-2 [^']*' : 'hidden lg:flex'/, 'PanelBack rule')
   assert.match(account, /const goBack = useGoBack\(\)/, 'AccountPage uses the shared helper')
   assert.match(read(path.join(APP, '(panel)', 'profilim', 'randevular', 'AppointmentList.tsx')), /icon=\{CalendarDays\} back=\{false\}/, 'randevular is a tab root: no desktop back link')
+})
+
+test('gorsel 4: from lg every sub page has the PanelPage title row (44px arrow, left h1, subtitle), below lg the old header stays', () => {
+  const profile = path.join(APP, '(panel)', 'profilim')
+  const DESK = 'lg:font-display lg:text-3xl lg:font-extrabold lg:tracking-tight'
+  for (const [file, title, icon] of [
+    ['araclar/page.tsx', 'text-xl font-black text-th-fg', 'w-10 h-10 rounded-xl bg-brand-500/15 flex items-center justify-center'],
+    ['bildirimler/page.tsx', 'text-xl font-black text-th-fg', 'w-10 h-10 rounded-xl bg-brand-500/15 flex items-center justify-center relative'],
+    ['teklifler/page.tsx', 'text-xl font-black text-th-fg', 'w-10 h-10 rounded-xl bg-brand-500/15 flex items-center justify-center'],
+    ['degerlendirmeler/page.tsx', 'text-xl font-black text-th-fg', 'w-9 h-9 rounded-[10px] bg-mobile-icon dark:bg-brand-500/15 flex items-center justify-center'],
+    ['cuzdanim/WalletView.tsx', 'text-xl font-bold'],
+  ]) {
+    const text = read(path.join(profile, '(hesap)', file))
+    assert.ok(text.includes('<h1 className="' + title + ' ' + DESK + '">'), file + ': phone title kept, desktop title of PanelPage')
+    if (icon) assert.ok(text.includes('<div className="' + icon + ' lg:hidden">'), file + ': icon box below lg only')
+  }
+  assert.match(read(path.join(profile, '(hesap)', 'cuzdanim', 'WalletView.tsx')), /<div className="text-center lg:min-w-0 lg:flex-1 lg:text-left"><h1/, 'wallet: centred below lg, left from lg')
+  const favorites = read(path.join(profile, 'favoriler', 'FavoritePanel.tsx'))
+  assert.match(favorites, /'text-lg font-extrabold tracking-tight sm:text-xl' \+ \(dismiss \? '' : ' lg:font-display lg:text-3xl'\)/, 'favourites: the page only, the window keeps its title')
+  assert.match(favorites, /\{dismiss \? <ArrowLeft size=\{21\}\/> : <ChevronLeft size=\{20\} aria-hidden\/>\}/, 'favourites: the window keeps its arrow')
+  const legal = read(srcPath('src/components/legal/LegalDocument.tsx'))
+  assert.match(legal, /panel \? 'text-center mt-4 mb-6 lg:mt-0 lg:flex lg:items-center lg:gap-3 lg:text-left' : 'text-center mb-10'/, 'legal text: one row from lg, the public page unchanged')
+  assert.ok(legal.includes("panel ? 'mx-auto max-w-4xl lg:mx-0' : ''"), 'legal text without contents: from lg the card starts under the left title, below lg centred')
+  // The shared shell, drawn: one arrow, one row, the icon and the text link below lg only.
+  const { createRenderer } = require('./_render.cjs')
+  const classes = node => node.props.className.split(' ')
+  return (async () => {
+    for (const [props, arrows, phone] of [[{}, 1, false], [{ onBack() {} }, 1, true], [{ back: false }, 0, false]]) {
+      const r = createRenderer({ stubs: {
+        'next/navigation': { useRouter: () => ({}) }, '@/lib/mobil': { api: async () => ({}) },
+        'lucide-react': new Proxy({}, { get: (_, name) => 'svg-' + String(name) }),
+        '@/components/panel/PanelPage': { default: ({ children }) => children }, '@/components/panel/useGoBack': { useGoBack: () => () => {} },
+      } })
+      r.set(r.react.createElement(r.load(srcPath('src/components/account/AccountPage.tsx')).default, { title: 'T', subtitle: 'S', icon: 'i', children: null, ...props }))
+      await r.settle()
+      const back = r.find(node => node.type === 'button')
+      assert.equal(back.length, arrows)
+      const h1 = r.find(node => node.type === 'h1')[0]
+      assert.ok(classes(h1).includes('text-2xl') && classes(h1).includes('lg:text-3xl'))
+      assert.ok(classes(r.find(node => node.type === 'i')[0].parents.at(-1)).includes('lg:hidden'))
+      if (!arrows) continue
+      assert.equal(r.text(back[0]), 'Geri')
+      for (const name of ['lg:size-11', phone ? 'flex' : 'hidden']) assert.ok(classes(back[0]).includes(name), name)
+      assert.equal(r.find(node => node.type === 'svg-ArrowLeft').length, phone ? 1 : 0, 'the text link of the phone')
+      const row = back[0].parents.at(-1)
+      assert.ok(h1.parents.includes(row) && ['space-y-5', 'lg:flex', 'lg:space-y-0'].every(name => classes(row).includes(name)), 'arrow and title in one row')
+    }
+  })()
 })
 
 test('parentPath: no history → the section root, otherwise the role home', () => {

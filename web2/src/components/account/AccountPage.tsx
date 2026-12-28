@@ -1,9 +1,10 @@
 'use client'
 import { useCallback, useEffect, useState, type ComponentType, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, type LucideIcon } from 'lucide-react'
+import { type LucideIcon } from 'lucide-react'
 import { api } from '@/lib/mobil'
 import { cn } from '@/lib/utils'
+import PanelBack from '@/components/panel/PanelBack'
 import PanelPage from '@/components/panel/PanelPage'
 import { useGoBack } from '@/components/panel/useGoBack'
 
@@ -21,7 +22,8 @@ type Props = {
   children: ReactNode
 }
 
-// Shared shell for the mobile-mirrored account pages (back link, icon title, body).
+// Shared shell for the mobile-mirrored account pages (back link, icon title, body). From lg the header is one row like
+// PanelPage's: arrow, title, actions, without the icon box.
 export default function AccountPage({ title, mobileTitle, subtitle, icon: Icon, back = true, onBack, actions, className, children }: Props) {
   const router = useRouter()
   const goBack = useGoBack()
@@ -33,27 +35,20 @@ export default function AccountPage({ title, mobileTitle, subtitle, icon: Icon, 
   return (
     <section data-account-panel className="bg-th-bg">
       <PanelPage variant="list" className={cn('space-y-5', className)}>
-        {back && (
-          <button
-            type="button"
-            onClick={go}
-            className={cn('items-center gap-2 text-th-fg-muted hover:text-th-fg text-sm font-semibold transition-colors duration-200 group', onBack ? 'flex' : 'hidden lg:flex')}
-          >
-            <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform duration-200" />
-            Geri
-          </button>
-        )}
-        <div className={cn('flex flex-wrap items-center gap-3', mobileTitle && !onBack && '!mt-0 lg:!mt-5')}>
-          {Icon && (
-            <div className="w-9 h-9 rounded-[10px] bg-mobile-icon dark:bg-brand-500/15 flex items-center justify-center">
-              <Icon className="w-5 h-5 text-brand-950 dark:text-gold" />
+        <div className="space-y-5 lg:flex lg:items-center lg:gap-3 lg:space-y-0">
+          {back && <PanelBack onClick={go} phone={!!onBack} />}
+          <div className={cn('flex flex-wrap items-center gap-3 lg:min-w-0 lg:flex-1', mobileTitle && !onBack && '!mt-0')}>
+            {Icon && (
+              <div className="w-9 h-9 rounded-[10px] bg-mobile-icon dark:bg-brand-500/15 flex items-center justify-center lg:hidden">
+                <Icon className="w-5 h-5 text-brand-950 dark:text-gold" />
+              </div>
+            )}
+            <div className="min-w-0 flex-1">
+              <h1 className={mobileTitle ? 'text-xl font-black text-th-fg lg:font-display lg:text-3xl lg:font-extrabold lg:tracking-tight' : 'font-display text-2xl lg:text-3xl font-extrabold tracking-tight text-th-fg truncate'}>{title}</h1>
+              {subtitle && <p className="text-sm lg:text-base text-th-fg-sub">{subtitle}</p>}
             </div>
-          )}
-          <div className="min-w-0 flex-1">
-            <h1 className={mobileTitle ? 'text-xl font-black text-th-fg' : 'font-display text-2xl font-extrabold tracking-tight text-th-fg truncate'}>{title}</h1>
-            {subtitle && <p className="text-sm text-th-fg-sub">{subtitle}</p>}
+            {actions}
           </div>
-          {actions}
         </div>
         {children}
       </PanelPage>

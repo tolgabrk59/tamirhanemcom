@@ -2,7 +2,7 @@
 
 import { Suspense, useState, useEffect, useRef } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { ArrowLeft, Tag, MapPin, Car, Building2, Clock, CheckCircle, XCircle, Eye, X, MessageSquare } from 'lucide-react'
+import { Tag, MapPin, Car, Building2, Clock, CheckCircle, XCircle, Eye, X, MessageSquare } from 'lucide-react'
 import { api, token, field } from '@/lib/mobil'
 import { applyOfferField, completedDateInput, completedDateParts, daysInMonth, OFFER_FIELD_TEXT, OFFER_MONTHS,
   offerPickerYears, offerUpdateError, paymentAmountInput, saveOfferField, storedUserId, type OfferDetails, type OfferField } from '@/lib/pastOffer'
@@ -10,6 +10,7 @@ import { money } from '@/lib/paymentStatus'
 import OfferDialog from './OfferDialog'
 import { offerDay } from '../../teklifler/OfferInfo'
 import PastOfferCard from './PastOfferCard'
+import PanelBack from '@/components/panel/PanelBack'
 import PanelPage from '@/components/panel/PanelPage'
 import { useGoBack } from '@/components/panel/useGoBack'
 import { Loader } from '@/components/shared/Loader'
@@ -248,22 +249,14 @@ function Offers({ jwt, history }: { jwt: string; history: boolean }) {
   return (
     <div className="bg-th-bg animate-fade-in">
       <PanelPage variant="list">
-
-        <button
-          onClick={back}
-          className="hidden lg:flex items-center gap-2 text-th-fg-muted hover:text-th-fg text-sm lg:text-base font-semibold mb-6 transition-colors duration-200 group"
-        >
-          <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform duration-200" />
-          Geri
-        </button>
-
         <div className="flex items-center gap-3 mb-6">
-          <div className="w-10 h-10 rounded-xl bg-brand-500/15 flex items-center justify-center">
+          <PanelBack onClick={back} />
+          <div className="w-10 h-10 rounded-xl bg-brand-500/15 flex items-center justify-center lg:hidden">
             <Tag className="w-5 h-5 text-brand-500" />
           </div>
           <div>
-            <h1 className="text-xl font-black text-th-fg">{history ? 'Geçmiş Teklifler' : 'Teklif Taleplerim'}</h1>
-            <p className="text-xs lg:text-sm text-th-fg-muted mt-0.5">{history ? 'Aldığınız ve verdiğiniz teklifler' : 'Servislere gönderdiğiniz teklif talepleri'}</p>
+            <h1 className="text-xl font-black text-th-fg lg:font-display lg:text-3xl lg:font-extrabold lg:tracking-tight">{history ? 'Geçmiş Teklifler' : 'Teklif Taleplerim'}</h1>
+            <p className="text-xs lg:text-base text-th-fg-muted lg:text-th-fg-sub mt-0.5 lg:mt-0">{history ? 'Aldığınız ve verdiğiniz teklifler' : 'Servislere gönderdiğiniz teklif talepleri'}</p>
           </div>
         </div>
 

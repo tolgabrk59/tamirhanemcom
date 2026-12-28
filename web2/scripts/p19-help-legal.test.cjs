@@ -85,12 +85,12 @@ const strapi = async () => ({ ok: true, status: 200, json: async () => ({ data: 
 async function legalMeta(panel) {
   const icon = () => null
   const r = createRenderer({
-    stubs: { 'lucide-react': { AlertCircle: icon, ListTree: icon }, '@/components/panel/PanelPage': { default: pass } },
+    stubs: { 'lucide-react': { AlertCircle: icon, ListTree: icon }, '@/components/panel/PanelPage': { default: pass }, '@/components/panel/PanelBack': { default: () => null } },
     globals: { fetch: strapi },
   })
   const mod = r.load(srcFile('src/components/legal/LegalDocument'))
   const html = require('react-dom/server').renderToStaticMarkup(await mod.default({ slug: 'kvkk', icon, panel }))
-  return /<p class="text-th-fg-muted text-sm">([\s\S]*?)<\/p>/.exec(html)[1]
+  return /<p class="text-th-fg-muted text-sm(?: lg:text-base lg:text-th-fg-sub)?">([\s\S]*?)<\/p>/.exec(html)[1]
 }
 
 test('legal: the panel copy shows the mobile meta line; the public page keeps its own', async () => {

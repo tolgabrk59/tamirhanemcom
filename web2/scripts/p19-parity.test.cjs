@@ -124,9 +124,9 @@ test('P19-7 PanelPage subtitle reads like the AccountPage one: text-th-fg-sub, 4
   // Measured on /randevu "Adım 1/5" (p19-contrast, panel light): text-th-fg-muted = 156,163,175 on 250,251,252 → 2.45:1.
   const panel = read(srcFile('src/components/panel/PanelPage.tsx'))
   const account = read(srcFile('src/components/account/AccountPage.tsx'))
-  const subtitle = '{subtitle && <p className="text-sm text-th-fg-sub">{subtitle}</p>}'
-  assert.ok(account.includes(subtitle), 'AccountPage.tsx:54 is the reference')
-  assert.ok(panel.includes('{subtitle && <p className="text-sm lg:text-base text-th-fg-sub">{subtitle}</p>}'), 'the PanelPage subtitle takes th-fg-sub; lg:text-base is the desktop step')
+  const subtitle = '{subtitle && <p className="text-sm lg:text-base text-th-fg-sub">{subtitle}</p>}'
+  assert.ok(account.includes(subtitle), 'AccountPage is the reference')
+  assert.ok(panel.includes(subtitle), 'the PanelPage subtitle takes th-fg-sub; lg:text-base is the desktop step')
   assert.ok(!panel.includes('text-th-fg-muted'), 'no muted subtitle left in PanelPage')
   // globals.css: panel light --th-fg-sub 107 114 128 on --th-bg 250 251 252; dark --th-fg-sub 148 163 184 on --th-bg 10 10 18.
   assert.ok(contrast('#6B7280', '#FAFBFC') >= 4.5, 'panel light: th-fg-sub on the page background')
