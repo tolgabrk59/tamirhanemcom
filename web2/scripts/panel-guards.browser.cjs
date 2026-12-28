@@ -15,8 +15,8 @@
 // OLD URL    : every old /isletmem?bolum=...#... address opens its new page once (P07); Back does not return to it.
 // FORMS      : the business pages with a real record: each form opens, saves once and sends the expected body.
 // OWNER      : a guest on /isletmem* is sent to /profilim with one "Erişim yok" notice (G2); the owner's deep link keeps its
-//              address, an owner signing in on /profilim stays there (lib/loginDestination.ts) and its "Kazanç" link opens
-//              the panel; login elsewhere goes to /isletmem.
+//              address; an owner signing in anywhere, /profilim included, lands on /isletmem (lib/loginDestination.ts,
+//              mobile SignIn.tsx:556-560) and the panel's own link opens Kazanç at its address.
 // ERROR/SLOW : /account 503 shows the retry card (never a redirect); a slow /account never flashes the guest card.
 // PAGES      : /profilim/randevular/gecmis and /profilim/yasal (P08), their old hash addresses and the seven documents.
 // HOME       : '/' is for guests: a session goes to /hizmet-sec or /isletmem without one visible landing frame (P10).
@@ -501,7 +501,10 @@ module.exports = async function run(browser, origin, width, only) {
     await done(state, 'OWNER in place')
 
     current = 'OWNER after the bounce'
-    state = await session()
+    // The sign-in lands on the panel home with a full load: a finished business (photo included) draws the dashboard.
+    const landed = business()
+    landed.service.ProfilePicture = { url: '/uploads/fixture-isletme.jpg' }
+    state = await session(undefined, { store: landed })
     await go(state, '/isletmem/kazanc')
     await atPath(state, '/profilim')
     await alert(state).getByText('Erişim yok', { exact: true }).waitFor()
@@ -510,13 +513,16 @@ module.exports = async function run(browser, origin, width, only) {
     await state.page.evaluate(() => { window.sameDocument = true })
     await button(main(state), 'Giriş Yap').click()
     await signIn(state, 'isletme')
-    // lib/loginDestination.ts: an owner is sent to the panel unless it signs in on a panel account page (/isletmem*, /profilim*),
-    // so the profile keeps it in place; its own "Kazanç" link then opens the panel at the deep address, in the same document.
-    await main(state).getByText('Test işletmesi').first().waitFor() // the owner's profile names its business
+    // lib/loginDestination.ts (user decision 2026-12-28; mobile SignIn.tsx:556-560): an owner lands on the panel home whatever
+    // page it signed in on. From /profilim that is location.assign, a full load: the flag set before it is gone.
+    await atPath(state, '/isletmem')
+    await main(state).locator('[data-owner-panel]').first().waitFor()
     await pause(800)
-    assert.equal(address(state), '/profilim', 'the owner signs in on the profile and stays there')
-    assert.equal(await state.page.evaluate(() => window.sameDocument), true, 'no reload')
-    await state.page.getByRole('link', { name: /^Kazanç/ }).locator('visible=true').first().click() // the owner's own tab
+    assert.equal(address(state), '/isletmem', 'the owner signing in on the profile lands on the panel home')
+    assert.equal(await state.page.evaluate(() => window.sameDocument), undefined, 'a full load, not a same-document move')
+    // The panel's own Kazanç link (PanelDashboard.tsx:118,121) opens the deep address in the same document.
+    await state.page.evaluate(() => { window.sameDocument = true })
+    await main(state).locator('a[href="/isletmem/kazanc"]').first().click()
     await atPath(state, '/isletmem/kazanc')
     await main(state).locator('[data-owner-panel]').first().waitFor()
     await pause(800)
@@ -525,7 +531,7 @@ module.exports = async function run(browser, origin, width, only) {
     await done(state, 'OWNER after the bounce')
 
     current = 'OWNER elsewhere'
-    state = await session()
+    state = await session(undefined, { store: business() })
     await go(state, '/profilim/destek')
     await main(state).getByText('Ödeme Sorunları').waitFor()
     await go(state, '/firsatlar')

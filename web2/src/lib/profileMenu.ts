@@ -63,7 +63,10 @@ const WEB_ONLY: MenuSection = {
 }
 
 /** payments=false is the lead-gen mode: wallet and payment history are hidden. customerMode is the stored
- *  service type; like the mobile store, no choice reads as "all": only car_wash hides the offers. */
+ *  service type; like the mobile store, no choice reads as "all": only car_wash hides the offers.
+ *  Owner: "Hizmetler ve Fiyatlar" is offered to every business type (mobile EditServiceProfile.tsx:891-905 has
+ *  no type condition and EditCarWashPricing.tsx:172-200 reads car_wash_pricing of whatever service is selected);
+ *  "Kapalı Saatler" and the Personel/Teknisyen wording stay car_wash-only (ProfileTab.tsx:297-301). */
 export function profileMenu(owner: boolean, payments: boolean, serviceType?: string, customerMode?: string): MenuSection[] {
   const wash = !serviceType || serviceType === 'car_wash'
   const showOffers = customerMode !== 'car_wash'
@@ -73,7 +76,7 @@ export function profileMenu(owner: boolean, payments: boolean, serviceType?: str
         title: 'İŞLETME',
         items: [
           { label: 'Servis Bilgileri', href: '/isletmem/servis-bilgileri', icon: 'business' },
-          ...(wash ? [{ label: 'Hizmetler ve Fiyatlar', href: '/isletmem/fiyatlar', icon: 'tag' }] : []),
+          { label: 'Hizmetler ve Fiyatlar', href: '/isletmem/fiyatlar', icon: 'tag' },
           { label: 'Servis İmkanları', href: '/isletmem/imkanlar', icon: 'sofa' },
           { label: 'Çalışma Saatleri', href: '/isletmem/calisma-saatleri', icon: 'clock' },
           ...(wash ? [{ label: 'Kapalı Saatler', href: '/isletmem/kapali-saatler', icon: 'lock' }] : []),

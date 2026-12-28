@@ -320,15 +320,15 @@ test('support: a changed token clears the previous account and keeps the typed t
   assert.deepEqual(handlers, {})
 })
 
-test('loginDestination: an owner stays on panel account pages; a customer leaves only the landing page, query and hash ignored', () => {
+test('loginDestination: an owner always lands on the panel, /profilim* and /isletmem* included (mobile SignIn.tsx:556-560); a customer leaves only the landing page, query and hash ignored', () => {
   const { loginDestination } = world({}).load(path.resolve('src/lib/loginDestination.ts'))
   for (const [pathname, search, hash, isOwner, expected] of [
-    ['/isletmem', '', '', true, null],
-    ['/isletmem', '?bolum=kazanc', '', true, null],
-    ['/isletmem/kazanc', '', '', true, null],
-    ['/isletmem/sorular', '', '', true, null],
-    ['/profilim', '', '', true, null],
-    ['/profilim/araclar', '?ekle=1', '', true, null],
+    ['/isletmem', '', '', true, '/isletmem'],
+    ['/isletmem', '?bolum=kazanc', '', true, '/isletmem'],
+    ['/isletmem/kazanc', '', '', true, '/isletmem'],
+    ['/isletmem/sorular', '', '', true, '/isletmem'],
+    ['/profilim', '', '', true, '/isletmem'],
+    ['/profilim/araclar', '?ekle=1', '', true, '/isletmem'],
     ['/profilimiz', '', '', true, '/isletmem'],
     ['/isletmem-basvuru', '', '', true, '/isletmem'],
     ['/', '', '', true, '/isletmem'],

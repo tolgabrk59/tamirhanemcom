@@ -23,8 +23,10 @@ test('selected business type controls owner shortcuts and leaves customer and we
   assert.deepEqual(wash,r.profileMenu(true,true))
   for (const type of ['industrial','insurance','all','roadside','car_rental']) {
     const menu=r.profileMenu(true,true,type)
-    assert.deepEqual(labels(menu[0]),['Servis Bilgileri','Servis İmkanları','Çalışma Saatleri','Teknisyen Yönetimi'])
-    assert.equal(menu[0].items[3].href,'/isletmem/personel')
+    // Mobile EditServiceProfile.tsx:891-905: the prices card has no type condition, so the link is there for every business.
+    assert.deepEqual(labels(menu[0]),['Servis Bilgileri','Hizmetler ve Fiyatlar','Servis İmkanları','Çalışma Saatleri','Teknisyen Yönetimi'])
+    assert.equal(menu[0].items[1].href,'/isletmem/fiyatlar')
+    assert.equal(menu[0].items[4].href,'/isletmem/personel')
     assert.equal(menu[1].items[1].label,'Geçmiş Servis Teklifleri')
     assert.equal(menu[1].items[1].href,'/profilim/randevular#teklifler')
     assert.equal(menu[1].items[2].href,'/isletmem/indirimler')
