@@ -626,7 +626,7 @@ module.exports = async function run(browser, origin, width) {
     await group(page).waitFor()
     const box = page.getByRole('alertdialog')
     const archiveOf = (id, scope = page) => pickAction(scope.locator('#appointment-' + id), width, 'Arşivle')
-    const origin = 'button:' + (split ? 'Diğer işlemler' : 'Arşivle')
+    const starter = 'button:' + (split ? 'Diğer işlemler' : 'Arşivle')
     const active = () => page.evaluate(() => {
       const node = document.activeElement
       return node?.getAttribute('role') === 'alertdialog' ? 'window' : node?.tagName === 'BUTTON' ? 'button:' + (node.textContent.trim() || node.getAttribute('aria-label')) : node?.id || node?.tagName
@@ -656,12 +656,12 @@ module.exports = async function run(browser, origin, width) {
     assert.equal(await active(), 'button:Tamam', 'a redraw of the list leaves the focus on Tamam')
     await page.keyboard.press('Enter')
     await box.waitFor({ state: 'detached' })
-    assert.equal(await active(), origin, 'Enter on Tamam: back on the button that started the action')
+    assert.equal(await active(), starter, 'Enter on Tamam: back on the button that started the action')
     // Escape in the list.
     await archive(2, 'Arşivlenemedi')
     await page.keyboard.press('Escape')
     await box.waitFor({ state: 'detached' })
-    assert.equal(await active(), origin, 'Escape: back on the button that started the action')
+    assert.equal(await active(), starter, 'Escape: back on the button that started the action')
     if (!split) {
       // Inside the detail window: Escape and Tamam close the result alone, the detail stays and keeps the focus.
       await idle()
@@ -679,7 +679,7 @@ module.exports = async function run(browser, origin, width) {
         await box.waitFor({ state: 'detached' })
         await page.waitForTimeout(200)
         assert.equal(await detail.count() && await detail.evaluate(node => node.open), true, 'the detail stays open after ' + how)
-        assert.equal(await active(), origin, how + ': back on the button inside the detail')
+        assert.equal(await active(), starter, how + ': back on the button inside the detail')
         assert.ok(await page.evaluate(() => !!document.activeElement.closest('dialog[open]')), 'the focus is inside the detail')
       }
       await detail.getByRole('button', { name: 'Kapat' }).click()
