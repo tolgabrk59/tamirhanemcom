@@ -421,20 +421,77 @@ test('E39-15 suggestions: text by the number of photos, the ladder and the end a
   const push = () => w.r.find(node => node.type === 'x-push')[0]
   push().props.onSubscription(false)
   await w.r.settle()
+  // P20-10: the suggestions stand in one box; from lg it is a wrapping flex row, below lg it only repeats the card's gap.
+  const box = () => w.by('data-suggestions')[0]
+  // The elements of the box (the empty error text is no element).
+  const items = () => box().children.filter(node => typeof node !== 'string')
+  const rows = () => items().map(node => node.props['data-suggestion'] ?? (node.props.role === 'alert' ? 'alert' : node.type))
+  const tokens = box().props.className.split(' ')
+  assert.deepEqual(tokens.filter(name => !name.startsWith('lg:')), ['space-y-3', 'empty:hidden'], 'below lg: the same gaps, nothing else')
+  // Every suggestion left grows evenly from a 16rem floor, so three, two or one fill the row. No grid: a full-width
+  // error would span every auto-fit track, keep the empty ones and leave a hole beside one or two suggestions.
+  assert.deepEqual(tokens.filter(name => name.startsWith('lg:')).sort(),
+    ['lg:flex', 'lg:flex-wrap', 'lg:items-start', 'lg:gap-x-6', 'lg:gap-y-3', 'lg:space-y-0', 'lg:[&>[data-suggestion]]:flex-1', 'lg:[&>[data-suggestion]]:min-w-64'].sort())
+  assert.ok(!/grid|col-span/.test(box().props.className), 'no grid track is left to stay empty')
+  // The rows the box widens are the ones marked data-suggestion: the two drawn here and the notification row itself.
+  const marked = /<div data-suggestion=\{name\} className="flex flex-wrap items-center gap-3 border-t border-th-border\/10 pt-3">/
+  assert.match(read(appPath('isletmem/PanelExtras.tsx')), marked)
+  assert.match(read(srcPath('src/components/BrowserPush.tsx')), /if\(onSubscription\)return <div data-suggestion="bildirim" className="flex flex-wrap items-center gap-3 border-t border-th-border\/10 pt-3">/)
+  assert.deepEqual(rows(), ['galeri', 'imkan', 'x-push'], 'the same rows in the same order')
+  assert.equal(box().parents.at(-1), w.label('Öneriler')[0], 'the box is a row of the card')
+  for (const outside of [w.by('data-ladder')[0], w.label('Önerileri gizle')[0], w.r.find(node => node.type === 'h2' && w.r.text(node) === 'İşletmenizi güçlendirin')[0]])
+    assert.ok(outside && !outside.parents.includes(box()), 'the title, the hide button and the ladder keep the whole width')
   Object.assign(w.db.services[12], { gallery: [{ id: 71, url: '/a.webp' }] })
   t.mock.timers.tick(1)
   await w.do(() => w.r.find(node => node.type === 'x-visits')[0].props.embedded.refresh())
   assert.ok(w.has('1/3 fotoğraf. Bekleme alanı ve yıkama hattından kareler ekleyin.'))
   Object.assign(w.db.services[12], { gallery: [1, 2, 3].map(id => ({ id, url: '/x' })), has_wifi: true, has_tv: true })
   await w.do(() => w.r.find(node => node.type === 'x-visits')[0].props.embedded.refresh())
+  assert.deepEqual(rows(), ['x-push'], 'one suggestion left: one item, which fills the row')
   push().props.onSubscription(true)
   await w.r.settle()
+  assert.deepEqual(rows(), [], 'none left: the box is empty and hidden (empty:hidden)')
+  assert.ok(!w.by('role', 'status').some(node => node.parents.includes(box())), 'the celebration is outside the box')
   assert.ok(w.has('Tüm öneriler tamamSayfanız en güçlü haliyle görünüyor.'))
   t.mock.timers.tick(2200)
   await w.r.settle()
   assert.equal(w.label('Öneriler').length, 0)
 })
 
+// P20-10: an error with three, two and one suggestion left. It is the last row and takes a whole row of its own
+// (basis-full), so the suggestions above it still share theirs; the box itself never changes.
+test('P20-10 suggestions with an error: three, two and one suggestion left keep the same box, the error is a full last row', async t => {
+  const w = await panel(t, { service: { gallery: [], has_wifi: false } })
+  const push = () => w.r.find(node => node.type === 'x-push')[0]
+  push().props.onSubscription(false)
+  await w.r.settle()
+  const box = () => w.by('data-suggestions')[0]
+  const items = () => box().children.filter(node => typeof node !== 'string')
+  const rows = () => items().map(node => node.props['data-suggestion'] ?? (node.props.role === 'alert' ? 'alert' : node.type))
+  const alertRow = () => items().filter(node => node.props.role === 'alert')
+  const start = box().props.className
+  assert.deepEqual([rows(), alertRow().length], [['galeri', 'imkan', 'x-push'], 0], 'no error: no element for it')
+  // Too many photos chosen: said in the box, nothing is sent.
+  const input = w.r.find((node, parents) => node.type === 'input' && node.props.type === 'file' && parents.some(parent => parent.props['data-suggestion'] === 'galeri'))[0]
+  input.props.onChange({ target: { files: Array.from({ length: 7 }, () => ({ type: 'image/png', size: 5 })), value: 'x' } })
+  await w.r.settle()
+  const same = left => {
+    assert.deepEqual(alertRow().map(node => [w.r.text(node), node.props.className]), [['En fazla 6 fotoğraf seçebilirsiniz', 'lg:order-last lg:basis-full']], left)
+    assert.equal(box().props.className, start, left + ': the same box')
+  }
+  assert.deepEqual(rows(), ['galeri', 'alert', 'imkan', 'x-push'], 'three suggestions and the error, in the reading order of the phone')
+  same('three left')
+  assert.equal(w.calls.filter(call => call.method !== 'GET').length, 0)
+  Object.assign(w.db.services[12], { has_wifi: true, has_tv: true })
+  t.mock.timers.tick(1)
+  await w.do(() => w.r.find(node => node.type === 'x-visits')[0].props.embedded.refresh())
+  assert.deepEqual(rows(), ['galeri', 'alert', 'x-push'], 'two suggestions and the error')
+  same('two left')
+  push().props.onSubscription(true)
+  await w.r.settle()
+  assert.deepEqual(rows(), ['galeri', 'alert'], 'one suggestion and the error')
+  same('one left')
+})
 test('E39-16 setup scene: 2 / 4, one next step with the only full button, no coordinates; the photo is saved from here', async t => {
   const w = await panel(t, { service: { ProfilePicture: null, car_wash_pricing: {} } })
   const steps = w.by('data-step')
@@ -447,6 +504,8 @@ test('E39-16 setup scene: 2 / 4, one next step with the only full button, no coo
   const text = w.r.text()
   assert.ok(text.indexOf('Zorunlu adımlar') < text.indexOf('sonra da yapabilirsiniz') && text.indexOf('sonra da yapabilirsiniz') < text.indexOf('zorunlu adımlar tamamlanınca açılır.'))
   assert.equal(w.by('data-panel-hero').length, 0)
+  // P20-10: in the setup the suggestions are rows at every width.
+  assert.deepEqual(w.by('data-suggestions').map(node => [node.props.className, node.children.filter(row => typeof row !== 'string').map(row => row.props['data-suggestion'] ?? row.type)]), [['space-y-3 empty:hidden', ['galeri', 'imkan', 'x-push']]])
   const input = () => w.r.find(node => node.props['aria-label'] === 'İşletme fotoğrafı, Fotoğraf seç')[0]
   const choose = async file => { input().props.onChange({ target: { files: [file], value: 'x' } }); await w.r.settle() }
   await choose({ type: 'image/png', size: 6 * 1024 * 1024 })

@@ -172,6 +172,12 @@ export function PanelExtras({ service, userId, setup, onChanged }: Props) {
           <div><strong>Tüm öneriler tamam</strong><p>Sayfanız en güçlü haliyle görünüyor.</p></div>
         </div>
       )}
+      {/* The rows keep their order and gaps in one box. Outside the setup, from lg, the box is a wrapping flex row: every
+          suggestion left (the rows marked data-suggestion, the notification row of BrowserPush among them) grows evenly
+          and is at least 16rem wide, so three, two or one fill the row and no column stays empty. An error takes a whole
+          row under them (basis-full); in a grid it would span every track and keep the empty ones. The notification row
+          is always the last item here, so it is never mounted again. */}
+      <div data-suggestions className={cn('space-y-3 empty:hidden', !setup && 'lg:flex lg:flex-wrap lg:items-start lg:gap-x-6 lg:gap-y-3 lg:space-y-0 lg:[&>[data-suggestion]]:min-w-64 lg:[&>[data-suggestion]]:flex-1')}>
       {(setup || !galleryDone) && <Suggestion name="galeri" setup={setup} done={galleryDone} Icon={Images} fill="from-[#F9A8D4] to-[#EC4899]" title="Galeri fotoğrafları"
         text={count ? count + '/3 fotoğraf. Bekleme alanı ve yıkama hattından kareler ekleyin.' : 'Bekleme alanı, yıkama hattı ve biten işlerden en az 3 fotoğraf ekleyin.'}>
         <label className={cn(btn, '!text-mobile-ink cursor-pointer focus-within:ring-2 focus-within:ring-brand-500', busy && 'opacity-50')}>
@@ -180,12 +186,13 @@ export function PanelExtras({ service, userId, setup, onChanged }: Props) {
             onChange={e => { void append(Array.from(e.target.files || [])); e.target.value = '' }} />
         </label>
       </Suggestion>}
-      {message && <p role="alert">{message}</p>}
+      {message && <p role="alert" className={setup ? undefined : 'lg:order-last lg:basis-full'}>{message}</p>}
       {(setup || !amenitiesDone) && <Suggestion name="imkan" setup={setup} done={amenitiesDone} Icon={Sofa} fill="from-[#C4B5FD] to-[#8B5CF6]" title="Servis imkanları"
         text="Bekleme salonu, çay-kahve, WiFi gibi imkanlarınızı işaretleyin.">
         <button type="button" className={btn} disabled={busy} onClick={() => router.push('/isletmem/imkanlar')}>İmkanları seç</button>
       </Suggestion>}
       {(setup || !push) && <BrowserPush id={userId} onSubscription={setPush} tag={setup ? 'İSTEĞE BAĞLI' : undefined} />}
+      </div>
     </section>
   )
 }
