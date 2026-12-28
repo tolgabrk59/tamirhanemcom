@@ -6,6 +6,7 @@ import { loginBusiness, selectBusiness, type Account } from '@/lib/business-sele
 import { loginDestination } from '@/lib/loginDestination'
 import SocialLogin from './SocialLogin'
 import SocialRegistration, { type SocialProfile } from './SocialRegistration'
+import SocialLink, { LINK_BACK, LINK_ERRORS, LINK_FAILED, LINK_TEXT_ID } from './SocialLink'
 import OtpStep from './OtpStep'
 import { LegalLink } from './LegalReader'
 import { LOGIN_FAILED, LOGIN_OFFLINE, LOGIN_SUCCESS, PHOTO_FAILED, PostRegisterVehicle, RegisterPhoto, WELCOME, uploadRegisterPhoto } from './RegisterSteps'
@@ -51,8 +52,9 @@ export function socialErrorText(e:unknown,provider:string,registering:boolean):s
 type SocialCredential = {
   provider: string; idToken?: string; accessToken?: string; action?: string
   identityToken?: string; nonce?: string; authorizationCode?: string; givenName?: string; familyName?: string; kayitBileti?: string
-  profile?: SocialProfile
+  profile?: SocialProfile; password?: string
 }
+const credentialKey = (c: SocialCredential) => c.provider+'|'+String(c.kayitBileti??c.idToken??c.accessToken??'')
 
 // Short type names of the mobile business picker (SignIn getServiceTypeLabel); anything else is 'Servis'.
 const SERVICE_TYPES: Record<string, string> = {
@@ -136,6 +138,7 @@ export default function LoginModal({
     socialSubmitting.current = null
     otpOwner.current = null; setOtpSending(false)
     socialPendingRef.current = null; setSocialPending(null)
+    socialLinkRef.current = null; setSocialLink(null)
     setChoice(null)
   }, [])
   const requestClose = useCallback(() => { abandonPending(); onClose() }, [abandonPending, onClose])
@@ -280,6 +283,20 @@ export default function LoginModal({
   const [socialPending,setSocialPending]=useState<SocialCredential|null>(null)
   // Mirror for guards inside handlers; cancel() and every setSocialPending keep it in sync.
   const socialPendingRef = useRef<SocialCredential|null>(null)
+  // "Hesabınızı bağlayın" step (409 ACCOUNT_LINK_REQUIRED): the provider token waits in the ref only, for as long as the step
+  // is open. The state holds what is drawn; the password lives in the step itself and goes with it.
+  const socialLinkRef = useRef<SocialCredential|null>(null)
+  const [socialLink, setSocialLink] = useState<{ provider: string; code?: string; error?: string } | null>(null)
+  // Leaves the step from inside the open window (Vazgeç, a tab, a new attempt): token gone, a link request in flight disowned.
+  const dropLink = () => {
+    if (!socialLinkRef.current) return
+    socialLinkRef.current = null
+    setSocialLink(null)
+    socialSubmitting.current = null
+    invalidate()
+    loadingAttempt.current = null
+    setLoading(false)
+  }
   const [loading, setLoading] = useState(false)
   // The request currently owning `loading`; a superseded request must not clear a newer one's flag.
   const loadingAttempt = useRef<number | null>(null)
@@ -307,6 +324,7 @@ export default function LoginModal({
     setTab(t)
     setError(null)
     setLoading(false)
+    dropLink()
     setErrorTitle(null)
     setFeedback(null)
     if (t === 'register') setRegStep('form')
@@ -391,7 +409,7 @@ export default function LoginModal({
       if (opener?.isConnected && (!active || active === document.body || node?.contains(active))) opener.focus({ preventScroll: true })
     }
   }, [isOpen])
-  const view = choice ? 'choice' : welcomeName !== null ? 'welcome' : 'form'
+  const view = choice ? 'choice' : welcomeName !== null ? 'welcome' : socialLink ? 'link' : 'form'
   useEffect(() => {
     const node = card.current
     if (!isOpen || !node) return
@@ -450,11 +468,15 @@ export default function LoginModal({
     // same ticket/token); a stale OTP submit after cancel() finds nothing and stops here.
     if(credential.action==='register'){
       const pending=socialPendingRef.current
-      const key=(c:SocialCredential)=>c.provider+'|'+String(c.kayitBileti??c.idToken??c.accessToken??'')
-      if(!pending||key(pending)!==key(credential))return
+      if(!pending||credentialKey(pending)!==credentialKey(credential))return
     }
+    // Linking likewise needs its step to be open still; any other attempt ends a waiting step.
+    const linking=credential.action==='link'
+    if(linking){if(!socialLinkRef.current||credentialKey(socialLinkRef.current)!==credentialKey(credential))return}
+    else dropLink()
     // The window of an earlier error (also its title) goes with the attempt that starts here.
     setLoading(true);setError(null);setErrorTitle(null)
+    if(linking)setSocialLink({provider:credential.provider})
     const previous = token(), attempt = ++loginAttempt.current.version
     const registering=credential.action==='register'
     const provider=SOCIAL_PROVIDER[credential.provider]
@@ -473,6 +495,18 @@ export default function LoginModal({
       const d=await r.json()
       if(stale())return
       if(!d)throw Error('Beklenmeyen bir hata oluştu.')
+      // The e-mail already has a password account: ask for that password once instead of refusing. Without the code (older
+      // backend) the refusal below stays as it was. The step belongs to the sign-in tab, where Vazgeç returns to.
+      if(!d.success&&!registering&&!linking&&d.code==='ACCOUNT_LINK_REQUIRED'&&(credential.idToken||credential.accessToken)){
+        socialLinkRef.current={provider:credential.provider,idToken:credential.idToken,accessToken:credential.accessToken}
+        setSocialLink({provider:credential.provider});setTab('login');return
+      }
+      if(linking&&(!r.ok||!d.success)){
+        const code=typeof d.code==='string'?d.code:'',text=LINK_ERRORS[code]?.(provider)??LINK_FAILED
+        // Nothing more to do with this token: back to the sign-in form, with the reason in its own box (catch).
+        if(LINK_BACK.includes(code)){socialLinkRef.current=null;setSocialLink(null);throw Error(text)}
+        setSocialLink({provider:credential.provider,code,error:text});return
+      }
       if(!r.ok||!d.success)throw Error(errorText(d.message,registering?'Kayıt yapılamadı.':provider?provider+' ile giriş yapılamadı.':'Giriş yapılamadı.'))
       if(d.isNewUser){
         if(credential.provider==='apple'){
@@ -482,6 +516,7 @@ export default function LoginModal({
         socialPendingRef.current={provider:credential.provider,idToken:credential.idToken,accessToken:credential.accessToken,profile:d.profile};setSocialPending(socialPendingRef.current);return
       }
       socialPendingRef.current=null;setSocialPending(null)
+      socialLinkRef.current=null;setSocialLink(null)
       const userObj:ThUser={...d.user,jwt:d.jwt}
       if (!registering) return await resolveLogin(userObj, previous, attempt, opened)
       localStorage.setItem('th_user',JSON.stringify(userObj));window.dispatchEvent(new Event('th-auth'));onLogin(userObj)
@@ -492,9 +527,16 @@ export default function LoginModal({
     }catch(e){
       // fetch rejects with TypeError (no connection), an unreadable body with SyntaxError; both texts are English. The app's
       // window puts "Giriş Başarısız" over every sign-in text, the connection one included (never a separate "Bağlantı Hatası").
-      if(!stale()){setError(socialErrorText(e,credential.provider,registering));if(titled)setErrorTitle(LOGIN_FAILED)}
+      // While the link step is still open (no connection, unreadable answer) its own box says so.
+      if(linking&&socialLinkRef.current){if(!stale())setSocialLink({provider:credential.provider,error:socialErrorText(e,credential.provider,false)})}
+      else if(!stale()){setError(socialErrorText(e,credential.provider,registering));if(titled)setErrorTitle(LOGIN_FAILED)}
     }finally{if(socialSubmitting.current===attempt)socialSubmitting.current=null;release(attempt)}
   }
+  const linkAccount = (password: string) => {
+    if (socialLinkRef.current) void socialLogin({ ...socialLinkRef.current, action: 'link', password })
+  }
+  // The SMS reset is a page of its own; the token and the password go before the window is left (also for the back button's cache).
+  const forgotPassword = () => { dropLink(); location.assign('/sifremi-unuttum') }
   // An Apple popup that failed before any request (no identity token, popup failure) carries the app's own text
   // (useAppleAuth.ts:92,109; SocialLogin has already refused a closed, reopened, disabled or superseded attempt) into the
   // box of the open tab: the sign-in window with "Giriş Başarısız" + "Tekrar Dene" (SignIn.tsx:231-233,942-962), a plain
@@ -508,6 +550,7 @@ export default function LoginModal({
     setError(null)
     setErrorTitle(null)
     setFeedback(null)
+    dropLink()
     const previous = token(), attempt = ++loginAttempt.current.version
     const invalid = loginInputError(identifier, password)
     if (invalid) {
@@ -584,6 +627,7 @@ export default function LoginModal({
   const handleRegisterForm = async (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
+    dropLink()
     const invalid = registrationError({
       firstName: regFirst,
       lastName: regLast,
@@ -863,7 +907,13 @@ export default function LoginModal({
                 </div>
                 <span className="font-display font-bold text-th-fg">TamirHanem</span>
               </div>
-              {tab === 'login' && !socialPending && <p className="mt-2 text-sm text-th-fg-sub">Hesabınıza güvenle erişin</p>}
+              {socialLink && (
+                <div className="mt-2">
+                  <h2 className="text-lg font-bold text-th-fg">Bu e-postayla bir hesabınız var</h2>
+                  <p id={LINK_TEXT_ID} className="text-sm text-th-fg-sub">{SOCIAL_PROVIDER[socialLink.provider]} ile girebilmek için şifrenizi bir kez girin, hesaplarınızı bağlayalım.</p>
+                </div>
+              )}
+              {tab === 'login' && !socialPending && !socialLink && <p className="mt-2 text-sm text-th-fg-sub">Hesabınıza güvenle erişin</p>}
               {tab === 'register' && !socialPending && regStep === 'form' && (
                 <div className="mt-2">
                   <h2 className="text-lg font-bold text-th-fg">Yeni Hesap Oluşturun</h2>
@@ -923,8 +973,22 @@ export default function LoginModal({
                   </motion.div>
                 )}
 
+                {/* ── Sosyal hesap: mevcut hesaba bağlama ── */}
+                {socialLink && (
+                  <motion.div
+                    key="link"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.2 }}
+                  >
+                    <SocialLink busy={loading} code={socialLink.code} error={socialLink.error}
+                      onSubmit={linkAccount} onForgot={forgotPassword} onCancel={dropLink} />
+                  </motion.div>
+                )}
+
                 {/* ── Giriş Formu ── */}
-                {tab === 'login' && !socialPending && (
+                {tab === 'login' && !socialPending && !socialLink && (
                   <motion.form
                     key="login"
                     initial={{ opacity: 0, x: -16 }}

@@ -9,7 +9,7 @@ const calls=[]
 let upstream={status:200,body:{success:true,jwt:'j',user:{id:1,username:'a',email:'e'}}}
 global.fetch=async(url,init)=>{calls.push({url:String(url),body:JSON.parse(init.body)});return{ok:upstream.status<400,status:upstream.status,json:async()=>upstream.body}}
 const out={}
-new Function('require','exports',code)((name)=>name==='next/server'?{NextResponse:{json:(data,init)=>({status:init.status,headers:init.headers,body:data})}}:require(name),out)
+new Function('require','exports',code)((name)=>name==='next/server'?{NextResponse:{json:(data,init)=>({status:init.status,headers:init.headers,body:data})}}:name==='@/lib/rate-limit'?{rateLimit:async()=>null}:require(name),out)
 const POST=out.POST
 const req=(b)=>({json:async()=>b})
 const env=process.env

@@ -100,6 +100,7 @@ const modal = load('src/components/shared/LoginModal.tsx', {
   './SocialLogin': { __esModule: true, default: stub },
   './SocialRegistration': { __esModule: true, default: stub },
   './OtpStep': { __esModule: true, default: stub },
+  './SocialLink': { __esModule: true, default: stub },
   './LegalReader': legalStub,
   '@/lib/authRules': rules,
   // P19: the helpers of the welcome/vehicle step; the real ones run in p19-auth-parity.test.cjs.
@@ -229,7 +230,7 @@ test('LoginModal owns the social generation: every close path invalidates callba
 test('LoginModal abandonPending releases every in-flight social/OTP ref and flag on every close path', () => {
   // P19: it also counts the close (a business check answered after it shows no picker) and drops the picker.
   assert.match(modalSource, /const closeGen = useRef\(0\)/)
-  assert.match(modalSource, /const abandonPending = useCallback\(\(\) => \{\s*closeGen\.current\+\+\s*socialGen\.current\+\+\s*loginAttempt\.current\.version\+\+\s*loadingAttempt\.current = null; setLoading\(false\)\s*socialSubmitting\.current = null\s*otpOwner\.current = null; setOtpSending\(false\)\s*socialPendingRef\.current = null; setSocialPending\(null\)\s*setChoice\(null\)\s*\}, \[\]\)/)
+  assert.match(modalSource, /const abandonPending = useCallback\(\(\) => \{\s*closeGen\.current\+\+\s*socialGen\.current\+\+\s*loginAttempt\.current\.version\+\+\s*loadingAttempt\.current = null; setLoading\(false\)\s*socialSubmitting\.current = null\s*otpOwner\.current = null; setOtpSending\(false\)\s*socialPendingRef\.current = null; setSocialPending\(null\)\s*socialLinkRef\.current = null; setSocialLink\(null\)\s*setChoice\(null\)\s*\}, \[\]\)/)
   // Close paths that run it: requestClose (X, overlay, welcome), Escape, prop-driven close, session change.
   assert.match(modalSource, /const requestClose = useCallback\(\(\) => \{ abandonPending\(\); onClose\(\) \}, \[abandonPending, onClose\]\)/)
   assert.match(modalSource, /e\.key === 'Escape'\) dismiss\(\)/)
@@ -359,6 +360,7 @@ function runModal({ props = {}, url = '/', stored = {}, account, fetch = async (
     './SocialLogin': { __esModule: true, default: 'social-login' },
     './SocialRegistration': { __esModule: true, default: 'social-registration' },
     './OtpStep': { __esModule: true, default: 'otp-step' },
+    './SocialLink': { ...load('src/components/shared/SocialLink.tsx', { '@/components/icons': {}, '@/lib/utils': {} }), __esModule: true, default: 'social-link' },
     './LegalReader': legalStub,
     '@/lib/authRules': rules,
     './RegisterSteps': { PostRegisterVehicle: 'post-register-vehicle', RegisterPhoto: 'register-photo', uploadRegisterPhoto: async () => true, WELCOME: { register: { title: 'Kayıt tamamlandı!', message: '' }, social: { title: 'Kayıt Başarılı!', message: '' } }, LOGIN_SUCCESS: { title: 'Giriş Başarılı!', message: '' }, LOGIN_FAILED: 'Giriş Başarısız', LOGIN_OFFLINE: 'Bağlantı Hatası', PHOTO_FAILED: 'Profil fotoğrafı yüklenemedi' },
@@ -1031,4 +1033,129 @@ test('focus: the picker and the welcome step take it again; the code step keeps 
   await flush()
   assert.match(m.html(), /Hoş Geldin, Ayşe!/)
   assert.deepEqual([m.card.focused, m.document.activeElement.name], [2, 'card'])
+})
+
+// ── P22: an e-mail account signs in with Google/Facebook for the first time (409 ACCOUNT_LINK_REQUIRED).
+const LINK_REQUIRED = () => json({ message: 'Bu e-posta adresi ile kayıtlı bir hesap zaten var.', code: 'ACCOUNT_LINK_REQUIRED' }, 409)
+const linkStep = m => m.all('social-link')[0]
+const socialCalls = m => m.calls.filter(c => c.path === '/api/auth/social').map(c => c.body)
+/** Opens the step; `answer` replies to the link request. */
+async function openLink(answer, { provider = 'google', ...options } = {}) {
+  const m = runModal({ account: { id: 8, services: [] }, ...options, fetch: async (path, init) => {
+    if (path !== '/api/auth/social') return json({})
+    return JSON.parse(init.body).action === 'link' ? answer() : LINK_REQUIRED()
+  } })
+  m.one(m.all('social-login'), 'social').props.onCredential(provider === 'google' ? { provider, idToken: 'g-tok' } : { provider, accessToken: 'f-tok' })
+  await flush()
+  m.one(m.all('social-link'), 'link step')
+  return m
+}
+const refusal = (code, status = 409) => () => json({ message: 'sunucu metni', code }, status)
+
+test('link: the 409 with its code opens the step instead of an error, on both tabs and for both providers', async () => {
+  for (const [provider, name] of [['google', 'Google'], ['facebook', 'Facebook']]) for (const defaultTab of ['login', 'register']) {
+    const m = await openLink(refusal('WRONG_PASSWORD'), { provider, props: { defaultTab } })
+    assert.deepEqual(m.alert(), [])
+    assert.match(m.html(), /Bu e-postayla bir hesabınız var/)
+    assert.ok(m.html().includes(name + ' ile girebilmek için şifrenizi bir kez girin, hesaplarınızı bağlayalım.'))
+    assert.equal(m.all('form').length, 0, 'neither form is left behind the step')
+    linkStep(m).props.onCancel()
+    assert.match(m.html(), /Hesabınıza güvenle erişin/, 'Vazgeç goes to the sign-in form')
+    assert.equal(m.all('social-link').length, 0)
+  }
+})
+
+test('link: without the code, for Apple or on a registration the refusal stays the error it was', async () => {
+  const old = runModal({ fetch: async () => json({ message: 'Lütfen şifrenizle giriş yapın.' }, 409) })
+  socialButton(old); await flush()
+  assert.deepEqual(old.alert(), ['Giriş BaşarısızLütfen şifrenizle giriş yapın.Tekrar Dene'])
+  const apple = runModal({ fetch: async () => LINK_REQUIRED() })
+  apple.one(apple.all('social-login'), 'social').props.onCredential({ provider: 'apple', identityToken: 'i', nonce: 'n' }); await flush()
+  assert.equal(apple.all('social-link').length, 0)
+  assert.equal(apple.alert().length, 1)
+})
+
+test('link: the right password signs in exactly like a social sign-in; password and token are written nowhere', async () => {
+  const m = await openLink(() => json({ success: true, jwt: 'j', user }), { provider: 'facebook' })
+  linkStep(m).props.onSubmit('GizliSifre1'); await flush()
+  assert.deepEqual(socialCalls(m)[1], { provider: 'facebook', accessToken: 'f-tok', action: 'link', password: 'GizliSifre1' })
+  assert.equal(JSON.parse(m.store.get('th_user')).jwt, 'j')
+  assert.equal(m.props.isOpen, false)
+  assert.deepEqual(m.nav, [['replace', '/hizmet-sec']])
+  assert.doesNotMatch(JSON.stringify([m.written, [...m.store]]), /GizliSifre1|f-tok/)
+  // More than one business: the same picker as every other sign-in.
+  const many = await openLink(() => json({ success: true, jwt: 'j', user }), { account: { id: 8, services: twoServices } })
+  linkStep(many).props.onSubmit('p'); await flush()
+  assert.match(many.html(), /Servisinizi Seçin/)
+  assert.equal(many.store.has('th_user'), false)
+})
+
+test('link: a wrong password, too many attempts, no password and a dropped line keep the step and its token', async () => {
+  let answer
+  const m = await openLink(() => answer())
+  const send = async next => { answer = next; linkStep(m).props.onSubmit('p'); await flush(); const { code, error, busy } = linkStep(m).props; assert.equal(busy, false); return [code, error] }
+  assert.deepEqual(await send(refusal('WRONG_PASSWORD', 401)), ['WRONG_PASSWORD', 'Şifre hatalı.'])
+  assert.deepEqual(await send(refusal('TOO_MANY_ATTEMPTS', 429)), ['TOO_MANY_ATTEMPTS', 'Çok fazla deneme yapıldı. Lütfen bekleyip tekrar deneyin.'])
+  assert.equal((await send(refusal('PASSWORD_NOT_SET')))[0], 'PASSWORD_NOT_SET')
+  assert.deepEqual(await send(() => { throw new TypeError('Failed to fetch') }), [undefined, 'Bağlantı hatası. Lütfen tekrar deneyin.'])
+  assert.deepEqual(await send(() => htmlPage), [undefined, 'Sunucu yanıtı geçersiz.'])
+  assert.deepEqual(await send(() => json({ message: 'Not Found' }, 404)), ['', 'Hesaplarınız bağlanamadı. Lütfen tekrar deneyin.'])
+  assert.ok(socialCalls(m).slice(1).every(b => b.idToken === 'g-tok' && b.action === 'link'))
+  assert.deepEqual(m.alert(), [], 'the sign-in window shows nothing meanwhile')
+})
+
+test('link: a dead token or an account that cannot be linked returns to the sign-in form with the reason', async () => {
+  for (const [code, words] of [['TOKEN_INVALID', /“Google ile devam et” düğmesine yeniden basın/], ['ALREADY_LINKED', /başka bir Google hesabına bağlı/], ['ACCOUNT_BLOCKED', /engellenmiştir/], ['ACCOUNT_NOT_FOUND', /bulunamadı/]]) {
+    const m = await openLink(refusal(code), { props: { defaultTab: 'register' } })
+    const old = linkStep(m).props
+    old.onSubmit('p'); await flush()
+    assert.equal(m.all('social-link').length, 0, code)
+    assert.match(m.alert().join(), words, code)
+    m.input('autoComplete', 'current-password')
+    const sent = m.calls.length
+    old.onSubmit('p'); await flush()
+    assert.equal(m.calls.length, sent, code + ': the token is gone')
+  }
+})
+
+test('link: Vazgeç, a tab, closing, another session, the reset page and a new attempt all drop the token at once', async () => {
+  const ways = {
+    vazgec: m => linkStep(m).props.onCancel(),
+    'giris sekmesi': m => tab(m, 'Giriş Yap'),
+    'kayit sekmesi': m => tab(m, 'Kayıt Ol'),
+    kapat: m => m.button('Kapat').props.onClick(),
+    escape: m => m.key('Escape'),
+    oturum: m => m.fire('storage', { key: 'th_user' }),
+    sifre: m => linkStep(m).props.onForgot(),
+  }
+  for (const [name, leave] of Object.entries(ways)) {
+    // Idle step: a submit kept from it (exit animation) sends nothing any more.
+    const m = await openLink(refusal('WRONG_PASSWORD'))
+    const old = linkStep(m).props
+    leave(m)
+    const sent = m.calls.length
+    old.onSubmit('p'); await flush()
+    assert.equal(m.calls.length, sent, name)
+    if (name === 'sifre') assert.deepEqual(m.nav, [['assign', '/sifremi-unuttum']])
+    m.reopen()
+    assert.equal(m.all('social-link').length, 0, name + ': not back on reopen')
+    // Request in flight: its late success signs nobody in and a new attempt is not blocked by it.
+    let release
+    const held = await openLink(() => new Promise(resolve => { release = () => resolve(json({ success: true, jwt: 'j', user })) }))
+    linkStep(held).props.onSubmit('p'); await flush()
+    leave(held); held.reopen()
+    socialButton(held); await flush()
+    assert.equal(held.all('social-link').length, 1, name + ': a new attempt starts at once')
+    release(); await flush()
+    assert.equal(held.store.has('th_user'), false, name + ': the late answer is dropped')
+    assert.equal(held.all('social-link').length, 1)
+  }
+  // A credential that still arrives from the leaving sign-in form replaces the waiting one.
+  const m = runModal({ fetch: async () => LINK_REQUIRED() })
+  const { onCredential } = m.one(m.all('social-login'), 'social').props
+  onCredential({ provider: 'google', idToken: 'first' }); await flush()
+  m.nodes()
+  onCredential({ provider: 'facebook', accessToken: 'second' }); await flush()
+  linkStep(m).props.onSubmit('p'); await flush()
+  assert.deepEqual(socialCalls(m).at(-1), { provider: 'facebook', accessToken: 'second', action: 'link', password: 'p' })
 })

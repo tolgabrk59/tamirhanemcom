@@ -101,6 +101,7 @@ function runModal({ props = {}, url = '/', stored = {}, account, fetch = async (
     './SocialLogin': { __esModule: true, default: 'social-login' },
     './SocialRegistration': { __esModule: true, default: 'social-registration' },
     './OtpStep': { __esModule: true, default: 'otp-step' },
+    './SocialLink': { ...load('src/components/shared/SocialLink.tsx', { '@/components/icons': {}, '@/lib/utils': {} }), __esModule: true, default: 'social-link' },
     './LegalReader': legal,
     '@/lib/authRules': rules,
     './RegisterSteps': steps,

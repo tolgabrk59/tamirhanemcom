@@ -1,11 +1,19 @@
 import {NextRequest,NextResponse} from 'next/server'
+import {rateLimit} from '@/lib/rate-limit'
+
+// The only upstream `code` values the browser may see, per action; anything else stays on the server.
+const CODES:Record<string,string[]>={
+login:['ACCOUNT_LINK_REQUIRED'],
+link:['INVALID_REQUEST','TOKEN_INVALID','WRONG_PASSWORD','ACCOUNT_BLOCKED','ACCOUNT_NOT_FOUND','ALREADY_LINKED','PASSWORD_NOT_SET','TOO_MANY_ATTEMPTS'],
+}
 export async function POST(req:NextRequest){
 const reply=(data:unknown,status=200)=>NextResponse.json(data,{status,headers:{'Cache-Control':'no-store'}})
 try{
 const b=await req.json()
 const provider=b.provider
-const action=b.action==='register'?'register':'login'
+const action=b.action==='register'||b.action==='link'?b.action:'login'
 if(!['google','apple','facebook'].includes(provider))return reply({message:'Invalid provider'},400)
+if(action==='link'&&provider==='apple')return reply({message:'Invalid provider',code:'INVALID_REQUEST'},400)
 if(process.env.WEB_SOCIAL_AUTH_ENABLED==='false')return reply({message:'Social login not configured'},503)
 const appleConfig=provider==='apple'?appleConfigured():true
 if(!appleConfig)return reply({message:'Social login not configured'},503)
@@ -21,14 +29,19 @@ if(action==='register'){
 if(typeof b.username!=='string'||!/^[a-z0-9_]{5,30}$/.test(b.username)||typeof b.phone!=='string'||!/^5[0-9]{9}$/.test(b.phone)||typeof b.otpCode!=='string'||!/^\d{6}$/.test(b.otpCode)||b.agreements?.service!==true)return reply({message:'Invalid registration details'},400)
 Object.assign(data,{username:b.username,phone:b.phone,otpCode:b.otpCode,agreements:{service:true,explicit:b.agreements.explicit===true,marketing:b.agreements.marketing===true}})
 }
+if(action==='link'){
+if(typeof b.password!=='string'||!b.password||b.password.length>200)return reply({message:'\u015eifre ge\u00e7ersiz.',code:'INVALID_REQUEST'},400)
+if(await rateLimit(req,'auth'))return reply({message:'\u00c7ok fazla deneme yap\u0131ld\u0131. L\u00fctfen bekleyip tekrar deneyin.',code:'TOO_MANY_ATTEMPTS'},429)
+data.password=b.password
+}
 const base=(process.env.STRAPI_API_URL||'https://api.tamirhanem.net/api').trim().replace(/\/$/,'')
 const r=await fetch(base+'/'+provider+'-auth/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),cache:'no-store',redirect:'error'})
 const j=await r.json()
-if(!r.ok||!j.success)return reply({message:j.message||(action==='register'?'Kay\u0131t yap\u0131lamad\u0131.':provider[0].toUpperCase()+provider.slice(1)+' ile giri\u015f yap\u0131lamad\u0131.')},r.ok?400:r.status)
+if(!r.ok||!j.success)return reply({message:j.message||(action==='register'?'Kay\u0131t yap\u0131lamad\u0131.':provider[0].toUpperCase()+provider.slice(1)+' ile giri\u015f yap\u0131lamad\u0131.'),...(CODES[action]?.includes(j.code)&&{code:j.code})},r.ok?400:r.status)
 // New user: Google/Facebook (google-auth.js:178 googleProfile, facebook-auth.js:182 facebookProfile)
 // answer success:true,isNewUser:true with no ticket and are continued with the provider credential;
 // only Apple issues the 30-minute kayitBileti (apple-auth.js login) and only Apple must carry one.
-if(j.isNewUser){
+if(j.isNewUser&&action!=='link'){
 if(provider==='apple'){
 if(typeof j.kayitBileti!=='string'||!j.kayitBileti||j.kayitBileti.length>4096)return reply({message:'Invalid session'},502)
 return reply({success:true,isNewUser:true,kayitBileti:j.kayitBileti,message:'Registration requires phone verification'},200)
