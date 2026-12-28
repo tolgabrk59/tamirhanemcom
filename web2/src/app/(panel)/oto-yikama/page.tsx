@@ -17,7 +17,7 @@ import { FavoritesTrigger } from '../profilim/favoriler/FavoritePanel'
 import { ConnectionError, GuestBanner, HomeSearch, LiveAppointment, LoyaltyBubble, ReferralCard, WeatherCard, useSignedIn, type RoundData } from './HomeCards'
 import { Categories, DiscountedWashes, Favorites, Reviews, ServiceRow, Tips } from './HomeFeed'
 import FlashStories from './FlashStories'
-import SponsorBanner from './SponsorBanner'
+import HomeOffers from './HomeOffers'
 import ChargingStations from './ChargingStations'
 import PanelPage from '@/components/panel/PanelPage'
 import { Loader } from '@/components/shared/Loader'
@@ -198,7 +198,7 @@ function WashHome({ account, signedIn }: {
           <HomeTutorial accountId={customerId}/>
           {account && <LiveAppointment key={account.id} userId={account.id} />}
           {signedIn && <WeatherCard />}
-          <SponsorBanner />
+          <HomeOffers />
           <RegionAlert userId={customerId}/>
           <FlashStories rounds={feed.rounds} ctx={ctx} />
           <Categories categories={view.categories} />

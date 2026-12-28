@@ -1,4 +1,4 @@
-// P11-A: the wash home in the mobile order, its sponsor and charging sections, the region texts, the near-a-point
+// P11-A: the wash home in the mobile order, its campaign and charging sections, the region texts, the near-a-point
 // charging request, the happy-hours state and the focus return of the discount sheet.
 // Run: node --test scripts/wash-home.test.cjs
 const test = require('node:test')
@@ -15,7 +15,7 @@ const icons = new Proxy({}, { get: (_, name) => name === '__esModule' ? true : p
 const wait = ms => new Promise(done => setTimeout(done, ms))
 
 test('sections follow the mobile order', () => {
-  const order = ['<HomeSearch', '<FavoritesTrigger', 'href="/hizmet-sec"', '<GuestBanner', '<LiveAppointment', '<WeatherCard', '<SponsorBanner', '<RegionAlert', '<FlashStories', '<Categories', '<DiscountedWashes',
+  const order = ['<HomeSearch', '<FavoritesTrigger', 'href="/hizmet-sec"', '<GuestBanner', '<LiveAppointment', '<WeatherCard', '<HomeOffers', '<RegionAlert', '<FlashStories', '<Categories', '<DiscountedWashes',
     'title="En Beğenilenler"', 'title="En Yakın Servisler"', '<Favorites services', '<ChargingStations', '<ReferralCard', '<Reviews', '<Tips']
   const at = order.map(text => page.indexOf(text))
   assert.ok(at.every(i => i > 0), JSON.stringify(order.filter((_, i) => at[i] < 0)))
@@ -82,61 +82,60 @@ test('nearest card: the distance replaces the rating; without a distance, and in
   assert.ok(other.includes('4,5'), other)
 })
 
-const sponsorFile = appPath('oto-yikama/SponsorBanner.tsx')
-function sponsorBanner({ reduced = false, width = 390 } = {}) {
-  let tick, cleared = 0
-  const moves = []
+// The real hook and rules run; only the network and the clock timers are replaced.
+const day = n => new Date(Date.now() + n * 86400000).toISOString()
+const offer = (id, extra = {}) => ({ id, title: 'Kampanya ' + id, discount_percentage: 20, end_date: day(id + 0.5), campaign_image: null, ...extra })
+async function offers(reply) {
+  const asked = []
   const r = createRenderer({
-    stubs: { 'next/link': link, 'next/image': { default: ({ fill, ...props }) => h('img', props) } },
-    globals: {
-      matchMedia: query => ({ matches: query.split(',').some(part => {
-        if (part.trim() === '(prefers-reduced-motion: reduce)') return reduced
-        const min = /^\(min-width: (\d+)px\)$/.exec(part.trim())
-        assert.ok(min, 'unknown media query ' + part)
-        return width >= Number(min[1])
-      }) }), document: { hidden: false },
-      setInterval: (run, ms) => { assert.equal(ms, 5000); tick = run; return 1 }, clearInterval: () => { cleared++; tick = undefined },
-    },
+    stubs: { 'next/link': link, 'lucide-react': icons, '@/lib/mobil': { api: async path => { asked.push(path); return reply() }, token: () => '', panel: '' } },
+    globals: { setTimeout: () => 1, clearTimeout() {}, document: { addEventListener() {}, removeEventListener() {} } },
   })
-  r.set(h(r.load(sponsorFile).default))
-  const node = { scrollLeft: 0, clientWidth: 326, scrollTo: ({ left }) => { moves.push(left); node.scrollLeft = left } }
-  const row = () => r.find(n => n.props.onScroll)[0]
-  return { r, node, moves, row, tick: () => tick?.(), running: () => !!tick, cleared: () => cleared, async start() { await r.settle(); row().props.ref.current = node } }
+  r.set(h(r.load(appPath('oto-yikama/HomeOffers.tsx')).default))
+  await r.settle()
+  assert.deepEqual(asked, ['/api/campaigns?tip=car_wash'])
+  return { r, links: () => r.find(n => n.type === 'a').map(n => n.props.href), name: () => r.find(n => n.type === 'section')[0].props['aria-label'] }
 }
-test('sponsors: three files with their names, each leading to the campaigns', async () => {
-  const s = sponsorBanner()
-  await s.start()
-  const images = s.r.find(n => n.type === 'img').map(n => [n.props.src, n.props.alt])
-  assert.deepEqual(images, [['/sponsors/albaraka.jpg', 'Albaraka Türk'], ['/sponsors/filtrebakim.jpg', 'Filtre Bakım'], ['/sponsors/maxima.jpg', 'Maxima']])
-  assert.deepEqual(images.map(([src]) => fs.statSync('public' + src).size), [54732, 61440, 29810])
-  assert.deepEqual(s.r.find(n => n.type === 'a').map(n => n.props.href), ['/firsatlar', '/firsatlar', '/firsatlar'])
-})
-test('sponsors: advance every 5 s and wrap; still under reduced motion or from md; a swipe stops them; the timer is cleared', async () => {
-  const s = sponsorBanner()
-  await s.start()
-  s.tick(); s.tick(); s.tick()
-  assert.deepEqual(s.moves, [326, 652, 0])
-  s.row().props.onScroll({ currentTarget: s.node })
-  await s.r.settle()
-  assert.ok(s.running(), 'its own scroll does not stop it')
-  s.row().props.onTouchStart()
-  s.node.scrollLeft = 326
-  s.row().props.onScroll({ currentTarget: s.node })
-  await s.r.settle()
-  assert.ok(!s.running(), 'a swipe stops it')
-  assert.equal(s.r.find(n => n.type === 'span').findIndex(n => n.props.className.includes('#FFC507')), 1, 'the dot follows')
-
-  for (const options of [{ reduced: true }, { width: 768 }]) {
-    const quiet = sponsorBanner(options)
-    await quiet.start()
-    quiet.tick()
-    assert.deepEqual(quiet.moves, [], JSON.stringify(options))
-    quiet.r.set(null)
-    await quiet.r.settle()
-    assert.equal(quiet.cleared(), 1)
+const shortcuts = ['/profilim/araclar', '/asistan', '/servis-ara?tip=car_wash']
+const failed = () => { throw Error('down') }
+test('home offers: no campaign, only an expired one or a failed read shows the three shortcuts without a promise', async () => {
+  for (const reply of [() => ({ data: [] }), () => ({ data: [offer(1, { end_date: day(-1) })] }), failed]) {
+    const { r, links, name } = await offers(reply)
+    assert.deepEqual(links(), shortcuts)
+    assert.equal(name(), 'Kısayollar')
+    assert.doesNotMatch(r.text(), /kampanya|indirim|fırsat|%/i)
   }
 })
-
+test('home offers: campaigns lead to their own page and shortcuts fill the row; an expired one stays out', async () => {
+  const one = await offers(() => ({ data: [offer(1), offer(2, { end_date: day(-1) })] }))
+  assert.deepEqual(one.links(), ['/firsatlar/kampanya/1', ...shortcuts.slice(0, 2)])
+  assert.equal(one.name(), 'Kampanyalar')
+  for (const part of ['Kampanya 1', '%20', '2 gün kaldı']) assert.ok(one.r.text().includes(part), part + ' in ' + one.r.text())
+  const three = await offers(() => ({ data: [offer(3), offer(1), offer(2)] }))
+  assert.deepEqual(three.links(), [1, 2, 3].map(id => '/firsatlar/kampanya/' + id), 'the first to end comes first')
+  const four = await offers(() => ({ data: [4, 3, 2, 1].map(id => offer(id)) }))
+  assert.deepEqual(four.links(), ['/firsatlar', ...[1, 2, 3].map(id => '/firsatlar/kampanya/' + id)])
+})
+test('home offers: a picture that does not load leaves the plain card', async () => {
+  const { r, links } = await offers(() => ({ data: [offer(1, { campaign_image: { url: '/uploads/a.jpg' } })] }))
+  const [image] = r.find(n => n.type === 'img')
+  assert.equal(image.props.src, 'https://api.tamirhanem.net/uploads/a.jpg')
+  image.props.onError()
+  await r.settle()
+  assert.equal(r.find(n => n.type === 'img').length, 0)
+  assert.equal(links()[0], '/firsatlar/kampanya/1')
+  assert.ok(r.text().includes('Kampanya 1'))
+})
+test('home offers: the skeleton has the three places of the loaded row', async () => {
+  const { r, links } = await offers(() => new Promise(() => {}))
+  assert.deepEqual(links(), [])
+  assert.equal(r.find(n => n.type === 'div' && /\bmin-h-24\b/.test(n.props.className)).length, 3)
+  assert.equal(r.find(n => n.type === 'section')[0].props['aria-busy'], true)
+})
+test('the made-up sponsors do not come back', () => {
+  assert.ok(!fs.existsSync('public/sponsors'))
+  assert.doesNotMatch(page + read(appPath('oto-yikama/HomeOffers.tsx')), /sponsor/i)
+})
 const chargers = [
   { id: 3, name: 'Uzak', source: 'strapi', distance: 40, latitude: '41.5', longitude: '27.8', connectors: [] },
   { id: 2, name: 'İkinci', source: 'strapi', distance: 6, latitude: '41.2', longitude: '27.8', maxPowerKw: 22, connectors: [{ type: 'TYPE2', typeName: 'Type 2 (AC)', powerKw: 22, quantity: 2, currentType: 'AC' }] },

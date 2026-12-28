@@ -14,7 +14,7 @@
 //     and Oto Yıkama "Yakında" (the one gate). The "Ana Sayfa" tab points at /oto-yikama and lands there. Guest too.
 //   ON / OUT: every flag enabled / no flags row (503): the same wash home and tab, still without reading the flags.
 //   HOME: every section has data. The sections stand in the order of the mobile app, one h1 that is not on screen, no
-//     removed control, the sponsor row, the charging stations, the nearest card with and without a location.
+//     removed control, the campaign row (or its shortcuts), the charging stations, the nearest card with and without a location.
 //   OFFERS OFF / ON / OUT: /firsatlar is the campaign feed only (the gift, loyalty, stats and discount blocks are
 //     gone, with their reads) and follows the stored business type; /firsatlar/indirimler lists the wash discounts.
 //   HASH: /firsatlar#tum-indirimler ends on /firsatlar/indirimler and Back does not return to it.
@@ -192,15 +192,15 @@ module.exports = async function runWashEntry(browser, origin, width) {
   fs.mkdirSync(out, { recursive: true })
   const sessions = []
   // type: the stored business type; place: the browser already allows the location; still: prefers-reduced-motion;
-  // chargers: the answer of the station read; tour: the home guide is not marked finished.
-  const session = async (signedIn, { type, place, still, tour, chargers = STATIONS } = {}) => {
+  // chargers: the answer of the station read; campaigns: the held answer of the campaign read (null: it fails); tour: the home guide is not marked finished.
+  const session = async (signedIn, { type, place, still, tour, campaigns, chargers = STATIONS } = {}) => {
     const context = await browser.newContext({
       viewport: { width, height: 900 }, timezoneId: 'Europe/Istanbul', serviceWorkers: 'block', reducedMotion: still ? 'reduce' : 'no-preference',
       ...(place && { permissions: ['geolocation'], geolocation: { latitude: 41.15, longitude: 27.87 } }),
     })
     const page = await context.newPage()
     page.setDefaultTimeout(20000)
-    const state = { signedIn, context, page, errors: [], serverErrors: [], pageWrites: [], washApis: [], washFinished: 0, offerApis: [], offerFinished: 0, campaignReads: [], flagReads: [], flagAsks: 0, stations: [], accountAsks: 0 }
+    const state = { signedIn, context, page, errors: [], serverErrors: [], pageWrites: [], washApis: [], washFinished: 0, offerApis: [], offerFinished: 0, campaignReads: [], flagReads: [], flagAsks: 0, stations: [], accountAsks: 0, sponsorAsks: [] }
     sessions.push(state)
     page.on('pageerror', e => state.errors.push(String(e)))
     page.on('request', request => {
@@ -208,6 +208,7 @@ module.exports = async function runWashEntry(browser, origin, width) {
       // The road distance is a read that travels as a POST.
   if (url.pathname.startsWith('/api/') && request.method() !== 'GET' && url.pathname !== '/api/services/distance' && !isGuestLogin(request, url)) state.pageWrites.push(request.method() + ' ' + url.pathname + url.search)
       if (isFlags(url)) state.flagAsks++
+      if (decodeURIComponent(url.href).includes('/sponsors/')) state.sponsorAsks.push(url.href)
       if (url.pathname === '/api/mobil' && url.searchParams.get('path') === 'account') state.accountAsks++
       if (isWashApi(url)) state.washApis.push(url.pathname + url.search)
     })
@@ -232,6 +233,13 @@ module.exports = async function runWashEntry(browser, origin, width) {
       state.stations.push(new URL(route.request().url()).search)
       return route.fulfill({ json: { success: true, data: { stations: chargers, count: chargers.length } } })
     })
+    if (campaigns !== undefined) {
+      const answer = new Promise(resolve => { state.answerCampaigns = resolve })
+      await page.route(url => url.pathname === '/api/campaigns', async route => {
+        await answer
+        await (campaigns ? route.fulfill({ json: { data: campaigns } }) : route.abort())
+      })
+    }
     if (place) await page.route(url => url.pathname === '/api/services/distance', route => route.fulfill({ json: { success: true, data: [] } }))
     // The intro is marked seen; a customer (th_user) opens every page signed in, a guest without it.
     await page.addInitScript(({ user, type, tour }) => {
@@ -559,7 +567,7 @@ module.exports = async function runWashEntry(browser, origin, width) {
     // ---- HOME: every section has data; member, guest, a known location and reduced motion side by side ----
     Object.assign(fixture, { flags: FLAGS_ON, flagDelay: 0, offers: true, home: true })
     const [member, visitor, near, calm] = await Promise.all([session(true), session(false), session(true, { place: true }), session(false, { still: true, chargers: NO_STATIONS })])
-    const sponsors = page => main(page).getByRole('region', { name: 'Sponsorlar', exact: true })
+    const offers = (page, name) => main(page).getByRole('region', { name, exact: true })
     const heading = (page, name) => main(page).getByRole('heading', { level: 2 }).filter({ hasText: name })
     const block = (page, name) => main(page).locator('section').filter({ has: page.getByRole('heading', { level: 2 }).filter({ hasText: name }) })
     const nearest = page => block(page, 'En Yakın Servisler')
@@ -574,7 +582,7 @@ module.exports = async function runWashEntry(browser, origin, width) {
         ...(state.signedIn
           ? [['aktif randevu', main(page).locator('a[href="/profilim/randevular?appointmentId=301"]')], ['hava durumu', main(page).locator('a[href="/randevu?hizmet=dis_yikama"]')]]
           : [['misafir', main(page).getByRole('region', { name: 'Misafir', exact: true })]]),
-        ['sponsorlar', sponsors(page)],
+        ['Kampanyalar', offers(page, 'Kampanyalar')],
         ['bölge', main(page).getByRole('region', { name: 'Bölge bekleme listesi', exact: true })],
         ...['Flaş İndirimler', 'Hizmetler', 'İndirimli Yıkamalar', 'En Beğenilenler', 'En Yakın Servisler', 'Favori Servislerim', 'Şarj İstasyonları'].map(name => [name, heading(page, name)]),
         ['davet', main(page).getByRole('button', { name: 'Arkadaşını davet et, her davet için 50 lira kazan', exact: true })],
@@ -637,36 +645,55 @@ module.exports = async function runWashEntry(browser, origin, width) {
     assert.doesNotMatch(await nearest(near.page).locator('a[href="/servis-ara/980"]').innerText(), /\(12\)|4,0/, 'HOME location: no rating beside the distance')
     await near.page.waitForTimeout(300)
     assert.equal(near.stations.at(-1), '?lat=41.15&lng=27.87', 'HOME location: the stations of that place')
-    // The sponsor row: one slide that moves on after 5 s on a phone, three side by side from 768 px, still under reduced motion.
     await openWash(calm)
     // No saved station inside 15 km: the empty text alone, no list link and no map card.
     const none = block(calm.page, 'Şarj İstasyonları')
     await none.getByText('Yakında şarj istasyonu bulunamadı').waitFor()
     assert.equal(await none.getByRole('link').count(), 0, 'HOME: no link without a station')
     assert.equal(await none.getByText(/Şarj Noktası|Haritada Keşfet/).count(), 0, 'HOME: no card without a station')
-    const slides = async state => {
-      await sponsors(state.page).scrollIntoViewIfNeeded()
-      const links = sponsors(state.page).getByRole('link')
-      assert.deepEqual(await links.locator('img').evaluateAll(images => images.map(image => image.alt)), ['Albaraka Türk', 'Filtre Bakım', 'Maxima'])
-      const box = await sponsors(state.page).boundingBox()
-      const inside = async () => (await links.evaluateAll(items => items.map(item => { const r = item.getBoundingClientRect(); return Math.round((r.left + r.right) / 2) }))).map(x => x > box.x && x < box.x + box.width)
-      if (width >= 768) {
-        const spots = await links.evaluateAll(items => items.map(item => { const r = item.getBoundingClientRect(); return { left: r.left, right: r.right, middle: (r.top + r.bottom) / 2 } }))
-        assert.ok(spots.every((spot, i) => !i || (spot.left >= spots[i - 1].right && Math.abs(spot.middle - spots[0].middle) < 20)), 'HOME: the sponsors share one row ' + JSON.stringify(spots))
+    // The campaign row: the mock's three campaigns, then held answers. The skeleton, the campaigns and the shortcuts take
+    // the same room, an expired campaign stays out, a picture that does not load leaves the plain card.
+    const offerLinks = (page, name) => offers(page, name).getByRole('link').evaluateAll(list => list.map(el => el.getAttribute('href')))
+    const campaignLinks = [501, 502, 503].map(id => '/firsatlar/kampanya/' + id)
+    assert.deepEqual(await offerLinks(visitor.page, 'Kampanyalar'), campaignLinks, 'HOME: each campaign leads to its own page')
+    const shortcuts = ['/profilim/araclar', '/asistan', '/servis-ara?tip=car_wash']
+    const live = (id, extra) => ({ id, title: 'Kampanya ' + id, discount_percentage: 20, end_date: `2030-0${id}-15T00:00:00.000Z`, campaign_image: null, ...extra })
+    const ended = live(9, { end_date: '2020-01-01T00:00:00.000Z' })
+    const picture = file => ({ campaign_image: { url: origin + file } })
+    const offerCases = [
+      ['no campaign', [], 'Kısayollar', shortcuts],
+      ['a failed read', null, 'Kısayollar', shortcuts],
+      ['one and an expired one', [ended, live(1)], 'Kampanyalar', ['/firsatlar/kampanya/1', ...shortcuts.slice(0, 2)]],
+      ['four', [live(1, picture('/brand-logo.png')), live(2, picture('/yok.png')), live(3, { title: 'Uzun başlıklı bir kampanya '.repeat(5) }), live(4)], 'Kampanyalar', ['/firsatlar', ...[1, 2, 3].map(id => '/firsatlar/kampanya/' + id)]],
+    ]
+    const offerReport = await Promise.all(offerCases.map(async ([what, campaigns, name, links]) => {
+      const state = await session(false, { campaigns })
+      const { page } = state
+      const label = 'HOME offers, ' + what
+      await openWash(state)
+      const waiting = offers(page, 'Kampanyalar yükleniyor')
+      await waiting.waitFor()
+      const before = (await waiting.boundingBox()).height
+      state.answerCampaigns()
+      const section = offers(page, name)
+      await section.waitFor()
+      assert.deepEqual(await offerLinks(page, name), links, label + ': the links')
+      if (what === 'four') {
+        await section.scrollIntoViewIfNeeded()
+        await page.waitForFunction(() => { const images = [...document.querySelectorAll('section[aria-label="Kampanyalar"] img')]; return images.length === 1 && images[0].complete && images[0].naturalWidth > 0 })
       }
-      const before = await inside()
-      await state.page.waitForTimeout(6300)
-      return [before, await inside()]
-    }
-    const [moving, resting] = await Promise.all([slides(visitor), slides(calm)])
-    const first = [true, false, false]
-    const all = [true, true, true]
-    assert.equal(moving[0].filter(Boolean).length, width < 768 ? 1 : 3, 'HOME: sponsors on screen ' + JSON.stringify(moving))
-    if (width < 768) assert.notDeepEqual(moving[1], moving[0], 'HOME: the sponsor row moves on')
-    else assert.deepEqual(moving[1], all, 'HOME: three sponsors side by side')
-    assert.deepEqual(resting, width < 768 ? [first, first] : [all, all], 'HOME: reduced motion keeps the sponsor row still')
-    report.HOME = { orders, moving, resting, stations: near.stations }
-    console.log(width, 'HOME: ' + orders.map(list => list.join(' > ')).join(' | ') + ' sponsors ' + JSON.stringify(moving))
+      const after = (await section.boundingBox()).height
+      assert.ok(Math.abs(after - before) <= 1, label + ': the sections below stay in place ' + JSON.stringify([before, after]))
+      const cards = section.locator('.grid > a')
+      assert.equal(await cards.count(), 3, label + ': three cards')
+      assert.equal(await columns(cards), width < 768 ? 1 : 3, label + ': the columns')
+      assert.ok((await section.getByRole('link').evaluateAll(list => list.map(el => el.getBoundingClientRect().height))).every(height => height >= 44), label + ': touch size')
+      await fits(state, label)
+      await section.screenshot({ path: path.join(out, `wash-entry-${width}-HOME-offers-${what.replaceAll(' ', '-')}.png`) })
+      return [what, before, after]
+    }))
+    report.HOME = { orders, offers: offerReport, stations: near.stations }
+    console.log(width, 'HOME: ' + orders.map(list => list.join(' > ')).join(' | ') + ' offers ' + JSON.stringify(offerReport))
     fixture.home = false
 
     // ---- OFFERS OFF: Oto Yıkama closed, the flags held back; customer with a stored wash choice, then a guest ----
@@ -799,6 +826,7 @@ module.exports = async function runWashEntry(browser, origin, width) {
     assert.deepEqual(writes, [], 'nothing was written to the fixture Strapi ' + JSON.stringify(writes))
     for (const state of sessions) {
       assert.deepEqual(state.pageWrites, [], 'no write left the page ' + JSON.stringify(state.pageWrites))
+      assert.deepEqual(state.sponsorAsks, [], 'no sponsor picture is requested ' + JSON.stringify(state.sponsorAsks))
       assert.deepEqual(state.serverErrors, [], 'no unexpected 5xx ' + JSON.stringify(state.serverErrors))
       assert.deepEqual(state.errors, [], 'page errors ' + JSON.stringify(state.errors))
     }
