@@ -155,7 +155,7 @@ test('desktop rail: labels under the icons, w-20 with the content clearing it, d
   assert.match(tabs, /aria-label="Uygulama"/, 'bar nav label (never visible together)')
   assert.match(rail, /data-tour=\{owner \? undefined : tab\.tour\}/, 'the tutorial target is on the rail too')
   assert.match(tabs, /data-tour=\{owner \? undefined : tab\.tour\}/, 'the tutorial target is on the bar too')
-  assert.match(rail, /<tab\.Icon size=\{20\}[^\n]*\n\s*<span className=\{cn\('text-\[10px\] font-semibold leading-none'[^\n]*\{tab\.title\}<\/span>/, 'icon with its label under it')
+  assert.match(rail, /<tab\.Icon size=\{20\}[^\n]*\n\s*<span className=\{cn\('text-\[11px\] font-semibold leading-none'[^\n]*\{tab\.title\}<\/span>/, 'icon with its label under it')
   assert.match(rail, /export const RAIL_WIDTH = 'w-20'/, 'rail width constant lives in the rail')
   assert.doesNotMatch(rail, /from '.\/PanelShell'/, 'no rail → shell import (cycle)')
   assert.doesNotMatch(shell, /RAIL_WIDTH =/, 'the shell no longer defines it')

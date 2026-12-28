@@ -1658,7 +1658,7 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
                   : null
                 if (damage && !damage.isResolved) return <DamageReview key={'inceleme/' + String(account?.id ?? 0) + '/' + a.id} status={damage} />
                 if (!done || owner || !a.serviceId) return null
-                return <Link className={btn} href={'/randevu?serviceId=' + a.serviceId + (a.serviceKeys?.length ? '&hizmet=' + encodeURIComponent(a.serviceKeys.join(',')) : '')}
+                return <Link className={btn + ' border border-blue-200 !bg-blue-50 !text-blue-600 dark:border-blue-500/30 dark:!bg-blue-500/10 dark:!text-blue-200'} href={'/randevu?serviceId=' + a.serviceId + (a.serviceKeys?.length ? '&hizmet=' + encodeURIComponent(a.serviceKeys.join(',')) : '')}
                   onClick={(e) => { if (!confirm('Yeniden Randevu\n' + (a.serviceName || 'Oto Yıkama'))) e.preventDefault() }}>
                   Yeniden Al
                 </Link>

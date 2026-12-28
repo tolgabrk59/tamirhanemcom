@@ -100,7 +100,7 @@ export default function Prices() {
       <ServiceGate>{() => <>
         <div className="flex items-start gap-2 rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm lg:text-base text-blue-900 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-200 lg:p-4">
           <Info aria-hidden className="size-5 shrink-0" />
-          <span>Sunmak istediğiniz hizmetleri seçin ve her araç tipi için fiyat belirleyin. Fiyat girilen hizmetler müşterilere gösterilir.</span>
+          <span>Sunmak istediğiniz hizmetleri seçin ve her araç tipi için fiyat belirleyin. Hizmeti eklemek için tıklayın. Fiyat girilen hizmetler müşterilere gösterilir.</span>
         </div>
         <div className="grid items-start gap-3 md:grid-cols-2">
           {Object.entries(SERVICE_LABELS).map(([key, label]) => {
@@ -121,9 +121,7 @@ export default function Prices() {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className={cn('block text-sm lg:text-base font-semibold', selected ? 'text-th-fg' : 'text-th-fg-sub')}>{label}</span>
-                      <span className="block text-xs lg:text-sm text-th-fg-sub">
-                        {!selected ? 'Hizmeti eklemek için tıklayın' : prices ? prices + ' araç tipinde fiyat girildi' : 'Fiyat girilmemiş'}
-                      </span>
+                      {selected && <span className="block text-xs lg:text-sm text-th-fg-sub">{prices ? prices + ' araç tipinde fiyat girildi' : 'Fiyat girilmemiş'}</span>}
                     </span>
                     {selected && <ChevronDown aria-hidden className={cn('size-5 shrink-0 text-th-fg-sub transition-transform', open && 'rotate-180')} />}
                   </button>

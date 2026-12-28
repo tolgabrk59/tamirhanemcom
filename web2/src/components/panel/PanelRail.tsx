@@ -69,7 +69,7 @@ function Rail() {
                   {i === 2
                     ? <Image src={ASSISTANT_IMAGE} alt="" width={28} height={28} unoptimized />
                     : <tab.Icon size={20} color={selected ? ACTIVE_ICON : INACTIVE_ICON} />}
-                  <span className={cn('text-[10px] font-semibold leading-none', i === 2 ? 'text-[9px] leading-none whitespace-nowrap text-[#FFC507]' : selected ? 'text-[#5A5A5A]' : 'text-[#7A7A7A]')}>{tab.title}</span>
+                  <span className={cn('text-[11px] font-semibold leading-none', i === 2 ? 'text-[9px] leading-none whitespace-nowrap text-[#FFC507]' : selected ? 'text-mobile-ink whitespace-nowrap' : 'text-mobile-text whitespace-nowrap')}>{tab.title}</span>
                   {i === 1 && count > 0 && (
                     <TabBadge count={count} className="top-0.5 right-2" />
                   )}
