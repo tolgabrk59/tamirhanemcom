@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
 import { ratingStats, formatAverage, ratingDate, emptyText } from '@/lib/ratingRules'
 import PanelPage from '@/components/panel/PanelPage'
 import { useGoBack } from '@/components/panel/useGoBack'
+import { Loader } from '@/components/shared/Loader'
 
 interface Review {
   id: number
@@ -159,7 +160,7 @@ function Ratings({ accountId }: { accountId: number }) {
           </div>
         ) : loading && !reviews.length && !likes.length ? (
           <div className="space-y-4">
-            <p role="status" className="text-sm lg:text-base text-th-fg-muted">Veriler Yükleniyor...</p>
+            <Loader label="Veriler Yükleniyor..." className="flex justify-center" />
             {[1, 2].map(i => <div key={i} className="h-36 rounded-2xl bg-th-overlay/5 animate-pulse" />)}
           </div>
         ) : (

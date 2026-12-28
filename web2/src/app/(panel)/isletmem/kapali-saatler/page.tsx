@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { api } from '@/lib/mobil'
 import { dayLabel, type Block } from '@/lib/panelRules'
+import { Loader as LoadingSpinner } from '@/components/shared/Loader'
 import { BusinessPage, useBusiness, useRouteData, type Loader } from '../BusinessProvider'
 import PanelClosedHours from '../PanelClosedHours'
 
@@ -32,7 +33,7 @@ export default function ClosedHours() {
   )
   return (
     <BusinessPage variant="list" title="Kapalı Saatler" subtitle="Randevu alınmayacak saatler" actions={refreshButton}>
-      {loading && <p role="status">Çalışma saatleri yükleniyor…</p>}
+      {loading && <LoadingSpinner label="Çalışma saatleri yükleniyor…" className="flex justify-center" />}
       {!loading && (serviceState === 'error' || failed) && <p role="alert">Çalışma saatleri veya kapalı saatler alınamadı. Lütfen yeniden deneyin.</p>}
       {service && slots !== null && <PanelClosedHours
         service={service}

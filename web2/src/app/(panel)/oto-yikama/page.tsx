@@ -20,6 +20,7 @@ import FlashStories from './FlashStories'
 import SponsorBanner from './SponsorBanner'
 import ChargingStations from './ChargingStations'
 import PanelPage from '@/components/panel/PanelPage'
+import { Loader } from '@/components/shared/Loader'
 
 type Feed = {
   services: HomeService[]
@@ -38,7 +39,7 @@ export default function OtoYikamaPage() {
     if(business) router.replace('/isletmem')
   },[business,router])
   if (error) return <div className="section-container py-12" role="alert">{error} <button className={btn} onClick={retryAccount}>Tekrar dene</button></div>
-  if (checking || signedIn===null || business) return <p role="status" className="section-container py-12">{business?'İşletme paneli açılıyor…':'Yükleniyor…'}</p>
+  if (checking || signedIn===null || business) return business ? <Loader label="İşletme paneli açılıyor…" className="section-container flex justify-center py-12" /> : <Loader label="Yükleniyor…" className="section-container flex justify-center py-12" />
   return <WashHome key={account?.id ?? 'guest'} account={account} signedIn={signedIn} />
 }
 
@@ -190,7 +191,7 @@ function WashHome({ account, signedIn }: {
         <ConnectionError kind={error as ErrorKind} retrying={retrying} onRetry={load} />
       ) : !feed || !view ? (
         <section className="section-container mb-16" aria-busy="true">
-          <div className="glass-card p-8 text-center text-th-fg-sub">Yükleniyor...</div>
+          <div className="glass-card p-8 text-center text-th-fg-sub"><Loader label="Yükleniyor..." /></div>
         </section>
       ) : (
         <>

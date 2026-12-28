@@ -208,7 +208,7 @@ test('firsatlar page: the feed type is the stored choice; no flag request, no ch
 test('CampaignList: no feed until the type is read; the feed lists every campaign of its type', () => {
   assert.ok(list.includes('CampaignList({type}:{type:ServiceMode|undefined})'), 'takes the type only')
   assert.ok(!/\benabled\b/.test(list) && !list.includes('açık hizmet yok'), 'no flag prop and no closed state')
-  const pending = list.indexOf('if (!type) return <p role="status">')
+  const pending = list.indexOf('if (!type) return <Loader label=')
   const feed = list.indexOf('return <CampaignFeed key={type} type={type}/>')
   assert.ok(pending > 0 && feed > pending, 'pending, then the feed')
   const feedStart = list.indexOf('function CampaignFeed(')
@@ -270,11 +270,11 @@ test('campaign detail: no flags, no closed notice — a wash campaign renders li
   const hooks = [...body.matchAll(/\buse[A-Z]\w*\(/g)].map(match => match.index)
   assert.ok(firstReturn > 0 && hooks.length > 0 && hooks.every(index => index < firstReturn), 'every hook sits above the first early return')
   const errorGate = body.indexOf('if (error || (campaign && !isActiveCampaign(campaign,now)))')
-  const loading = body.indexOf('if (!campaign) return <p className="p-4 text-center" role="status">')
+  const loading = body.indexOf('if (!campaign) return <Loader label=')
   const content = body.indexOf('const image = mediaUrl(campaign.campaign_image)')
   assert.ok(errorGate > 0 && loading > errorGate && content > loading, 'error, then loading, then the content: nothing in between')
-  assert.ok(body.slice(loading, content).includes('role="status"'), 'the loading state is announced')
-  assert.ok(body.slice(loading, content).trim().endsWith('</p>'), 'the loading branch is the only gate before the content')
+  assert.ok(body.slice(loading, content).includes('<Loader label="Kampanya yükleniyor..."'), 'the loading state is the shared spinner, announced by its role="status" (scripts/loader.test.cjs)')
+  assert.ok(body.slice(loading, content).trim().endsWith('/>'), 'the loading branch is the only gate before the content')
   assert.ok(body.indexOf('<button className={btn + \' w-full\'} onClick={book}>') > content, 'the CTA lives after the gates')
   assert.ok(body.includes("api('/api/campaigns/' + id,"), 'the campaign itself is still read the same way')
   // P14-11, P14-12: one button element, fixed above the tab bar below lg and in the aside from lg.

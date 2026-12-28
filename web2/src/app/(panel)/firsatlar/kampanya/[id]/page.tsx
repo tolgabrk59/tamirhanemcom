@@ -18,6 +18,7 @@ import {
   type PlatformCampaign,
 } from '@/lib/campaignRules'
 import PanelPage from '@/components/panel/PanelPage'
+import { Loader } from '@/components/shared/Loader'
 import { AppAlert, type AlertState } from '@/components/shared/AppAlert'
 
 /** Mobile campaign-detail.tsx. */
@@ -62,7 +63,7 @@ function CampaignView({id}:{id:string}) {
         </section>
       </PanelPage>
     )
-  if (!campaign) return <p className="p-4 text-center" role="status">Kampanya yükleniyor...</p>
+  if (!campaign) return <Loader label="Kampanya yükleniyor..." className="flex justify-center p-4" />
 
   const image = mediaUrl(campaign.campaign_image)
   const countdown = detailCountdown(campaign.end_date)

@@ -74,7 +74,7 @@ test('a failed refresh leaves no stale active mode; selection writes are guarded
   assert.ok(sec.includes("const failed=choose(mode,modes)") && sec.includes('if(failed){notice(failed);return}'), 'hizmet-sec shows the refusal')
   assert.ok(sec.includes('router.replace(href)') && !sec.includes("router.replace(owner && !key?'/isletmem':href)"), 'the choice opens its own destination; the owner branch of the selection is gone')
   assert.match(sec,/const owner=!!account\?\.service\s*useEffect\(\(\)=>\{if\(owner\)router\.replace\('\/isletmem'\)\},\[owner,router\]\)/, 'D5: an owner is redirected to /isletmem')
-  assert.ok(sec.includes('if(checking || owner)return <p role="status" className="p-6">Hesap kontrol ediliyor…</p>'), 'the owner keeps the account line on screen until the page changes')
+  assert.ok(sec.includes('if(checking || owner)return <Loader label="Hesap kontrol ediliyor…" className="flex justify-center p-6" />'), 'the owner keeps the account wait on screen until the page changes, as the shared spinner with the sr-only label')
   assert.ok(!/owner=\{/.test(sec) && !sec.includes('/isletmem/kazanc'), 'no owner prop or owner branch is left in the grid')
 })
 

@@ -8,6 +8,7 @@ import { api, mobileButton, token, useAccount } from '@/lib/mobil'
 import { serviceDestination, serviceModes, type ServiceMode } from '@/lib/serviceMode'
 import { generalEnabled, localChoices, personalResults, serviceNames, type SelectionData } from '@/lib/serviceSelection'
 import { outageModes, useServiceMode } from '@/components/ServiceMode'
+import { Loader } from '@/components/shared/Loader'
 import { ServiceWaitlist } from '@/components/ServiceWaitlist'
 import { Modal } from '../oto-yikama/HomeCards'
 import AssistantChat from '@/components/AssistantChat'
@@ -149,7 +150,7 @@ function Results({userId,enabled,query,select}:{userId?:number;enabled:ServiceMo
         <ChevronRight className="ml-auto shrink-0" size={18}/>
       </Link>)}
     </div>)}
-    {busy?<p role="status">Aranıyor...</p>:current?.failed?<p role="alert">Bazı sonuçlar yüklenemedi. <button className="min-h-11 lg:min-h-12 underline" onClick={()=>retry(n=>n+1)}>Tekrar dene</button></p>
+    {busy?<Loader label="Aranıyor..." className="flex justify-center" />:current?.failed?<p role="alert">Bazı sonuçlar yüklenemedi. <button className="min-h-11 lg:min-h-12 underline" onClick={()=>retry(n=>n+1)}>Tekrar dene</button></p>
       : !types.length&&!washes.length&&!groups.some(([,rows])=>rows.length>0)&&<p role="status">&quot;{query}&quot; için sonuç bulunamadı</p>}
   </section>
 }
@@ -222,7 +223,7 @@ function Selection({userId}:{userId?:number}){
       {!!query&&<button aria-label="Aramayı temizle" className="grid size-11 place-items-center" onClick={()=>search('')}><X size={18}/></button>}
     </div>
     {message && <p role="alert" className="md:col-span-2">{message}</p>}
-    {!enabled || moving?<p className="md:col-span-2 flex items-center gap-2" role="status"><Loader2 className="animate-spin"/>{moving?'Hizmet açılıyor…':'Hizmetler yükleniyor…'}</p>:
+    {!enabled || moving?<p className="md:col-span-2 flex items-center gap-2" role="status">{moving?<Loader size="small" label="Hizmet açılıyor…" status={false} />:<Loader size="small" label="Hizmetler yükleniyor…" status={false} />}</p>:
       query.trim()?<Results userId={userId} enabled={enabled} query={query.trim()} select={select}/>:<>
         <Slider/>
         {/* mobile ServiceTypeSelection.tsx:2161-2166, 2829-2833: typeback.png behind the slider and the grid at 10 %; here behind
@@ -270,7 +271,7 @@ export default function ServiceSelectionPage(){
   // D5: an owner never sees the service grid; the existing line stays on screen until the page changes.
   const owner=!!account?.service
   useEffect(()=>{if(owner)router.replace('/isletmem')},[owner,router])
-  if(checking || owner)return <p role="status" className="p-6">Hesap kontrol ediliyor…</p>
+  if(checking || owner)return <Loader label="Hesap kontrol ediliyor…" className="flex justify-center p-6" />
   if(error)return <p role="alert" className="p-6">{error} <button className={mobileButton + ' lg:min-h-12 lg:px-5 lg:text-base'} onClick={retryAccount}>Tekrar dene</button></p>
   return <Selection key={account?.id || 'guest'} userId={account?.id}/>
 }

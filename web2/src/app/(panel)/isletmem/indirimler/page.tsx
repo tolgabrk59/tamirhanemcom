@@ -7,6 +7,7 @@ import { Check, Clock, Crown, Eye, Hand, Pencil, Percent, Plus, RefreshCw, Tags,
 import { CAMPAIGN_TYPE_INFO, campaignStatus, mediaUrl } from '@/lib/businessRules'
 import { formatMoney } from '@/lib/homeRules'
 import { mobileButton as btn } from '@/lib/mobil'
+import { Loader as LoadingSpinner } from '@/components/shared/Loader'
 import { BusinessPage, DISCOUNTS, ServiceGate, useBusiness, useRouteData, type Loader } from '../BusinessProvider'
 import ServiceDiscounts from '../ServiceDiscounts'
 import { CAMPAIGNS, readCampaigns, washOnly, type Promo } from './CampaignEditor'
@@ -55,7 +56,7 @@ export default function Discounts() {
 function Campaigns({ promos, failed }: { promos: Promo[] | null; failed: boolean }) {
   const { busy, refresh, save, say } = useBusiness()
   if (failed) return <p role="alert">İndirimler alınamadı. <button type="button" className="underline" disabled={busy} onClick={() => void refresh()}>Yeniden dene</button></p>
-  if (!promos) return <p role="status">İndirimler yükleniyor...</p>
+  if (!promos) return <LoadingSpinner label="İndirimler yükleniyor..." className="flex justify-center" />
   if (!promos.length) return (
     <section id="indirimler" className="rounded-2xl border border-th-border/20 p-6 text-center">
       <Tags aria-hidden className="mx-auto size-16 text-th-fg-sub" />

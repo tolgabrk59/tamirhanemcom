@@ -262,9 +262,10 @@ test('owner card renders score, badges, attendance and no badge for missing data
  const React=require('react')
  const render=require('react-dom/server').renderToStaticMarkup
  function component(name){
-   const code=ts.transpileModule(require('fs').readFileSync(appPath('profilim/randevular/'+name+'.tsx'),'utf8'),{fileName:name+'.tsx',compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText
+    const file=name.endsWith('.tsx')?name:appPath('profilim/randevular/'+name+'.tsx')
+    const code=ts.transpileModule(require('fs').readFileSync(file,'utf8'),{fileName:name+'.tsx',compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText
    const out={}
-   new Function('exports','require',code)(out,k=>k==='@/lib/mobil'?{}:k==='./TrustBadge'?component('TrustBadge'):require(k))
+    new Function('exports','require',code)(out,k=>k==='@/lib/mobil'?{}:k==='./TrustBadge'?component('TrustBadge'):k==='@/components/shared/Loader'?component(srcPath('src/components/shared/Loader.tsx')):require(k))
    return out
  }
  const Card=component('CustomerTrust').default

@@ -8,6 +8,7 @@ import { useInbox } from '@/lib/useInbox'
 import { ArrowLeft, Bell, RefreshCw } from 'lucide-react'
 import PanelPage from '@/components/panel/PanelPage'
 import { useGoBack } from '@/components/panel/useGoBack'
+import { Loader } from '@/components/shared/Loader'
 import { ConfirmDelete, InboxEmpty, InboxError, InboxToolbar, NoticeCard, inboxSubtitle } from '@/components/layout/NotificationList'
 
 export default function BildirimlerPage() {
@@ -65,7 +66,7 @@ function Inbox({owner}: {owner:boolean}) {
         <InboxError list={list} className="mb-3"/>
         <InboxToolbar list={list} onClearAll={() => setConfirmation(notifications.map(n=>n.id))}
           className="mb-4 flex flex-wrap items-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-3 py-2 dark:border-th-border/30 dark:bg-th-bg"/>
-        {busy&&<p role="status" className="mb-3 text-sm">Güncelleniyor…</p>}
+        {busy&&<Loader size="small" label="Güncelleniyor…" className="mb-3" />}
 
         {/* Bildirim Listesi: every type in one list, like mobile */}
         <div className="space-y-3" aria-busy={busy || loading}>

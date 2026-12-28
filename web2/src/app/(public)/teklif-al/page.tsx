@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils'
 import Link from 'next/link'
 import { ILCELER } from '@/lib/ilceler'
 import { ILLER } from '@/lib/iller'
+import { Loader } from '@/components/shared/Loader'
 
 interface Vehicle { id: number; brand: string; model: string; year: number | string; plate: string; fuelType: string }
 interface Category { id: number; name: string }
@@ -232,8 +233,7 @@ function TeklifAlContent() {
             </div>
             {loadingVehicles ? (
               <div className="flex items-center gap-2 text-sm text-th-fg-sub py-2">
-                <Loader2 className="w-4 h-4 animate-spin" />
-                Araçlar yükleniyor...
+                <Loader size="small" label="Araçlar yükleniyor..." />
               </div>
             ) : !user ? (
               <p className="text-sm text-th-fg-muted">Giriş yaptıktan sonra kayıtlı araçlarınız görünecek.</p>
@@ -338,8 +338,7 @@ function TeklifAlContent() {
             </div>
             {loadingCategories ? (
               <div className="flex items-center gap-2 text-sm text-th-fg-sub">
-                <Loader2 className="w-4 h-4 animate-spin" />
-                Yükleniyor...
+                <Loader size="small" label="Yükleniyor..." />
               </div>
             ) : (
               <div className="relative">

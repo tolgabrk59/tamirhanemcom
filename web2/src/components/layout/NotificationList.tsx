@@ -8,6 +8,7 @@ import {
   CalendarDays, MessageCircle,
 } from 'lucide-react'
 import { useInbox, type InboxItem } from '@/lib/useInbox'
+import { Loader } from '@/components/shared/Loader'
 
 type List = ReturnType<typeof useInbox>
 /** What a card and a toolbar need; both the panel and the page pass their useInbox() result. */
@@ -143,7 +144,7 @@ export function InboxError({ list, className = '' }: { list: NoticeList; classNa
 export function InboxEmpty({ loading, failed }: { loading: boolean; failed: boolean }) {
   if (failed) return null
   return <div className="grid h-full min-h-40 place-content-center justify-items-center gap-2 text-center">
-    {loading ? <p>{INBOX_LOADING}</p> : <>
+    {loading ? <Loader label={INBOX_LOADING} /> : <>
       <BellOff size={48} className="mb-2 text-slate-400"/>
       <h3 className="font-bold">{INBOX_EMPTY_TITLE}</h3>
       <p className="text-sm text-slate-500">{INBOX_EMPTY_TEXT}</p>

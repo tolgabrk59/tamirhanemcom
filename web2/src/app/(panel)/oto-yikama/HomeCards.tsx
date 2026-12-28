@@ -8,6 +8,7 @@ import Link from 'next/link'
 import { AlertCircle, Car, Check, ChevronRight, Copy, Gift, Hourglass, RefreshCw, Search, Share2, Umbrella, WifiOff, Wind, Droplets, X } from 'lucide-react'
 import { api, login, token, mobileButton as btn, panel } from '@/lib/mobil'
 import { weatherUpdated } from '@/lib/appointmentEvents'
+import { Loader } from '@/components/shared/Loader'
 import {
   activeAppointments, bookingKeys, liveCard, weatherCard, weatherFromPush, searchHome, loyaltyBubble, formatMoney, ERROR_TEXTS,
   type ActiveAppointment, type Weather, type SearchResults, type HomeCategory, type SearchService, type SearchCampaign, type Loyalty, type ErrorKind, type Campaign,
@@ -394,7 +395,7 @@ export function HomeSearch({ query, onChange, signedIn, categories }: {
               </div>
             })}
           </div>
-          {loading ? <p className="p-3 text-sm text-th-fg-sub" role="status">Aranıyor...</p>
+          {loading ? <Loader size="small" label="Aranıyor..." className="p-3" />
             : current.failed.length ? <p className="p-2 text-sm" role="alert">
               {current.failed.join(' ve ')} yüklenemedi. <button type="button" className="min-h-11 underline" onClick={()=>{root.current?.querySelector('input')?.focus();retry(n=>n+1);select('')}}>Tekrar dene</button>
             </p> : !items.length && <p role="status" className="p-4 text-sm text-th-fg-sub text-center break-words">&quot;{query}&quot; için sonuç bulunamadı</p>}
@@ -659,7 +660,7 @@ export function ReferralCard({ signedIn }: { signedIn: boolean }) {
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
           {data.loading ? (
-            <span className="text-sm text-white/80">Kodun yükleniyor...</span>
+            <Loader size="small" label="Kodun yükleniyor..." />
           ) : data.code ? (
             <button type="button" onClick={copy} aria-label={`Davet kodu ${data.code}, kopyala`} className="inline-flex items-center gap-2 rounded-full border border-[#FFC107]/60 px-3 py-1.5 text-sm">
               <span className="font-bold tracking-widest">{data.code}</span>

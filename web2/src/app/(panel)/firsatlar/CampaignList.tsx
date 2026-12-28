@@ -6,6 +6,7 @@ import { CalendarDays, ChevronRight, Flame, LayoutGrid, RotateCw, Sparkles, Tag,
 import { panel, mobileButton as btn } from '@/lib/mobil'
 import type { ServiceMode } from '@/lib/serviceMode'
 import { useCampaigns } from '@/lib/useCampaigns'
+import { Loader } from '@/components/shared/Loader'
 import {
   CAMPAIGN_CHIPS,
   CAMPAIGN_EMPTY,
@@ -27,7 +28,7 @@ const chipOff = chipBase + 'border-th-border/40 font-medium text-th-fg-sub'
 /** Mobile Fırsatlar tab (Campaigns.tsx). */
 // `type` is the stored business type (useStoredServiceType); no feed is requested until it is read.
 export default function CampaignList({type}:{type:ServiceMode|undefined}) {
-  if (!type) return <p role="status">Kampanyalar yükleniyor…</p>
+  if (!type) return <Loader label="Kampanyalar yükleniyor…" className="flex justify-center p-4" />
   return <CampaignFeed key={type} type={type}/>
 }
 
@@ -56,7 +57,7 @@ function CampaignFeed({type}:{type:ServiceMode}) {
         </button>
       </div>
       {loading ? (
-        <p role="status">Yükleniyor…</p>
+        <Loader label="Yükleniyor…" className="flex justify-center" />
       ) : error ? (
         <div className={panel + ' text-center lg:p-5'} role="alert">
           <strong className="block">{DISCOUNT_EMPTY.errorTitle}</strong>

@@ -2,7 +2,7 @@
 import {useState,useEffect,useCallback} from 'react'
 import Link from 'next/link'
 import {
-  AlertCircle,ArrowLeft,Banknote,CalendarDays,ChevronRight,CircleX,Clock,CreditCard,Gift,Hand,Loader2,MinusCircle,Receipt,RefreshCw,ShieldCheck,
+  AlertCircle,ArrowLeft,Banknote,CalendarDays,ChevronRight,CircleX,Clock,CreditCard,Gift,Hand,MinusCircle,Receipt,RefreshCw,ShieldCheck,
   TicketPercent,Undo2,Wallet,
 } from 'lucide-react'
 import {api,token,panel,mobileButton,useRole} from '@/lib/mobil'
@@ -12,6 +12,7 @@ import {homeTarget} from '@/lib/panelTabs'
 import {cn} from '@/lib/utils'
 import PanelPage from '@/components/panel/PanelPage'
 import { useGoBack } from '@/components/panel/useGoBack'
+import { Loader } from '@/components/shared/Loader'
 
 type Balance={balance:number;held:number;total:number;currency:string;expiry:{amount:number;expiresAt:string}|null}
 type Tx={id:number;kind:string;amount:number;type:string;description:string;status:string;createdAt:string;appointmentId:number|null;provider:string;guarantee:boolean;historyId?:number|null;storeName?:string;reason?:string}
@@ -232,8 +233,7 @@ export default function WalletView({historyOnly=false}:{historyOnly?:boolean}){
       <button className={mobileButton+' mt-3 gap-2 lg:min-h-12 lg:px-5 lg:text-base'} onClick={reload}><RefreshCw aria-hidden size={18}/>Tekrar Dene</button>
     </div>
     :!ready?<div className="flex flex-col items-center gap-4 py-24">
-      <Loader2 aria-hidden size={36} className="animate-spin text-[#FFC507]"/>
-      <p role="status" className="font-semibold">{historyOnly?'Ödeme geçmişi yükleniyor...':'Cüzdan yükleniyor...'}</p>
+      <Loader label={historyOnly?'Ödeme geçmişi yükleniyor...':'Cüzdan yükleniyor...'} />
     </div>
     :<>
       {error&&<div role="alert">{error} <button disabled={busy} className="underline" onClick={reload}>Tekrar dene</button></div>}

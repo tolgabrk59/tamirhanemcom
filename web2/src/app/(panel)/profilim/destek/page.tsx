@@ -4,6 +4,7 @@ import { api, token, panel, field, mobileButton as btn } from '@/lib/mobil'
 import { LifeBuoy, ChevronRight } from 'lucide-react'
 import { AppAlert, type AlertState } from '@/components/shared/AppAlert'
 import AccountPage from '@/components/account/AccountPage'
+import { Loader } from '@/components/shared/Loader'
 
 // Same list as mobile app/(user)/Support.tsx
 const CATEGORIES = [
@@ -276,7 +277,7 @@ export default function Support() {
         <>
           <p className="font-semibold text-th-fg-sub">{category?.title}</p>
           {loading && conversations.length === 0 ? (
-            <p role="status">Yükleniyor...</p>
+            <Loader label="Yükleniyor..." className="flex justify-center" />
           ) : conversations.length === 0 ? (
             <div className="text-center space-y-2 py-6">
               <p className="font-bold">Henüz konuşma yok</p>

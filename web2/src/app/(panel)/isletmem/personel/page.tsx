@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react'
 import { CircleAlert, Plus, RefreshCw } from 'lucide-react'
 import { api } from '@/lib/mobil'
 import { panel } from '@/lib/mobil'
+import { Loader as LoadingSpinner } from '@/components/shared/Loader'
 import { BusinessPage, useBusiness, useRouteData, type Loader } from '../BusinessProvider'
 import PanelStaff, { type JobCounts, type Person } from '../PanelStaff'
 
@@ -56,8 +57,7 @@ export default function Staff() {
     >
       {loading && (
         <div className={panel + ' mx-auto max-w-sm text-center lg:p-5'} role="status">
-          <span aria-hidden className="mx-auto block size-8 animate-spin rounded-full border-4 border-th-border/20 border-t-[#FFC507]" />
-          <p className="mt-3">{wash ? 'Personel yükleniyor...' : 'Teknisyenler yükleniyor...'}</p>
+          <LoadingSpinner label={wash ? 'Personel yükleniyor...' : 'Teknisyenler yükleniyor...'} status={false} />
         </div>
       )}
       {failed && (

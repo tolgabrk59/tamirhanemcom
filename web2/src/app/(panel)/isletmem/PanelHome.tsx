@@ -10,6 +10,7 @@ import PanelDashboard from './PanelDashboard'
 import { PanelExtras, SetupComplete } from './PanelExtras'
 import PanelHero from './PanelHero'
 import PanelSetup from './PanelSetup'
+import { Loader as LoadingSpinner } from '@/components/shared/Loader'
 
 const flat = <T,>(v: T & { attributes?: T }) => ({ ...v, ...v.attributes })
 /** Returning to the tab reads the panel again, but not on every quick switch. */
@@ -119,7 +120,7 @@ export default function PanelHome() {
       {(serviceState === 'error' || closedFailed) && (
         <p role="alert">İşletme veya kapalı saat bilgileri alınamadı. <button type="button" className="min-h-11 underline" onClick={() => void refresh()}>Tekrar dene</button></p>
       )}
-      {!service && serviceState !== 'error' && <p role="status">Panel hazırlanıyor…</p>}
+      {!service && serviceState !== 'error' && <LoadingSpinner label="Panel hazırlanıyor…" className="flex justify-center" />}
       {service && setupBlocked && <PanelSetup service={service} name={s.name}>{suggestions}</PanelSetup>}
       {celebrate && service && !setupBlocked && <SetupComplete name={s.name} />}
       {service && !setupBlocked && <PanelHero name={s.name} service={service} />}

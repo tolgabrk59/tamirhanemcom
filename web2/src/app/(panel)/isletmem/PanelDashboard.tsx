@@ -10,6 +10,7 @@ import type { useAccount } from '@/lib/mobil'
 import { panel, mobileButton as btn } from '@/lib/mobil'
 import { calcEarnings, type EarningsSummary } from '@/lib/earningsRules'
 import { money } from '@/lib/paymentStatus'
+import { Loader } from '@/components/shared/Loader'
 import {
   PERIODS, flowCounts, periodEarned, ratingValues, ratingDistribution, reviewerName, panelWarnings, todayHours,
   type Block, type Period, type Rating, type Service,
@@ -75,20 +76,20 @@ export default function PanelDashboard({ session, refresh, visitsState, visitsFa
   const label = PERIODS.find(p => p.key === period)?.label
   const count = Object.keys(service.car_wash_pricing ?? {}).length
   const reviews = Number(service.ratingCount || 0)
-  const shortcuts: { title: string; icon: LucideIcon; href: string; hint: string; fill: string; badge?: number | null }[] = [
-    { title: 'Saat Kapat', icon: Lock, href: '/isletmem/kapali-saatler', fill: 'from-[#94A3B8] to-[#5A5A5A]', hint: hoursState === 'error' ? 'Saatler alınamadı' : hoursState === 'loading' ? 'Yükleniyor…' : blocks.length ? blocks.length + ' kapalı saat' : 'Hepsi açık' },
+  const shortcuts: { title: string; icon: LucideIcon; href: string; hint: ReactNode; fill: string; badge?: number | null }[] = [
+    { title: 'Saat Kapat', icon: Lock, href: '/isletmem/kapali-saatler', fill: 'from-[#94A3B8] to-[#5A5A5A]', hint: hoursState === 'error' ? 'Saatler alınamadı' : hoursState === 'loading' ? <Loader size="small" label="Yükleniyor…" /> : blocks.length ? blocks.length + ' kapalı saat' : 'Hepsi açık' },
     { title: 'Fiyatlar', icon: Tag, href: '/isletmem/fiyatlar', fill: 'from-[#FDBA74] to-[#F97316]', hint: count ? count + ' hizmet' : 'Hizmet ekleyin' },
     { title: 'Çalışma Saatleri', icon: Clock, href: '/isletmem/calisma-saatleri', fill: 'from-[#93C5FD] to-[#3B82F6]', hint: todayHours(service, now) },
     { title: 'İndirimler', icon: Percent, href: '/isletmem/indirimler', fill: 'from-[#FDA4AF] to-[#F43F5E]', hint: 'Kampanya oluştur' },
     { title: 'Yorumlar', icon: Star, href: '/isletmem/yorumlar', fill: 'from-[#6EE7B7] to-[#10B981]', hint: reviews ? ratingText(service) + ' · ' + reviews : 'Henüz yok' },
-    { title: 'Sorular', icon: MessagesSquare, href: '/isletmem/sorular', fill: 'from-[#C4B5FD] to-[#8B5CF6]', hint: unanswered === null ? (questionsFailed ? 'Yüklenemedi' : 'Yükleniyor…') : unanswered ? 'yanıt bekliyor' : 'Hepsi yanıtlı', badge: unanswered },
+    { title: 'Sorular', icon: MessagesSquare, href: '/isletmem/sorular', fill: 'from-[#C4B5FD] to-[#8B5CF6]', hint: unanswered === null ? (questionsFailed ? 'Yüklenemedi' : <Loader size="small" label="Yükleniyor…" />) : unanswered ? 'yanıt bekliyor' : 'Hepsi yanıtlı', badge: unanswered },
   ]
   const logo = logoUrl(service)
   return (
     <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
       <SummaryStrip today={visitsReady ? flow.today : null} pending={visitsReady ? flow.pending : null} amount={earned} period={period} onPeriod={selectPeriod} />
       <OpenSwitch />
-      {visitsState === 'loading' ? <p role="status" className="py-8 text-center lg:col-span-2">Panel hazırlanıyor…</p> : <>
+      {visitsState === 'loading' ? <Loader label="Panel hazırlanıyor…" className="flex justify-center py-8 lg:col-span-2" /> : <>
         {panelWarnings(service).map(w => {
           const Icon = warningIcons[w.step]
           return (
@@ -193,7 +194,7 @@ function Satisfaction({ ratings, failed, service, reviews }: { ratings: Rating[]
         {latest && <Link href="/isletmem/yorumlar" className={more}>Tüm yorumlar</Link>}
       </div>
       <div className={panel + ' lg:p-5'}>
-        {!ratings ? <p>{failed ? 'Yorumlar alınamadı.' : 'Yorumlar yükleniyor…'}</p> : latest ? <>
+        {!ratings ? <p>{failed ? 'Yorumlar alınamadı.' : <Loader label="Yorumlar yükleniyor…" className="flex justify-center" />}</p> : latest ? <>
           <div className="flex items-center gap-4">
             <span className="shrink-0 rounded-2xl bg-gradient-to-br from-[#FFF8E1] to-[#FFE9A8] px-4 py-3 text-center text-mobile-ink">
               <span className="block font-display text-3xl font-extrabold">{ratingText(service)}</span>

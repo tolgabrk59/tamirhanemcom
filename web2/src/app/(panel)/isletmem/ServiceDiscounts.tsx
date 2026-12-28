@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { CalendarDays, Check, ChevronRight, Eye, Info, MousePointerClick, Pencil, Plus, Star, Tag, Trash2, X } from 'lucide-react'
 import BottomSheet from '@/components/panel/BottomSheet'
+import { Loader } from '@/components/shared/Loader'
 import { api, field } from '@/lib/mobil'
 import { amountInput, amountText, parseAmount } from '@/lib/businessRules'
 import { useBusiness } from './BusinessProvider'
@@ -97,7 +98,7 @@ function Choices({ path, label, placeholder, selected, onChange }: {
     <input className={field + ' lg:min-h-12 lg:text-base'} type="search" aria-label={label} placeholder={placeholder ?? label} value={query}
       onChange={e => search(e.target.value)} />
     {catalog.error && <Retry {...catalog} />}
-    {catalog.loading && <p role="status">Yükleniyor…</p>}
+    {catalog.loading && <Loader label="Yükleniyor…" className="flex justify-center" />}
     <div className="max-h-52 overflow-auto grid sm:grid-cols-2 gap-x-3">
       {options.map(name => <label key={name} className="flex items-center gap-2 min-h-11 lg:min-h-12">
         <input type="checkbox" checked={selected.includes(name)}
@@ -294,7 +295,7 @@ function Editor({ row, path, busy, close, save }: EditorProps) {
                   </button>
                 )
               })}
-              {categories.loading && <p role="status">Yükleniyor…</p>}
+              {categories.loading && <Loader label="Yükleniyor…" className="flex justify-center" />}
             </div>
             {category && available && (
               <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-xs lg:text-sm font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400">
@@ -460,7 +461,7 @@ function BusinessDiscounts({ id, revision = 0, onLoading }: ListProps) {
       </div>
       {error && <p role="alert">{error}</p>}
       {list.error && <Retry {...list} />}
-      {list.loading && <p role="status">İndirimler yükleniyor…</p>}
+      {list.loading && <Loader label="İndirimler yükleniyor…" className="flex justify-center" />}
       {!list.loading && !list.error && list.items?.length === 0 && (
         <div className="rounded-2xl border border-th-border/20 p-6 text-center">
           <Tag aria-hidden className="mx-auto size-14 text-th-fg-sub" />

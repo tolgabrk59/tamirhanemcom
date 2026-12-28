@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { BadgeDollarSign, Bell, BellOff, BellRing, CalendarClock, Car, Cog, Tag, Wrench, type LucideIcon } from 'lucide-react'
 import { api, token, useAccount, panel } from '@/lib/mobil'
 import AccountPage from '@/components/account/AccountPage'
+import { Loader } from '@/components/shared/Loader'
 import {
   type Prefs, cachedPrefs, cachePrefs, visibleCategories, defaultPrefs, mergeServerPrefs, categoryOn, subOn,
   toggleMaster, toggleCategory, toggleSub, queuePreferenceSave, pendingPreferenceSave,
@@ -113,7 +114,7 @@ function PreferenceForm({account}: {account: NonNullable<ReturnType<typeof useAc
   if (loading || type === undefined)
     return (
       <AccountPage title="Bildirim Ayarları" subtitle={subtitle} icon={Bell}>
-        <p role="status">Ayarlar yükleniyor...</p>
+        <Loader label="Ayarlar yükleniyor..." className="flex justify-center" />
       </AccountPage>
     )
 

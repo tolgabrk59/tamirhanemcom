@@ -10,6 +10,7 @@ import {
 } from '@/lib/paymentReturn'
 import { AppAlert, type AlertState } from '@/components/shared/AppAlert'
 import PanelPage from '@/components/panel/PanelPage'
+import { Loader } from '@/components/shared/Loader'
 import {
   NeutralPaymentScreen, PaymentCard, PaymentFailureScreen, PaymentProcessingOverlay, PaymentReturnCover,
   PaymentSuccessScreen, PaymentSummaryCard,
@@ -198,7 +199,7 @@ export default function CardPayment({ id, userId, jwt, onBack, onMissing }: Prop
   const closeAlert = useCallback(() => setLeaving(null), [])
   const check = () => { awaitingFocus.current = false; retry(value => value + 1) }
 
-  if (phase.kind === 'loading') return <PanelPage variant="split"><p role="status" className="py-10 text-center text-th-fg-sub">Ödeme sayfası hazırlanıyor…</p></PanelPage>
+  if (phase.kind === 'loading') return <PanelPage variant="split"><Loader label="Ödeme sayfası hazırlanıyor…" className="flex justify-center py-10" /></PanelPage>
   if (phase.kind === 'checking') return <PaymentProcessingOverlay step={phase.step} />
   if (phase.kind === 'unknown') return <PanelPage variant="split"><NeutralPaymentScreen title={STUCK_TITLE} message={STUCK_TEXT} onCheck={check} /></PanelPage>
   if (phase.kind === 'result') {

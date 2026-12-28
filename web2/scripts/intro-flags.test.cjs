@@ -114,7 +114,7 @@ test('IntroModal source: flags fetched only while open, no hardcoded promises, o
   assert.match(src, /if\(enabled===undefined \|\| resumed\.current \|\| current===null\)return\s+resumed\.current=true/, 'saved step applied once, after resolution')
   assert.ok(src.includes('const count=slidesFor(enabled).length') && src.includes('step<count)setCurrent(step)'), 'deferred step is clamped to the resolved deck')
   assert.ok(src.includes('{!pending && slides.map('), 'no slide dots before the flags resolve')
-  assert.match(src, /\{pending \? <p role="status"[\s\S]*?Hizmetler yükleniyor…\s*<\/p> : <button type="button" className="flex w-full[^>]*onClick=\{\(\)=>last\?finish\('register'\):go\(currentSlide\+1\)\}>\s*\{slide\.cta\}\{last && <ChevronRight size=\{17\}\/>\}\s*<\/button>\}/, 'no button before the flags resolve; afterwards the slide\'s own label, the forward arrow on the last slide')
+  assert.match(src, /\{pending \? <p role="status"[\s\S]*?<Loader size="small" label="Hizmetler yükleniyor…" status=\{false\} \/>\s*<\/p> : <button type="button" className="flex w-full[^>]*onClick=\{\(\)=>last\?finish\('register'\):go\(currentSlide\+1\)\}>\s*\{slide\.cta\}\{last && <ChevronRight size=\{17\}\/>\}\s*<\/button>\}/, 'no button before the flags resolve, only the shared spinner with the sr-only label; afterwards the slide\'s own label, the forward arrow on the last slide')
   assert.ok(src.includes('!pending && last && <p'), 'login link only on a resolved last slide')
   assert.ok(src.includes("onClick={()=>finish('guest')}"), 'skip/close stays usable while pending')
   assert.ok(src.includes('{anyActive') && src.includes("'Hesap oluştur ve aracını ekle; hizmetler açıldığında hazır ol.'"), 'all-off final slide makes no booking claim')
@@ -279,6 +279,7 @@ function mountIntro({ path = '/', stored = {} } = {}) {
     '@/lib/mobil': { api: () => { reads.push(1); return new Promise(resolve => { answer = resolve }) }, token: () => JSON.parse(store.get('th_user') || '{}').jwt || '' },
     '@/lib/serviceMode': load('src/lib/serviceMode'),
     '@/components/layout/legal': load('src/components/layout/legal'),
+    '@/components/shared/Loader': load('src/components/shared/Loader'),
   }, ['window', 'document', 'localStorage', 'location', 'setTimeout', 'clearTimeout'], [window, document, localStorage, location, setTimeout, clearTimeout])
   // Renders, then runs the effects whose dependencies changed, until the state settles; returns the tree (null = closed).
   const flush = () => {

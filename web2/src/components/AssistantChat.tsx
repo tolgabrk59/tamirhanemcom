@@ -6,6 +6,7 @@ import { CalendarDays, Car, Check, CheckCheck, Heart, Loader2, MapPin, Paperclip
 import { api, login, token } from '@/lib/mobil'
 import { ASSISTANT_IMAGE, QUICK_EVENT, QUICK_PANEL_ID } from '@/components/layout/MobileTabs'
 import PanelPage from '@/components/panel/PanelPage'
+import { Loader } from '@/components/shared/Loader'
 import { AI_CONSENT_TEXT, AI_CONSENT_TITLE, hasAiConsent, setAiConsent } from '@/lib/aiConsent'
 import { useStoredServiceType } from '@/components/ServiceMode'
 import { GuestBanner } from '../app/(panel)/oto-yikama/HomeCards'
@@ -405,7 +406,7 @@ export default function AssistantChat({compact=false,onLogin}:{compact?:boolean;
             ))}
           </div>
         )}
-        {converting && <p role="status">Medya hazırlanıyor…</p>}
+        {converting && <Loader size="small" label="Medya hazırlanıyor…" />}
         {notice && <p role="alert" className="text-sm text-red-500">{notice}</p>}
 
         <div className="flex items-end gap-2">

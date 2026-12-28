@@ -6,6 +6,7 @@ import {api, login} from '@/lib/mobil'
 import { bookingSteps, type FlowStep } from '@/lib/bookingSteps'
 import { BookingConfirm, BookingGate, PriceOptions, RightOption } from './BookingControls'
 import { useServiceMode } from '@/components/ServiceMode'
+import { Loader } from '@/components/shared/Loader'
 import {bestWashOffer, listOfferEligible, type ServiceStats, MAX_PENDING_APPOINTMENTS, PENDING_LIMIT_MESSAGE, pendingSummary, eligibleCampaign, type WashStatus, campaignEntry, coversSelection, giftCampaign,discount,grid,isClosureList,type ClosedPeriod,overlapsClosure,happy,happyNotice,type Campaign,type Preference} from '@/lib/wash'
 import {appointmentLabel} from '@/lib/wash'
 import { providerOffer, sortProviders, type ProviderSort } from '@/lib/providerList'
@@ -1440,8 +1441,8 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
     {identityError} <button onClick={() => retryIdentity.current?.()}>Tekrar dene</button>
     <button onClick={() => location.reload()}>Sayfayı yenile</button>
   </section>
-  if (refreshing && !pending) return <p role="status">Oturum yenileniyor…</p>
-  if (jwt && userId && resumed !== userId) return <p role="status">Ödeme durumu kontrol ediliyor…</p>
+  if (refreshing && !pending) return <Loader label="Oturum yenileniyor…" className="flex justify-center" />
+  if (jwt && userId && resumed !== userId) return <Loader label="Ödeme durumu kontrol ediliyor…" className="flex justify-center" />
   if (pending && userId && jwt) {
     return <CardPayment key={userId + '-' + pending} id={pending} userId={userId} jwt={jwt} onBack={() => waitFor(null)}
       onMissing={() => waitFor(returnedPending(userId))} />
@@ -1523,7 +1524,7 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
     const error = hak === null ? 'Bu randevu için kullanılabilir telafi hakkı bulunamadı.' : lockError
     return <section className="section-container py-12 space-y-4">
       <h1 className="text-xl font-bold">Telafi randevusu</h1>
-      <p role={error ? 'alert' : 'status'}>{error || 'Telafi bilgileri yükleniyor…'}</p>
+      <p role={error ? 'alert' : 'status'}>{error || <Loader size="small" label="Telafi bilgileri yükleniyor…" status={false} />}</p>
       <Link className="underline" href={'/profilim/randevular?appointmentId='+rebook}>Randevularıma dön</Link>
       {error && <button className="ml-4 underline" onClick={() => window.location.reload()}>Tekrar dene</button>}
     </section>
@@ -1532,7 +1533,7 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
     const unavailable = offersLoaded && (!incoming || originService === null)
     return <section className="section-container space-y-4 py-12">
       <h1 className="text-xl font-bold">Kampanyalı randevu</h1>
-      <p role={unavailable ? 'alert' : 'status'}>{unavailable ? 'Kampanya veya işletme şu anda kullanılamıyor.' : 'Kampanya yükleniyor…'}</p>
+      <p role={unavailable ? 'alert' : 'status'}>{unavailable ? 'Kampanya veya işletme şu anda kullanılamıyor.' : <Loader size="small" label="Kampanya yükleniyor…" status={false} />}</p>
       <Link className="underline" href="/firsatlar/indirimler">Fırsatlara dön</Link>
       {unavailable && <a className="ml-4 underline" href="/randevu">Kampanyasız devam et</a>}
     </section>
@@ -1930,8 +1931,7 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
                     </label>
                     {categoriesLoading ? (
                       <div className="flex items-center gap-2 py-3 text-sm text-th-fg-sub">
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        Kategoriler yükleniyor...
+                        <Loader size="small" label="Kategoriler yükleniyor..." />
                       </div>
                     ) : !selectedCategoryType ? (
                       <p className="text-sm text-th-fg-muted">Önce hizmet türü seçin</p>
@@ -2097,8 +2097,7 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
                     </>}
                     {servicesLoading ? (
                       <div className="flex items-center gap-2 py-3 text-sm text-th-fg-sub">
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        Servisler yükleniyor...
+                        <Loader size="small" label="Servisler yükleniyor..." />
                       </div>
                     ) : !wash && !city ? (
                       <div className="p-3 rounded-xl bg-th-overlay/[0.03] border border-th-border/[0.08] text-sm text-th-fg-muted">
@@ -2492,7 +2491,7 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
                   {chosen?.campaign_type === 'happy_hours' && [{date:appointmentDate,time:appointmentTime},...extras].some(p=>!times(p.date).includes(p.time))&&<p role="alert">{happyNotice(chosen)}</p>}
                   {!pending&&!rebook&&mode==='enabled'&&finalPricing&&<div className="flex gap-4">{(walletOnly ? ['wallet'] : ['card','wallet']).map(m=><button key={m} aria-pressed={m===method} className={method===m?'btn-gold p-3':'p-3'} onClick={()=>pay(m)}>{m==='card'?'Banka / Kredi Kartı':'TamirHanem Cüzdan'+(balance!=null?' · '+balance+' ₺':'')}</button>)}</div>}
                   {example && <p role="status" className="text-sm text-th-fg-sub">{ORNEK_ISLETME_ACIKLAMA}</p>}
-                  {!mode && <p role="status">Ödeme ayarları yükleniyor…</p>}
+                  {!mode && <Loader label="Ödeme ayarları yükleniyor…" className="flex justify-center" />}
                   {mode==='error' && <div role="alert" className="flex flex-wrap items-center gap-2">
                     <span>Ödeme ayarları alınamadı.</span>
                     <button type="button" className="underline" onClick={() => configure('')}>Ödeme ayarlarını tekrar yükle</button>

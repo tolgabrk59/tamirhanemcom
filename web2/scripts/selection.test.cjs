@@ -268,12 +268,12 @@ test('hizmet-sec: band, kept chat, search texts, result headings and the waiting
   const headings=[...sec.matchAll(/<h2 className="font-bold">([A-ZİÇĞÜÖŞ ]+)<\/h2>|<h2 className="font-bold">\{title\}/g)].map(m=>m[1]??'groups')
   assert.deepEqual(headings,['HİZMET TİPLERİ','OTO YIKAMA HİZMETLERİ','groups'],'type and wash headings come first')
   assert.ok(sec.includes("[['SERVİSLER',results.services],['RANDEVULARIM',results.appointments],['ARAÇLARIM',results.vehicles],['KAMPANYALAR',results.offers]]"),'the four personal headings follow in order')
-  assert.ok(sec.includes('role="status">Aranıyor...</p>') && sec.includes('&quot;{query}&quot; için sonuç bulunamadı</p>'),'loading and empty texts')
+  assert.ok(sec.includes('<Loader label="Aranıyor..." className="flex justify-center" />') && sec.includes('&quot;{query}&quot; için sonuç bulunamadı</p>'),'loading (the shared spinner with the sr-only text) and empty texts')
   // Full width from md
   assert.match(sec,/<header className="[^"]*md:col-span-2/)
   assert.match(sec,/<div className="[^"]*md:col-span-2[^"]*">\s*<Search /)
   assert.match(sec,/<p role="alert" className="[^"]*md:col-span-2[^"]*">\{message\}/)
-  assert.match(sec,/<p className="[^"]*md:col-span-2[^"]*" role="status"><Loader2/)
+  assert.match(sec,/<p className="[^"]*md:col-span-2[^"]*" role="status">\{moving\?<Loader size="small" label="Hizmet açılıyor…" status=\{false\} \/>:<Loader size="small" label="Hizmetler yükleniyor…" status=\{false\} \/>}/)
   assert.match(sec,/<section aria-label="Hizmet arama sonuçları" className="[^"]*md:col-span-2/)
   // E38-5: the section carries the typeback pattern (a positioned, isolated box); the order after the slider is the same.
   assert.match(sec,/<Slider\/>\s*(?:\{\/\*[\s\S]*?\*\/\}\s*)?<section aria-label="Hizmetlerimiz" className="relative isolate">/)

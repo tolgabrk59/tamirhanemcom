@@ -3,6 +3,7 @@ import {useRef,useState,useEffect} from 'react'
 import {Medal, ShieldCheck, Star, Trophy, X} from 'lucide-react'
 import {api} from '@/lib/mobil'
 import {labels,trustLevel,type Trust} from './TrustBadge'
+import {Loader} from '@/components/shared/Loader'
 
 type Reviews={count:number;average:number;comment:string}
 // The name is the card title now (AppointmentList); the row keeps only the badge.
@@ -63,7 +64,7 @@ export default function CustomerTrust({service,profile:p}:{service:number;profil
               <div key={title} className="rounded-xl py-3" style={{color:String(c),backgroundColor:c+'10'}}><strong className="block text-lg">{n}</strong>{title}</div>)}
           </div>
           {failed?<p role="alert">Bilgi bulunamadı. <button type="button" className="underline" onClick={show}>Tekrar dene</button></p>
-            :!reviews?<p role="status">Yükleniyor…</p>:reviews.count>0?<div className="rounded-xl bg-slate-50 p-3 text-sm">
+            :!reviews?<Loader label="Yükleniyor…" className="flex justify-center" />:reviews.count>0?<div className="rounded-xl bg-slate-50 p-3 text-sm">
               <div className="flex items-center gap-2"><Star size={16} fill="#F59E0B" color="#F59E0B"/><strong>{reviews.average}</strong> ({reviews.count} değerlendirme)</div>
               {reviews.comment&&<blockquote className="mt-2 break-words italic">“{reviews.comment}”</blockquote>}
             </div>:null}

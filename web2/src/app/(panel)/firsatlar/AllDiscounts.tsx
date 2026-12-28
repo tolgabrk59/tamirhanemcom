@@ -9,6 +9,7 @@ import { distanceText } from '@/lib/homeRules'
 import { useRoadDistances } from '@/lib/useRoadDistances'
 import { validPoint } from '@/lib/roadDistance'
 import DiscountPanel from '@/components/DiscountPanel'
+import { Loader } from '@/components/shared/Loader'
 import {
   DISCOUNT_EMPTY, DISCOUNT_RANGES, DISCOUNT_SORTS, TYPE_CHIPS, businessCampaigns, discountBadge,
   discountStats, filterDiscounted, mapDiscountedService, type DiscountSort, type DiscountedService,
@@ -158,7 +159,7 @@ export default function AllDiscounts({ signedIn, ctx, revision, retry }: { signe
         {locating ? 'Konum alınıyor…' : geoNote ? <>{geoNote} <button type="button" onClick={locate} className="min-h-11 lg:min-h-12 underline">Konumu tekrar dene</button></>
           : position && shown.length>0 && shown.every(s=>s.distance==null) && 'Mesafe bilgisi henüz alınamadı.'}
       </div>}
-      {loading ? <p role="status">İndirimler yükleniyor...</p>
+      {loading ? <Loader label="İndirimler yükleniyor..." className="flex justify-center" />
         : error ? (
           <div className={panel+' text-center lg:p-5'} role="alert">
             <strong className="block">{DISCOUNT_EMPTY.errorTitle}</strong>

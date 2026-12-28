@@ -3,10 +3,11 @@
 import dynamic from 'next/dynamic'
 import Image from 'next/image'
 import Link from 'next/link'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Camera, Check, ChevronRight, CircleCheck, CircleX, Droplets, LocateFixed, Map as MapIcon, MapPin, Pencil, Phone, Sparkles, Store, Tags, Trash2, type LucideIcon } from 'lucide-react'
 import BottomSheet from '@/components/panel/BottomSheet'
 import { useGoBack } from '@/components/panel/useGoBack'
+import { Loader } from '@/components/shared/Loader'
 import { formatPhoneDisplay, galleryAfterAdd, mediaList, mediaUrl, profileFieldPayload, profilePayload } from '@/lib/businessRules'
 import { field, mobileButton as btn, panel } from '@/lib/mobil'
 import { cn } from '@/lib/utils'
@@ -56,7 +57,7 @@ function Info({ data, edited, setEdited }: { data: BusinessService; edited?: boo
   const available = edited ?? data.available !== false
   const chosen = categoryIds(data)
   const chosenNames = Array.isArray(categories) ? categories.filter(category => chosen.includes(category.id)).map(category => category.name).join(', ') || EMPTY
-    : categories === 'loading' ? 'Yükleniyor…' : 'Kategoriler alınamadı'
+    : categories === 'loading' ? <Loader size="small" label="Yükleniyor…" /> : 'Kategoriler alınamadı'
 
   async function saveAll() {
     let fields: object
@@ -71,7 +72,7 @@ function Info({ data, edited, setEdited }: { data: BusinessService; edited?: boo
     })) setEdited(undefined)
   }
 
-  const row = (Icon: LucideIcon, label: string, value: string, action: string, open: Sheet) => (
+  const row = (Icon: LucideIcon, label: string, value: ReactNode, action: string, open: Sheet) => (
     <div className={cn(panel, 'flex items-center gap-3 space-y-0 lg:p-5')}>
       <RowIcon Icon={Icon} />
       <div className="min-w-0 flex-1">
@@ -238,7 +239,7 @@ function CategorySheet({ list, saved, retry, onClose }: { list: Category[] | 'lo
   const ready = Array.isArray(list)
   return (
     <BottomSheet title="Hizmetleri Seç" busy={busy} error={error} onClose={close} onSubmit={ready ? () => void submit(() => ({ categories: chosen })) : undefined}>
-      {list === 'loading' && <p role="status">Kategoriler yükleniyor…</p>}
+      {list === 'loading' && <Loader label="Kategoriler yükleniyor…" className="flex justify-center" />}
       {list === 'error' && <div role="alert" className="text-sm lg:text-base">Kategoriler alınamadı. <button type="button" className="min-h-11 lg:min-h-12 font-semibold underline" onClick={retry}>Tekrar dene</button></div>}
       {ready && !list.length && <p>Seçilebilecek kategori yok.</p>}
       {ready && list.map(({ id, name }) => (

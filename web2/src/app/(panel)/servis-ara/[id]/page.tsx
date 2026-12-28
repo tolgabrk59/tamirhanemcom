@@ -9,6 +9,7 @@ import { api, panel, token } from '@/lib/mobil'
 import { useCampaignGate } from '@/lib/useCampaignGate'
 import { formatMoney, ratingText } from '@/lib/homeRules'
 import { SERVICE_LABELS } from '@/lib/washCatalog'
+import { Loader } from '@/components/shared/Loader'
 import {
   buildUserCampaignContext, campaignsForService, detailPrices, detailTotal, galleryUrls, getServiceBookingInfo, initialDetailTab,
   isUserEligibleForCampaign, openStatus, ornekIsletmeMi, ORNEK_ISLETME_ACIKLAMA, popularServices, ratingBars, serviceMetrics, weekHours,
@@ -420,7 +421,7 @@ export default function ServiceDetailPage() {
     return null
   }
 
-  if (!result) return <PanelPage variant="split"><div role="status" className="flex min-h-[60vh] flex-col items-center justify-center gap-3 text-sm lg:text-base text-th-fg-sub"><span className="size-10 animate-spin rounded-full border-4 border-mobile-brand/30 border-t-mobile-brand" aria-hidden />Yükleniyor...</div></PanelPage>
+  if (!result) return <PanelPage variant="split"><div role="status" className="flex min-h-[60vh] flex-col items-center justify-center gap-3 text-sm lg:text-base text-th-fg-sub"><Loader label="Yükleniyor..." status={false} /></div></PanelPage>
   if (result.status !== 'ok') return (
     <PanelPage variant="split">
       <div className={cn(panel, 'p-10 text-center')}>
@@ -657,7 +658,7 @@ export default function ServiceDetailPage() {
                   {currentUser && currentUser.id !== review.user?.id && <ReportReview id={review.id} userId={review.user?.id ?? null} userName={review.user?.name} onBlocked={(userId) => setReviews(rows => rows.filter(r => Number(r.user?.id) !== Number(userId)))} />}
                 </li>)}
               </ul>}
-              {reviewsLoading ? <p role="status" className="text-sm lg:text-base text-th-fg-sub">Yükleniyor...</p>
+              {reviewsLoading ? <Loader label="Yükleniyor..." className="flex justify-center" />
                 : reviewError ? <p role="alert" className="text-sm lg:text-base text-th-fg">{reviews.length ? 'Yorumların tamamı yüklenemedi.' : 'Yorumlar yüklenemedi.'}</p>
                 : !reviews.length && <p className="py-6 text-center text-sm lg:text-base text-th-fg-sub">Henüz yorum yok</p>}
             </section>}
@@ -795,7 +796,7 @@ export default function ServiceDetailPage() {
                       <p className="text-xs lg:text-sm text-red-400">Bu gün servis kapalı.</p>
                     ) : scheduleState !== 'ready' || outsideWindow || !canBook || ornekIsletme ? (
                       <p role="status">{scheduleState === 'error' ? 'Kapalı saatler alınamadı. Lütfen yeniden deneyin.' :
-                        scheduleState === 'loading' ? 'Saatler yükleniyor…' : outsideWindow ? 'Bu tarih randevu aralığı dışında.' : 'Bu işletme randevu kabul etmiyor.'}</p>
+                        scheduleState === 'loading' ? <Loader size="small" label="Saatler yükleniyor…" status={false} /> : outsideWindow ? 'Bu tarih randevu aralığı dışında.' : 'Bu işletme randevu kabul etmiyor.'}</p>
                     ) : slots.length === 0 ? (
                       <p className="text-xs lg:text-sm text-th-fg-muted">Bu tarihte müsait saat bulunmuyor.</p>
                     ) : (

@@ -5,6 +5,7 @@ import { Camera, CircleUserRound, Image as Gallery, ShieldCheck, Trash2, X } fro
 import { AppAlert, type AlertState } from '@/components/shared/AppAlert'
 import { AVATAR_TYPES, avatarError } from '@/lib/profileRules'
 import { cn } from '@/lib/utils'
+import { Loader } from '@/components/shared/Loader'
 
 const action = 'flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold transition hover:brightness-95'
 
@@ -77,7 +78,7 @@ export default function ProfilePhotoDialog({ photo, hint, upload, remove, onClos
     <Window busy={busy} close={() => onClose(false)}>
       <div className="flex flex-col items-center gap-2 py-4">
         <div className="flex size-24 items-center justify-center overflow-hidden rounded-full border-2 border-brand-500/60 bg-mobile-icon dark:bg-brand-500/15">
-          {busy ? <span role="status" className="text-xs font-medium text-th-fg-sub">Yükleniyor...</span>
+          {busy ? <Loader label="Yükleniyor..." />
             : photo
               // eslint-disable-next-line @next/next/no-img-element
               ? <img src={photo} alt="Profil fotoğrafı" className="size-full object-cover" />

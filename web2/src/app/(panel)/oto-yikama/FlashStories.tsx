@@ -9,6 +9,7 @@ import { campaignContext, campaignEligibility, displayRounds, discountText, form
 import { HOLD_MS, STORY_MS, storyAge, storyBooking, storyGesture, storyText, type Story } from '@/lib/campaignStories'
 import { pendingSummary } from '@/lib/wash'
 import type { RoundData } from './HomeCards'
+import { Loader } from '@/components/shared/Loader'
 import styles from './FlashStories.module.css'
 
 const icons = {first_wash:Gift,loyalty:Medal,happy_hours:Clock,vip_package:Tag}
@@ -94,7 +95,7 @@ export default function FlashStories({rounds,ctx}:Props) {
           <span>{r.subtitle}</span>
         </button>)}
     </div>
-    {(busy || notice) && <p role="status" className="text-sm text-th-fg-sub">{busy?'Kampanyalar yükleniyor…':notice}</p>}
+    {(busy || notice) && <p role="status" className="text-sm text-th-fg-sub">{busy?<Loader size="small" label="Kampanyalar yükleniyor…" status={false} />:notice}</p>}
     {!!stories.length && <Viewer stories={stories} ctx={ctx} close={close}/>}
   </section>
 }

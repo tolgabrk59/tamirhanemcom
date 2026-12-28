@@ -9,6 +9,7 @@ import AccountPage from '@/components/account/AccountPage'
 import LocationPicker from '@/components/account/LocationPicker'
 import ProfilePhotoDialog from '@/components/account/ProfilePhotoDialog'
 import { AppAlert, type AlertState } from '@/components/shared/AppAlert'
+import { Loader } from '@/components/shared/Loader'
 import { LoginRequired } from '@/components/panel/RequireAccount'
 import { useGoBack } from '@/components/panel/useGoBack'
 
@@ -532,7 +533,7 @@ function ProfileEditor({ session }: { session: Session }) {
 
   if (loaded !== 'ready') return (
     <AccountPage title="Profili Düzenle" subtitle="Kişisel bilgilerinizi güncelleyin" icon={UserCog}>
-      {loaded === 'loading' ? <p role="status">Profil Yükleniyor...</p> : (
+      {loaded === 'loading' ? <Loader label="Profil Yükleniyor..." className="flex justify-center" /> : (
         <div className={cn(cardCls, 'space-y-3 text-center')}>
           <p role="alert">Profil bilgileriniz alınamadı.</p>
           <button type="button" className={cn(primaryCls, 'mx-auto max-w-xs')} onClick={() => setAttempt(n => n + 1)}>Tekrar Dene</button>

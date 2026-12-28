@@ -6,6 +6,7 @@ import { api, login, mobileButton as btn, panel, field, token } from '@/lib/mobi
 import { ILLER } from '@/lib/iller'
 import { regionInput } from '@/lib/serviceMode'
 import { useTutorialReady } from '@/components/SessionGates'
+import { Loader } from '@/components/shared/Loader'
 
 type Area={il:string;ilce:string}
 const benefits=[
@@ -128,7 +129,7 @@ export function RegionAlert({userId}:{userId?:number}){
           <button disabled={busy||joined} className={btn+' disabled:!opacity-100'} onClick={join}>{joined?'Listedesiniz ✓':busy?'Kaydediliyor…':userId?'Eklendiğinde Haber Ver':'Haber almak için giriş yapın'}</button>
         </>}
       </div>
-      {visibility==='loading' && <p role="status">Bölge kontrol ediliyor…</p>}
+      {visibility==='loading' && <Loader size="small" label="Bölge kontrol ediliyor…" />}
       {visibility==='closed' && <p role="status">Bu il için bekleme listesi kapalı.</p>}
       {visibility==='error' && <p role="alert">Bölge durumu alınamadı. <button className="underline min-h-11" onClick={()=>retry(n=>n+1)}>Tekrar dene</button></p>}
       {city && visibility==='open' && !joined && <p className="text-sm text-th-fg-sub">{userId?'Yeni seçim önceki bölge kaydınızın yerini alır.':'Tarayıcıdan bölge listesine katılmak için giriş yapın.'}</p>}

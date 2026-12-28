@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { useAccount, panel, mobileButton as btn } from '@/lib/mobil'
 import { useStoredServiceType } from '@/components/ServiceMode'
 import PanelPage from '@/components/panel/PanelPage'
+import { Loader } from '@/components/shared/Loader'
 import { GuestBanner } from '../oto-yikama/HomeCards'
 import CampaignList from './CampaignList'
 
@@ -20,7 +21,7 @@ export default function Offers() {
   useEffect(() => {
     if (owner) router.replace('/isletmem/kazanc')
   }, [owner, router])
-  if (checking) return <p className="p-4" role="status">Fırsatlar yükleniyor…</p>
+  if (checking) return <Loader label="Fırsatlar yükleniyor…" className="flex justify-center p-4" />
   if (error) return <div className={panel} role="alert">{error} <button className={btn} onClick={retryAccount}>Tekrar dene</button></div>
   if (owner) return null
   return <CustomerOffers key={account?.id ?? 'guest'} accountId={account?.id ?? 0} guest={!account} />

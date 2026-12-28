@@ -15,6 +15,7 @@ import {
   type Business, type Filter, type Question,
 } from '@/lib/questionRules'
 import { cn } from '@/lib/utils'
+import { Loader } from '@/components/shared/Loader'
 
 // The panel stylesheet sets h2, h3, p and label by attribute selector (globals.css); the "!" keeps the mobile sizes and colours.
 const filters = [['all', 'Tümü', List], ['answered', 'Yanıtlananlar', CheckCircle2], ['pending', 'Bekleyenler', Clock]] as const
@@ -190,7 +191,7 @@ function QuestionList({selected, accountId}: {selected: Business | null; account
       <h2 className="mt-4 !text-[22px] !font-extrabold !text-th-fg">Bir Hata Oluştu</h2>
       <p className="mb-6 mt-2 !text-sm !text-th-fg-sub">{failure}</p>
       <button type="button" className={cn(btn, 'w-4/5')} disabled={loading} onClick={refresh}>Tekrar Dene</button>
-    </div> : !loaded ? <p role="status" className="py-16 text-center !font-semibold !text-th-fg">Yükleniyor...</p> : <>
+    </div> : !loaded ? <Loader label="Yükleniyor..." className="flex justify-center py-16" /> : <>
       {mismatch && <p role="status" className="!text-sm !text-th-fg-sub">Seçili işletme {selected.name}. Hesabınıza gelen sorular aşağıda işletme adlarıyla gösteriliyor.</p>}
       {failure && <p role="alert" className="!text-sm !text-red-600 dark:!text-red-400">{failure}</p>}
       <div className={cn('grid gap-3 md:gap-4 lg:grid-cols-3 lg:items-start lg:gap-6', !owner && 'pb-20 md:pb-0')}>

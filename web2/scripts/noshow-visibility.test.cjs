@@ -112,7 +112,7 @@ function card(visit,{owner=false,ms=31*60000,embedded=false,accept=true,respond,
     'lucide-react':{RefreshCw:blank,Star:props=>jsx.jsx('svg',{'data-icon':'star',...props})},'./CustomerTrust':{default:blank},
     './PaymentStatus':{PaymentRow:blank,PaymentStrip:blank,primePayments:async()=>{}},
     './RatingDialog':{default:blank},'./DamageReport':{default:blank},
-    '@/components/shared/AppAlert':{AppAlert:blank},'@/lib/appointmentResult':load(lib('appointmentResult')),
+    '@/components/shared/AppAlert':{AppAlert:blank},'@/components/shared/Loader':load(path.join(root,'src/components/shared/Loader.tsx'),{'react/jsx-runtime':jsx}),'@/lib/appointmentResult':load(lib('appointmentResult')),
     '@/lib/pastOffer':load(lib('pastOffer')),'@/lib/fisKarti':{...load(lib('fisKarti')),odemeEtiketleri:()=>[]},'@/lib/damageReport':load(lib('damageReport')),
     './GecmisOzet':{default:blank},'./FisKarti':{default:blank,FisAyirici:blank,FisFiyat:blank},
   }

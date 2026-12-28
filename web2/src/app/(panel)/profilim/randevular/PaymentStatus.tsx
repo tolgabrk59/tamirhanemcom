@@ -8,6 +8,7 @@ import {
   refundState, remainingText, stepState, stepTime, stripBadge, stripText, stripTone, stripVisible, matchesPaymentRole, ownerHasNoPayment,
   type CancelPreview, type PaymentAppointment, type PaymentStatus, type PaymentStep,
 } from '@/lib/paymentStatus'
+import { Loader } from '@/components/shared/Loader'
 
 type Role = 'musteri' | 'servis'
 export type PaymentCard = PaymentAppointment & {
@@ -177,7 +178,7 @@ export function PaymentRow({ a }: { a: PaymentCard }) {
         className="flex w-full items-center gap-3 rounded-2xl border border-th-border/30 p-3 text-left">
         <span className="min-w-0 flex-1">
           <strong className="block">Ödeme durumu</strong>
-          <span className={'block truncate text-sm ' + (data?.asama === 'durduruldu' ? 'text-red-500' : 'text-th-fg-sub')}>{data?.baslik || 'Yükleniyor…'}</span>
+          <span className={'block truncate text-sm ' + (data?.asama === 'durduruldu' ? 'text-red-500' : 'text-th-fg-sub')}>{data?.baslik || <Loader size="small" label="Yükleniyor…" />}</span>
         </span>
         <span aria-hidden>›</span>
       </button>
@@ -360,7 +361,7 @@ export function PaymentDialog({ a, role, onClose, band = '' }: { a: PaymentCard;
           </div>
           <button type="button" aria-label="Kapat" className="px-2 text-2xl leading-none" onClick={onClose}>×</button>
         </header>
-        {loading && !data && <p role="status">Yükleniyor…</p>}
+        {loading && !data && <Loader label="Yükleniyor…" className="flex justify-center" />}
         {error && !data && (
           <div className="space-y-2 text-center">
             <p role="alert">{error}</p>

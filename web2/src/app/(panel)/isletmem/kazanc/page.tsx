@@ -10,6 +10,7 @@ import { calcEarnings, PENDING_STATUSES, settlementTotals, visibleSettlements } 
 import { api, mobileButton as btn, panel } from '@/lib/mobil'
 import { money } from '@/lib/paymentStatus'
 import { cn } from '@/lib/utils'
+import { Loader } from '@/components/shared/Loader'
 import BusinessRecords, { type Settlement, type Visit } from '../BusinessRecords'
 import { BusinessPage, useBusiness } from '../BusinessProvider'
 import EarningsPending, { type PendingRow } from '../EarningsPending'
@@ -138,12 +139,12 @@ export default function Earnings() {
       <button type="button" className={btn} onClick={reload}>Tekrar dene</button>
     </div>
   )
-  const waiting = (error: string) => !error && <p role="status" className="py-8 text-center">Kazançlar yükleniyor…</p>
+  const waiting = (error: string) => !error && <Loader label="Kazançlar yükleniyor…" className="flex justify-center py-8" />
 
   return (
     <BusinessPage variant="list" title="Kazanç" subtitle={mode === 'lead_gen' ? 'Online ödeme kapalı' : 'Kazanç ve alacak takibi'} back={false}
       actions={<button type="button" aria-label="Kazançları yenile" onClick={reload} className={cn(focus, 'grid size-11 place-items-center rounded-xl hover:bg-th-overlay/5')}><RefreshCw aria-hidden size={20} /></button>}>
-      {mode === 'loading' && <p role="status">Ödeme ayarları kontrol ediliyor…</p>}
+      {mode === 'loading' && <Loader label="Ödeme ayarları kontrol ediliyor…" className="flex justify-center" />}
       {(mode === 'error' || (on && modeFailed)) && failure('Ödeme ayarları doğrulanamadı. Kazançları yenileyin.')}
       {mode === 'lead_gen' && (
         <section className={cn(panel, 'mx-auto max-w-xl space-y-4 py-10 text-center')}>

@@ -89,8 +89,10 @@ const compileJSX = (block, args) => new Function(transpile('function __f(' + arg
   { jsx: ts.JsxEmit.React, jsxFactory: 'h' }) + ';return __f')()
 const h = (type, props, ...children) => ({ type, props, children })
 const textOf = node => typeof node === 'string' || typeof node === 'number' ? String(node)
-  : Array.isArray(node) ? node.map(textOf).join('') : node && node.children ? textOf(node.children) : ''
+  : Array.isArray(node) ? node.map(textOf).join('') : node && typeof node.type === 'function' ? textOf(node.type(node.props)) : node && node.children ? textOf(node.children) : ''
 const element = (node, type) => (Array.isArray(node) ? node : [node]).flat(Infinity).filter(child => child && typeof child === 'object' && child.type === type)[0]
+// The shared spinner rendered for real, with the same h(): its sr-only label is the text a block still announces.
+const Loader = new Function('exports', 'h', transpile(read('src/components/shared/Loader.tsx'), { jsx: ts.JsxEmit.React, jsxFactory: 'h' }) + ';return exports.Loader')({}, h)
 
 test('randevu: no wash flag gate; `wash` is the selected type; the flags drive only the non-wash types', () => {
   assert.ok(page.includes("import { useServiceMode } from '@/components/ServiceMode'"))
@@ -483,10 +485,10 @@ test('randevu: the telafi entry never refuses on the flag; loading, no-right and
   const start = page.indexOf("if (rebook && jwt && inBooking && (!hak ||")
   assert.ok(start > 0, 'the telafi entry is found')
   const block = page.slice(start, page.indexOf('\n  }\n  if (campaignParam !== null && inBooking', start) + '\n  }'.length)
-  const names = ['rebook', 'hak', 'jwt', 'inBooking', 'selectionLocked', 'lockedReady', 'serviceCancel', 'categoriesLoading', 'readyToSkip', 'currentStep', 'lockError', 'h', 'Link']
+  const names = ['rebook', 'hak', 'jwt', 'inBooking', 'selectionLocked', 'lockedReady', 'serviceCancel', 'categoriesLoading', 'readyToSkip', 'currentStep', 'lockError', 'h', 'Link', 'Loader']
   const render = compileJSX(block, names)
   const defaults = { rebook: 7, hak: { id: 7 }, jwt: 'jwt', inBooking: true, selectionLocked: true, lockedReady: false, serviceCancel: false,
-    categoriesLoading: false, readyToSkip: false, currentStep: 'form-service', lockError: '', h, Link: 'Link' }
+    categoriesLoading: false, readyToSkip: false, currentStep: 'form-service', lockError: '', h, Link: 'Link', Loader }
   const view = overrides => render(...names.map(name => ({ ...defaults, ...overrides })[name]))
   const message = node => { const p = element(node.children, 'p'); return [p.props.role, textOf(p)] }
   // Loading while the right loads, the lock error with a retry, nothing once ready.

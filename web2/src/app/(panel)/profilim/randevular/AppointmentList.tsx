@@ -28,6 +28,7 @@ import {
 import {receivedRatings} from '@/lib/review-checks'
 import CustomerTrust from './CustomerTrust'
 import {loadTrust, type Trust} from './TrustBadge'
+import { Loader } from '@/components/shared/Loader'
 import { AppAlert } from '@/components/shared/AppAlert'
 import { actionError, actionResult, cancelRefundNote, type ActionResult } from '@/lib/appointmentResult'
 import GecmisOzet from './GecmisOzet'
@@ -995,7 +996,7 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
   const statusLine = (
     <>
       <p ref={statusRef} tabIndex={-1} role="status" className="sticky top-14 lg:top-0 bg-th-bg z-10 outline-none">
-        {busy || refreshing ? 'Güncelleniyor…' : msg || (!embedded && !pastView && current.length && !visible.length ? 'Bu bölümde randevu yok.' : '')}
+        {busy || refreshing ? <Loader size="small" label="Güncelleniyor…" status={false} /> : msg || (!embedded && !pastView && current.length && !visible.length ? 'Bu bölümde randevu yok.' : '')}
       </p>
       {!resultInDetail && resultDialog}
     </>
@@ -1671,7 +1672,7 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
           {!pastView && month && <h2 className="pt-2 text-sm lg:text-base font-bold text-th-fg-sub md:col-span-full">{month}</h2>}
           <AppointmentDetail open={!split && detailId === a.id} id={a.id} close={() => setDetailId(null)}>
           <article id={'appointment-'+a.id} tabIndex={-1} className={panel+' focus:ring-2 focus:ring-brand-500 lg:p-5'+(pastView?' overflow-hidden':'')}>
-            {detailId===a.id && <p role="status">{busy||refreshing?'Güncelleniyor…':msg}</p>}
+            {detailId===a.id && <p role="status">{busy||refreshing?<Loader size="small" label="Güncelleniyor…" status={false} />:msg}</p>}
             {resultInDetail && result?.id === a.id && resultDialog}
             {hideInDetail && hideTarget?.id === a.id && hideDialog}
             {/* The past page draws the receipt of the mobile PastAppointments (FisKarti) in place of the generic header and lines. */}
@@ -1978,7 +1979,7 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
       </div>
       {!showingOffers && chipBar}
       {offers ? <>
-        <p role="status">{busy || refreshing || historyActions.busy ? 'Güncelleniyor…' : historyActions.message || msg || (!offers.length ? 'Geçmiş servis teklifi yok.' : '')}</p>
+        <p role="status">{busy || refreshing || historyActions.busy ? <Loader size="small" label="Güncelleniyor…" status={false} /> : historyActions.message || msg || (!offers.length ? 'Geçmiş servis teklifi yok.' : '')}</p>
         {offers.length > 1 && <button type="button" className="min-h-11 lg:min-h-12 underline" disabled={busy || historyActions.busy}
           onClick={() => hideOffers(offers.map(a => a.id))}>Tümünü geçmişten kaldır</button>}
         {offerSplit && chosenOffer ? <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
@@ -2181,7 +2182,7 @@ function DateChoices({visit,busy,hours,onSelect}: {
       onClick={()=>onSelect(slot,false,i)}>
       {i ? 'Alternatif '+i : 'Tercih'} · {slotLabel(slot)}
     </button>)}
-    {remaining === 0 ? <p>Öneri hakkı doldu (3/3)</p> : hours === undefined ? <p>Çalışma saatleri yükleniyor…</p> :
+    {remaining === 0 ? <p>Öneri hakkı doldu (3/3)</p> : hours === undefined ? <p><Loader size="small" label="Çalışma saatleri yükleniyor…" /></p> :
       <form className="space-y-2" onSubmit={event=>{
         event.preventDefault()
         if (!proposalTimes(date,visit.duration,hours).includes(time)) {

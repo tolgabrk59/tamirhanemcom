@@ -1,6 +1,7 @@
 'use client'
 
 import { BookingLink } from '@/components/service-search/BookingAccess'
+import { Loader } from '@/components/shared/Loader'
 import { useState, useEffect, useCallback, useMemo, useRef, Suspense } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
@@ -1045,7 +1046,7 @@ function ServisAraContent() {
     )
     const retry = (text: string) => <button type="button" onClick={() => void handleSearch()} className="btn-gold px-6 py-2 text-sm lg:text-base">{text}</button>
     const spinner = (text: string) => (
-      <div role="status" className="flex flex-col items-center gap-3 py-16 text-th-fg-sub"><Loader2 className="h-10 w-10 animate-spin text-brand-500" />{text}</div>
+      <div role="status" className="flex flex-col items-center gap-3 py-16 text-th-fg-sub"><Loader label={text} status={false} /></div>
     )
 
     return (

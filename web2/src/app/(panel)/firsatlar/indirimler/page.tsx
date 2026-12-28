@@ -5,12 +5,13 @@ import { useAccount, panel, mobileButton as btn } from '@/lib/mobil'
 import { useWashRewards } from '@/lib/useWashRewards'
 import { campaignContext } from '@/lib/discovery'
 import PanelPage from '@/components/panel/PanelPage'
+import { Loader } from '@/components/shared/Loader'
 import AllDiscounts from '../AllDiscounts'
 
 /** Mobile AllDiscounts screen: open to guests, never gated by the wash flag (D1). */
 export default function WashDiscounts() {
   const { account, checking, error, retryAccount } = useAccount()
-  if (checking) return <p className="p-4" role="status">İndirimler yükleniyor…</p>
+  if (checking) return <Loader label="İndirimler yükleniyor…" className="flex justify-center p-4" />
   if (error) return <div className={panel} role="alert">{error} <button className={btn} onClick={retryAccount}>Tekrar dene</button></div>
   const customerId = account && !account.service ? account.id : undefined
   return <Discounts key={account?.service ? 'business-'+account.id : account?.id ?? 'guest'} customerId={customerId} signedIn={!!account} />

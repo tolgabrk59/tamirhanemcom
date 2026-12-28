@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Check, Info, LocateFixed, X } from 'lucide-react'
 import 'leaflet/dist/leaflet.css'
 import styles from '@/components/service-search/ServiceMap.module.css'
+import { Loader } from '@/components/shared/Loader'
 
 const tiles = process.env.NEXT_PUBLIC_MAP_TILES || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
 // Mobile default: Ankara.
@@ -165,7 +166,7 @@ export default function LocationPicker({ onConfirm, onClose, fallbackAddress = '
           <div ref={container} className="h-full w-full" aria-label="Harita: konum seçmek için dokunun ya da ok tuşlarıyla kaydırıp Enter'a basın" />
           {map !== 'ready' && (
             <p role="status" className="absolute inset-0 grid place-items-center bg-th-bg text-sm font-medium text-th-fg-sub">
-              {map === 'loading' ? 'Harita yükleniyor...' : 'Harita yüklenemedi.'}
+              {map === 'loading' ? <Loader label="Harita yükleniyor..." status={false} /> : 'Harita yüklenemedi.'}
             </p>
           )}
           <div className="pointer-events-none absolute inset-x-4 top-4 z-[1100] space-y-2 pl-10">

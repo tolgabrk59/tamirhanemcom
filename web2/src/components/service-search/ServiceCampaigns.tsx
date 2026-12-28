@@ -4,6 +4,7 @@ import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from '
 import { ArrowRight, ChevronRight, Info, Tags, X } from 'lucide-react'
 import { useCampaigns } from '@/lib/useCampaigns'
 import { useHomePanel } from '@/components/layout/useHomePanel'
+import { Loader } from '@/components/shared/Loader'
 import { detailCountdown, longDate, mediaUrl, percentText } from '@/lib/campaignRules'
 import { mobileButton, panel } from '@/lib/mobil'
 import { formatMoney } from '@/lib/homeRules'
@@ -48,7 +49,7 @@ function CampaignPanel({name,result,close}:{name:string; result:ReturnType<typeo
         <button autoFocus type="button" className="grid size-11 shrink-0 place-items-center" aria-label="Kapat" onClick={()=>dismiss()}><X/></button>
       </div>
       <div className="space-y-3 p-4">
-        {loading ? <p role="status">Kampanyalar yükleniyor…</p>
+        {loading ? <Loader label="Kampanyalar yükleniyor…" className="flex justify-center" />
           : error ? <div className="space-y-3"><p role="alert">{error}</p><button type="button" onClick={refresh} className={mobileButton}>Tekrar dene</button></div>
           : !campaigns.length ? <div className="space-y-3 text-center py-6">
             <h3 className="font-bold">Aktif Kampanya Yok</h3>

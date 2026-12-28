@@ -28,7 +28,7 @@ function load(file, mocks, globals = {}) {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
   }).outputText
   new Function('exports', 'require', ...Object.keys(globals), code)(out, name => name in mocks ? mocks[name] : require(name), ...Object.values(globals))
-  return out.default
+  return out.default ?? out
 }
 
 // ─── Head script ─────────────────────────────────
@@ -183,6 +183,7 @@ function openReferral(jwt) {
     'next/navigation': { useParams: () => ({ code: 'ABC123' }), useRouter: () => ({ replace: url => env.replaced.push(url) }) },
     '@/lib/authRules': { cleanReferralCode: code => code, REFERRAL_MIN: 4, REFERRAL_STORAGE_KEY: 'ref' },
     '@/lib/mobil': { token: () => jwt },
+    '@/components/shared/Loader': load(srcPath('src/components/shared/Loader.tsx'), {}),
   }, {
     localStorage: { setItem: (...args) => env.saved.push(args) },
     setTimeout: () => { env.timers++ },
@@ -197,5 +198,6 @@ test('referral link: a signed-in user goes to the panel with no pending code or 
 })
 
 test('the public loading text is correct Turkish', () => {
-  assert.match(renderToStaticMarkup(React.createElement(load(FILES.loading, {}))), />Yükleniyor\.\.\.</)
+  const shared = { '@/components/shared/Loader': load(srcPath('src/components/shared/Loader.tsx'), {}) }
+  assert.match(renderToStaticMarkup(React.createElement(load(FILES.loading, shared))), />Yükleniyor\.\.\.</)
 })

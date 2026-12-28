@@ -7,6 +7,7 @@ import { useDeleteAccount } from '@/lib/useDeleteAccount'
 import { cn } from '@/lib/utils'
 import { Ban, Camera, ChevronRight, Download, FileText, Globe, Mail, MapPin, Megaphone, MessageCircle, ShieldCheck, Trash2, UserMinus, type LucideIcon } from 'lucide-react'
 import { AppAlert, type AlertState } from '@/components/shared/AppAlert'
+import { Loader } from '@/components/shared/Loader'
 import AccountPage from '@/components/account/AccountPage'
 
 const DELETE_NOTICE =
@@ -102,7 +103,7 @@ function BlockedUsers() {
             {!rows && <button type="button" className={retry} onClick={load}>Tekrar Dene</button>}
           </div>
         )}
-        {!rows && !error && <span role="status" className="block p-3.5 text-sm text-th-fg-sub">Yükleniyor...</span>}
+        {!rows && !error && <Loader label="Yükleniyor..." className="flex justify-center p-3.5" />}
         {rows?.length === 0 && <Row icon={Ban} desc="Engellediğiniz kullanıcı yok. Bir yorumdaki veya sorudaki ⋯ düğmesinden kullanıcıyı engelleyebilirsiniz." />}
         {rows?.map(({ kullaniciId, ad }) => (
           <Row key={kullaniciId} icon={UserMinus} title={ad}>

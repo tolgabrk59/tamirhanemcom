@@ -19,6 +19,7 @@ import { useFavoriteDistance } from '@/lib/useFavoriteDistance'
 import { api, mobileButton, token } from '@/lib/mobil'
 import { formatDistance, formatMoney } from '@/lib/homeRules'
 import { searchHref } from '@/lib/serviceSelection'
+import { Loader } from '@/components/shared/Loader'
 
 const sorts = [['yakin','En yakın'],['puan','En yüksek puan'],['fiyat','En uygun']] as const
 const icons: Record<string, typeof Wifi> = {
@@ -137,7 +138,7 @@ export function FavoritePanel({ userId, dismiss }: { userId: number; dismiss?: (
         onClick={()=>dismiss ? dismiss() : goBack()}><ArrowLeft size={21}/></button>
       <div className="min-w-0 flex-1">
         <Heading id="favorite-title" className="text-lg font-extrabold tracking-tight sm:text-xl">{title}</Heading>
-        <p className="text-xs lg:text-sm">{loading || mode === undefined ? 'Yükleniyor...' : dismiss ? items.length+(wash?' oto yıkama':' servis') :
+        <p className="text-xs lg:text-sm">{loading || mode === undefined ? <Loader size="small" label="Yükleniyor..." /> : dismiss ? items.length+(wash?' oto yıkama':' servis') :
           wash ? 'Beğendiğiniz oto yıkama servisleri' : 'Beğendiğiniz servisler'}</p>
       </div>
       <button className="grid size-11 place-items-center rounded-full hover:bg-black/5" disabled={busy || loading} aria-label="Favorileri yenile" onClick={reload}>
@@ -146,7 +147,7 @@ export function FavoritePanel({ userId, dismiss }: { userId: number; dismiss?: (
     </div>
     <div className={'space-y-4 ' + (dismiss ? 'min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 pb-8' : '')}>
       {message && <p role="status" className="rounded-xl bg-th-overlay/5 p-3 text-sm lg:text-base">{message}</p>}
-      {loading || mode === undefined ? <p className="py-12 text-center" role="status">Favoriler yükleniyor...</p> :
+      {loading || mode === undefined ? <Loader label="Favoriler yükleniyor..." className="flex justify-center py-12" /> :
         failed ? <div className="space-y-4 py-12 text-center" role="alert">
           <p>Favoriler yüklenemedi.</p><button className={mobileButton + ' lg:min-h-12 lg:px-5 lg:text-base'} onClick={reload}>Tekrar Dene</button>
         </div> : !total ? <div className="space-y-4 rounded-2xl border border-dashed border-th-border/30 px-4 py-12 text-center">

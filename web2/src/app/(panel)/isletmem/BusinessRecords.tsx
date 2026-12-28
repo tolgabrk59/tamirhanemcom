@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Info, Landmark, MessagesSquare, ReceiptText, Star, TriangleAlert } from 'lucide-react'
 import ReportReview from '@/components/ReportReview'
+import { Loader } from '@/components/shared/Loader'
 import { mediaUrl, upperTr } from '@/lib/businessRules'
 import { scenarioLabel, settlementView, type Settlement as SettlementFields } from '@/lib/earningsRules'
 import { api, mobileButton as btn, panel } from '@/lib/mobil'
@@ -85,7 +86,7 @@ function Reviews({ id, accountId, card }: { id: number; accountId?: number; card
       <button type="button" className={btn} onClick={() => setAttempt(n => n + 1)}>Tekrar Dene</button>
     </div>
   )
-  if (!rows) return <p role="status" className="py-10 text-center">Değerlendirmeler yükleniyor...</p>
+  if (!rows) return <Loader label="Değerlendirmeler yükleniyor..." className="flex justify-center py-10" />
   const stats = ratingStats(rows.map(row => row.value))
   return (
     <div className="grid gap-5 lg:grid-cols-[340px_minmax(0,1fr)] lg:items-start">

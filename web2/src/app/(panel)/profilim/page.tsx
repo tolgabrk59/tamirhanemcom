@@ -19,6 +19,7 @@ import { profileMenu, menuColumns, guestCanOpen, LOGIN_REQUIRED, LOGOUT_CONFIRM 
 import { saveAvatar } from '@/lib/profileRules'
 import { AppAlert, type AlertState } from '@/components/shared/AppAlert'
 import PanelPage from '@/components/panel/PanelPage'
+import { Loader } from '@/components/shared/Loader'
 import app from '../../../../package.json'
 
 const ICONS: Record<string, LucideIcon> = {
@@ -181,7 +182,7 @@ export default function ProfilimPage() {
     })
 
   if (!ready) return null
-  if (user && checking) return <p role="status" className="p-6">Profil yükleniyor…</p>
+  if (user && checking) return <Loader label="Profil yükleniyor…" className="flex justify-center p-6" />
   // Offline, the account could not be read: like mobile, the profile stays with the signed-in user; any other
   // failure keeps the error screen and "Tekrar dene".
   if (user && error && !offline) return <div className="p-6 space-y-4">

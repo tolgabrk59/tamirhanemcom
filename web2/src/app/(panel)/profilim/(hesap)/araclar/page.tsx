@@ -2,11 +2,12 @@
 
 import { useState, useEffect, useCallback, useRef, type ChangeEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from 'react'
 import { useStoredServiceType } from '@/components/ServiceMode'
+import { Loader } from '@/components/shared/Loader'
 import { api, mobileButton, token } from '@/lib/mobil'
 import { useRouter } from 'next/navigation'
 import {
   ArrowLeft, Car, Plus, Pencil, Trash2, X, Check, CheckCircle, XCircle, ShieldCheck, ShieldAlert, Camera, ChevronRight, ChevronDown, FileText, AlertCircle,
-  Barcode, CalendarCheck, Fuel, Gauge, Images, LayoutGrid, ListFilter, Loader2, Search, SearchX, Wrench,
+  Barcode, CalendarCheck, Fuel, Gauge, Images, LayoutGrid, ListFilter, Search, SearchX, Wrench,
 } from 'lucide-react'
 import { FUEL_TYPES, garagePlateUpper, ownPlateDuplicate, vehicleError, vehiclePayload } from '@/lib/profileRules'
 import {
@@ -879,8 +880,7 @@ function Garage({ user }: { user: ThUser }) {
         {/* List */}
         {loading || !drawn ? (
           <div role="status" className="flex flex-col items-center justify-center gap-4 py-24 text-sm lg:text-base font-semibold text-th-fg-sub">
-            <Loader2 aria-hidden className="h-9 w-9 animate-spin text-brand-500" />
-            Yükleniyor...
+            <Loader label="Yükleniyor..." status={false} />
           </div>
         ) : vehicles.length === 0 ? (
           <div className="glass-card rounded-2xl p-12 text-center border border-dashed border-th-border/20">

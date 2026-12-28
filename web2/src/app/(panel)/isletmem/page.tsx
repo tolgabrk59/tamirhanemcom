@@ -3,6 +3,7 @@
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useEffect } from 'react'
 import PanelHome from './PanelHome'
+import { Loader } from '@/components/shared/Loader'
 
 /** Old section addresses: the hash of the former settings section and its page today. */
 const SECTIONS: Record<string, string> = {
@@ -29,7 +30,7 @@ function newAddress(query: string, hash: string) {
 }
 
 export default function Business() {
-  return <Suspense fallback={<p className="p-4">Yükleniyor…</p>}><Address /></Suspense>
+  return <Suspense fallback={<Loader label="Yükleniyor…" className="flex justify-center p-4" />}><Address /></Suspense>
 }
 
 /** An old address is replaced before the panel mounts, so its requests never start and Geri does not return to it. */
@@ -41,5 +42,5 @@ function Address() {
   useEffect(() => {
     if (old) router.replace(newAddress(query, window.location.hash))
   }, [old, query, router])
-  return old ? <p className="p-4">Yükleniyor…</p> : <PanelHome />
+  return old ? <Loader label="Yükleniyor…" className="flex justify-center p-4" /> : <PanelHome />
 }

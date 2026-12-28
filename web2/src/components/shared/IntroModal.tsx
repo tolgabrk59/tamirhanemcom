@@ -34,6 +34,7 @@ import { api, token } from '@/lib/mobil'
 import { enabledModes, serviceLabels, type ServiceMode } from '@/lib/serviceMode'
 import { cn } from '@/lib/utils'
 import { isLegalPage } from '@/components/layout/legal'
+import { Loader } from '@/components/shared/Loader'
 
 /* ------------------------------------------------------------------ */
 /*  Plan — which services are on, which slides exist (pure, unit tested) */
@@ -516,7 +517,7 @@ export default function IntroModal() {
           </div>
           <div className="flex items-center gap-2">
             {pending ? <p role="status" className="flex flex-1 items-center justify-center gap-2 min-h-11 text-sm text-th-fg-sub">
-              <span className="h-4 w-4 rounded-full border-2 border-th-fg-sub/40 border-t-brand-500 animate-spin" aria-hidden="true"/>Hizmetler yükleniyor…
+              <Loader size="small" label="Hizmetler yükleniyor…" status={false} />
             </p> : <button type="button" className="flex w-full items-center justify-center gap-2 min-h-11 rounded-xl bg-[#FFC507] text-slate-950 font-semibold text-sm"
               onClick={()=>last?finish('register'):go(currentSlide+1)}>
               {slide.cta}{last && <ChevronRight size={17}/>}

@@ -15,6 +15,7 @@ import { formatMoney } from '@/lib/homeRules'
 import { storyText } from '@/lib/campaignStories'
 import { api, field, mobileButton as btn, panel } from '@/lib/mobil'
 import BottomSheet from '@/components/panel/BottomSheet'
+import { Loader as LoadingSpinner } from '@/components/shared/Loader'
 import { BusinessPage, DAYS, DISCOUNTS, ServiceGate, uploadImage, useBusiness, useRouteData, type BusinessService, type Loader } from '../BusinessProvider'
 import StoryDesigner, { type StoryStyle } from './StoryDesigner'
 import StoryPreview from './StoryPreview'
@@ -90,7 +91,7 @@ export default function CampaignEditor({ campaignId }: { campaignId?: number }) 
       <ServiceGate>{() => failed
         ? <p role="alert">İndirimler alınamadı. <button type="button" className="underline" disabled={busy} onClick={() => void refresh()}>Yeniden dene</button></p>
         : campaign === null ? <p>İndirim bulunamadı. <Link className="underline" href={DISCOUNTS}>İndirimlerinizi yönetin</Link></p>
-        : <p>İndirimler yükleniyor...</p>}</ServiceGate>
+        : <LoadingSpinner label="İndirimler yükleniyor..." className="flex justify-center" />}</ServiceGate>
     </BusinessPage>
   )
 }

@@ -6,6 +6,7 @@ import { createContext, Fragment, useCallback, useContext, useEffect, useLayoutE
 import PanelPage from '@/components/panel/PanelPage'
 import { AccountSkeleton } from '@/components/panel/RequireAccount'
 import { AppAlert, type AlertState } from '@/components/shared/AppAlert'
+import { Loader } from '@/components/shared/Loader'
 import type { Pricing } from '@/lib/businessRules'
 import type { Service as SelectedBusiness } from '@/lib/business-selection'
 import { api, field, token, useAccount } from '@/lib/mobil'
@@ -326,6 +327,6 @@ export function ServiceGate({
       {profileLink && <> <Link href="/profilim" className="inline-flex min-h-11 items-center font-semibold underline">Profil Sayfası</Link></>}
     </p>
   )
-  if (!service || stale) return <p>{loadingText}</p>
+  if (!service || stale) return <Loader label={loadingText} className="flex justify-center" />
   return children(service)
 }

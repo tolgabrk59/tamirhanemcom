@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { cleanReferralCode, REFERRAL_MIN, REFERRAL_STORAGE_KEY } from '@/lib/authRules'
 import { token } from '@/lib/mobil'
+import { Loader } from '@/components/shared/Loader'
 
 /** Referral link: keeps the code, lands on the home page and opens the sign-up form with it. */
 export default function ReferralLink() {
@@ -31,8 +32,7 @@ export default function ReferralLink() {
 
   return (
     <div className="min-h-[60vh] flex flex-col items-center justify-center gap-4 p-6">
-      <div className="w-8 h-8 rounded-full border-2 border-brand-500 border-t-transparent animate-spin" aria-hidden />
-      <p className="text-th-fg-sub">Davet kontrol ediliyor...</p>
+      <Loader label="Davet kontrol ediliyor..." />
     </div>
   )
 }

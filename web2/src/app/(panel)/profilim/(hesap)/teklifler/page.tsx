@@ -12,6 +12,7 @@ import { offerDay } from '../../teklifler/OfferInfo'
 import PastOfferCard from './PastOfferCard'
 import PanelPage from '@/components/panel/PanelPage'
 import { useGoBack } from '@/components/panel/useGoBack'
+import { Loader } from '@/components/shared/Loader'
 
 export type OfferRow = {
   id: number
@@ -273,7 +274,7 @@ function Offers({ jwt, history }: { jwt: string; history: boolean }) {
           {history && !loading && !error && teklifler.length > 0 && <button className="min-h-11 lg:min-h-12 underline" disabled={busy}
             onClick={() => setDeleteAllOpen(true)}>Tümünü geçmişten kaldır</button>}
         </div>
-        <p role="status">{busy ? 'Güncelleniyor…' : toast || notice}</p>
+        <p role="status">{busy ? <Loader size="small" label="Güncelleniyor…" status={false} /> : toast || notice}</p>
         {history && ratingsFailed && <p role="alert" className="text-sm lg:text-base text-th-fg-sub">
           Değerlendirme alınamadı. <button type="button" className="min-h-11 lg:min-h-12 underline" onClick={() => retryRatings(n => n + 1)}>Tekrar dene</button>
         </p>}
