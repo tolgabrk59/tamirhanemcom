@@ -150,7 +150,7 @@ export default function Earnings() {
         <section className={cn(panel, 'mx-auto max-w-xl space-y-4 py-10 text-center')}>
           <span aria-hidden className="mx-auto grid size-24 place-items-center rounded-full bg-gradient-to-br from-[#FFD32E] to-[#FFC507] text-mobile-ink"><Hand size={48} /></span>
           <h2>Ödeme Takibi</h2>
-          <p>Komisyon ve hesaplaşma takibi şu anda kapalı. Lead-gen modda randevu başına komisyon alınmıyor — aysonu B2B mutabakat ile fatura kesilecektir.</p>
+          <p>Komisyon ve hesaplaşma takibi şu anda kapalı. Lead-gen modda randevu başına komisyon alınmıyor — ay sonu B2B mutabakat ile fatura kesilecektir.</p>
           <Link href="/isletmem" className={btn}>Ana Sayfaya Dön</Link>
         </section>
       )}

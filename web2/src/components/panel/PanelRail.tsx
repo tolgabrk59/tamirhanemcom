@@ -66,10 +66,11 @@ function Rail() {
                   aria-label={tabLabel(tab.title, i === 1 ? count : 0)}
                   className={cn(button, 'relative', i === 2 ? 'bg-[#5A5A5A] ring-2 ring-[#FFC507]' : selected ? 'bg-white/35' : 'hover:bg-white/20')}
                 >
+                  {/* The assistant shows the short label of the phone bar (MobileTabs.tsx); its full name stays in aria-label. */}
                   {i === 2
                     ? <Image src={ASSISTANT_IMAGE} alt="" width={28} height={28} unoptimized />
                     : <tab.Icon size={20} color={selected ? ACTIVE_ICON : INACTIVE_ICON} />}
-                  <span className={cn('text-[11px] font-semibold leading-none', i === 2 ? 'text-[9px] leading-none whitespace-nowrap text-[#FFC507]' : selected ? 'text-mobile-ink whitespace-nowrap' : 'text-mobile-text whitespace-nowrap')}>{tab.title}</span>
+                  <span className={cn('text-[11px] font-semibold leading-none whitespace-nowrap', i === 2 ? 'text-[#FFC507]' : selected ? 'text-mobile-ink' : 'text-mobile-text')}>{i === 2 ? 'Asistan' : tab.title}</span>
                   {i === 1 && count > 0 && (
                     <TabBadge count={count} className="top-0.5 right-2" />
                   )}

@@ -98,7 +98,8 @@ function Reviews({ id, accountId, card }: { id: number; accountId?: number; card
             <Stars value={Math.round(stats.average)} size={22} />
             <span className="text-sm lg:text-base text-th-fg-sub">{stats.total} Değerlendirme</span>
           </div>
-          <ul className="space-y-2">
+          {/* No review yet: five empty bars say nothing on the wide screen; the phone keeps them as the app does. */}
+          <ul className={cn('space-y-2', !stats.total && 'lg:hidden')}>
             {([5, 4, 3, 2, 1] as const).map(n => (
               <li key={n} className="flex items-center gap-2 text-sm lg:text-base">
                 <span className="flex w-8 shrink-0 items-center gap-1">{n}<Star aria-hidden size={13} className="fill-current text-amber-500" /></span>

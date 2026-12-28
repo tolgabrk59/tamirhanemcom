@@ -120,6 +120,19 @@ test('RequireAccount guest card: sign-in and register open the window; the guest
   const own = guard({}, custom).html
   assert.ok(own.includes('Başlık') && own.includes('Açıklama') && !own.includes('Giriş Gerekli'))
   for (const session of [{ checking: true }, { error: 'x' }, { account: customer }]) assert.ok(!guard(session, custom).html.includes('Başlık'))
+  // From lg the card stands in the middle of the content area, still max-w-xl wide; below lg nothing is added.
+  const classes = (markup, tag) => new RegExp('<' + tag + '[^>]*class="([^"]*)"').exec(markup)[1].split(' ')
+  const centre = ['lg:flex', 'lg:flex-col', 'lg:justify-center', 'lg:min-h-[60dvh]']
+  // The loading and the error states keep the plain box and card: the guest card differs from them only by lg: classes.
+  const plain = guard({ error: 'x' }).html
+  for (const session of [{ checking: true }, { error: 'x' }]) assert.ok(!centre.some(token => classes(guard(session).html, 'div').includes(token)))
+  for (const markup of [html, own]) {
+    const box = classes(markup, 'div'), card = classes(markup, 'section')
+    for (const token of centre) assert.ok(box.includes(token), token)
+    for (const token of ['mx-auto', 'max-w-xl', 'lg:w-full']) assert.ok(card.includes(token), token)
+    assert.deepEqual(box.filter(token => !centre.includes(token)).sort(), classes(plain, 'div').sort(), 'below lg the page box is the old one')
+    assert.deepEqual(card.filter(token => token !== 'lg:w-full'), classes(plain, 'section'), 'below lg the card is the old one')
+  }
 })
 
 test('RequireAccount error card: retry, and a confirmed sign-out that stays on the page', () => {

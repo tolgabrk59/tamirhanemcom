@@ -290,7 +290,7 @@ test('hizmet-sec: band, kept chat, search texts, result headings and the waiting
   assert.match(sec,/<clipPath id="th-slide-oval" clipPathUnits="objectBoundingBox"><path d="M0,0H1V0\.615Q0\.5,0\.654 0,0\.923Z"\/><\/clipPath>/,'the oval mask: flat on top, lower on the left')
   assert.match(sec,/<Star size=\{12\} aria-hidden="true"\/>\{slide\.badge\|\|'Özel Kampanya'\}/,'the star badge with the mobile fallback')
   assert.match(sec,/\{slide\.description\|\|slide\.subtitle\}<\/span>/,'description || subtitle as mobile shows it')
-  assert.match(sec,/className="pointer-events-none absolute inset-x-5 top-\[calc\(100%-\d+px\)\] z-10 flex flex-col items-end gap-1[^"]*sm:relative sm:inset-x-auto sm:top-auto sm:-mt-14 sm:pb-9 md:-mt-16"/,'the text is one absolute column on the phone and the old flow block from sm, on the right, never blocking the picture link')
+  assert.match(sec,/className="pointer-events-none absolute inset-x-5 top-\[calc\(100%-\d+px\)\] z-10 flex flex-col items-end gap-1[^"]*sm:relative sm:inset-x-auto sm:top-auto sm:-mt-14 sm:pb-12 md:-mt-16"/,'the text is one absolute column on the phone and the old flow block from sm, on the right, never blocking the picture link')
   assert.match(sec,/<div className="absolute -bottom-4 right-5 z-10 flex items-center gap-1\.5 rounded-full bg-\[#5A5A5A\]\/60[^"]*sm:bottom-2 sm:z-auto sm:py-1">\s*\{slides\.map\(\(s,i\)=><button[^>]*aria-current=\{index===i\} aria-label=\{i\+1\+'\. duyuru'\} onClick=\{\(\)=>setIndex\(i\)\}>/,'the page indicator at the bottom right, below the box on the phone and bottom-2 from sm, still buttons with their names')
   for(const text of ['onTouchStart={e=>{start.current=e.touches[0].clientX;pause(true)}}','setInterval(()=>{if(!document.hidden)setIndex(i=>(i+1)%slides.length)},5000)','onMouseEnter={()=>pause(true)} onMouseLeave={()=>pause(false)}'])assert.ok(sec.includes(text),'kept: '+text)
   for(const gone of ['from-black/95 via-black/40','md:min-h-96','bg-slate-900'])assert.ok(!sec.includes(gone),'the old dark card is gone: '+gone)
@@ -344,8 +344,12 @@ test('hizmet-sec phone layout: the mobile measures fit the six cards on the firs
   // Long text is cut on the phone, never pushed over the indicator; from sm the two-line clamp stays.
   assert.equal((sec.match(/line-clamp-1 break-words sm:line-clamp-2/g)||[]).length,2,'title and text are one line on the phone, two from sm')
   assert.match(sec,/absolute -bottom-4 right-5 z-10 flex items-center gap-1\.5 rounded-full bg-\[#5A5A5A\]\/60 px-2\.5 sm:bottom-2 sm:z-auto sm:py-1">\s*\{slides\.map\(\(s,i\)=><button[^>]*className="grid h-6 min-w-6 place-items-center"/,'the indicator: 24 px targets, 16 px below the box on the phone, bottom-2 and padded from sm')
+  // From sm the indicator sits inside the section: 24 px targets + sm:py-1 (2 x 4) = 32 px, at sm:bottom-2 (8 px), so it
+  // takes the last 40 px. The text block's bottom padding must be more than that, or the dots cover the description.
+  const textPad=Number(/sm:-mt-14 sm:pb-(\d+) md:-mt-16"/.exec(sec)[1])*4
+  assert.ok(textPad>24+2*4+8,`from sm the text ends above the indicator: padding ${textPad} px, indicator 40 px`)
   // Tablet and desktop keep their measures.
-  for(const kept of ['sm:aspect-[3/2]','sm:relative sm:inset-x-auto sm:top-auto sm:-mt-14 sm:pb-9 md:-mt-16','sm:leading-4','sm:bottom-2 sm:z-auto sm:py-1','sm:mb-4 sm:pt-0','sm:text-xl">Hizmetlerimiz','sm:gap-4','!p-3.5 sm:!p-5','sm:gap-2','size-9 sm:size-10','text-[17px] leading-5 sm:text-2xl','text-[11px] leading-\[13px\] sm:text-sm','min-h-[20.267vw] sm:min-h-28','gap-1 sm:gap-2'])
+  for(const kept of ['sm:aspect-[3/2]','sm:relative sm:inset-x-auto sm:top-auto sm:-mt-14 sm:pb-12 md:-mt-16','sm:leading-4','sm:bottom-2 sm:z-auto sm:py-1','sm:mb-4 sm:pt-0','sm:text-xl">Hizmetlerimiz','sm:gap-4','!p-3.5 sm:!p-5','sm:gap-2','size-9 sm:size-10','text-[17px] leading-5 sm:text-2xl','text-[11px] leading-\[13px\] sm:text-sm','min-h-[20.267vw] sm:min-h-28','gap-1 sm:gap-2'])
     assert.ok(sec.includes(kept),'kept from sm: '+kept)
 })
 test('slider returns only display fields, private directory uses a bounded encoded query',async()=>{

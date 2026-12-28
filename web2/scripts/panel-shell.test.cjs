@@ -155,7 +155,7 @@ test('desktop rail: labels under the icons, w-20 with the content clearing it, d
   assert.match(tabs, /aria-label="Uygulama"/, 'bar nav label (never visible together)')
   assert.match(rail, /data-tour=\{owner \? undefined : tab\.tour\}/, 'the tutorial target is on the rail too')
   assert.match(tabs, /data-tour=\{owner \? undefined : tab\.tour\}/, 'the tutorial target is on the bar too')
-  assert.match(rail, /<tab\.Icon size=\{20\}[^\n]*\n\s*<span className=\{cn\('text-\[11px\] font-semibold leading-none'[^\n]*\{tab\.title\}<\/span>/, 'icon with its label under it')
+  assert.match(rail, /<tab\.Icon size=\{20\}[^\n]*\n\s*<span className=\{cn\('text-\[11px\] font-semibold leading-none whitespace-nowrap'[^\n]*\{i === 2 \? 'Asistan' : tab\.title\}<\/span>/, 'icon with its label under it')
   assert.match(rail, /export const RAIL_WIDTH = 'w-20'/, 'rail width constant lives in the rail')
   assert.doesNotMatch(rail, /from '.\/PanelShell'/, 'no rail → shell import (cycle)')
   assert.doesNotMatch(shell, /RAIL_WIDTH =/, 'the shell no longer defines it')
@@ -402,6 +402,7 @@ test('no panel page pads or narrows itself any more: pt-24, min-h-screen, mt-20 
   assert.match(read(srcPath('src/components/account/AccountPage.tsx')), /<PanelPage variant="list" className=\{cn\('space-y-5', className\)\}>/)
   // P06: the guest state of the questions pages lives in RequireAccount.
   assert.match(read(srcPath('src/components/panel/RequireAccount.tsx')), /<PanelPage variant="list" className="space-y-3">/)
+  assert.match(read(srcPath('src/components/panel/RequireAccount.tsx')), /<PanelPage variant="list" className="space-y-3 lg:flex lg:flex-col lg:justify-center lg:min-h-\[60dvh\]">/, 'the guest card: the same page box, centred from lg')
   const chat = read(srcPath('src/components/AssistantChat.tsx'))
   assert.match(chat, /return compact \? body : <PanelPage variant="list">\{body\}<\/PanelPage>/)
   assert.match(chat, /<div className=\{compact\?'space-y-3':'space-y-4'\}>/, 'the compact chat keeps its classes')
@@ -824,6 +825,13 @@ test('rail: brand logo, robot and the count in the link name; the bar fallback h
   assert.deepEqual(w.r.find(node => node.type === 'img').map(node => [node.props.src, node.props.alt]), [['/brand-logo.png', 'TamirHanem'], ['/testbott.webp', '']])
   assert.equal(w.label('/profilim/randevular'), 'Randevular, 2 işlem bekliyor')
   assert.equal(w.label('/asistan'), 'TamirAsistan')
+  // The 64 px button cannot hold "TamirAsistan": the rail shows the phone bar's short label, in the size of the other tabs.
+  const shown = href => w.r.find((node, parents) => node.type === 'span' && /\bfont-semibold\b/.test(node.props.className || '') && parents.some(parent => parent.type === 'a' && parent.props.href === href))
+  assert.deepEqual(shown('/asistan').map(node => w.r.text(node)), ['Asistan'])
+  assert.deepEqual(shown('/firsatlar').map(node => w.r.text(node)), ['Fırsatlar'], 'the other tabs keep their title')
+  const size = href => shown(href)[0].props.className.split(' ').filter(name => /^text-\[\d+px\]$/.test(name))
+  assert.deepEqual([size('/asistan'), size('/firsatlar')], [['text-[11px]'], ['text-[11px]']])
+  assert.ok(shown('/asistan')[0].props.className.split(' ').includes('text-[#FFC507]'), 'the assistant label stays yellow')
   assert.match(read(srcPath('src/components/panel/PanelNav.tsx')), /fallback=\{<div aria-hidden className="[^"]*h-\[65px\] rounded-t-\[20px\] bg-gradient-to-r /)
 })
 

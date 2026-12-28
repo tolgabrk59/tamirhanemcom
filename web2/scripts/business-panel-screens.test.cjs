@@ -935,6 +935,8 @@ async function reviewPage(t, { reviews = [], service = {}, fail } = {}) {
   })
   return Object.assign(w, screenTools(w), { state })
 }
+/** The five-row distribution list of the rating summary. */
+const bars = w => w.r.find((node, parents) => node.type === 'ul' && parents.some(parent => parent.props['aria-label'] === 'Puan özeti'))[0]
 
 test('E37-02 the business card; without the record only the card is missing', async t => {
   const w = await reviewPage(t, { reviews: [review(1, '2026-12-19T09:00:00.000Z')], service: { location: '' } })
@@ -952,6 +954,7 @@ test('E37-03/04/05/07 summary and cards: average, bars, avatar or letter, time, 
   ] })
   assert.match(w.r.text(w.label('Puan özeti')[0]), /^4,33 Değerlendirme5\(1\)4\(2\)3\(0\)/)
   assert.match(w.r.find(node => node.props.style?.width)[1].props.style.width, /^66\.6/)
+  assert.equal(bars(w).props.className, 'space-y-2', 'with reviews the bars are shown at every width')
   const cards = w.r.find(node => node.type === 'article')
   assert.match(w.r.text(cards[0]), /^İismail kaya19\.12\.2026 14:055\/5Yorum 1/)
   assert.match(w.r.text(cards[1]), /^KKullanıcı/)
@@ -965,6 +968,9 @@ test('E37-03/04/05/07 summary and cards: average, bars, avatar or letter, time, 
 test('E37-06 empty keeps the summary; a failed read ends the loading and Tekrar Dene reads again', async t => {
   const w = await reviewPage(t)
   assert.ok(w.has('0,00 Değerlendirme') && w.has('Henüz Değerlendirme YokMüşterilerinizden ilk değerlendirmeyi almak için onaylanmış randevular tamamlanmalıdır.'))
+  // Five empty bars are hidden from lg only: the phone and the tablet keep the list as the app draws it.
+  assert.deepEqual(bars(w).props.className.split(' '), ['space-y-2', 'lg:hidden'])
+  assert.match(w.r.text(bars(w)), /^5\(0\)4\(0\)3\(0\)2\(0\)1\(0\)$/)
   const failed = await reviewPage(t, { reviews: [review(1, '2026-12-19T09:00:00.000Z')], fail: /^business-reviews/ })
   assert.ok(failed.has('Sunucu hatası') && !failed.has('yükleniyor') && !failed.has('Henüz Değerlendirme Yok'))
   failed.state.fail = null

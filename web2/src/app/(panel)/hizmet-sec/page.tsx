@@ -67,7 +67,7 @@ function Slider(){
         <span className="absolute inset-0 bg-gradient-to-t from-[#5A5A5A]/30 to-transparent"/>
       </Link>:<Loader2 className="animate-spin" aria-label="Duyurular yükleniyor"/>}
     </div>
-    {slide && <div key={index} className="pointer-events-none absolute inset-x-5 top-[calc(100%-76px)] z-10 flex flex-col items-end gap-1 sm:relative sm:inset-x-auto sm:top-auto sm:-mt-14 sm:pb-9 md:-mt-16">
+    {slide && <div key={index} className="pointer-events-none absolute inset-x-5 top-[calc(100%-76px)] z-10 flex flex-col items-end gap-1 sm:relative sm:inset-x-auto sm:top-auto sm:-mt-14 sm:pb-12 md:-mt-16">
       <span className="inline-flex max-w-full items-center gap-1 rounded-2xl border-[1.5px] border-[#FFC507] bg-white px-2.5 py-1 text-[9px] font-bold leading-3 tracking-[0.3px] text-[#FFC507] sm:leading-4 dark:bg-th-bg dark:text-brand-500"><Star size={12} aria-hidden="true"/>{slide.badge||'Özel Kampanya'}</span>
       <strong className="max-w-full text-center text-sm lg:text-base font-bold leading-[18px] text-[#5A5A5A] line-clamp-1 break-words sm:line-clamp-2 dark:text-th-fg">{slide.title}</strong>
       <span className="max-w-full text-right text-[11px] font-medium leading-[15px] text-[#7A7A7A] line-clamp-1 break-words sm:line-clamp-2 dark:text-th-fg-sub">{slide.description||slide.subtitle}</span>

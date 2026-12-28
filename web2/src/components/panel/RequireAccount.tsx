@@ -25,8 +25,9 @@ export default function RequireAccount({ guest, children }: { guest?: ReactNode;
 
 export function LoginRequired({ title = LOGIN_REQUIRED.title, message = 'Bu sayfayı görmek için giriş yapın.' }: { title?: string; message?: string }) {
   return (
-    <PanelPage variant="list" className="space-y-3">
-      <section className={card}>
+    // From lg the card stands in the middle of the content area; in a flex column it needs its own width to stay max-w-xl.
+    <PanelPage variant="list" className="space-y-3 lg:flex lg:flex-col lg:justify-center lg:min-h-[60dvh]">
+      <section className={cn(card, 'lg:w-full')}>
         <h1 className="text-xl font-bold text-th-fg">{title}</h1>
         <p className="text-sm text-th-fg-sub">{message}</p>
         <div className="flex flex-wrap justify-center gap-3 pt-2">
