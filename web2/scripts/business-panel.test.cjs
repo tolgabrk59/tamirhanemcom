@@ -7,7 +7,7 @@ new Function('exports',code)(out)
 const pastCode=ts.transpileModule(require('fs').readFileSync('src/lib/pastOffer.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText
 const past={}
 new Function('exports',pastCode)(past)
-const {setupSteps,setupMissing,hasPrice,hasHours,dayRange,startOptions,endOptions,nextDays,groupBlocks,blockLabel,staffPayload,staffSummary,deleteWarning,flowCounts,periodEarned,ratingValues,ratingDistribution,reviewerName,unansweredCount,panelWarnings,todayHours,listVisits}=out
+const {setupSteps,setupMissing,hasPrice,hasHours,dayRange,startOptions,endOptions,nextDays,groupBlocks,blockLabel,staffPayload,staffSummary,deleteWarning,flowCounts,periodEarned,ratingValues,ratingDistribution,reviewerName,unansweredCount,panelWarnings,todayHours,weekSummary,listVisits}=out
 const now=new Date(2026,11,18,12,0,0)
 const offer={id:1,serviceId:701,status:'Onaylandı',offerPrice:150,primary:{date:'2026-12-18',timeSlot:'10:00-11:00'}}
 const cutoff=Date.parse('2026-12-18T11:00:00+03:00')
@@ -191,6 +191,24 @@ test('today hours text',()=>{
   assert.equal(todayHours(ready,now),'Tanımlı değil')
   assert.equal(todayHours(ready,new Date(2026,11,21)),'09:00–18:00')
   assert.equal(todayHours({working_hours:{friday:{closed:true}}},now),'Bugün kapalı')
+})
+
+test('P21-8 the week summary: normal, overnight, 24/7, closed and bad hours',()=>{
+  const LABELS={monday:'Pazartesi',tuesday:'Salı',wednesday:'Çarşamba',thursday:'Perşembe',friday:'Cuma',saturday:'Cumartesi',sunday:'Pazar'}
+  const week=(patch={})=>Object.entries(LABELS).map(([key,label])=>({key,label,open:'09:00',close:'18:00',closed:key==='sunday',...patch[key]}))
+  const friday=patch=>weekSummary(week({friday:patch}),false,now) // now is a Friday
+  assert.deepEqual(friday({}),{today:'Açık, 09:00 – 18:00',openDays:6,total:'54 saat',closedDays:'Pazar',missing:''})
+  assert.equal(weekSummary(week(),false,new Date(2026,11,20)).today,'Kapalı','Sunday')
+  assert.deepEqual(friday({open:'22:00',close:'01:00'}),{today:'Açık, 22:00 – 01:00 (ertesi gün)',openDays:6,total:'48 saat',closedDays:'Pazar',missing:''})
+  assert.deepEqual([friday({open:'18:00',close:'00:00'}).total,friday({close:'18:30'}).total],['51 saat','54 saat 30 dk'])
+  assert.deepEqual(weekSummary(week(),true,now),{today:'Açık, 24 saat',openDays:7,total:'168 saat',closedDays:'Yok',missing:''})
+  assert.deepEqual(friday({closed:true}),{today:'Kapalı',openDays:5,total:'45 saat',closedDays:'Cuma, Pazar',missing:''})
+  for(const bad of [{open:''},{close:''},{open:'25:00'},{open:'09:75'},{open:'18:00'}])
+    assert.deepEqual(friday(bad),{today:'Açık, saat geçersiz',openDays:6,total:'45 saat',closedDays:'Pazar',missing:'Cuma'},JSON.stringify(bad))
+  assert.equal(weekSummary(week({sunday:{open:'',close:''}}),false,now).missing,'','hours of a closed day do not matter')
+  const shut=weekSummary(week().map(day=>({...day,closed:true})),false,now)
+  assert.deepEqual([shut.today,shut.openDays,shut.total,shut.closedDays.split(', ').length],['Kapalı',0,'0 saat',7])
+  assert.equal(weekSummary(week({sunday:{closed:false}}),false,now).closedDays,'Yok')
 })
 
 test('owner flow merges blocks and latest activity, excluding hidden and unassigned visits',()=>{

@@ -341,6 +341,30 @@ export function todayHours(s: Service | null | undefined, now: Date) {
   return g.open && g.close ? String(g.open).slice(0, 5) + '–' + String(g.close).slice(0, 5) : 'Tanımlı değil'
 }
 
+/** Minutes from opening to closing, past midnight included; null when an hour is empty, not a time of day, or both are equal
+ * (the cases businessRules.ts workingHoursPayload refuses). */
+function openMinutes(open: string, close: string) {
+  if (![open, close].every(time => /^([01]\d|2[0-3]):[0-5]\d$/.test(time)) || open === close) return null
+  return (minutes(close) - minutes(open) + 1440) % 1440
+}
+/** The short "Haftalık özet" of the working hours form, from what is typed now. A day with bad hours is still an open day; it adds no time. */
+export function weekSummary(week: { key: string; label: string; open: string; close: string; closed: boolean }[], always: boolean, now: Date) {
+  if (always) return { today: 'Açık, 24 saat', openDays: 7, total: '168 saat', closedDays: 'Yok', missing: '' }
+  const open = week.filter(day => !day.closed)
+  const lengths = open.map(day => openMinutes(day.open, day.close))
+  const sum = lengths.reduce<number>((all, length) => all + (length ?? 0), 0)
+  const day = week.find(entry => entry.key === DAY_KEYS[now.getDay()])
+  const length = day && !day.closed ? openMinutes(day.open, day.close) : null
+  return {
+    today: !day || day.closed ? 'Kapalı' : length == null ? 'Açık, saat geçersiz'
+      : 'Açık, ' + day.open + ' – ' + day.close + (minutes(day.close) < minutes(day.open) ? ' (ertesi gün)' : ''),
+    openDays: open.length,
+    total: Math.floor(sum / 60) + ' saat' + (sum % 60 ? ' ' + sum % 60 + ' dk' : ''),
+    closedDays: week.filter(entry => entry.closed).map(entry => entry.label).join(', ') || 'Yok',
+    missing: open.filter((_, i) => lengths[i] == null).map(entry => entry.label).join(', '),
+  }
+}
+
 
 const historyStatuses = new Set(['Onaylandı', 'Tamamlandı', 'İşlem Başladı', 'Araç Hazır',
   'Tamamlama Bekleniyor', 'Kullanıcı Gelmedi', 'Ödeme Bekliyor', 'İptal', 'Reddedildi'])

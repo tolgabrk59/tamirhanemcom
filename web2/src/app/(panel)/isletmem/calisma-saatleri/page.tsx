@@ -5,6 +5,7 @@ import { CircleAlert, CircleCheck, Copy } from 'lucide-react'
 import { useGoBack } from '@/components/panel/useGoBack'
 import { workingHoursPayload } from '@/lib/businessRules'
 import { field, mobileButton as btn, panel } from '@/lib/mobil'
+import { weekSummary } from '@/lib/panelRules'
 import { cn } from '@/lib/utils'
 import { BusinessPage, DAYS, ServiceGate, useBusiness, useRouteData, type BusinessService } from '../BusinessProvider'
 import Switch from '../servis-bilgileri/Switch'
@@ -48,6 +49,7 @@ function WorkingHours({ data }: { data: BusinessService }) {
   } catch (err) {
     error = (err as Error).message
   }
+  const summary = weekSummary(week, always, new Date())
   const time = cn(field, 'min-h-11 lg:min-h-12 flex-1 px-1 py-2 text-center text-base max-md:[&::-webkit-calendar-picker-indicator]:hidden lg:text-base')
   return (
     <div className="gap-6 lg:grid lg:grid-cols-[minmax(0,42rem)_minmax(0,1fr)] lg:items-start">
@@ -111,16 +113,21 @@ function WorkingHours({ data }: { data: BusinessService }) {
       </form>
       <section aria-labelledby="week-summary" className={cn(panel, 'hidden lg:sticky lg:top-6 lg:block lg:p-5')}>
         <h2 id="week-summary">Haftalık özet</h2>
-        {always ? <p>Her gün 24 saat açık</p> : (
-          <dl className="space-y-2 text-sm lg:text-base">
-            {week.map(({ key, label, closed, open, close }) => (
-              <div key={key} className="flex justify-between gap-3">
-                <dt>{label}</dt>
-                <dd className="font-semibold">{closed ? 'Kapalı' : (open || '--:--') + ' – ' + (close || '--:--')}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
+        {/* Below xl the card is ~200px wide: label over value, or the day names spill out. */}
+        <dl className="space-y-2 text-sm lg:text-base">
+          {[
+            ['Bugün', summary.today],
+            ['Açık gün', summary.openDays + ' gün'],
+            ['Haftalık toplam', summary.total],
+            ['Kapalı günler', summary.closedDays],
+          ].map(([label, value]) => (
+            <div key={label} className="xl:flex xl:justify-between xl:gap-3">
+              <dt className="xl:shrink-0">{label}</dt>
+              <dd className="font-semibold xl:text-right">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        {summary.missing && <p className="text-sm">Saati eksik veya hatalı, toplama katılmadı: {summary.missing}</p>}
       </section>
     </div>
   )
