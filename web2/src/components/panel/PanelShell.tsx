@@ -54,9 +54,12 @@ function PanelFooter() {
         <Link href={SUPPORT.wrongPark} prefetch={false} className="hover:text-th-fg-sub transition-colors">Hatalı Park Bildirimi</Link>
         <Link href={SUPPORT.report} prefetch={false} className="hover:text-th-fg-sub transition-colors">Hata Bildir</Link>
       </nav>
-      <p>{COMPANY.name}</p>
-      <p className="text-[10px]">{COMPANY.registry}</p>
-      <p>&copy; <CopyrightYear initialYear={new Date().getFullYear()} /> Next AI Teknoloji · TamirHanem. Tüm hakları saklıdır.</p>
+      {/* Below xl three lines, as before. From xl one: name · registry · copyright; the dots are drawn, not text. Not from lg: the line needs about 1048 px and wrapped behind a dot. */}
+      <div className="space-y-2 xl:flex xl:flex-wrap xl:items-baseline xl:justify-center xl:gap-x-2 xl:gap-y-1 xl:space-y-0">
+        <p>{COMPANY.name}</p>
+        <p className="text-[10px] xl:before:mr-2 xl:before:content-['·']">{COMPANY.registry}</p>
+        <p className="xl:before:mr-2 xl:before:content-['·']">&copy; <CopyrightYear initialYear={new Date().getFullYear()} /> Next AI Teknoloji · TamirHanem. Tüm hakları saklıdır.</p>
+      </div>
     </footer>
   )
 }

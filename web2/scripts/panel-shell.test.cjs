@@ -280,6 +280,25 @@ test('support ways (WhatsApp, Hata Bildir, Hatalı Park) come from one shared co
   assert.match(shell, /<Link href=\{SUPPORT\.report\}[^>]*>Hata Bildir<\/Link>/)
 })
 
+test('P20-9 the panel footer from xl: three rows (legal links, support links, company · registry · copyright); below xl the five lines stay', () => {
+  const shell = read(srcPath('src/components/panel/PanelShell.tsx'))
+  const footer = shell.slice(shell.indexOf('<footer'), shell.indexOf('</footer>'))
+  // The rows of the footer box: two navigations and the one box of the three lines.
+  assert.match(footer, /^<footer className="[^"]* text-center space-y-2 text-\[11px\] text-th-fg-muted">\s*<nav aria-label="Yasal">[\s\S]*?<\/nav>\s*<nav aria-label="Destek"[\s\S]*?<\/nav>\s*\{\/\*[^\n]*\*\/\}\s*<div className="([^"]*)">\s*<p>\{COMPANY\.name\}<\/p>\s*<p className="text-\[10px\] ([^"]*)">\{COMPANY\.registry\}<\/p>\s*<p className="([^"]*)">&copy; <CopyrightYear initialYear=\{new Date\(\)\.getFullYear\(\)\} \/> Next AI Teknoloji · TamirHanem\. Tüm hakları saklıdır\.<\/p>\s*<\/div>\s*$/, 'every text, link list and the year stay, in the same order')
+  const [, box, registry, copyright] = /<div className="([^"]*)">\s*<p>\{COMPANY\.name\}<\/p>\s*<p className="text-\[10px\] ([^"]*)">[^\n]*\n\s*<p className="([^"]*)">&copy;/.exec(footer)
+  // Below xl the box only repeats the footer's own gap (space-y-2), so the three lines stand as they did. Not from lg: the
+  // one line needs about 1048 px and the content is narrower than that until about 1176 px, where it wrapped behind a dot.
+  assert.deepEqual(box.split(' ').filter(name => !name.startsWith('xl:')), ['space-y-2'])
+  for (const token of ['xl:flex', 'xl:flex-wrap', 'xl:justify-center', 'xl:space-y-0']) assert.ok(box.split(' ').includes(token), token)
+  // The dots between the parts are drawn from xl only and are no text: nothing is added to what a reader hears or a test reads.
+  for (const classes of [registry, copyright]) assert.deepEqual(classes.split(' '), ['xl:before:mr-2', "xl:before:content-['·']"])
+  // Nothing of the one line starts at a narrower width: between 1024 and 1279 px the three lines stay.
+  for (const classes of [box, registry, copyright]) assert.doesNotMatch(classes, /(^| )(sm|md|lg):/)
+  assert.equal(footer.split('<p').length - 1, 3, 'three lines of text')
+  assert.equal(footer.split('<PublicSiteLink />').length - 1, 1)
+  assert.equal(footer.split('LEGAL_LINKS.map').length - 1, 1)
+})
+
 test('the panel home shows the charging stations where the mobile home does: after the favourites, before the invitation', () => {
   const home = read(path.join(APP, '(panel)', 'oto-yikama', 'page.tsx'))
   assert.match(home, /<Favorites [^\n]*\n\s*<ChargingStations [^\n]*\n\s*<ReferralCard /)
