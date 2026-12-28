@@ -322,6 +322,87 @@ test('E15-01 E15-05 E15-09: fifteen closed cards, counted like mobile; choosing 
   assert.deepEqual([w.has('3 hizmet seçili'), w.writes], [true, []])
 })
 
+// P20-7: from lg the cards stand under "Kayıtlı hizmetler" and "Eklenebilecek hizmetler"; the part follows the saved
+// prices, never the tick of this visit. Below lg (and before the width is read) there is no heading and the catalogue order.
+test('P20-7 from lg two headings by the saved prices; a ticked card keeps its place and moves up once its price is saved; below lg nothing changes', async t => {
+  // "Kayıtlı", not "Seçili": the subtitle counts the ticked cards too ("3 hizmet seçili"), the first part holds the saved ones only.
+  const TITLES = ['Kayıtlı hizmetler', 'Eklenebilecek hizmetler']
+  // The cards brought back on the screen: the id asked from the document and what scrollIntoView was given.
+  const watch = w => { const scrolls = []; w.document.getElementById = id => ({ scrollIntoView: how => scrolls.push([id, how]) }); return scrolls }
+  const NEAREST = { block: 'nearest', behavior: 'instant' }
+  // What is drawn, in the order it is read: the two headings and the name of each card.
+  const drawn = w => w.r.find(node => (node.type === 'h2' && TITLES.includes(w.r.text(node))) || (node.type === 'section' && 'aria-label' in node.props))
+    .map(node => node.type === 'h2' ? '# ' + w.r.text(node) : node.props['aria-label'])
+  const phone = await open(PRICES)
+  /** The name of a card -> its key in the catalogue. */
+  const keys = Object.fromEntries(Object.entries(phone.r.load(srcPath('src/lib/washCatalog.ts')).SERVICE_LABELS).map(([key, name]) => [name, key]))
+  const names = Object.keys(keys)
+  assert.deepEqual(drawn(phone), names, 'below lg: no heading, the catalogue order')
+  const savedNames = names.filter(name => /araç tipinde fiyat girildi/.test(phone.r.text(card(phone, name))))
+  assert.ok(savedNames.length > 0 && savedNames.length < names.length, 'the record has both kinds')
+  const rest = names.filter(name => !savedNames.includes(name))
+
+  const queries = []
+  globalThis.matchMedia = query => { queries.push(query); return { matches: true, addEventListener() {}, removeEventListener() {} } }
+  t.after(() => { delete globalThis.matchMedia })
+  const w = await open(PRICES)
+  const scrolls = watch(w)
+  assert.deepEqual(queries, ['(min-width: 1024px)'])
+  assert.deepEqual(drawn(w), ['# ' + TITLES[0], ...savedNames, '# ' + TITLES[1], ...rest], 'from lg: the saved ones, then the rest, each part in the catalogue order')
+  const headings = w.r.find(node => node.type === 'h2' && TITLES.includes(w.r.text(node)))
+  assert.ok(headings.every(node => node.props.className.split(' ').includes('md:col-span-2')), 'a heading takes the whole row of the grid')
+  assert.equal(new Set(headings.map(node => node.parents.at(-1))).size, 1, 'one grid holds both parts: a card changes part without being drawn again')
+  assert.ok(!w.r.find(node => /(^|\s|:)order-/.test(node.props.className || '')).length, 'no CSS order: the keyboard follows the screen')
+  // Ticked only: selected and open, but still under "Eklenebilecek hizmetler", at its place.
+  const moved = rest[1]
+  await press(w, moved)
+  assert.match(w.r.text(card(w, moved)), /Fiyat girilmemiş/)
+  await press(w, moved)
+  assert.equal(card(w, moved).props['aria-expanded'], true)
+  assert.deepEqual(drawn(w), ['# ' + TITLES[0], ...savedNames, '# ' + TITLES[1], ...rest], 'a tick moves nothing')
+  assert.deepEqual(scrolls, [], 'the first load, a tick and an opened card scroll nothing')
+  // Its price saved: it moves up, into the catalogue order of the saved part, and stays open.
+  await w.click(moved + ', SUV: Fiyat Ekle')
+  await w.fill('price', '350')
+  await w.submit()
+  assert.equal(w.sheet(), undefined, 'the window closed')
+  const after = names.filter(name => savedNames.includes(name) || name === moved)
+  assert.deepEqual(drawn(w), ['# ' + TITLES[0], ...after, '# ' + TITLES[1], ...rest.filter(name => name !== moved)])
+  assert.equal(card(w, moved).props['aria-expanded'], true, 'the open card stays open')
+  // The card that changed part is brought back, once, as little as needed and without a smooth scroll; nothing else is.
+  assert.deepEqual(scrolls, [['service-' + keys[moved], NEAREST]])
+  assert.equal(w.r.find(node => node.type === 'section' && node.props['aria-label'] === moved)[0].props.id, 'service-' + keys[moved], 'the id asked for is the id of the card')
+  // A second price on the same card: it stays in its part, nothing scrolls.
+  await w.click(moved + ', Pickup: Fiyat Ekle')
+  await w.fill('price', '400')
+  await w.submit()
+  assert.equal(scrolls.length, 1, 'a save that leaves the card in its part scrolls nothing')
+  // Removed: back under the second heading, and brought back there.
+  await w.fill(moved, false)
+  await w.click('Kaldır')
+  assert.deepEqual(drawn(w), ['# ' + TITLES[0], ...savedNames, '# ' + TITLES[1], ...rest])
+  assert.deepEqual(scrolls.slice(1), [['service-' + keys[moved], NEAREST]], 'the removed card is brought back as well')
+
+  // Below lg the same save moves no card and scrolls nothing.
+  delete globalThis.matchMedia
+  const small = await open(PRICES)
+  const quiet = watch(small)
+  await press(small, moved)
+  await press(small, moved)
+  await small.click(moved + ', SUV: Fiyat Ekle')
+  await small.fill('price', '350')
+  await small.submit()
+  assert.equal(small.sheet(), undefined)
+  assert.deepEqual([drawn(small), quiet], [names, []], 'below lg: the catalogue order and no scroll')
+  globalThis.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} })
+
+  // An empty part has no heading.
+  const none = await open(PRICES, { records: { 12: { car_wash_pricing: {} } } })
+  assert.deepEqual(drawn(none), ['# ' + TITLES[1], ...names])
+  const all = await open(PRICES, { records: { 12: { car_wash_pricing: Object.fromEntries(Object.keys(none.r.load(srcPath('src/lib/washCatalog.ts')).SERVICE_LABELS).map(key => [key, { otomobil: row(100) }])) } } })
+  assert.deepEqual(drawn(all), ['# ' + TITLES[0], ...names])
+})
+
 test('E15-02 E15-03: four vehicles; the window cleans the text and sends the whole price object once', async () => {
   const w = await open(PRICES)
   await press(w, 'Dış Yıkama')

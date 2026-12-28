@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import {
   Armchair, BriefcaseMedical, Car, Check, ChevronDown, CircleDot, CirclePlus, Clock, Cog, Copy, Droplet, Droplets, Flashlight, Info, Layers, Leaf, Palette, PanelTop,
   ShieldCheck, Sparkles, Wand2, type LucideIcon,
@@ -27,6 +27,23 @@ const changed = (set: Set<string>, key: string, add: boolean) => {
   return next
 }
 type Edit = { key: string; type: string; vehicle: string; emoji: string; price: string; duration: string }
+const KEYS = Object.keys(SERVICE_LABELS)
+
+/** From lg the services stand under two headings. Read after mount: the server knows no viewport, so the first paint is the phone order. */
+function useWide() {
+  const [wide, setWide] = useState(false)
+  useEffect(() => {
+    if (typeof matchMedia !== 'function') return
+    const query = matchMedia('(min-width: 1024px)')
+    const update = () => setWide(query.matches)
+    update()
+    // Safari before 14 has no addEventListener on a MediaQueryList: the first reading stays.
+    if (typeof query.addEventListener !== 'function') return
+    query.addEventListener('change', update)
+    return () => query.removeEventListener('change', update)
+  }, [])
+  return wide
+}
 
 export default function Prices() {
   useRouteData()
@@ -40,10 +57,39 @@ export default function Prices() {
   const [problem, setProblem] = useState('')
   const current = service?.car_wash_pricing
   const priced = (key: string) => TYPES.filter(type => Number(current?.[key]?.[type]?.price) > 0).length
-  const isSelected = (key: string) => added.has(key) || priced(key) > 0 || TYPES.some(type => current?.[key]?.[type]?.active)
-  const count = Object.keys(SERVICE_LABELS).filter(isSelected).length
+  /** In the saved prices; a service only ticked on this visit is not. */
+  const saved = (key: string) => priced(key) > 0 || TYPES.some(type => current?.[key]?.[type]?.active)
+  const isSelected = (key: string) => added.has(key) || saved(key)
+  const count = KEYS.filter(isSelected).length
+  // From lg: the saved services first, then the rest, each part in the catalogue order and under its heading. The part
+  // follows the saved data alone, so a card that is only ticked keeps its place and moves up once its price is saved.
+  // The cards are one keyed list in one grid, drawn in the order they are read: a card that changes part is moved, not
+  // drawn again (its open state, the focus and the window stay), and the keyboard order is the order on the screen.
+  const wide = useWide()
+  const parts = wide ? [KEYS.filter(saved), KEYS.filter(key => !saved(key))] : [KEYS]
+  /** The heading drawn before the first card of its part; an empty part has none. */
+  const headings: Record<string, string> = {}
+  if (wide) ['Kayıtlı hizmetler', 'Eklenebilecek hizmetler'].forEach((title, i) => { if (parts[i].length) headings[parts[i][0]] = title })
   // The whole price object is sent: save() keeps the lock until it has been read again.
   const send = (car_wash_pricing: Pricing) => save('services/' + s.id, 'PUT', { data: { car_wash_pricing } })
+  /** The card whose save has just been read again, with the part it stood in before. */
+  const sent = useRef<{ key: string; was: boolean } | null>(null)
+  /** Sends the prices after a change of one card (its price saved, the service removed) and remembers that card for the effect below. */
+  async function sendCard(key: string, pricing: Pricing) {
+    const was = saved(key)
+    if (!await send(pricing)) return false
+    sent.current = { key, was }
+    return true
+  }
+  // From lg a card that changed part may have left the screen: it is brought back, as little as needed. Only the card of
+  // the last save, in the first paint after it: the first load and a change of the width move nothing. 'instant', because
+  // the page scrolls smoothly (globals.css) and 'auto' would follow that, also for a user who asked for less motion.
+  // The focus is not touched.
+  useEffect(() => {
+    const card = sent.current
+    sent.current = null
+    if (card && wide && saved(card.key) !== card.was) document.getElementById('service-' + card.key)?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+  })
   const choose = (key: string) => setAdded(old => changed(old, key, true))
 
   function askRemove(key: string) {
@@ -52,7 +98,7 @@ export default function Prices() {
       message: `"${SERVICE_LABELS[key]}" hizmetini kaldırmak istediğinize emin misiniz? Bu hizmet için girilen tüm fiyatlar silinecek.`,
       buttons: [{ text: 'İptal', style: 'cancel' }, {
         text: 'Kaldır', style: 'destructive', onPress: async () => {
-          if (current?.[key] && !await send(pricingWithout(current, key))) return
+          if (current?.[key] && !await sendCard(key, pricingWithout(current, key))) return
           setAdded(old => changed(old, key, false))
           setExpanded(old => changed(old, key, false))
         },
@@ -84,7 +130,7 @@ export default function Prices() {
     if (amount === null) return setProblem('Geçerli bir fiyat girin (örn. 500 veya 1.500,50). Ondalık için virgül kullanın; eksi işareti kullanılamaz.')
     setProblem('')
     const draft = { price: String(amount), duration: String(parseInt(duration, 10) || 30) }
-    if (!await send(editedPricing(current, { [type + '.' + key]: draft }, SERVICE_LABELS))) return setFailed(true)
+    if (!await sendCard(key, editedPricing(current, { [type + '.' + key]: draft }, SERVICE_LABELS))) return setFailed(true)
     // A price of 0 does not close the card during this visit.
     choose(key)
     setEdit(null)
@@ -103,11 +149,14 @@ export default function Prices() {
           <span>Sunmak istediğiniz hizmetleri seçin ve her araç tipi için fiyat belirleyin. Hizmeti eklemek için tıklayın. Fiyat girilen hizmetler müşterilere gösterilir.</span>
         </div>
         <div className="grid items-start gap-3 md:grid-cols-2">
-          {Object.entries(SERVICE_LABELS).map(([key, label]) => {
+          {parts.flat().map(key => {
+            const label = SERVICE_LABELS[key]
             const selected = isSelected(key), open = selected && expanded.has(key), prices = priced(key)
             const Icon = ICONS[key] ?? Car
             return (
-              <section key={key} aria-label={label} className={cn(panel, 'space-y-0 p-2', selected && 'border-mobile-brand dark:border-mobile-brand')}>
+              <Fragment key={key}>
+              {headings[key] && <h2 className="md:col-span-2 [&:not(:first-child)]:pt-2">{headings[key]}</h2>}
+              <section id={'service-' + key} aria-label={label} className={cn(panel, 'space-y-0 p-2', selected && 'border-mobile-brand dark:border-mobile-brand')}>
                 <div className="flex items-center">
                   <label className="grid size-11 shrink-0 cursor-pointer place-items-center">
                     <input type="checkbox" aria-label={label} checked={selected} disabled={busy} className="!m-0 size-5 accent-mobile-brand"
@@ -134,9 +183,9 @@ export default function Prices() {
                     </button>
                     <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
                       {VEHICLES.map(([type, vehicle, emoji]) => {
-                        const saved = current?.[key]?.[type]
-                        const price = Number(saved?.price) || 0
-                        const duration = saved?.duration || 30
+                        const cell = current?.[key]?.[type]
+                        const price = Number(cell?.price) || 0
+                        const duration = cell?.duration || 30
                         return (
                           <button key={type} type="button" disabled={busy}
                             aria-label={`${label}, ${vehicle}: ${price > 0 ? `${formatMoney(price)}, ${duration} dk` : 'Fiyat Ekle'}`}
@@ -154,6 +203,7 @@ export default function Prices() {
                   </div>
                 )}
               </section>
+              </Fragment>
             )
           })}
         </div>
