@@ -26,7 +26,7 @@ import {
   Map as MapIcon,
   Heart,
   Navigation,
-} from 'lucide-react'
+} from '@/components/icons'
 import Image from 'next/image'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import { cn } from '@/lib/utils'

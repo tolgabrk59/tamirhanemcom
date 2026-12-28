@@ -9,7 +9,7 @@ import {
   Lightbulb,
   HelpCircle,
   Calendar,
-} from 'lucide-react'
+} from '@/components/icons'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import HScroll from '@/components/shared/HScroll'
 import { cn } from '@/lib/utils'

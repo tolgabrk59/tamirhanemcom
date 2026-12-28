@@ -27,7 +27,7 @@ function load(file, mocks, globals = {}) {
   const code = ts.transpileModule(read(file), {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
   }).outputText
-  new Function('exports', 'require', ...Object.keys(globals), code)(out, name => name in mocks ? mocks[name] : require(name), ...Object.values(globals))
+  new Function('exports', 'require', ...Object.keys(globals), code)(out, name => name in mocks ? mocks[name] : name === '@/components/icons' ? require('./_icons.cjs') : require(name), ...Object.values(globals))
   return out.default ?? out
 }
 

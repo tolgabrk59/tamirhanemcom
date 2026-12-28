@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useLayoutEffect, useRef, useCallback, type ReactNode } from 'react'
-import { Cake, ChevronDown, Eye, EyeOff, Lock, MapPin, Pencil, Save, CheckCircle, XCircle, ShieldCheck, UserCog } from 'lucide-react'
+import { Cake, ChevronDown, Eye, EyeOff, Lock, MapPin, Pencil, Save, CheckCircle, XCircle, ShieldCheck, UserCog } from '@/components/icons'
 import { BIRTH_MAX, BIRTH_MIN, GENDERS, calculateAge, formatPhone, phoneChanged as phoneDiffers, phoneDigits, profileError, saveAvatar, storedPhone } from '@/lib/profileRules'
 import { useDeleteAccount } from '@/lib/useDeleteAccount'
 import { cn } from '@/lib/utils'

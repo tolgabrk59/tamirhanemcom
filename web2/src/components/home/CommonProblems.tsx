@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight } from '@/components/icons'
 import { commonProblemsData, getUniqueBrands, getProblemsByBrand } from '@/data/common-problems'
 import type { CommonProblem } from '@/types'
 import AnimatedSection from '@/components/shared/AnimatedSection'

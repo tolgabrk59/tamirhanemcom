@@ -119,10 +119,12 @@ function chat(props={}){
 }
 const inCard=(n,parents)=>parents.some(p=>p.props.id==='assistant-quick')
 const options=w=>w.find((n,parents)=>n.type==='button'&&inCard(n,parents)&&n.props['aria-label']!=='Kapat')
-const {CalendarDays,Car,Tag,MapPin,Heart,Wallet}=require('lucide-react')
-const QUICK_ICONS=[CalendarDays,Car,Tag,MapPin,Heart,Wallet]
+
+
 test('quick messages: a card on phones opened by th-assistant-quick; backdrop, Escape and a choice close it; inline from md',async()=>{
   const {w,events,state,send,card}=chat()
+  const {CalendarDays,Car,Tag,MapPin,Heart,Wallet}=w.load(require('node:path').resolve('src/components/icons/index.tsx'))
+  const QUICK_ICONS=[CalendarDays,Car,Tag,MapPin,Heart,Wallet]
   const told=[]
   events.addEventListener('th-assistant-quick',e=>told.push(e.detail))
   await w.settle()

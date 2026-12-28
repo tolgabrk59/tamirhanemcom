@@ -19,7 +19,7 @@ import {
   CheckCircle2,
   Users,
   Award,
-} from 'lucide-react'
+} from '@/components/icons'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import ResponsiveRow from '@/components/shared/ResponsiveRow'
 import { cn } from '@/lib/utils'

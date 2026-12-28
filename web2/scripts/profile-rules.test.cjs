@@ -82,7 +82,7 @@ function site({ user = PERSON, services = [], answer = () => undefined, stored =
     stubs: {
       'next/navigation': { useRouter: () => ({ replace: url => nav.push(url), push: url => nav.push(url) }), usePathname: () => location },
       'next/link': { default: ({ children, ...props }) => h('a', props, children) },
-      'lucide-react': new Proxy({}, { get: () => 'svg' }),
+      '@/components/icons': new Proxy({}, { get: () => 'svg' }),
       'leaflet/dist/leaflet.css': {}, '@/components/service-search/ServiceMap.module.css': { default: {} }, leaflet,
       '@/app/(panel)/oto-yikama/HomeCards': homeCards,
       '../../../../package.json': { default: require('../package.json') },

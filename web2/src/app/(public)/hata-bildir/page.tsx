@@ -13,7 +13,7 @@ import {
   FileText,
   Mail,
   Phone,
-} from 'lucide-react'
+} from '@/components/icons'
 
 type FeedbackPreference = 'none' | 'email' | 'phone'
 

@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { Star, ChevronDown, ChevronUp, Check, AlertTriangle, ArrowRight, BarChart3, MessageCircle } from 'lucide-react'
+import { Star, ChevronDown, ChevronUp, Check, AlertTriangle, ArrowRight, BarChart3, MessageCircle } from '@/components/icons'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import { cn } from '@/lib/utils'
 

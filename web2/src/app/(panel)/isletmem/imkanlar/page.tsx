@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   Bath, Car, CircleCheck, CircleX, Clock, Coffee, CreditCard, Footprints, Home, Info, Navigation, Smartphone, Snowflake, Sparkles, Tv, Wallet, Wifi, Wrench,
-} from 'lucide-react'
+} from '@/components/icons'
 import { panel } from '@/lib/mobil'
 import { cn } from '@/lib/utils'
 import { BusinessPage, ServiceGate, useBusiness, useRouteData } from '../BusinessProvider'

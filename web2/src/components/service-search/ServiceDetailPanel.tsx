@@ -18,7 +18,7 @@ import {
   Calendar,
   Car,
   CheckCircle2,
-} from 'lucide-react'
+} from '@/components/icons'
 import { cn } from '@/lib/utils'
 import { isServiceOpen } from '@/lib/service-utils'
 import { getServiceBookingInfo, ornekIsletmeMi } from '@/lib/serviceAvailability'

@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useState } from 'react'
-import { Tag } from 'lucide-react'
+import { Tag } from '@/components/icons'
 import { api, panel } from '@/lib/mobil'
 import { formatMoney } from '@/lib/homeRules'
 import { longDate } from '@/lib/campaignRules'

@@ -14,7 +14,7 @@ import {
   Shield,
   ChevronRight,
   ExternalLink,
-} from 'lucide-react'
+} from '@/components/icons'
 
 interface Endpoint {
   method: 'GET' | 'POST' | 'PUT' | 'DELETE'

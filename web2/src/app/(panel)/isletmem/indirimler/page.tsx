@@ -3,7 +3,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { useCallback, useState } from 'react'
-import { Check, Clock, Crown, Eye, Hand, Pencil, Percent, Plus, RefreshCw, Tags, Trash2 } from 'lucide-react'
+import { Check, Clock, Crown, Eye, Hand, Pencil, Percent, Plus, RefreshCw, Tags, Trash2 } from '@/components/icons'
 import { CAMPAIGN_TYPE_INFO, campaignStatus, mediaUrl } from '@/lib/businessRules'
 import { formatMoney } from '@/lib/homeRules'
 import { mobileButton as btn } from '@/lib/mobil'

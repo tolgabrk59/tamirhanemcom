@@ -8,7 +8,7 @@ import { useRouter } from 'next/navigation'
 import {
   Car, Plus, Pencil, Trash2, X, Check, CheckCircle, XCircle, ShieldCheck, ShieldAlert, Camera, ChevronRight, ChevronDown, FileText, AlertCircle,
   Barcode, CalendarCheck, Fuel, Gauge, Images, LayoutGrid, ListFilter, Search, SearchX, Wrench,
-} from 'lucide-react'
+} from '@/components/icons'
 import { FUEL_TYPES, garagePlateUpper, ownPlateDuplicate, vehicleError, vehiclePayload } from '@/lib/profileRules'
 import {
   asksPreference, TEXT, VIN_MAX, addDecision, afterCreate, cleanVin, digitsOnly, mileageHint, modelYears,

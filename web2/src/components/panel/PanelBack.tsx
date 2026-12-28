@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowLeft, ChevronLeft } from 'lucide-react'
+import { ArrowLeft, ChevronLeft } from '@/components/icons'
 import { cn } from '@/lib/utils'
 import { useGoBack } from '@/components/panel/useGoBack'
 

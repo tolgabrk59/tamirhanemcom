@@ -18,8 +18,8 @@ import {
   DollarSign,
   ChevronDown,
   Wrench,
-} from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
+} from '@/components/icons'
+import type { LucideIcon } from '@/components/icons'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import ResponsiveRow from '@/components/shared/ResponsiveRow'
 import { cn } from '@/lib/utils'

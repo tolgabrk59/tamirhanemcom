@@ -6,8 +6,8 @@ import {
   Sparkles, Wind, Flame, ArrowUpDown, AlertTriangle, Droplets, Thermometer,
   Send, Loader2, Bot, User, ArrowRight, RotateCcw, ShieldAlert, Clock, CircleDot,
   ChevronDown, Car, Info,
-} from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
+} from '@/components/icons'
+import type { LucideIcon } from '@/components/icons'
 import Link from 'next/link'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import { cn } from '@/lib/utils'

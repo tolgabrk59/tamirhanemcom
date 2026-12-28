@@ -210,7 +210,7 @@ test('the page (getActiveLegalDocument) shows the web clause; the consent versio
 async function renderPage(slug, content_md) {
   const icon = () => null
   const r = createRenderer({
-    stubs: { 'lucide-react': { AlertCircle: icon, ListTree: icon }, '@/components/panel/PanelPage': { default: () => null } },
+    stubs: { '@/components/icons': { AlertCircle: icon, ListTree: icon }, '@/components/panel/PanelPage': { default: () => null } },
     globals: { fetch: strapiOk([entry(slug, content_md)]) },
   })
   const mod = r.load(srcPath('src/components/legal/LegalDocument.tsx'))
@@ -254,6 +254,6 @@ test('(d) /cerez-politikasi stays a permanent 308 to /gizlilik: no separate cook
   const page = fs.readFileSync(srcPath('src/app/cerez-politikasi/page.tsx'), 'utf8')
   assert.match(page, /import \{ permanentRedirect \} from 'next\/navigation'/)
   assert.ok(page.includes("permanentRedirect('/gizlilik')"))
-  assert.doesNotMatch(page, /LegalDocument|lucide-react|metadata/, 'a bare redirect page')
+  assert.doesNotMatch(page, /LegalDocument|lucide-react|@\/components\/icons|metadata/, 'a bare redirect page')
   assert.equal(menu.LEGAL_DOCUMENTS.some((d) => d.slug === 'cerez-politikasi'), false, 'no cookie document in the legal list')
 })

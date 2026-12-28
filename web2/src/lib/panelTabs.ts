@@ -1,5 +1,5 @@
-import type { LucideIcon } from 'lucide-react'
-import { Home, LayoutGrid, CalendarDays, Bot, Tag, User, Wallet, Store } from 'lucide-react'
+import type { LucideIcon } from '@/components/icons'
+import { Home, LayoutGrid, CalendarDays, Bot, Tag, User, Wallet, Store } from '@/components/icons'
 
 /** Single source of the five panel tabs (mobile app/(tabs)/_layout.tsx label and icon maps). */
 export type PanelRole = 'guest' | 'customer' | 'owner'

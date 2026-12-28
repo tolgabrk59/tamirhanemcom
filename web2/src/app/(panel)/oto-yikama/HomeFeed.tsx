@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import DiscountPanel from '@/components/DiscountPanel'
 import Link from 'next/link'
-import { ChevronRight, CircleParking, Coffee, Compass, CreditCard, Droplets, Heart, Lightbulb, MapPin, MessageSquareText, Plus, Star, Tag, Wifi } from 'lucide-react'
+import { ChevronRight, CircleParking, Coffee, Compass, CreditCard, Droplets, Heart, Lightbulb, MapPin, MessageSquareText, Plus, Star, Tag, Wifi } from '@/components/icons'
 import { api } from '@/lib/mobil'
 import { ORNEK_ISLETME_ACIKLAMA } from '@/lib/serviceAvailability'
 import {

@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef, type ComponentType } from 'react'
 import { usePathname } from 'next/navigation'
 import { motion, useReducedMotion } from 'framer-motion'
-import { type LucideIcon } from 'lucide-react'
+import { type LucideIcon } from '@/components/icons'
 import {
   X,
   ChevronRight,
@@ -29,7 +29,7 @@ import {
   UserPlus,
   CarIcon,
   CircleCheckBig,
-} from 'lucide-react'
+} from '@/components/icons'
 import { api, token } from '@/lib/mobil'
 import { enabledModes, serviceLabels, type ServiceMode } from '@/lib/serviceMode'
 import { cn } from '@/lib/utils'

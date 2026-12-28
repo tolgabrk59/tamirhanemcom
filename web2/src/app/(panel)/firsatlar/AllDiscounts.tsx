@@ -2,7 +2,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Check, Clock, Filter, Gift, Heart, LayoutGrid, MapPin, Star, Tag, TrendingDown, type LucideIcon } from 'lucide-react'
+import { Check, Clock, Filter, Gift, Heart, LayoutGrid, MapPin, Star, Tag, TrendingDown, type LucideIcon } from '@/components/icons'
 import { api, panel, mobileButton as btn, token } from '@/lib/mobil'
 import { haversineKm, ratingLabel, type CampaignContext, type LatLng } from '@/lib/discovery'
 import { distanceText } from '@/lib/homeRules'

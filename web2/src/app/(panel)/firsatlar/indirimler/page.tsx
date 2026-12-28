@@ -1,6 +1,6 @@
 'use client'
 import { useMemo, useState } from 'react'
-import { RotateCw } from 'lucide-react'
+import { RotateCw } from '@/components/icons'
 import { useAccount, panel, mobileButton as btn } from '@/lib/mobil'
 import { useWashRewards } from '@/lib/useWashRewards'
 import { campaignContext } from '@/lib/discovery'

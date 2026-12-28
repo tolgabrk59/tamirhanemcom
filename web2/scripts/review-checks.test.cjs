@@ -265,7 +265,7 @@ test('owner card renders score, badges, attendance and no badge for missing data
     const file=name.endsWith('.tsx')?name:appPath('profilim/randevular/'+name+'.tsx')
     const code=ts.transpileModule(require('fs').readFileSync(file,'utf8'),{fileName:name+'.tsx',compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText
    const out={}
-    new Function('exports','require',code)(out,k=>k==='@/lib/mobil'?{}:k==='./TrustBadge'?component('TrustBadge'):k==='@/components/shared/Loader'?component(srcPath('src/components/shared/Loader.tsx')):require(k))
+    new Function('exports','require',code)(out,k=>k==='@/lib/mobil'?{}:k==='./TrustBadge'?component('TrustBadge'):k==='@/components/shared/Loader'?component(srcPath('src/components/shared/Loader.tsx')):k==='@/components/icons'?require('./_icons.cjs'):require(k))
    return out
  }
  const Card=component('CustomerTrust').default
@@ -306,7 +306,7 @@ test('rating dialog shows only eligible actions and role-specific options',()=>{
  const React=require('react'),render=require('react-dom/server').renderToStaticMarkup
  const code=ts.transpileModule(require('fs').readFileSync(appPath('profilim/randevular/RatingDialog.tsx'),'utf8'),{fileName:'RatingDialog.tsx',compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText
  const out={}
- new Function('exports','require',code)(out,k=>k.startsWith('@/')?{}:require(k))
+ new Function('exports','require',code)(out,k=>k==='@/components/icons'?require('./_icons.cjs'):k.startsWith('@/')?{}:require(k))
  const card=props=>render(React.createElement(out.default,props))
  assert.equal(card({allowed:false}),'')
  assert.ok(card({owner:true,given:3,received:5}).includes('Aldığınız Puan'))

@@ -16,7 +16,7 @@ import {
   Clock,
   MapPin,
   Info,
-} from 'lucide-react'
+} from '@/components/icons'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import { cn } from '@/lib/utils'
 import Link from 'next/link'

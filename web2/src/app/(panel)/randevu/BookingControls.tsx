@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { Clock, Gift, Medal, Tag } from 'lucide-react'
+import { Clock, Gift, Medal, Tag } from '@/components/icons'
 import type { Campaign, WashStatus } from '@/lib/wash'
 import type { ActiveRight } from './TelafiReminder'
 import Link from 'next/link'

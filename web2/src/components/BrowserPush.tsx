@@ -1,6 +1,6 @@
 'use client'
 import {useEffect,useState} from 'react'
-import {BellRing,Check} from 'lucide-react'
+import {BellRing,Check} from '@/components/icons'
 import {api,mobileButton,panel,token} from '@/lib/mobil'
 
 const ownerKey='th-browser-push-owner'

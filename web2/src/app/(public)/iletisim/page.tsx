@@ -17,7 +17,7 @@ import {
   HelpCircle,
   FileText,
   Shield,
-} from 'lucide-react'
+} from '@/components/icons'
 
 const contactInfo = [
   {

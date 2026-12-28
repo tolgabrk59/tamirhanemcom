@@ -1,5 +1,5 @@
 import { Metadata } from 'next'
-import { Lock } from 'lucide-react'
+import { Lock } from '@/components/icons'
 import LegalDocument from '@/components/legal/LegalDocument'
 
 export const revalidate = 300

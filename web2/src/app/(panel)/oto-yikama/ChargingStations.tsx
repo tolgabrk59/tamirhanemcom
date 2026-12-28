@@ -2,7 +2,7 @@
 // "Şarj İstasyonları" of the wash home (mobile EVChargingSection). Only the stations saved in Strapi, within 15 km.
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { ArrowUpRight, ChevronRight, MapPinned, Navigation, PlugZap, Zap } from 'lucide-react'
+import { ArrowUpRight, ChevronRight, MapPinned, Navigation, PlugZap, Zap } from '@/components/icons'
 import { api } from '@/lib/mobil'
 import { distanceText, type LatLng } from '@/lib/homeRules'
 

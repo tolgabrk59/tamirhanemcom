@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { MapPin, Star } from 'lucide-react'
+import { MapPin, Star } from '@/components/icons'
 import { api, useAccount, mobileButton as btn } from '@/lib/mobil'
 import HomeTutorial from './HomeTutorial'
 import {

@@ -1,6 +1,6 @@
 'use client'
 
-import { Check, Plus, Tag } from 'lucide-react'
+import { Check, Plus, Tag } from '@/components/icons'
 import { SERVICE_LABELS, conflictsWithSelection } from '@/lib/washCatalog'
 import { formatMoney } from '@/lib/homeRules'
 import type { detailPrices } from '@/lib/serviceAvailability'

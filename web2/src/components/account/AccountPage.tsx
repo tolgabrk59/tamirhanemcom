@@ -1,7 +1,7 @@
 'use client'
 import { useCallback, useEffect, useState, type ComponentType, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
-import { type LucideIcon } from 'lucide-react'
+import { type LucideIcon } from '@/components/icons'
 import { api } from '@/lib/mobil'
 import { cn } from '@/lib/utils'
 import PanelBack from '@/components/panel/PanelBack'

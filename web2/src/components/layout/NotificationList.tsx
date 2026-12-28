@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react'
 import {
   Bell, BellOff, CheckCheck, ChevronDown, ChevronUp, Settings, Square, SquareCheck, Tag, Trash2, Wallet, X,
   CalendarDays, MessageCircle,
-} from 'lucide-react'
+} from '@/components/icons'
 import { useInbox, type InboxItem } from '@/lib/useInbox'
 import { Loader } from '@/components/shared/Loader'
 

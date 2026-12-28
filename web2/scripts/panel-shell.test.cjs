@@ -13,7 +13,7 @@ const lib = name => {
   const out = {}
   new Function('exports', 'require', ts.transpileModule(read(srcPath('src/lib/' + name)), {
     compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
-  }).outputText)(out, name => name === 'lucide-react' ? new Proxy({}, { get: (_, key) => ({ name: String(key) }) }) : require(name))
+  }).outputText)(out, name => name === '@/components/icons' ? new Proxy({}, { get: (_, key) => ({ name: String(key) }) }) : require(name))
   return out
 }
 const { panelTabs, isTabSelected, currentTabTitle, homeTarget, roleHome, isTabRoot, parentPath, isTabBarPath } = lib('panelTabs.ts')
@@ -613,7 +613,7 @@ test('gorsel 4: from lg every sub page has the PanelPage title row (44px arrow, 
     for (const [props, arrows, phone] of [[{}, 1, false], [{ onBack() {} }, 1, true], [{ back: false }, 0, false]]) {
       const r = createRenderer({ stubs: {
         'next/navigation': { useRouter: () => ({}) }, '@/lib/mobil': { api: async () => ({}) },
-        'lucide-react': new Proxy({}, { get: (_, name) => 'svg-' + String(name) }),
+        '@/components/icons': new Proxy({}, { get: (_, name) => 'svg-' + String(name) }),
         '@/components/panel/PanelPage': { default: ({ children }) => children }, '@/components/panel/useGoBack': { useGoBack: () => () => {} },
       } })
       r.set(r.react.createElement(r.load(srcPath('src/components/account/AccountPage.tsx')).default, { title: 'T', subtitle: 'S', icon: 'i', children: null, ...props }))
@@ -935,7 +935,7 @@ test('profile edit: no window or toast sits in the animated box (its kept opacit
   const r = createRenderer({
     stubs: {
       'next/navigation': { useRouter: () => ({}) },
-      'lucide-react': new Proxy({}, { get: () => 'svg' }),
+      '@/components/icons': new Proxy({}, { get: () => 'svg' }),
       'leaflet/dist/leaflet.css': {},
       '@/components/service-search/ServiceMap.module.css': { default: {} },
       '@/components/panel/PanelPage': { default: ({ className, children }) => h('div', { className }, children) },
@@ -1022,5 +1022,5 @@ test('the customer date lines of the appointment card: a filled star opens the f
   assert.match(helper, /\{several && i > 0 && <span className="rounded bg-th-overlay\/10 px-1\.5 text-xs lg:text-sm font-bold text-th-fg-sub">Alternatif<\/span>}/, 'each next date an "Alternatif" chip without a number')
   assert.match(helper, /\{i === 0 && \(several \? <span className="sr-only">Tercihiniz · <\/span> : 'Tercihiniz · '\)\}\{slotLabel\(slot\)\}/, 'the first word stays for a reader; with one date it stays visible')
   assert.equal(helper.split('<Star').length - 1, 1, 'one star in the helper, on the first date only')
-  assert.match(source, /import \{[^}]*\bStar\b[^}]*\} from 'lucide-react'/, 'Star comes from lucide')
+  assert.match(source, /import \{[^}]*\bStar\b[^}]*\} from '@\/components\/icons'/, 'Star comes from lucide')
 })

@@ -55,6 +55,7 @@ function world({ session, stubs = {}, globals = {} }) {
     cache.set(file, mod)
     const req = name => {
       if (name in fixed) return fixed[name]
+      if (name === '@/components/icons') return require('./_icons.cjs')
       if (!name.startsWith('.') && !name.startsWith('@/')) return require(name)
       const base = name.startsWith('@/') ? path.resolve('src', name.slice(2)) : path.resolve(path.dirname(file), name)
       const found = ['.ts', '.tsx'].map(ext => base + ext).find(candidate => fs.existsSync(candidate))

@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import { KeyRound, Car, Phone, Bell, Lock, Users, ChevronLeft, CheckCircle, AlertTriangle } from 'lucide-react'
+import { KeyRound, Car, Phone, Bell, Lock, Users, ChevronLeft, CheckCircle, AlertTriangle } from '@/components/icons'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import { cn } from '@/lib/utils'
 import Link from 'next/link'

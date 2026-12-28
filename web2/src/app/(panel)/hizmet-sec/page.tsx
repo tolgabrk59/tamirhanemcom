@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ArrowRight, Bot, CarFront, Check, ChevronRight, Droplets, Grid2X2, Loader2, Search, ShieldCheck, Star, Truck, Wrench, X } from 'lucide-react'
+import { ArrowRight, Bot, CarFront, Check, ChevronRight, Droplets, Grid2X2, Loader2, Search, ShieldCheck, Star, Truck, Wrench, X } from '@/components/icons'
 import { api, mobileButton, token, useAccount } from '@/lib/mobil'
 import { serviceDestination, serviceModes, type ServiceMode } from '@/lib/serviceMode'
 import { generalEnabled, localChoices, personalResults, serviceNames, type SelectionData } from '@/lib/serviceSelection'

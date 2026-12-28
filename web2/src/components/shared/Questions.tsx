@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type MouseEvent, type Pointer
 import {
   AlertCircle, ArrowLeft, CarFront, CheckCircle2, ChevronRight, Clock, HelpCircle, List, MapPin, MessagesSquare, PencilLine,
   RefreshCw, Reply, Search, Send, Star, UserRound, X, XCircle,
-} from 'lucide-react'
+} from '@/components/icons'
 import AccountPage, { AccountPhoto, ListSection, ProfileSummary, usePerson } from '@/components/account/AccountPage'
 import ReportReview from '@/components/ReportReview'
 import { useStoredServiceType } from '@/components/ServiceMode'

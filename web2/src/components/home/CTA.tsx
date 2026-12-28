@@ -1,6 +1,6 @@
 'use client'
 
-import { Search, CalendarCheck, Sparkles } from 'lucide-react'
+import { Search, CalendarCheck, Sparkles } from '@/components/icons'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import Button from '@/components/ui/Button'
 

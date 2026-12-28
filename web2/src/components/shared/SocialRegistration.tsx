@@ -1,6 +1,6 @@
 "use client"
 import {useState,useEffect,useRef} from 'react'
-import {User} from 'lucide-react'
+import {User} from '@/components/icons'
 import OtpStep from './OtpStep'
 import {LegalLink} from './LegalReader'
 import {availabilityState,cleanUsername,formatPhone,socialRegistrationError,OTP_LENGTH_ERROR,type Availability} from '@/lib/authRules'

@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useHomePanel } from './useHomePanel'
-import { ArrowLeft, RefreshCw } from 'lucide-react'
+import { ArrowLeft, RefreshCw } from '@/components/icons'
 import type { Account } from '@/lib/business-selection'
 import { useInbox } from '@/lib/useInbox'
 import { ConfirmDelete, InboxEmpty, InboxError, InboxToolbar, NoticeCard, inboxSubtitle } from './NotificationList'

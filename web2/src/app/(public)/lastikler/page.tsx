@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { Sun, Snowflake, CloudSun, AlertTriangle, Gauge, RefreshCw, Eye, CircleAlert, CheckCircle, ArrowRight } from 'lucide-react'
+import { Sun, Snowflake, CloudSun, AlertTriangle, Gauge, RefreshCw, Eye, CircleAlert, CheckCircle, ArrowRight } from '@/components/icons'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import ResponsiveRow from '@/components/shared/ResponsiveRow'
 import { cn } from '@/lib/utils'

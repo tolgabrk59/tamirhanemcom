@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { Search, AlertTriangle, ChevronDown, CheckCircle, Shield, Wrench, Calendar } from 'lucide-react'
+import { Search, AlertTriangle, ChevronDown, CheckCircle, Shield, Wrench, Calendar } from '@/components/icons'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import { cn } from '@/lib/utils'
 

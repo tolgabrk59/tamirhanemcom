@@ -2,7 +2,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { useState } from 'react'
 import Link from 'next/link'
-import { CalendarDays, ChevronRight, Flame, LayoutGrid, RotateCw, Sparkles, Tag, type LucideIcon } from 'lucide-react'
+import { CalendarDays, ChevronRight, Flame, LayoutGrid, RotateCw, Sparkles, Tag, type LucideIcon } from '@/components/icons'
 import { panel, mobileButton as btn } from '@/lib/mobil'
 import type { ServiceMode } from '@/lib/serviceMode'
 import { useCampaigns } from '@/lib/useCampaigns'

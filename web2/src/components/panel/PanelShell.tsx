@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { Suspense } from 'react'
-import { CircleParking, MessageCircle, TriangleAlert } from 'lucide-react'
+import { CircleParking, MessageCircle, TriangleAlert } from '@/components/icons'
 import CopyrightYear from '@/components/layout/CopyrightYear'
 import { COMPANY, LEGAL_LINKS, SUPPORT } from '@/components/layout/legal'
 import PanelHeader from './PanelHeader'

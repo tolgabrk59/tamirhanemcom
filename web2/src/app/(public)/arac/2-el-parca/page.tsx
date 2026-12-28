@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Wrench, Home } from 'lucide-react'
+import { Wrench, Home } from '@/components/icons'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 
 export default function SecondHandPartsPage() {

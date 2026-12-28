@@ -1,5 +1,5 @@
 import { Metadata } from 'next'
-import { RotateCcw } from 'lucide-react'
+import { RotateCcw } from '@/components/icons'
 import LegalDocument from '@/components/legal/LegalDocument'
 
 export const revalidate = 300

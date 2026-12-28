@@ -30,7 +30,7 @@ import {
   ArrowLeft, ArrowRight, Bath, Calendar, CalendarX, Car, CarFront, CheckCircle, ChevronLeft, ChevronRight, Clock, Coffee, CreditCard,
   Footprints, Heart, Images, Info, KeyRound, Loader2, MapPin, MessageCircle, Navigation, ParkingCircle, Quote, Send, Share2, Shield, Smartphone,
   Snowflake, Sofa, Star, Truck, Tv, Wifi, type LucideIcon,
-} from 'lucide-react'
+} from '@/components/icons'
 import { cn } from '@/lib/utils'
 import PanelPage from '@/components/panel/PanelPage'
 import { useGoBack } from '@/components/panel/useGoBack'

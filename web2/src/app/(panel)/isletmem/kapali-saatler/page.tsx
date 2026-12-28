@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useState } from 'react'
-import { RefreshCw } from 'lucide-react'
+import { RefreshCw } from '@/components/icons'
 import { api } from '@/lib/mobil'
 import { dayLabel, type Block } from '@/lib/panelRules'
 import { Loader as LoadingSpinner } from '@/components/shared/Loader'

@@ -19,12 +19,12 @@ const file = 'src/components/shared/SocialRegistration.tsx'
 const source = fs.readFileSync(file, 'utf8')
 // The consent names open the shared reader (P19); closed, it draws nothing. Real markup, real React for the static renders below.
 const legal = load('src/components/shared/LegalReader.tsx', {
-  'lucide-react': new Proxy({}, { get: () => () => null }),
+  '@/components/icons': new Proxy({}, { get: () => () => null }),
   'react-dom': { createPortal: children => children },
 })
 const mod = load(file, {
   './OtpStep': { __esModule: true, default: () => null },
-  'lucide-react': { User: () => null },
+  '@/components/icons': { User: () => null },
   '@/lib/authRules': rules,
   './LegalReader': legal,
 })
@@ -92,7 +92,7 @@ const legalStub = { __esModule: true, default: 'legal-reader', LegalLink: 'legal
 const modal = load('src/components/shared/LoginModal.tsx', {
   'next/link': { __esModule: true, default: stub },
   'framer-motion': { motion: proxy, AnimatePresence: stub },
-  'lucide-react': proxy,
+  '@/components/icons': proxy,
   '@/lib/utils': { cn: (...parts) => parts.filter(Boolean).join(' ') },
   '@/lib/mobil': { api: async () => ({}), token: () => '', useAccount: () => null },
   '@/lib/business-selection': { loginBusiness: () => null, selectBusiness: () => null },
@@ -351,7 +351,7 @@ function runModal({ props = {}, url = '/', stored = {}, account, fetch = async (
     'react/jsx-runtime': { ...runtime, jsx: attach(runtime.jsx), jsxs: attach(runtime.jsxs) },
     'next/link': { __esModule: true, default: 'a' },
     'framer-motion': { motion: { div: 'div', form: 'form' }, AnimatePresence: 'x-presence' },
-    'lucide-react': new Proxy({}, { get: (_, name) => 'svg-' + String(name) }),
+    '@/components/icons': new Proxy({}, { get: (_, name) => 'svg-' + String(name) }),
     '@/lib/utils': { cn: (...parts) => parts.filter(Boolean).join(' ') },
     '@/lib/mobil': { api: async () => typeof account === 'function' ? account() : account, token: () => JSON.parse(store.get('th_user') || '{}').jwt || '' },
     '@/lib/business-selection': { loginBusiness: a => a.services.length === 1 ? a.services[0] : null, selectBusiness: (a, id) => picked.push(id) },

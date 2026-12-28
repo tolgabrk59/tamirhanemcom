@@ -1,7 +1,7 @@
 'use client'
 
 import { useLayoutEffect, useRef, useState } from 'react'
-import { X } from 'lucide-react'
+import { X } from '@/components/icons'
 import Image from 'next/image'
 import StoryPreview, { type PreviewText } from './StoryPreview'
 

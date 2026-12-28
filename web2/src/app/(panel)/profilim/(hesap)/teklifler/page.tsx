@@ -2,7 +2,7 @@
 
 import { Suspense, useState, useEffect, useRef } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { Tag, MapPin, Car, Building2, Clock, CheckCircle, XCircle, Eye, X, MessageSquare } from 'lucide-react'
+import { Tag, MapPin, Car, Building2, Clock, CheckCircle, XCircle, Eye, X, MessageSquare } from '@/components/icons'
 import { api, token, field } from '@/lib/mobil'
 import { applyOfferField, completedDateInput, completedDateParts, daysInMonth, OFFER_FIELD_TEXT, OFFER_MONTHS,
   offerPickerYears, offerUpdateError, paymentAmountInput, saveOfferField, storedUserId, type OfferDetails, type OfferField } from '@/lib/pastOffer'

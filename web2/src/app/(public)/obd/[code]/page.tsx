@@ -20,7 +20,7 @@ import {
   ChevronRight,
   ShieldAlert,
   Clock,
-} from 'lucide-react'
+} from '@/components/icons'
 
 interface ObdCodeData {
   code: string

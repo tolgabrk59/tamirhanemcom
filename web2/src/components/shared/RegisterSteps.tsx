@@ -1,6 +1,6 @@
 'use client'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { AlertCircle, Camera, Loader2 } from 'lucide-react'
+import { AlertCircle, Camera, Loader2 } from '@/components/icons'
 import { AVATAR_TYPES, FUEL_TYPES, avatarError, vehicleError, vehiclePayload } from '@/lib/profileRules'
 import { digitsOnly, modelYears, plateMaxLength, platePlaceholder, plateUpper, postRegisterError } from '@/lib/vehicleRules'
 

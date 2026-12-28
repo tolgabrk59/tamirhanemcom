@@ -1,7 +1,7 @@
 'use client'
 import {useRef,useState} from 'react'
 import {flushSync} from 'react-dom'
-import {Star} from 'lucide-react'
+import {Star} from '@/components/icons'
 import {api,field} from '@/lib/mobil'
 import {ratingBody} from '@/lib/review-checks'
 

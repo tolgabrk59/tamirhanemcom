@@ -81,7 +81,7 @@ async function garage({search='?ekle=1',strict=false,brands=()=>reply({success:t
       'react/jsx-runtime':{...runtime,jsx:attach(runtime.jsx),jsxs:attach(runtime.jsxs)},
       'next/navigation':{useRouter:()=>router},
       'next/link':{default:'a'},
-      'lucide-react':new Proxy({},{get:()=>'svg'}),
+      '@/components/icons':new Proxy({},{get:()=>'svg'}),
       ...(late&&{'@/components/ServiceMode':{useStoredServiceType:()=>{
         const [type,set]=page.react.useState()
         enable=()=>set('industrial')

@@ -23,7 +23,7 @@ import {
   Info,
   ArrowRight,
   type LucideIcon,
-} from 'lucide-react'
+} from '@/components/icons'
 
 const quickActions = [
   { label: 'SSS', href: '/sss', icon: HelpCircle },

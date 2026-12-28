@@ -2,7 +2,7 @@
 // Mobile reference: components/servisPaneli/ServisPaneli.tsx, from the summary strip down, in the same order.
 import {
   ChevronRight, Clock, AlarmClock, Eye, ImageOff, Lock, MessagesSquare, Percent, Star, Tag, Tags, Wallet, type LucideIcon,
-} from 'lucide-react'
+} from '@/components/icons'
 import { useEffect, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import AppointmentList, { type Appointment } from '../profilim/randevular/AppointmentList'

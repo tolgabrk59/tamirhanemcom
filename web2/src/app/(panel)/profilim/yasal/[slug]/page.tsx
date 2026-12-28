@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { Car, FileText, Hand, Lock, Mail, ShieldCheck, Undo2, type LucideIcon } from 'lucide-react'
+import { Car, FileText, Hand, Lock, Mail, ShieldCheck, Undo2, type LucideIcon } from '@/components/icons'
 import LegalDocument from '@/components/legal/LegalDocument'
 import type { LegalSlug } from '@/lib/legal'
 import { LEGAL_DOCUMENTS } from '@/lib/profileMenu'

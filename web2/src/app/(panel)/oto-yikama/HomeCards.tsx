@@ -3,9 +3,9 @@
 // Top-of-page cards of the car-wash home, mirroring the mobile home screen:
 // guest banner, live appointment, weather, search, gift-wash bubble, referral and the connection error state.
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Percent, SprayCan, Store } from 'lucide-react'
+import { Percent, SprayCan, Store } from '@/components/icons'
 import Link from 'next/link'
-import { AlertCircle, Car, Check, ChevronRight, Copy, Gift, Hourglass, RefreshCw, Search, Share2, Umbrella, WifiOff, Wind, Droplets, X } from 'lucide-react'
+import { AlertCircle, Car, Check, ChevronRight, Copy, Gift, Hourglass, RefreshCw, Search, Share2, Umbrella, WifiOff, Wind, Droplets, X } from '@/components/icons'
 import { api, login, token, mobileButton as btn, panel } from '@/lib/mobil'
 import { weatherUpdated } from '@/lib/appointmentEvents'
 import { Loader } from '@/components/shared/Loader'

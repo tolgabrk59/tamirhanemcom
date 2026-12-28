@@ -1,7 +1,7 @@
 'use client'
 
-import { Search, CalendarCheck, CheckCircle } from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
+import { Search, CalendarCheck, CheckCircle } from '@/components/icons'
+import type { LucideIcon } from '@/components/icons'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import ResponsiveRow from '@/components/shared/ResponsiveRow'
 import { cn } from '@/lib/utils'

@@ -1,7 +1,7 @@
 'use client'
 /* eslint-disable @next/next/no-img-element */
 
-import { BadgeCheck, Banknote, CalendarCheck, CalendarClock, Car, CheckCircle2, ChevronDown, ChevronUp, Pencil, Star, StickyNote, Trash2, Wrench } from 'lucide-react'
+import { BadgeCheck, Banknote, CalendarCheck, CalendarClock, Car, CheckCircle2, ChevronDown, ChevronUp, Pencil, Star, StickyNote, Trash2, Wrench } from '@/components/icons'
 import RatingDialog from '../../randevular/RatingDialog'
 import OfferInfo, { offerDay } from '../../teklifler/OfferInfo'
 import type { OfferRow } from './page'

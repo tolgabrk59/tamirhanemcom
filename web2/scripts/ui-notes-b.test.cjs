@@ -58,7 +58,7 @@ test('B20/B21 home rows: the phone scroller shows no scrollbar; from sm the serv
   assert.equal((feed.match(/className=\{row \+ spread\}/g) || []).length, 5, 'İndirimli, En Beğenilenler, En Yakın, Favoriler, Son Yorumlar, Hızlı İpuçları')
   const icons = new Proxy({}, { get: (_, name) => name === '__esModule' ? true : props => h('svg', { 'data-icon': name, 'aria-hidden': props['aria-hidden'] }) })
   const view = createRenderer({
-    stubs: { 'next/link': { default: ({ children, ...props }) => h('a', props, children) }, 'lucide-react': icons,
+    stubs: { 'next/link': { default: ({ children, ...props }) => h('a', props, children) }, '@/components/icons': icons,
       '@/components/DiscountPanel': { default: () => null }, '@/lib/mobil': { api: () => {} }, './HomeCards': { ghostButton: '' } },
   })
   const cats = Array.from({ length: 15 }, (_, i) => ({ id: i + 1, key: 'k' + i, name: 'Hizmet ' + i, icon: null, startingPrice: null }))
@@ -110,7 +110,7 @@ test('B26 one bell per breakpoint; Bildirimler and Gelen Bildirimler no longer s
   assert.equal(inbox.href, '/profilim/bildirimler')
   assert.ok(!r.profileMenu(true, true).flatMap(s => s.items).some(i => i.href === '/profilim/bildirimler'), 'E31-05: the owner reaches the inbox with the header bell')
   const page = read(appPath('profilim/page.tsx'))
-  assert.match(page, /import \{[^}]*\bInbox\b[^}]*\} from 'lucide-react'/)
+  assert.match(page, /import \{[^}]*\bInbox\b[^}]*\} from '@\/components\/icons'/)
   assert.match(page, /chat: MessageCircle, bell: Bell, inbox: Inbox, help: HelpCircle/)
   // Phone and tablet: PanelHeader.tsx:44 draws the bell right above this header; from lg that header is gone and the page bell (ProfileTab.tsx:617-619) shows.
   assert.match(page, /const settingsBell = 'hidden lg:grid size-11 place-items-center rounded-full bg-white\/25 text-mobile-text transition-colors hover:bg-white\/40'/)
@@ -144,7 +144,7 @@ async function profilePage({ error = '', onLine = true } = {}) {
     stubs: {
       '../../../../package.json': { default: require('../package.json') },
       '@/components/panel/PanelPage': { default: main },
-      'lucide-react': icons,
+      '@/components/icons': icons,
       '@/app/(panel)/oto-yikama/HomeCards': { GuestBanner: () => null },
       '@/components/account/ProfilePhotoDialog': { default: () => null },
       '@/components/ServiceMode': { useStoredServiceType: () => 'car_wash' },
@@ -224,7 +224,7 @@ function bubble(saved = null) {
   const listeners = new Map()
   const r = createRenderer({
     stubs: {
-      'next/link': { default: ({ children, ...props }) => h('a', props, children) }, 'lucide-react': icons,
+      'next/link': { default: ({ children, ...props }) => h('a', props, children) }, '@/components/icons': icons,
       '@/lib/mobil': { api: async () => ({}), login() {}, token: () => 't', mobileButton: 'btn', panel: 'panel' },
     },
     globals: {

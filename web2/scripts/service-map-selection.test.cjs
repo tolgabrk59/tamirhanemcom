@@ -40,7 +40,7 @@ function leafletStub() {
 function mapPage() {
   const { L, maps } = leafletStub()
   const r = createRenderer({
-    stubs: { leaflet: L, 'leaflet/dist/leaflet.css': {}, './ServiceMap.module.css': { default: STYLES }, 'lucide-react': new Proxy({}, { get: () => 'svg' }) },
+    stubs: { leaflet: L, 'leaflet/dist/leaflet.css': {}, './ServiceMap.module.css': { default: STYLES }, '@/components/icons': new Proxy({}, { get: () => 'svg' }) },
     globals: {
       ResizeObserver: class { observe() {} disconnect() {} }, IntersectionObserver: class { observe() {} disconnect() {} },
       document: { documentElement: { style: {} } },

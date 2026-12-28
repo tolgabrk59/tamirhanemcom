@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
-import { MoreHorizontal } from 'lucide-react'
+import { MoreHorizontal } from '@/components/icons'
 import { api } from '@/lib/mobil'
 import { cn } from '@/lib/utils'
 

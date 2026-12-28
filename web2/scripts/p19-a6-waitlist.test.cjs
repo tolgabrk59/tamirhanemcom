@@ -75,7 +75,7 @@ test('A6 the save still needs a session, a known type and an honest backend answ
 function waitlist({ answer, guest = false, jwt = 't', listFails = false }) {
   const closed = [], logins = [], calls = []
   const r = createRenderer({ stubs: {
-    'lucide-react': new Proxy({}, { get: (_, name) => name === '__esModule' ? true : () => null }),
+    '@/components/icons': new Proxy({}, { get: (_, name) => name === '__esModule' ? true : () => null }),
     '@/lib/mobil': {
       mobileButton: '', token: () => jwt, login: () => logins.push(1),
       api: async (path, method, data) => {
@@ -149,7 +149,7 @@ async function selection(enabled, { outageModes }) {
   const r = createRenderer({ stubs: {
     'next/link': { default: ({ children, prefetch, ...props }) => h('a', props, children) },
     'next/navigation': { useRouter: () => ({ replace: href => replaced.push(href) }) },
-    'lucide-react': new Proxy({}, { get: (_, name) => name === '__esModule' ? true : () => null }),
+    '@/components/icons': new Proxy({}, { get: (_, name) => name === '__esModule' ? true : () => null }),
     '@/lib/mobil': { api: async () => ({ data: [] }), mobileButton: '', token: () => 't',
       useAccount: () => ({ account: { id: 72 }, checking: false, error: '', retryAccount() {} }) },
     '@/components/ServiceMode': { outageModes, useServiceMode: () => mode },

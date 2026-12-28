@@ -29,7 +29,7 @@ import {
   Zap,
   CheckCircle,
   Flag,
-} from 'lucide-react'
+} from '@/components/icons'
 
 export default function KurumsalPage() {
   return (

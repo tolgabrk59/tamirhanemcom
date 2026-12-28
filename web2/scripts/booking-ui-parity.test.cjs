@@ -75,7 +75,7 @@ test('B13 the loyalty bar is thin and shows "{current} / {target} yıkama" like 
   const element = tag => ({ children, ...props }) => jsx(tag, { ...props, children })
   const r = createRenderer({ stubs: {
     'next/link': { default: element('a') },
-    'lucide-react': new Proxy({}, { get: (_, name) => name === '__esModule' ? true : () => null }),
+    '@/components/icons': new Proxy({}, { get: (_, name) => name === '__esModule' ? true : () => null }),
   } })
   const { PriceOptions } = r.load(appPath('randevu/BookingControls.tsx'))
   const loyalty = { id: 5, title: 'Müdavim İndirimi', campaign_type: 'loyalty', discount_value: 10, discount_type: 'percentage', loyalty_wash_count: 5 }

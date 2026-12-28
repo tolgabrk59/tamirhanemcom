@@ -2,7 +2,7 @@
 
 // Mobile reference: app/(tabs)/Assistant.tsx. The conversation lives in memory only and no history is sent.
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { CalendarDays, Car, Check, CheckCheck, Heart, Loader2, MapPin, Paperclip, Send, Tag, Video, Wallet, Wrench, X, type LucideIcon } from 'lucide-react'
+import { CalendarDays, Car, Check, CheckCheck, Heart, Loader2, MapPin, Paperclip, Send, Tag, Video, Wallet, Wrench, X, type LucideIcon } from '@/components/icons'
 import { api, login, token } from '@/lib/mobil'
 import { ASSISTANT_IMAGE, QUICK_EVENT, QUICK_PANEL_ID } from '@/components/layout/MobileTabs'
 import PanelPage from '@/components/panel/PanelPage'

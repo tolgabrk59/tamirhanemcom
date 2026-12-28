@@ -4,7 +4,7 @@ import Link from 'next/link'
 import CopyrightYear from '@/components/layout/CopyrightYear'
 import Image from 'next/image'
 import { motion } from 'framer-motion'
-import { Mail, Phone, MapPin, ExternalLink, Globe, MessageCircle, Rss, Send } from 'lucide-react'
+import { Mail, Phone, MapPin, ExternalLink, Globe, MessageCircle, Rss, Send } from '@/components/icons'
 import { cn } from '@/lib/utils'
 import { COMPANY, LEGAL_LINKS, type FooterLink } from '@/components/layout/legal'
 

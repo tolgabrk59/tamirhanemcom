@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, Suspense } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
-import { ArrowLeft, Car, MapPin, Tag, Wrench, CheckCircle, Loader2, AlertCircle, ChevronDown, Search, Building2 } from 'lucide-react'
+import { ArrowLeft, Car, MapPin, Tag, Wrench, CheckCircle, Loader2, AlertCircle, ChevronDown, Search, Building2 } from '@/components/icons'
 import { cn } from '@/lib/utils'
 import Link from 'next/link'
 import { ILCELER } from '@/lib/ilceler'

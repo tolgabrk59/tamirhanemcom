@@ -23,7 +23,7 @@ import {
   Search,
   Bell,
   FileText,
-} from 'lucide-react'
+} from '@/components/icons'
 
 interface MaintenanceItem {
   km: string

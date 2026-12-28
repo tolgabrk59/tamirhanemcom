@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
-import { CalendarDays, Share2 } from 'lucide-react'
+import { CalendarDays, Share2 } from '@/components/icons'
 import { api, panel, mobileButton as btn } from '@/lib/mobil'
 import { useCampaignClock } from '@/lib/useCampaigns'
 import { serviceBookingLink } from '@/lib/favoriteRules'

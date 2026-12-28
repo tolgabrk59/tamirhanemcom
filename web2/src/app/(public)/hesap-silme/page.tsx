@@ -1,5 +1,5 @@
 import { Metadata } from 'next'
-import { Trash2 } from 'lucide-react'
+import { Trash2 } from '@/components/icons'
 import LegalDocument from '@/components/legal/LegalDocument'
 
 export const revalidate = 300

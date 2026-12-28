@@ -1,7 +1,7 @@
 'use client'
 
-import { ShieldCheck, Lock, ClipboardCheck } from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
+import { ShieldCheck, Lock, ClipboardCheck } from '@/components/icons'
+import type { LucideIcon } from '@/components/icons'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 
 interface Badge {

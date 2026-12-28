@@ -1,7 +1,7 @@
 'use client'
 /* eslint-disable @next/next/no-img-element */
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowRight, ChevronRight, Info, Tags, X } from 'lucide-react'
+import { ArrowRight, ChevronRight, Info, Tags, X } from '@/components/icons'
 import { useCampaigns } from '@/lib/useCampaigns'
 import { useHomePanel } from '@/components/layout/useHomePanel'
 import { Loader } from '@/components/shared/Loader'

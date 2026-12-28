@@ -86,7 +86,7 @@ const view=async({historyOnly=false,mode='enabled',role='customer',...answers}={
   const page=createRenderer({
     stubs:{
       'next/link':{default:'a'},
-      'lucide-react':new Proxy({},{get:(_,name)=>'svg-'+String(name)}),
+      '@/components/icons':new Proxy({},{get:(_,name)=>'svg-'+String(name)}),
       '@/lib/mobil':{token:()=>'jwt',panel:'panel',mobileButton:'mobile',useRole:()=>({role}),api:async url=>{calls.push(url);return server[url.split('?')[0]]()}},
       '@/lib/utils':{cn:(...list)=>list.filter(Boolean).join(' ')},
       '@/components/panel/PanelPage':{default:({children})=>children},

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Bell, Bot, CalendarDays, Heart, LogIn, Tag, User } from 'lucide-react'
+import { Bell, Bot, CalendarDays, Heart, LogIn, Tag, User } from '@/components/icons'
 import { useTutorialReady } from '@/components/SessionGates'
 import { mobileButton, token } from '@/lib/mobil'
 

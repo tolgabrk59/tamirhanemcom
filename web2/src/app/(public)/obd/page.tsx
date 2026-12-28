@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import { Search, AlertTriangle, Info, DollarSign, Link2, Cpu, Car, Shield, Wifi } from 'lucide-react'
+import { Search, AlertTriangle, Info, DollarSign, Link2, Cpu, Car, Shield, Wifi } from '@/components/icons'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import ResponsiveRow from '@/components/shared/ResponsiveRow'
 import { cn } from '@/lib/utils'

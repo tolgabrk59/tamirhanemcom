@@ -4,8 +4,8 @@ import {
   User, Building2, ShieldCheck, BarChart3,
   FileText, PhoneCall, CreditCard, CalendarCheck,
   Receipt, Rocket,
-} from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
+} from '@/components/icons'
+import type { LucideIcon } from '@/components/icons'
 import Link from 'next/link'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import ResponsiveRow from '@/components/shared/ResponsiveRow'

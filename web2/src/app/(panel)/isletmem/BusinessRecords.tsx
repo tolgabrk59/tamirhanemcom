@@ -1,7 +1,7 @@
 'use client'
 // Mobile reference: app/(user)/ServiceRating.tsx (reviews) and GecmisKart of components/payment/OdemeTakibiKartlari.tsx (settlements).
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Info, Landmark, MessagesSquare, ReceiptText, Star, TriangleAlert } from 'lucide-react'
+import { Info, Landmark, MessagesSquare, ReceiptText, Star, TriangleAlert } from '@/components/icons'
 import ReportReview from '@/components/ReportReview'
 import { Loader } from '@/components/shared/Loader'
 import { mediaUrl, upperTr } from '@/lib/businessRules'

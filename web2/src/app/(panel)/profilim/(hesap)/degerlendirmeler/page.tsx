@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { CarFront, Star, StarHalf, Heart, MessageSquareText, RefreshCw, Clock, UserRound } from 'lucide-react'
+import { CarFront, Star, StarHalf, Heart, MessageSquareText, RefreshCw, Clock, UserRound } from '@/components/icons'
 import { AccountPhoto, ListSection, ProfileSummary, usePerson } from '@/components/account/AccountPage'
 import { useStoredServiceType } from '@/components/ServiceMode'
 import { api, useAccount } from '@/lib/mobil'

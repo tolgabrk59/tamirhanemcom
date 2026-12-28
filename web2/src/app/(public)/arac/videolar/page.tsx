@@ -13,7 +13,7 @@ import {
   CheckCircle2,
   Lightbulb,
   MapPin,
-} from 'lucide-react'
+} from '@/components/icons'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import HScroll from '@/components/shared/HScroll'
 import { cn } from '@/lib/utils'

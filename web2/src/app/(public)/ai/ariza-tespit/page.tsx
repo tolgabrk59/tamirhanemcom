@@ -18,7 +18,7 @@ import {
   Search,
   Calendar,
   LogOut,
-} from 'lucide-react'
+} from '@/components/icons'
 
 export default function ArizaTespitPage() {
   const [phoneNumber, setPhoneNumber] = useState('')

@@ -16,7 +16,7 @@ import {
   Car,
   Loader2,
   Clock,
-} from 'lucide-react'
+} from '@/components/icons'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 
 interface ComparisonEntry {

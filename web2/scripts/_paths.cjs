@@ -78,7 +78,7 @@ function srcPath(file, root = process.cwd()) {
 function srcFile(file, root = process.cwd()) {
   const base = srcPath(file, root)
   if (/\.[a-z]+$/i.test(base)) return base
-  for (const extension of ['.ts', '.tsx', '.js']) {
+  for (const extension of ['.ts', '.tsx', '.js', '/index.tsx']) {
     if (fs.existsSync(base + extension)) return base + extension
   }
   return base + '.ts'

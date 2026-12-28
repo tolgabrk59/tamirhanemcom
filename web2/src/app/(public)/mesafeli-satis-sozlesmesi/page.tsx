@@ -1,5 +1,5 @@
 import { Metadata } from 'next'
-import { FileSignature } from 'lucide-react'
+import { FileSignature } from '@/components/icons'
 import LegalDocument from '@/components/legal/LegalDocument'
 
 export const revalidate = 300

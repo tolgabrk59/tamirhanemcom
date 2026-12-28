@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useState } from 'react'
-import { CircleAlert, Plus, RefreshCw } from 'lucide-react'
+import { CircleAlert, Plus, RefreshCw } from '@/components/icons'
 import { api } from '@/lib/mobil'
 import { panel } from '@/lib/mobil'
 import { Loader as LoadingSpinner } from '@/components/shared/Loader'

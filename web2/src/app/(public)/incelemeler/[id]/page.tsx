@@ -3,7 +3,7 @@
 import { useParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Loader2, AlertTriangle, ChevronLeft, Car } from 'lucide-react'
+import { Loader2, AlertTriangle, ChevronLeft, Car } from '@/components/icons'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 
 export default function IncelemeDetayPage() {

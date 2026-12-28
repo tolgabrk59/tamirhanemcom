@@ -2,7 +2,7 @@
 // Mobile reference: components/servisPaneli/IsletmeKurulumu.tsx.
 import type { ReactNode } from 'react'
 import Link from 'next/link'
-import { ArrowRight, Camera, CarFront, Check, ChevronRight, Clock, Lock, MapPin, Pencil, Tags } from 'lucide-react'
+import { ArrowRight, Camera, CarFront, Check, ChevronRight, Clock, Lock, MapPin, Pencil, Tags } from '@/components/icons'
 import { setupSteps, type SetupStep } from '@/lib/panelRules'
 import { avatarError } from '@/lib/profileRules'
 import { cn } from '@/lib/utils'

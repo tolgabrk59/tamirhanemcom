@@ -225,7 +225,7 @@ async function favoritePanel(stored,windowed) {
     stubs:{
       'next/link':{default:'a'},'next/image':{default:'img'},'next/navigation':{useRouter:()=>({push(){}})},
       'react-dom':{createPortal:node=>node},
-      'lucide-react':new Proxy({},{get:()=>'svg'}),
+      '@/components/icons':new Proxy({},{get:()=>'svg'}),
       '@/components/layout/NotificationPanel.module.css':{default:{}},
       '@/components/layout/useHomePanel':{useHomePanel:()=>({})},
       '@/components/panel/useGoBack':{useGoBack:()=>()=>{}},

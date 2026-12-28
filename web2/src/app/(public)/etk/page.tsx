@@ -1,5 +1,5 @@
 import { Metadata } from 'next'
-import { Mail } from 'lucide-react'
+import { Mail } from '@/components/icons'
 import LegalDocument from '@/components/legal/LegalDocument'
 
 export const revalidate = 300

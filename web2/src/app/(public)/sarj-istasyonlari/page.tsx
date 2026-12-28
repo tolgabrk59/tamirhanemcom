@@ -23,7 +23,7 @@ import {
   PlugZap,
   Battery,
   BatteryCharging,
-} from 'lucide-react'
+} from '@/components/icons'
 
 interface Connector {
   type: string

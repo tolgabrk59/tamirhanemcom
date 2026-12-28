@@ -1,6 +1,6 @@
 'use client'
 import {useRef,useState,useEffect} from 'react'
-import {Medal, ShieldCheck, Star, Trophy, X} from 'lucide-react'
+import {Medal, ShieldCheck, Star, Trophy, X} from '@/components/icons'
 import {api} from '@/lib/mobil'
 import {labels,trustLevel,type Trust} from './TrustBadge'
 import {Loader} from '@/components/shared/Loader'

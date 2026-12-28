@@ -6,7 +6,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { srcFile } = require('./_paths.cjs')
 const { mobileScreens, webOnlyRoutes, MOBILE_INVENTORY_DATE } = require('../src/lib/panelRoutes.ts')
-const { panelTabs } = require('../src/lib/panelTabs.ts')
+const { panelTabs } = require('./_render.cjs').createRenderer({ stubs: { '@/components/icons': require('./_icons.cjs') } }).load(srcFile('src/lib/panelTabs.ts'))
 
 // Old addresses stay out of src: two older guards (business-routes, panel-subroutes) scan it for them.
 // Each row's proof is checked below against the routing code that really redirects.

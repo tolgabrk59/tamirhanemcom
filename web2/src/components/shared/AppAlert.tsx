@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useRef } from 'react'
-import { Check, Info, TriangleAlert, X } from 'lucide-react'
+import { Check, Info, TriangleAlert, X } from '@/components/icons'
 import { cn } from '@/lib/utils'
 
 export type AlertButton = { text: string; style?: 'cancel' | 'destructive'; onPress?: () => void }

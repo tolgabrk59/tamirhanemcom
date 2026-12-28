@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Bell, Shield, Send, Info, UserPlus, MessageSquare, Car, Search, CheckCircle, AlertTriangle, ArrowLeft } from 'lucide-react'
+import { Bell, Shield, Send, Info, UserPlus, MessageSquare, Car, Search, CheckCircle, AlertTriangle, ArrowLeft } from '@/components/icons'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import { cn } from '@/lib/utils'
 import Link from 'next/link'

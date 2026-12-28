@@ -109,7 +109,7 @@ function card(visit,{owner=false,ms=31*60000,embedded=false,accept=true,respond,
     // Shared service flags for the list: wash open (every mode enabled), so "Yeniden Al" renders as before.
     '@/components/ServiceMode':{useServiceMode:()=>({enabled:['car_wash','industrial','roadside','car_rental','insurance','all']})},
     // The star of the first date (choiceLine) leaves a trace in the markup, as the svg of lucide does.
-    'lucide-react':{RefreshCw:blank,Star:props=>jsx.jsx('svg',{'data-icon':'star',...props})},'./CustomerTrust':{default:blank},
+    '@/components/icons':{RefreshCw:blank,Star:props=>jsx.jsx('svg',{'data-icon':'star',...props})},'./CustomerTrust':{default:blank},
     './PaymentStatus':{PaymentRow:blank,PaymentStrip:blank,primePayments:async()=>{}},
     './RatingDialog':{default:blank},'./DamageReport':{default:blank},
     '@/components/shared/AppAlert':{AppAlert:blank},'@/components/shared/Loader':load(path.join(root,'src/components/shared/Loader.tsx'),{'react/jsx-runtime':jsx}),'@/lib/appointmentResult':load(lib('appointmentResult')),

@@ -9,7 +9,7 @@
 // window is drawn through a portal to the body, so a click inside it is not a click on the consent label it came from.
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { AlertCircle, ExternalLink, Loader2, X } from 'lucide-react'
+import { AlertCircle, ExternalLink, Loader2, X } from '@/components/icons'
 
 export type LegalPage = { title: string; version: string; meta: string; body: string }
 

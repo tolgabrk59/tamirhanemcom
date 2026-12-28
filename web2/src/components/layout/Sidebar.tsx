@@ -9,8 +9,8 @@ import { motion, AnimatePresence } from 'framer-motion'
 import {
   Home, Search, CalendarDays, Wrench, Bot, Zap, Bell, Tag,
   ChevronDown, User, X, Menu, Sun, Moon, Car, BookOpen, Building2, Phone, Store, LayoutDashboard, Coins, Settings,
-} from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
+} from '@/components/icons'
+import type { LucideIcon } from '@/components/icons'
 import { cn } from '@/lib/utils'
 import { useTheme } from '@/components/providers/ThemeProvider'
 

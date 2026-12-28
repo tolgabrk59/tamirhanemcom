@@ -12,7 +12,7 @@ function load(file, fetch) {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
   }).outputText)
   const resolve = name => name.startsWith('.') ? load(path.join(path.dirname(file), name), fetch)
-    : name.startsWith('@/') ? load(srcPath('src/' + name.slice(2)), fetch) : require(name)
+    : name === '@/components/icons' ? require('./_icons.cjs') : name.startsWith('@/') ? load(srcPath('src/' + name.slice(2)), fetch) : require(name)
   const out = {}
   new Function('exports', 'require', 'fetch', 'process', js.get(file))(out, resolve, fetch, { env: { STRAPI_API_URL: 'https://fixture.invalid/api' } })
   return out
@@ -274,7 +274,7 @@ function mountIntro({ path = '/', stored = {} } = {}) {
     'react/jsx-runtime': require('react/jsx-runtime'),
     'next/navigation': { usePathname: () => location.pathname },
     'framer-motion': { motion: { div: 'div' }, useReducedMotion: () => false },
-    'lucide-react': new Proxy({}, { get: (_, name) => 'svg-' + String(name) }),
+    '@/components/icons': new Proxy({}, { get: (_, name) => 'svg-' + String(name) }),
     '@/lib/utils': { cn: (...parts) => parts.filter(Boolean).join(' ') },
     '@/lib/mobil': { api: () => { reads.push(1); return new Promise(resolve => { answer = resolve }) }, token: () => JSON.parse(store.get('th_user') || '{}').jwt || '' },
     '@/lib/serviceMode': load('src/lib/serviceMode'),

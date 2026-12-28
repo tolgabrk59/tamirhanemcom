@@ -1,7 +1,7 @@
 "use client"
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, token, panel, field, mobileButton as btn } from '@/lib/mobil'
-import { LifeBuoy, ChevronRight } from 'lucide-react'
+import { LifeBuoy, ChevronRight } from '@/components/icons'
 import { AppAlert, type AlertState } from '@/components/shared/AppAlert'
 import AccountPage from '@/components/account/AccountPage'
 import { Loader } from '@/components/shared/Loader'

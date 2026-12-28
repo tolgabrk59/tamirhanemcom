@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Building2, Car, ChevronRight, FileText, Hand, Info, Lock, Mail, Scale, Shield, ShieldCheck, Undo2, type LucideIcon } from 'lucide-react'
+import { Building2, Car, ChevronRight, FileText, Hand, Info, Lock, Mail, Scale, Shield, ShieldCheck, Undo2, type LucideIcon } from '@/components/icons'
 import AccountPage from '@/components/account/AccountPage'
 import { panel } from '@/lib/mobil'
 import { LEGAL_DOCUMENTS, LEGAL_HREF, legalMeta, type LegalMeta } from '@/lib/profileMenu'

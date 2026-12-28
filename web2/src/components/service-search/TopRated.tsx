@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
-import { BadgeCheck, Crown, MapPin, Medal, Navigation, Quote, Star } from 'lucide-react'
+import { BadgeCheck, Crown, MapPin, Medal, Navigation, Quote, Star } from '@/components/icons'
 import { SampleBadge, WashBooking, WashPhoto, washLinks, washPrice, type WashService } from '@/components/service-search/WashCard'
 import { ratingLabel, relativeDate, topFilter, topRated, type TopFilter, type TopRow, type WashReview } from '@/lib/discovery'
 import { distanceText, formatMoney } from '@/lib/homeRules'

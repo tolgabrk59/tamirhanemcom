@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Check, Info, LocateFixed, X } from 'lucide-react'
+import { Check, Info, LocateFixed, X } from '@/components/icons'
 import 'leaflet/dist/leaflet.css'
 import styles from '@/components/service-search/ServiceMap.module.css'
 import { Loader } from '@/components/shared/Loader'

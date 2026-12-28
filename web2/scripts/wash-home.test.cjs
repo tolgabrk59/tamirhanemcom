@@ -43,7 +43,7 @@ test('the tour targets moved to the shell: bell and login in the header and in t
 function homeCards(extra = {}) {
   const storage = { getItem: () => null, setItem() {} }
   const r = createRenderer({
-    stubs: { 'next/link': link, 'lucide-react': icons, ...extra },
+    stubs: { 'next/link': link, '@/components/icons': icons, ...extra },
     globals: { localStorage: storage, window: { addEventListener() {}, removeEventListener() {} }, document: { addEventListener() {}, removeEventListener() {} } },
   })
   return r
@@ -88,7 +88,7 @@ const offer = (id, extra = {}) => ({ id, title: 'Kampanya ' + id, discount_perce
 async function offers(reply) {
   const asked = []
   const r = createRenderer({
-    stubs: { 'next/link': link, 'lucide-react': icons, '@/lib/mobil': { api: async path => { asked.push(path); return reply() }, token: () => '', panel: '' } },
+    stubs: { 'next/link': link, '@/components/icons': icons, '@/lib/mobil': { api: async path => { asked.push(path); return reply() }, token: () => '', panel: '' } },
     globals: { setTimeout: () => 1, clearTimeout() {}, document: { addEventListener() {}, removeEventListener() {} } },
   })
   r.set(h(r.load(appPath('oto-yikama/HomeOffers.tsx')).default))
@@ -144,7 +144,7 @@ const chargers = [
 ]
 async function charging({ location = null, reply }) {
   const asked = []
-  const r = createRenderer({ stubs: { 'next/link': link, 'lucide-react': icons, '@/lib/mobil': { api: async path => { asked.push(path); return reply() } } } })
+  const r = createRenderer({ stubs: { 'next/link': link, '@/components/icons': icons, '@/lib/mobil': { api: async path => { asked.push(path); return reply() } } } })
   r.set(h(r.load(appPath('oto-yikama/ChargingStations.tsx')).default, { location }))
   await r.settle()
   return { r, asked, links: r.find(n => n.type === 'a').map(n => n.props.href) }
@@ -275,7 +275,7 @@ async function region({ saved = null, post, welcome = false, ready = true } = {}
   const body = {}
   const r = createRenderer({
     stubs: {
-      'next/link': link, 'lucide-react': icons,
+      'next/link': link, '@/components/icons': icons,
       '@/lib/mobil': { api: async (path, method) => method === 'POST' ? post() : { goster: true }, token: () => 't', login() {}, mobileButton: '', panel: '', field: '' },
       '@/components/SessionGates': { useTutorialReady: () => gate.ready },
     },
@@ -347,7 +347,7 @@ async function sheet({ campaigns, rights = {}, now = '2026-12-23T12:00:00+03:00'
   const body = {}
   const r = createRenderer({
     stubs: {
-      'lucide-react': icons,
+      '@/components/icons': icons,
       '@/components/layout/useHomePanel': { useHomePanel: () => ({ ref: { current: { scrollTo() {}, querySelector: () => null, close: () => log.push('close') } }, leaving: false, dismiss(url) { log.push(url ? 'dismiss ' + url : 'dismiss') } }) },
       '@/lib/useWashRewards': { useDiscountRights: () => ({ loading: false, failed: false, retry() {}, ...rights }) },
       '@/lib/mobil': { api, login() {}, token: () => session, mobileButton: '' },
@@ -522,7 +522,7 @@ async function stories({ signedIn = true, answers = {} } = {}) {
     service: { id: 7, name: 'Servis', image: null, location: '', sample: false }, background: null, image: null, gradient: ['#11998e', '#38ef7d'], prices: null, createdAt: new Date().toISOString() }
   const r = createRenderer({
     stubs: {
-      'lucide-react': icons,
+      '@/components/icons': icons,
       './FlashStories.module.css': { default: new Proxy({}, { get: (_, key) => String(key) }) },
       '@/components/layout/useHomePanel': { useHomePanel: () => ({ ref: { current: null }, leaving: false, dismiss(url) { log.push(url ? 'dismiss ' + url : 'dismiss') } }) },
       '@/lib/mobil': { api: async (path, method, data, jwt) => { calls.push({ path, jwt }); return path.startsWith('/api/home?kind=round') ? { data: [story] } : {} }, token: () => session },

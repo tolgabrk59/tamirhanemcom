@@ -99,7 +99,7 @@ test('(g) /cerez-politikasi, /on-bilgilendirme-formu and /teslimat-kosullari are
   for (const [name, target] of Object.entries(REDIRECTS)) {
     const src = read(path.join(APP, '(public)', name, 'page.tsx')).replace(/\r\n/g, '\n')
     assert.match(src, /import \{ permanentRedirect \} from 'next\/navigation'/, name + ': permanentRedirect (308), not redirect (307)')
-    assert.doesNotMatch(src, /metadata|revalidate|LegalDocument|lucide-react|generateMetadata/, name + ': a bare redirect page')
+    assert.doesNotMatch(src, /metadata|revalidate|LegalDocument|lucide-react|@\/components\/icons|generateMetadata/, name + ': a bare redirect page')
     assert.ok(src.includes("permanentRedirect('" + target + "')"), name + ' -> ' + target)
     const code = ts.transpileModule(src, {
       compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },

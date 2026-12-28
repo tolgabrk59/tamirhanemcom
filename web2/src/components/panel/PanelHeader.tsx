@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { ArrowLeft, LogIn, Moon, Sun } from 'lucide-react'
+import { ArrowLeft, LogIn, Moon, Sun } from '@/components/icons'
 import NotificationBell from '@/components/layout/NotificationBell'
 import { useTheme } from '@/components/providers/ThemeProvider'
 import { useAccount, login } from '@/lib/mobil'

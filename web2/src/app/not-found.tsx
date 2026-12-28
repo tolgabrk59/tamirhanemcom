@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Search, Home } from 'lucide-react'
+import { Search, Home } from '@/components/icons'
 import SiteChrome from '@/components/layout/SiteChrome'
 
 export default function NotFound() {

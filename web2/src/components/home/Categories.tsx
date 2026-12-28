@@ -7,8 +7,8 @@ import {
   Droplets, ShieldCheck, Car, Battery, Gauge, Fuel, Radio, Eye,
   Hammer, Settings, Disc, Lightbulb, Snowflake, Flame, Lock,
   ScanLine, Layers, Package, Sparkles, SquareStack,
-} from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
+} from '@/components/icons'
+import type { LucideIcon } from '@/components/icons'
 import { motion, AnimatePresence } from 'framer-motion'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import { cn } from '@/lib/utils'

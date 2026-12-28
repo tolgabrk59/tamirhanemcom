@@ -17,7 +17,7 @@ import {
   AlertTriangle,
   Database,
   TrendingUp,
-} from 'lucide-react'
+} from '@/components/icons'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import ResponsiveRow from '@/components/shared/ResponsiveRow'
 import { includesTr } from '@/lib/tr-text'

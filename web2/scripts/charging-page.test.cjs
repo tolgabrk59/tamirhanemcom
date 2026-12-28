@@ -10,7 +10,7 @@ async function page(reply) {
   const asked = []
   const icons = new Proxy({}, { get: () => () => null })
   const r = createRenderer({
-    stubs: { 'next/link': { default: () => null }, 'lucide-react': icons, '@/components/shared/AnimatedSection': { default: ({ children }) => children } },
+    stubs: { 'next/link': { default: () => null }, '@/components/icons': icons, '@/components/shared/AnimatedSection': { default: ({ children }) => children } },
     globals: {
       window: { scrollTo() {} },
       localStorage: { getItem: () => null, setItem() {} },

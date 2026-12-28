@@ -15,7 +15,7 @@ import { deliveryView, noShowConfirmation, vehicleReadyConfirmation } from '@/li
 import { inVisitHistory, listVisits, pastServiceOffers, customerFilters, ownerFilters, matchesVisitFilter, visitPriority } from '@/lib/panelRules'
 import { appointmentRefresh } from '@/lib/appointmentEvents'
 import { multiDayRequestBlock } from '@/lib/dateProposal'
-import { Building2, CalendarDays, CarFront, ClipboardList, HistoryIcon, Plus, RefreshCw, Star } from 'lucide-react'
+import { Building2, CalendarDays, CarFront, ClipboardList, HistoryIcon, Plus, RefreshCw, Star } from '@/components/icons'
 import AccountPage from '@/components/account/AccountPage'
 import { api, login, token, useAccount, mobileButton as btn, field, panel } from '@/lib/mobil'
 import { ownerReviewChecks } from '@/lib/review-checks'

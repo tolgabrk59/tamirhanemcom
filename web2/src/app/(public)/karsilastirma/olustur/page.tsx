@@ -10,7 +10,7 @@ import {
   Info,
   AlertTriangle,
   CheckCircle2,
-} from 'lucide-react'
+} from '@/components/icons'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import { cn } from '@/lib/utils'
 

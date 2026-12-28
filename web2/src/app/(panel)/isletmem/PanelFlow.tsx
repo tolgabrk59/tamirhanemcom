@@ -2,7 +2,7 @@
 // Mobile reference: components/servisPaneli/BugununAkisi.tsx.
 import { Fragment } from 'react'
 import Link from 'next/link'
-import { ArrowRight, BellRing, CalendarCheck, CalendarDays, CalendarRange, CarFront, Check, CheckCheck, Clock, Lock, Timer, type LucideIcon } from 'lucide-react'
+import { ArrowRight, BellRing, CalendarCheck, CalendarDays, CalendarRange, CarFront, Check, CheckCheck, Clock, Lock, Timer, type LucideIcon } from '@/components/icons'
 import { panel } from '@/lib/mobil'
 import type { flowCounts } from '@/lib/panelRules'
 import { cn } from '@/lib/utils'

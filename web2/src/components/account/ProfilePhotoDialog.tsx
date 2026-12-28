@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { Camera, CircleUserRound, Image as Gallery, ShieldCheck, Trash2, X } from 'lucide-react'
+import { Camera, CircleUserRound, Image as Gallery, ShieldCheck, Trash2, X } from '@/components/icons'
 import { AppAlert, type AlertState } from '@/components/shared/AppAlert'
 import { AVATAR_TYPES, avatarError } from '@/lib/profileRules'
 import { cn } from '@/lib/utils'

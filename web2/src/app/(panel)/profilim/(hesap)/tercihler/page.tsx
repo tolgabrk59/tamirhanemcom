@@ -3,7 +3,7 @@ import { useStoredServiceType } from '@/components/ServiceMode'
 import { refreshBadge } from '@/lib/notification-badge'
 import { BrowserPush } from "@/components/BrowserPush"
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { BadgeDollarSign, Bell, BellOff, BellRing, CalendarClock, Car, Cog, Tag, Wrench, type LucideIcon } from 'lucide-react'
+import { BadgeDollarSign, Bell, BellOff, BellRing, CalendarClock, Car, Cog, Tag, Wrench, type LucideIcon } from '@/components/icons'
 import { api, token, useAccount, panel } from '@/lib/mobil'
 import AccountPage from '@/components/account/AccountPage'
 import { Loader } from '@/components/shared/Loader'

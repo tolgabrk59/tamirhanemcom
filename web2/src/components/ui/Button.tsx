@@ -3,7 +3,7 @@
 import { type ReactNode, type ButtonHTMLAttributes, forwardRef } from 'react'
 import Link from 'next/link'
 import { motion, type HTMLMotionProps } from 'framer-motion'
-import { Loader2 } from 'lucide-react'
+import { Loader2 } from '@/components/icons'
 import { cn } from '@/lib/utils'
 
 type ButtonVariant = 'primary' | 'ghost' | 'outline'

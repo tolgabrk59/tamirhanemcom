@@ -8,7 +8,7 @@ import { createPortal } from 'react-dom'
 import {
   ArrowLeft, Car, Check, ChevronLeft, Coffee, Heart, LocateFixed, MapPin, Navigation, ParkingCircle,
   RefreshCw, Search, Sofa, Star, Users, Wifi, X,
-} from 'lucide-react'
+} from '@/components/icons'
 import { useStoredServiceType } from '@/components/ServiceMode'
 import { portalRoot } from '@/lib/portalRoot'
 import { useHomePanel } from '@/components/layout/useHomePanel'

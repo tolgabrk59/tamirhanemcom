@@ -20,7 +20,7 @@ async function bell(file, mount, pick) {
       'react-dom': { createPortal: node => node },
       'next/navigation': { usePathname: () => '/isletmem' },
       'next/link': { default: ({ children, prefetch, ...props }) => h('a', props, children) },
-      'lucide-react': icons,
+      '@/components/icons': icons,
       '@/lib/portalRoot': { portalRoot: () => ({}) },
       '@/lib/notification-badge': { useUnreadCount: () => 0, refreshBadge() {} },
       '@/lib/businessRules': { mediaUrl: () => '' },

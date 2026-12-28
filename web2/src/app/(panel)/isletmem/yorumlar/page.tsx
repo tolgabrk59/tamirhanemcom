@@ -1,6 +1,6 @@
 'use client'
 
-import { MapPin, Store } from 'lucide-react'
+import { MapPin, Store } from '@/components/icons'
 import { panel } from '@/lib/mobil'
 import { cn } from '@/lib/utils'
 import BusinessRecords from '../BusinessRecords'

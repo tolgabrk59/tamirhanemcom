@@ -102,7 +102,7 @@ function card(weather) {
   const window = { addEventListener: on, removeEventListener: off }
   const document = { addEventListener: on, removeEventListener: off, visibilityState: 'visible' }
   const r = createRenderer({
-    stubs: { 'next/link': link, 'lucide-react': icons, '@/lib/mobil': { api: async () => ({ data: weather }), token: () => 't', login() {} } },
+    stubs: { 'next/link': link, '@/components/icons': icons, '@/lib/mobil': { api: async () => ({ data: weather }), token: () => 't', login() {} } },
     globals: { window, document },
   })
   const emit = (type, detail) => { for (const fn of [...(listeners.get(type) ?? [])]) fn(new CustomEvent(type, { detail })) }

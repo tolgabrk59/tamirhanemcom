@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { CircleAlert, CircleCheck, Copy } from 'lucide-react'
+import { CircleAlert, CircleCheck, Copy } from '@/components/icons'
 import { useGoBack } from '@/components/panel/useGoBack'
 import { workingHoursPayload } from '@/lib/businessRules'
 import { field, mobileButton as btn, panel } from '@/lib/mobil'

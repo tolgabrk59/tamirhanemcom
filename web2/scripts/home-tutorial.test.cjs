@@ -25,7 +25,7 @@ function tutorial({ user = 7, saved, ready = true, guestDone = false } = {}) {
   let r
   const open = () => r.find(n => n.type === 'dialog')
   r = createRenderer({
-    stubs: { 'lucide-react': icons, '@/components/SessionGates': { useTutorialReady: () => gate.ready }, '@/lib/mobil': { mobileButton: '', token: () => session.jwt } },
+    stubs: { '@/components/icons': icons, '@/components/SessionGates': { useTutorialReady: () => gate.ready }, '@/lib/mobil': { mobileButton: '', token: () => session.jwt } },
     globals: {
       window: { ...events, innerWidth: 390, innerHeight: 844 }, navigator: { onLine: true }, ResizeObserver: class { observe() {} disconnect() {} },
       // Like the page: an open window (the guide itself too) answers the "is a window open" question.

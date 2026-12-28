@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { BookOpen, Home } from 'lucide-react'
+import { BookOpen, Home } from '@/components/icons'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 
 export default function WorkshopGuidesPage() {

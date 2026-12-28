@@ -3,7 +3,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { Suspense } from 'react'
-import { LogIn, Moon, Sun, User } from 'lucide-react'
+import { LogIn, Moon, Sun, User } from '@/components/icons'
 import { ASSISTANT_IMAGE, TabBadge, tabLabel } from '@/components/layout/MobileTabs'
 import NotificationBell from '@/components/layout/NotificationBell'
 import { useTitleBell } from '../../app/(panel)/isletmem/titleBell'

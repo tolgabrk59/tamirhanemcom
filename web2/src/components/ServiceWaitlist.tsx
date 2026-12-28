@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
-import { Bell, Check, Clock, X } from 'lucide-react'
+import { Bell, Check, Clock, X } from '@/components/icons'
 import { api, login, mobileButton, token } from '@/lib/mobil'
 import { serviceNames } from '@/lib/serviceSelection'
 import type { ServiceMode } from '@/lib/serviceMode'

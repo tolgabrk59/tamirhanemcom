@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowLeft, Clock, Tag, X } from 'lucide-react'
+import { ArrowLeft, Clock, Tag, X } from '@/components/icons'
 import { useHomePanel } from '@/components/layout/useHomePanel'
 import { useDiscountRights } from '@/lib/useWashRewards'
 import { api, login, mobileButton as btn, token } from '@/lib/mobil'

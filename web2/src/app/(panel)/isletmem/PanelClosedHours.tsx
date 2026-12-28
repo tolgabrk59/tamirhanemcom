@@ -1,6 +1,6 @@
 'use client'
 import { useState } from 'react'
-import { Info, Lock, LockOpen } from 'lucide-react'
+import { Info, Lock, LockOpen } from '@/components/icons'
 import { field, panel, mobileButton as btn } from '@/lib/mobil'
 import { nextDays, dayRange, startOptions, endOptions, groupBlocks, blockLabel, dayLabel, clock, type Block, type Service } from '@/lib/panelRules'
 import { useBusiness } from './BusinessProvider'

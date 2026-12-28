@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Briefcase, CircleCheck, HardHat, Phone, Star, Trash2, UserPlus } from 'lucide-react'
+import { Briefcase, CircleCheck, HardHat, Phone, Star, Trash2, UserPlus } from '@/components/icons'
 import BottomSheet from '@/components/panel/BottomSheet'
 import { field, panel } from '@/lib/mobil'
 import { staffPayload, staffSummary, deleteWarning } from '@/lib/panelRules'

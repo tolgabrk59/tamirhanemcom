@@ -8,7 +8,7 @@ import {
   Bell, Inbox, HelpCircle, LogOut, ChevronRight, Camera,
   Shield, Building2, Sofa, Clock, AlarmClock, Lock, Users, Scale,
   type LucideIcon,
-} from 'lucide-react'
+} from '@/components/icons'
 import { cn } from '@/lib/utils'
 import { GuestBanner } from '@/app/(panel)/oto-yikama/HomeCards'
 import ProfilePhotoDialog from '@/components/account/ProfilePhotoDialog'

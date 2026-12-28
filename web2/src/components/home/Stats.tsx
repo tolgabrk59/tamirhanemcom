@@ -2,9 +2,9 @@
 
 import { useRef, useEffect, useState } from 'react'
 import { motion, useInView } from 'framer-motion'
-import { Building2, Users, Star, MapPin } from 'lucide-react'
+import { Building2, Users, Star, MapPin } from '@/components/icons'
 import { cn } from '@/lib/utils'
-import type { LucideIcon } from 'lucide-react'
+import type { LucideIcon } from '@/components/icons'
 
 interface StatItem {
   target: number

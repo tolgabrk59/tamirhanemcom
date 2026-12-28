@@ -12,7 +12,7 @@ async function helpPage() {
   const r = createRenderer({
     stubs: {
       'next/link': { default: ({ children, ...props }) => jsx.jsx('a', { ...props, children }) },
-      'lucide-react': new Proxy({}, { get: () => 'svg' }),
+      '@/components/icons': new Proxy({}, { get: () => 'svg' }),
       '@/components/account/AccountPage': { default: pass }, '@/components/shared/AnimatedSection': { default: pass },
     },
   })
@@ -85,7 +85,7 @@ const strapi = async () => ({ ok: true, status: 200, json: async () => ({ data: 
 async function legalMeta(panel) {
   const icon = () => null
   const r = createRenderer({
-    stubs: { 'lucide-react': { AlertCircle: icon, ListTree: icon }, '@/components/panel/PanelPage': { default: pass }, '@/components/panel/PanelBack': { default: () => null } },
+    stubs: { '@/components/icons': { AlertCircle: icon, ListTree: icon }, '@/components/panel/PanelPage': { default: pass }, '@/components/panel/PanelBack': { default: () => null } },
     globals: { fetch: strapi },
   })
   const mod = r.load(srcFile('src/components/legal/LegalDocument'))

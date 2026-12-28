@@ -1,4 +1,4 @@
-﻿const ts=require('typescript'),fs=require('fs')
+const ts=require('typescript'),fs=require('fs')
 const mobile=fs.existsSync('frontend/app')
 const dirs=mobile?['app','components','utils','hooks','contexts','services','store'].map(d=>'frontend/'+d):['src']
 const files=[],routes=[],keys=new Set()

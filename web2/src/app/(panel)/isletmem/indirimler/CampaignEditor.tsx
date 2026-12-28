@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { ArrowRight, CalendarDays, Check, CircleCheck, Info, X } from 'lucide-react'
+import { ArrowRight, CalendarDays, Check, CircleCheck, Info, X } from '@/components/icons'
 import {
   CAMPAIGN_TYPES, amountInput, amountText, parseAmount, campaignDay, campaignPayload, campaignPrices, campaignTime, canAddCampaignService, defaultCampaignDates, mediaUrl,
   upperTr, validateCampaign, type CampaignInput,

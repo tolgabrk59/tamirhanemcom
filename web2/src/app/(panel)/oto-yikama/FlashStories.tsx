@@ -1,7 +1,7 @@
 'use client'
 /* eslint-disable @next/next/no-img-element */
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react'
-import { ArrowRight, Clock, Gift, Info, List, Medal, Pause, Play, Store, Tag, X, Zap } from 'lucide-react'
+import { ArrowRight, Clock, Gift, Info, List, Medal, Pause, Play, Store, Tag, X, Zap } from '@/components/icons'
 import { useHomePanel } from '@/components/layout/useHomePanel'
 import { api, token } from '@/lib/mobil'
 import { useCampaignGate } from '@/lib/useCampaignGate'

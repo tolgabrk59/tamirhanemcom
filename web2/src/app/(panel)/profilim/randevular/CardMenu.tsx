@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { MoreHorizontal, RefreshCw } from 'lucide-react'
+import { MoreHorizontal, RefreshCw } from '@/components/icons'
 
 type Props = { items: { text: string; onPick: () => void }[]; disabled: boolean; pending?: boolean }
 

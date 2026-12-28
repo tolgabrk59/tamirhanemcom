@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { LocateFixed, MapPinned, X } from 'lucide-react'
+import { LocateFixed, MapPinned, X } from '@/components/icons'
 import type { LatLng } from '@/lib/discovery'
 import { drivingLink, validPoint, type ServicePoint } from '@/lib/roadDistance'
 import { distanceText } from '@/lib/homeRules'

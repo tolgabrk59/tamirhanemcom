@@ -4,7 +4,7 @@
 // read fails. Always three cards of one height, so the sections below stay where the skeleton put them.
 import { useState } from 'react'
 import Link from 'next/link'
-import { Car, ChevronRight, MapPin, MessageCircle, Tag } from 'lucide-react'
+import { Car, ChevronRight, MapPin, MessageCircle, Tag } from '@/components/icons'
 import { panel } from '@/lib/mobil'
 import { useCampaigns } from '@/lib/useCampaigns'
 import { endLabel, mediaUrl, percentText, sortCampaigns, type PlatformCampaign } from '@/lib/campaignRules'

@@ -5,7 +5,7 @@
 // screen does not read randevu-hesaplasmalari/ozet; the panel home still does (PanelHome.tsx).
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import Link from 'next/link'
-import { ArrowRight, CalendarClock, CircleCheck, Clock, Hand, Percent, RefreshCw, ShieldHalf, Wallet, type LucideIcon } from 'lucide-react'
+import { ArrowRight, CalendarClock, CircleCheck, Clock, Hand, Percent, RefreshCw, ShieldHalf, Wallet, type LucideIcon } from '@/components/icons'
 import { calcEarnings, PENDING_STATUSES, settlementTotals, visibleSettlements } from '@/lib/earningsRules'
 import { api, mobileButton as btn, panel } from '@/lib/mobil'
 import { money } from '@/lib/paymentStatus'

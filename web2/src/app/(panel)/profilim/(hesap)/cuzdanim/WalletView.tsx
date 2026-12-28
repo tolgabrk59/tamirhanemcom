@@ -4,7 +4,7 @@ import Link from 'next/link'
 import {
   AlertCircle,Banknote,CalendarDays,ChevronLeft,ChevronRight,CircleX,Clock,CreditCard,Gift,Hand,MinusCircle,Receipt,RefreshCw,ShieldCheck,
   TicketPercent,Undo2,Wallet,
-} from 'lucide-react'
+} from '@/components/icons'
 import {api,token,panel,mobileButton,useRole} from '@/lib/mobil'
 import {activeCredit,type WalletRight,walletTitle,walletSubtitle,historyLine,statusLabel,amountTone,shortDate} from '@/lib/walletRules'
 import {formatMoney} from '@/lib/homeRules'

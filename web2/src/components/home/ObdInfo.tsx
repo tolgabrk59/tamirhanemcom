@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import {
   ArrowRight, CheckCircle2, HelpCircle, AlertCircle,
-} from 'lucide-react'
+} from '@/components/icons'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import ResponsiveRow from '@/components/shared/ResponsiveRow'
 import { cn } from '@/lib/utils'

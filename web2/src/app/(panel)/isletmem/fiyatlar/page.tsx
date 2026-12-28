@@ -4,7 +4,7 @@ import { Fragment, useEffect, useRef, useState } from 'react'
 import {
   Armchair, BriefcaseMedical, Car, Check, ChevronDown, CircleDot, CirclePlus, Clock, Cog, Copy, Droplet, Droplets, Flashlight, Info, Layers, Leaf, Palette, PanelTop,
   ShieldCheck, Sparkles, Wand2, type LucideIcon,
-} from 'lucide-react'
+} from '@/components/icons'
 import BottomSheet from '@/components/panel/BottomSheet'
 import { amountInput, amountText, editedPricing, parseAmount, pricingForAll, pricingWithout, type Pricing } from '@/lib/businessRules'
 import { formatMoney } from '@/lib/homeRules'

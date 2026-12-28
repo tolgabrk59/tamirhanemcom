@@ -9,7 +9,7 @@ import {
   ChevronDown,
   ArrowRight,
   MessageSquare,
-} from 'lucide-react'
+} from '@/components/icons'
 
 interface FAQItem {
   question: string

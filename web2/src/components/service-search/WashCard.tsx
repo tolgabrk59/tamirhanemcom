@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { CalendarCheck, Car, Heart, MapPin, Navigation, Star } from 'lucide-react'
+import { CalendarCheck, Car, Heart, MapPin, Navigation, Star } from '@/components/icons'
 import { BookingLink } from '@/components/service-search/BookingAccess'
 import { ratingLabel, startingPrice, type SortKey } from '@/lib/discovery'
 import { distanceText, formatMoney } from '@/lib/homeRules'

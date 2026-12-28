@@ -3,7 +3,7 @@ import {useState,useEffect} from 'react'
 import {field,mobileButton as btn,panel,login} from '@/lib/mobil'
 import {otpClock,recoveryErrorMessage,recoveryInputError,recoveryPasswordError,RECOVERY_VALIDITY_SECONDS} from '@/lib/authRules'
 
-import { ArrowLeft, Clock, Eye, EyeOff } from 'lucide-react'
+import { ArrowLeft, Clock, Eye, EyeOff } from '@/components/icons'
 
 function PasswordField({id,label,value,placeholder,onChange}:{
   id:string

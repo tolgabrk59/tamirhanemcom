@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'rea
 import { createPortal } from 'react-dom'
 import Image from 'next/image'
 import Link from 'next/link'
-import { Check, CircleAlert, CreditCard, Info, Landmark, Lock, Nfc, ShieldCheck, Smartphone, X } from 'lucide-react'
+import { Check, CircleAlert, CreditCard, Info, Landmark, Lock, Nfc, ShieldCheck, Smartphone, X } from '@/components/icons'
 import { payMoney, summaryDate, type PaymentSummary } from '@/lib/paymentReturn'
 import { portalRoot } from '@/lib/portalRoot'
 import styles from './PaymentScreens.module.css'

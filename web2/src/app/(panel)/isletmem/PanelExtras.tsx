@@ -1,7 +1,7 @@
 'use client'
 import { useRouter } from 'next/navigation'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { ArrowRight, Check, Images, Rocket, Sofa, X, type LucideIcon } from 'lucide-react'
+import { ArrowRight, Check, Images, Rocket, Sofa, X, type LucideIcon } from '@/components/icons'
 import { BrowserPush } from '@/components/BrowserPush'
 import { galleryAfterAdd, mediaList } from '@/lib/businessRules'
 import { api, mobileButton as btn, panel, token } from '@/lib/mobil'

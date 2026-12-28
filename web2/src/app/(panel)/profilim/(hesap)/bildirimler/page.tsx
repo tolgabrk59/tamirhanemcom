@@ -5,7 +5,7 @@
 import { useState } from 'react'
 import { useAccount } from '@/lib/mobil'
 import { useInbox } from '@/lib/useInbox'
-import { Bell, RefreshCw } from 'lucide-react'
+import { Bell, RefreshCw } from '@/components/icons'
 import PanelBack from '@/components/panel/PanelBack'
 import PanelPage from '@/components/panel/PanelPage'
 import { useGoBack } from '@/components/panel/useGoBack'

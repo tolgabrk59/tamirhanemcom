@@ -47,7 +47,7 @@ import {
   Plus,
   Trash2,
   X,
-} from 'lucide-react'
+} from '@/components/icons'
 import { cn } from '@/lib/utils'
 import { categoryMatchesType, classifyCategoryType } from '@/lib/serviceCategory'
 import { bookableModes } from '@/lib/serviceMode'

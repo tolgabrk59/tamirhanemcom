@@ -5,7 +5,7 @@
  the perforation (FisAyirici, Kesik 259-269); the price, struck when cancelled, with the line under it (FisFiyat 389-397).
  The card around them, its actions and the payment strip stay those of the list (AppointmentList).
 */
-import { Armchair, CircleCheck, CircleDot, Clock, Cog, Droplets, MapPin, Sparkles, CircleX, type LucideIcon } from 'lucide-react'
+import { Armchair, CircleCheck, CircleDot, Clock, Cog, Droplets, MapPin, Sparkles, CircleX, type LucideIcon } from '@/components/icons'
 import { money } from '@/lib/paymentStatus'
 import { altBilgi, DURUM_RENK_YEDEK, DURUM_YAZI, durumEtiketi, durumRengi, gorunenHizmetler, hizmetIkonu, kisaAdres, plakaYazi, randevuTuru, TARIH_RENK, TARIH_YAZI, tamTarihYazi, tarihParcalari, type HizmetIkonu, type Tur } from '@/lib/fisKarti'
 import type { Appointment } from './AppointmentList'

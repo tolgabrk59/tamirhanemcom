@@ -31,7 +31,7 @@ function load(rel) {
     }
     if (name.startsWith('@/')) {
       const base = name.slice(2)
-      for (const ext of ['.ts', '.tsx', '.js']) if (fs.existsSync(path.join(ROOT, 'src', base + ext))) return load(path.join('src', base + ext))
+      for (const ext of ['.ts', '.tsx', '.js', '/index.tsx']) if (fs.existsSync(path.join(ROOT, 'src', base + ext))) return load(path.join('src', base + ext))
       throw new Error('unresolved ' + name)
     }
     return require(name)

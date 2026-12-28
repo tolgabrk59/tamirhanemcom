@@ -10,7 +10,7 @@ import {
   ChevronRight,
   ImageIcon,
   Mail,
-} from 'lucide-react'
+} from '@/components/icons'
 
 const blogPosts = [
   {

@@ -51,7 +51,7 @@ function mount({ html = page(), status = 200, offline = false, component = 'read
   const r = createRenderer({
     stubs: {
       'react-dom': { createPortal: (children, container) => { portal = container; return children } },
-      'lucide-react': { AlertCircle: icon, ExternalLink: icon, Loader2: icon, X: icon },
+      '@/components/icons': { AlertCircle: icon, ExternalLink: icon, Loader2: icon, X: icon },
     },
     globals: {
       window, document,

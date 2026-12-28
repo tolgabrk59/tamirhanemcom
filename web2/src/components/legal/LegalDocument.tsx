@@ -1,6 +1,6 @@
 import { Children, isValidElement } from 'react'
-import type { LucideIcon } from 'lucide-react'
-import { AlertCircle, ListTree } from 'lucide-react'
+import type { LucideIcon } from '@/components/icons'
+import { AlertCircle, ListTree } from '@/components/icons'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import remarkBreaks from 'remark-breaks'

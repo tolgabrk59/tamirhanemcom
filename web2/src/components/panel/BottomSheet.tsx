@@ -1,7 +1,7 @@
 'use client'
 
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
-import { X } from 'lucide-react'
+import { X } from '@/components/icons'
 
 const action = 'min-h-11 flex-1 rounded-xl px-4 py-2 font-semibold disabled:opacity-50'
 

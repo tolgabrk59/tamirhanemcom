@@ -2,7 +2,7 @@
 // Mobile reference: app/(user)/OdemeTakibi.tsx "Bekleyen" tab and components/payment/OdemeTakibiKartlari.tsx.
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
-import { ArrowUpRight, Banknote, BellRing, CalendarClock, CarFront, Check, CheckCircle, ChevronDown, CreditCard, LockKeyhole, LockOpen, MessageSquareText, ShieldHalf, Ticket, type LucideIcon } from 'lucide-react'
+import { ArrowUpRight, Banknote, BellRing, CalendarClock, CarFront, Check, CheckCircle, ChevronDown, CreditCard, LockKeyhole, LockOpen, MessageSquareText, ShieldHalf, Ticket, type LucideIcon } from '@/components/icons'
 import { api, panel, mobileButton as btn } from '@/lib/mobil'
 import { appointmentTimeLabel, earningsSlot, pendingDeadline, calcEarnings, pendingAction, type Earnings, type PendingAppointment } from '@/lib/earningsRules'
 import { money, remainingText } from '@/lib/paymentStatus'
