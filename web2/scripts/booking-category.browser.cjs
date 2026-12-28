@@ -551,6 +551,10 @@ if (require.main === module) {
     try {
       await app.prepare()
       const origin = await listen(server)
+      // The first fetch of the process blocks its event loop (2s idle, 14s measured on a slowed one), and the fixture Strapi
+      // lives in this same process: taken here, so it does not run out the 15s limit of the route's own first request.
+      await (await loopbackFetch(process.env.STRAPI_API_URL + '/app-config')).text()
+      strapi.length = 0
       const api = await apiChecks(origin)
       fs.writeFileSync(path.join(out, 'api.json'), JSON.stringify(api, null, 2))
       console.log('A: API car_wash ' + api.carWash.join() + ' | industrial ' + api.industrial.join() + ' | roadside ' + api.roadside.join() + ' | wash=1 ' + api.wash.ids.join() + ' from ' + api.wash.from + ' | unknown vehicle type ' + api.washUnknownType + ' | booking ' + JSON.stringify(api.booking) + ' | Motor Bakım typed ' + api.motorBakim.typed.join() + ' name-only ' + api.motorBakim.nameOnly.join() + ' | selected ' + JSON.stringify(api.selected))
