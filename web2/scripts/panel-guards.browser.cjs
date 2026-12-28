@@ -1465,7 +1465,10 @@ module.exports = async function run(browser, origin, width, only) {
         await main(target).locator('[data-panel-page], h1, h2').first().waitFor()
         // The session check, the first reads and the width hooks have settled.
         await pause(700)
-        const boxes = await stands(target, current)
+        let boxes = await stands(target, current)
+        // While the page's own script loads, React hides the account skeleton (display: none) and main is empty for a
+        // moment, longer on a busy machine: measured again for up to 5s, so only a page that never draws its box is bare.
+        for (const end = Date.now() + 5000; !boxes.length && Date.now() < end;) { await pause(250); boxes = await stands(target, current) }
         if (!boxes.length) bare.add(url)
         return boxes
       }
