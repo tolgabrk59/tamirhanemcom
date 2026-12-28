@@ -1025,6 +1025,8 @@ test('history: a reply in another shape is an error with Tekrar dene and no card
 test('E23-06/15 lead_gen shows only the closed screen; an unknown mode a retry', async t => {
   const w = await earnings(t, { mode: 'lead_gen', pending: [started] })
   assert.ok(w.has('Online ödeme kapalı') && w.has('Ödeme Takibi') && !w.has('Yarın'))
+  assert.ok(w.has('Online ödeme şu an kapalı. Randevu başına komisyon alınmıyor; ay sonunda fatura kesilir.'), 'P21-5')
+  assert.doesNotMatch(w.r.text(), /Lead-gen|B2B|mutabakat/)
   assert.equal(w.r.find(node => node.type === 'a' && w.r.text(node) === 'Ana Sayfaya Dön')[0].props.href, '/isletmem')
   assert.equal(w.by('role', 'tab').length + w.reads('business-settlements') + w.reads('business-earnings') + w.reads('/api/user/appointments'), 0)
   assert.doesNotMatch(w.r.text(), /₺/)

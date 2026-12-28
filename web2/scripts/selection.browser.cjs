@@ -461,7 +461,7 @@ module.exports=async function runSelection(browser,origin,width,state){
         const read=page.waitForResponse(res=>new URL(res.url()).searchParams.get('path')==='app-config')
         await refresh.click()
         await read
-        await page.getByText(mode==='lead_gen'?/Komisyon ve hesaplaşma takibi şu anda kapalı/:/Ödeme ayarları doğrulanamadı/).waitFor()
+        await page.getByText(mode==='lead_gen'?/Online ödeme şu an kapalı/:/Ödeme ayarları doğrulanamadı/).waitFor()
         assert.equal(await pending.count(),0)
       }
       assert.equal(settlements,0)
@@ -707,7 +707,7 @@ module.exports=async function runSelection(browser,origin,width,state){
       paymentMode='lead_gen'
       await refresh.click()
       await pending.waitFor({state:'detached'})
-      await page.getByText(/Komisyon ve hesaplaşma takibi şu anda kapalı/).waitFor()
+      await page.getByText(/Online ödeme şu an kapalı/).waitFor()
       assert.equal(await paid.count(),0)
       // The panel: one waiting amount and the period amount from the same summary; no channel split, no settlement page.
       const rowReads=settlements
@@ -1444,7 +1444,7 @@ module.exports=async function runSelection(browser,origin,width,state){
     assert.equal(await visits.getByText(pendingVisits,{exact:true}).count(),1,'the badge shows the count of the name')
     await pause(400)
     await page.goto(origin+'/isletmem/kazanc')
-    await page.getByText(/Komisyon ve hesaplaşma takibi şu anda kapalı/).waitFor()
+    await page.getByText(/Online ödeme şu an kapalı/).waitFor()
     assert.ok(calls.some(([path,id])=>path==='/api/app-config'&&id===72))
     assert.equal(writes.length,7)
     assert.deepEqual(errors,[])
