@@ -412,7 +412,7 @@ test('PanelPage: widths per variant, aside column from lg (tablet is one flow), 
   assert.match(source, /list: 'max-w-6xl',\s*grid: 'max-w-6xl',\s*split: 'max-w-6xl',/)
   assert.match(source, /form: 'max-w-3xl',/, 'a form stays readable; widened to 6xl when an aside is given')
   assert.match(source, /aside \? 'max-w-6xl' : WIDTH\[variant\]/)
-  assert.match(source, /'mx-auto w-full px-4 md:px-6 xl:px-8', padding, aside \? 'max-w-6xl' : WIDTH\[variant\], direct && rest\)/, 'phone px-4; padding on the outer box, the rest on the children parent')
+  assert.match(source, /'mx-auto w-full px-4 md:px-6 xl:px-8 lg:-translate-x-10', padding, aside \? 'max-w-6xl' : WIDTH\[variant\], direct && rest\)/, 'phone px-4; padding on the outer box, the rest on the children parent')
   assert.match(source, /lg:grid-cols-\[minmax\(0,1fr\)_320px\] xl:grid-cols-\[minmax\(0,1fr\)_360px\]/, 'aside column from lg')
   assert.doesNotMatch(source, /md:grid-cols-\[minmax/, 'no aside column on tablet')
   assert.match(source, /lg:sticky/, 'aside sticks')
@@ -908,8 +908,8 @@ test('the owner visit card: a status that can be read in both themes, Detay on t
   // The words come from the mobile table (durumEtiketi, carwashStatus.ts 60-174; CarWashMyAppointments 3003, 3531, 5144); the pair stays.
   assert.match(source, /<b className=\{'shrink-0 text-brand-900 dark:text-brand-400' \+ \(delivery\.status \? ' uppercase' : ''\)}>\{delivery\.status \|\| durumEtiketi\(displayStatus, !!owner\)\}<\/b>/, 'the status colour is an existing pair')
   assert.match(source, /<div className="flex flex-wrap items-center gap-x-2 gap-y-1">\s*<strong className="min-w-0 flex-1 break-words">/, 'the name yields, the row is aligned')
-  assert.ok(source.includes('className="shrink-0 self-center underline min-h-11 min-w-11" onClick={() => setDetailId(a.id)}>Detay</button>'), 'Detay keeps its place with a long name')
-  assert.match(source, /<summary className="-my-2.5 flex min-h-11 w-full cursor-pointer items-center font-semibold">Personel · /, 'the personnel summary is a 44 px target without extra card space')
+  assert.ok(source.includes('className="shrink-0 self-center underline min-h-11 lg:min-h-12 min-w-11" onClick={() => setDetailId(a.id)}>Detay</button>'), 'Detay keeps its place with a long name')
+  assert.match(source, /<summary className="-my-2.5 flex min-h-11 lg:min-h-12 w-full cursor-pointer items-center font-semibold">Personel · /, 'the personnel summary is a 44 px target without extra card space (48 px from lg)')
 })
 test('the customer date lines of the appointment card: a filled star opens the first date in the tone of the status, an "Alternatif" chip without a number each next one (CarWashMyAppointments 4167-4174, 7455-7462)', () => {
   const source = read(path.join(APP, '(panel)', 'profilim', 'randevular', 'AppointmentList.tsx'))
@@ -918,7 +918,7 @@ test('the customer date lines of the appointment card: a filled star opens the f
   assert.match(helper, /\{several && i === 0 && <Star aria-hidden="true" className="size-3\.5 shrink-0 fill-current" style=\{\{ color: choiceStarTone\(s\) \}\}\/>/, 'the first date carries a filled star (fill-current) in the tone of its status before its word, silent for a reader')
   assert.doesNotMatch(helper, /text-brand-500/, 'the brand gold is gone from the star')
   assert.match(source, /import \{[^}]*\bchoiceStarTone\b[^}]*\} from '@\/lib\/appointmentRules'/, 'the tone comes from appointmentRules')
-  assert.match(helper, /\{several && i > 0 && <span className="rounded bg-th-overlay\/10 px-1\.5 text-xs font-bold text-th-fg-sub">Alternatif<\/span>}/, 'each next date an "Alternatif" chip without a number')
+  assert.match(helper, /\{several && i > 0 && <span className="rounded bg-th-overlay\/10 px-1\.5 text-xs lg:text-sm font-bold text-th-fg-sub">Alternatif<\/span>}/, 'each next date an "Alternatif" chip without a number')
   assert.match(helper, /\{i === 0 && \(several \? <span className="sr-only">Tercihiniz · <\/span> : 'Tercihiniz · '\)\}\{slotLabel\(slot\)\}/, 'the first word stays for a reader; with one date it stays visible')
   assert.equal(helper.split('<Star').length - 1, 1, 'one star in the helper, on the first date only')
   assert.match(source, /import \{[^}]*\bStar\b[^}]*\} from 'lucide-react'/, 'Star comes from lucide')

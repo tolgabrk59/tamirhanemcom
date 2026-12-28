@@ -45,7 +45,7 @@ const warningLinks = { saat: '/isletmem/calisma-saatleri', fiyat: '/isletmem/fiy
 const warningIcons = { saat: AlarmClock, fiyat: Tags, foto: ImageOff, iletisim: AlarmClock }
 const EXPECTED = ['Onaylandı', 'İşlem Başladı', 'Araç Hazır']
 const focus = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500'
-const more = focus + ' inline-flex min-h-11 min-w-11 items-center justify-end text-sm font-semibold underline'
+const more = focus + ' inline-flex min-h-11 lg:min-h-12 min-w-11 items-center justify-end text-sm lg:text-base font-semibold underline'
 
 export default function PanelDashboard({ session, refresh, visitsState, visitsFailed, service, appointments, summary, summaryFailed, ratings, ratingsFailed, unanswered, questionsFailed, blocks, hoursState, children }: Props) {
   const [period, pick] = useState<Period>('hafta')
@@ -92,17 +92,17 @@ export default function PanelDashboard({ session, refresh, visitsState, visitsFa
         {panelWarnings(service).map(w => {
           const Icon = warningIcons[w.step]
           return (
-            <Link key={w.title} href={warningLinks[w.step]} className={cn(focus, 'flex min-h-11 items-center gap-3 rounded-2xl border p-4 lg:col-span-2',
+            <Link key={w.title} href={warningLinks[w.step]} className={cn(focus, 'flex min-h-11 lg:min-h-12 items-center gap-3 rounded-2xl border p-4 lg:col-span-2 lg:p-5',
               w.critical ? 'border-red-200 bg-red-50 text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-400' : 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300')}>
               <Icon aria-hidden size={22} className="shrink-0" />
-              <span className="min-w-0 flex-1"><strong className="block">{w.title}</strong><span className="block text-sm text-th-fg-sub">{w.text}</span></span>
+              <span className="min-w-0 flex-1"><strong className="block">{w.title}</strong><span className="block text-sm lg:text-base text-th-fg-sub">{w.text}</span></span>
               <ChevronRight aria-hidden size={20} className="shrink-0" />
             </Link>
           )
         })}
         <div className="empty:hidden lg:col-span-2">{children}</div>
         {visitsFailed && (
-          <div role="alert" className={panel + ' lg:col-span-2'}>
+          <div role="alert" className={panel + ' lg:col-span-2 lg:p-5'}>
             <p>Randevular yüklenemedi.</p>
             <button type="button" className={btn} onClick={() => void refresh()}>Yeniden dene</button>
           </div>
@@ -121,7 +121,7 @@ export default function PanelDashboard({ session, refresh, visitsState, visitsFa
           <Link href="/isletmem/kazanc" className={cn(focus, 'block space-y-4 rounded-2xl bg-gradient-to-br from-[#FFDD55] via-[#FFC507] to-[#F5A300] p-5 text-mobile-ink')}>
             <span className="flex items-start justify-between gap-3">
               <span className="min-w-0">
-                <span className="block text-sm font-semibold">Aktarım bekleyen</span>
+                <span className="block text-sm lg:text-base font-semibold">Aktarım bekleyen</span>
                 <span className="block break-words font-display text-3xl font-extrabold tabular-nums">{summary ? money(summary.bekleyen.toplam) : summaryFailed ? money(0) : '–'}</span>
               </span>
               <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-xl bg-white/45"><Wallet size={22} /></span>
@@ -129,7 +129,7 @@ export default function PanelDashboard({ session, refresh, visitsState, visitsFa
             <span className="grid grid-cols-2 gap-2">
               {[[label + ' hakediş', earned === null ? '–' : lira(earned)], ['Beklenen (' + (visitsReady ? planned.length : '–') + ' onaylı)', visitsReady ? lira(expected) : '–']].map(([title, value]) => (
                 <span key={title} className="min-w-0 rounded-xl bg-white/45 p-3">
-                  <span className="block text-xs font-semibold">{title}</span>
+                  <span className="block text-xs lg:text-sm font-semibold">{title}</span>
                   <span className="block break-words text-lg font-extrabold tabular-nums">{value}</span>
                 </span>
               ))}
@@ -138,16 +138,16 @@ export default function PanelDashboard({ session, refresh, visitsState, visitsFa
         </section>
 
         <section aria-labelledby="shortcuts-title" className="min-w-0 space-y-3">
-          <h2 id="shortcuts-title" className="lg:flex lg:min-h-11 lg:items-center">Hızlı işlemler</h2>
+          <h2 id="shortcuts-title" className="lg:flex lg:min-h-11 lg:items-center lg:text-lg">Hızlı işlemler</h2>
           <nav aria-label="Hızlı işlemler" className="grid grid-cols-3 gap-2.5">
             {shortcuts.map(({ title, icon: Icon, href, hint, fill, badge }) => (
               <Link key={title} href={href} className={cn(focus, 'flex min-w-0 flex-col items-center gap-1.5 rounded-2xl border border-mobile-line bg-white px-1.5 py-3.5 text-center hover:border-brand-500 dark:border-th-border/30 dark:bg-th-bg')}>
                 <span className={cn('relative grid size-12 place-items-center rounded-2xl bg-gradient-to-br text-white', fill)}>
                   <Icon size={23} aria-hidden />
-                  {!!badge && <span className="absolute -right-2 -top-1.5 rounded-full bg-red-600 px-1.5 text-xs font-bold text-white">{badge > 9 ? '9+' : badge}</span>}
+                  {!!badge && <span className="absolute -right-2 -top-1.5 rounded-full bg-red-600 px-1.5 text-xs lg:text-sm font-bold text-white">{badge > 9 ? '9+' : badge}</span>}
                 </span>
-                <span className="text-xs font-bold sm:text-sm">{title}</span>
-                <span className="max-w-full break-words text-xs text-th-fg-sub">{hint}</span>
+                <span className="text-xs font-bold sm:text-sm lg:text-base">{title}</span>
+                <span className="max-w-full break-words text-xs lg:text-sm text-th-fg-sub">{hint}</span>
               </Link>
             ))}
           </nav>
@@ -156,7 +156,7 @@ export default function PanelDashboard({ session, refresh, visitsState, visitsFa
         <Satisfaction ratings={ratings} failed={ratingsFailed} service={service} reviews={reviews} />
 
         {!!service.id && (
-          <Link href={'/servis-ara/' + service.id} className={cn(focus, 'flex items-center gap-4 rounded-2xl border border-mobile-line bg-white p-3 hover:border-brand-500 dark:border-th-border/30 dark:bg-th-bg lg:col-span-2')}>
+          <Link href={'/servis-ara/' + service.id} className={cn(focus, 'flex items-center gap-4 rounded-2xl border border-mobile-line bg-white p-3 hover:border-brand-500 dark:border-th-border/30 dark:bg-th-bg lg:col-span-2 lg:p-4')}>
             <span className="grid size-[74px] shrink-0 place-items-center overflow-hidden rounded-2xl bg-brand-500/15">
               {logo
                 // eslint-disable-next-line @next/next/no-img-element
@@ -164,7 +164,7 @@ export default function PanelDashboard({ session, refresh, visitsState, visitsFa
                 : <Eye size={28} aria-hidden />}
             </span>
             <span className="min-w-0 flex-1"><strong className="block">Sayfam nasıl görünüyor?</strong>
-              <span className="block text-sm text-th-fg-sub">İşletmenizi müşterinin gördüğü haliyle açın</span>
+              <span className="block text-sm lg:text-base text-th-fg-sub">İşletmenizi müşterinin gördüğü haliyle açın</span>
             </span>
             <ChevronRight className="shrink-0" size={20} aria-hidden />
           </Link>
@@ -188,20 +188,20 @@ function Satisfaction({ ratings, failed, service, reviews }: { ratings: Rating[]
   const latest = ratings && [...ratings].sort((a, b) => at(b) - at(a))[0]
   return (
     <section aria-labelledby="satisfaction-title" className="min-w-0 space-y-3">
-      <div className="flex min-h-11 flex-wrap items-center justify-between gap-2">
+      <div className="flex min-h-11 lg:min-h-12 flex-wrap items-center justify-between gap-2">
         <h2 id="satisfaction-title">Müşteri memnuniyeti</h2>
         {latest && <Link href="/isletmem/yorumlar" className={more}>Tüm yorumlar</Link>}
       </div>
-      <div className={panel}>
+      <div className={panel + ' lg:p-5'}>
         {!ratings ? <p>{failed ? 'Yorumlar alınamadı.' : 'Yorumlar yükleniyor…'}</p> : latest ? <>
           <div className="flex items-center gap-4">
             <span className="shrink-0 rounded-2xl bg-gradient-to-br from-[#FFF8E1] to-[#FFE9A8] px-4 py-3 text-center text-mobile-ink">
               <span className="block font-display text-3xl font-extrabold">{ratingText(service)}</span>
-              <span className="block text-xs">{reviews} yorum</span>
+              <span className="block text-xs lg:text-sm">{reviews} yorum</span>
             </span>
             <div className="flex-1 space-y-1.5">
               {ratingDistribution(ratingValues(ratings)).map(d => (
-                <div key={d.n} className="flex items-center gap-2 text-xs">
+                <div key={d.n} className="flex items-center gap-2 text-xs lg:text-sm">
                   <span className="w-3">{d.n}</span>
                   <span className="h-2 flex-1 overflow-hidden rounded-full bg-th-border/20">
                     <span className="block h-2 rounded-full bg-gradient-to-r from-[#FFD32E] to-[#F5A300]" style={{ width: Math.round(d.ratio * 100) + '%' }} />
@@ -216,7 +216,7 @@ function Satisfaction({ ratings, failed, service, reviews }: { ratings: Rating[]
               <Stars value={Math.round(Number(latest.value) || 0)} />
             </div>
             {latest.comment && <p className="line-clamp-3 break-words">{latest.comment}</p>}
-            {at(latest) > 0 && <span className="block text-xs text-th-fg-sub">{new Date(at(latest)).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })}</span>}
+            {at(latest) > 0 && <span className="block text-xs lg:text-sm text-th-fg-sub">{new Date(at(latest)).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })}</span>}
           </div>
         </> : (
           <div className="flex items-center gap-3">

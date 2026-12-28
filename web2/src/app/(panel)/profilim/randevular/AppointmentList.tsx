@@ -160,7 +160,7 @@ function DamageReview({ status }: { status: DamageReportStatus }) {
         İnceleme{open ? ' · Kapat' : ''}
       </button>
       {open && (
-        <p role="status" className="w-full rounded-xl border border-th-border/20 p-3 text-sm">
+        <p role="status" className="w-full rounded-xl border border-th-border/20 p-3 text-sm lg:text-base lg:p-4">
           <strong>{title}.</strong>{' '}
           {status.isDisputed
             ? 'İşletme hasar talebinizi reddetti; TamirHanem incelemesi sürüyor, karar size bildirilecek.'
@@ -242,13 +242,13 @@ function AssignmentPicker({ team, selected, busy, save }: {
     }
   }
   return (
-    <details ref={menu} className="min-w-0 break-words rounded-xl border border-th-border/30 p-3" onToggle={e => {
+    <details ref={menu} className="min-w-0 break-words rounded-xl border border-th-border/30 p-3 lg:p-4" onToggle={e => {
       if (!e.currentTarget.open) setError('')
     }}>
-      <summary className="-my-2.5 flex min-h-11 w-full cursor-pointer items-center font-semibold">Personel · {displayed?.name || 'Ata'}</summary>
+      <summary className="-my-2.5 flex min-h-11 lg:min-h-12 w-full cursor-pointer items-center font-semibold">Personel · {displayed?.name || 'Ata'}</summary>
       <div className="mt-3 space-y-2">
         {/* Mobile PersonelAtama.tsx 202: the question under the window title. */}
-        <p className="text-sm">Bu randevuyla kim ilgileniyor?</p>
+        <p className="text-sm lg:text-base">Bu randevuyla kim ilgileniyor?</p>
         {!team.length && <p>Henüz personel eklemediniz</p>}
         <div className="max-h-64 space-y-1 overflow-y-auto">
           {team.map(person => (
@@ -298,16 +298,16 @@ function ExtendDuration({visit,busy,submit}:{visit:Appointment;busy:boolean;subm
     <form className="space-y-3 p-2" onSubmit={event=>{event.preventDefault();if(!busy && plan.valid)submit(extra)}}>
       <div className="flex flex-wrap gap-2">
         {[15,30,45,60].map(n=><button type="button" key={n} disabled={busy || n>plan.max} aria-pressed={extra===n}
-          className="min-h-11 rounded-xl border px-3 aria-pressed:bg-amber-300 aria-pressed:text-black disabled:opacity-40"
+          className="min-h-11 lg:min-h-12 rounded-xl border px-3 aria-pressed:bg-amber-300 aria-pressed:text-black disabled:opacity-40"
           onClick={()=>setValue(String(n))}>+{n} dk</button>)}
       </div>
       <label className="block">Ek süre (dakika)
-        <input type="number" min={5} max={plan.max} required disabled={busy} className={field}
+        <input type="number" min={5} max={plan.max} required disabled={busy} className={field + ' lg:min-h-12 lg:text-base'}
           value={value} onChange={event=>setValue(event.target.value)}/>
       </label>
       {/* Mobile ExtendDurationSheet.tsx 101: "Tahmini süre doldu" once the estimate has passed. */}
       <p role="status">{plan.end<=now && 'Tahmini süre doldu · '}Tahmini bitiş {clock(plan.end)}{plan.next!==null && ' → '+clock(plan.next)}</p>
-      <p className="text-sm">{plan.max<5?'Toplam süre 8 saati geçemez. İşlem bitince Araç hazır düğmesini kullanın.':
+      <p className="text-sm lg:text-base">{plan.max<5?'Toplam süre 8 saati geçemez. İşlem bitince Araç hazır düğmesini kullanın.':
         !plan.valid?`5 ile ${plan.max} dakika arasında tam sayı girin. Toplam süre 8 saati geçemez.`:'Yeni bitiş saati müşteriye bildirilecek; süre dolunca "Aracınız hazır" bildirimi gönderilir.'}</p>
       <button type="submit" className={btn} disabled={busy || !plan.valid}>Süreyi uzat</button>
     </form>
@@ -336,8 +336,8 @@ function IssueReport({ busy, submit, initiallyOpen, leadGen }: { busy: boolean; 
     }}>
       {/* Texts of the mobile IssueReportModal (title and subtitle 74, notice 95-97, send button 188). */}
       <summary className="cursor-pointer p-3">Sorun Bildir</summary>
-      <p className="px-2 text-sm">Yaşadığınız sorunu detaylı olarak açıklayın</p>
-      <p className="p-2 text-sm">{leadGen
+      <p className="px-2 text-sm lg:text-base">Yaşadığınız sorunu detaylı olarak açıklayın</p>
+      <p className="p-2 text-sm lg:text-base">{leadGen
         ? 'Bildiriminiz risk inceleme ekibine iletilir. Otomatik tamamlama inceleme sonuçlanana kadar durdurulur.'
         : 'Bildiriminiz risk inceleme ekibine iletilir. Hakediş ve otomatik tamamlama sonuçlanana kadar durdurulur.'}</p>
       <form className="space-y-3 p-2" onSubmit={event => {
@@ -355,7 +355,7 @@ function IssueReport({ busy, submit, initiallyOpen, leadGen }: { busy: boolean; 
               const active = !offPlatform && key === category
               return (
                 <button key={key} type="button" aria-pressed={active}
-                  className={'min-h-11 rounded-xl border px-3 py-2 text-sm ' + (active
+                  className={'min-h-11 lg:min-h-12 rounded-xl border px-3 py-2 text-sm lg:text-base ' + (active
                     ? 'border-brand-500 bg-brand-500/10 font-semibold'
                     : 'border-th-border/20')}
                   onClick={() => { setCategory(key); setOffPlatform(false) }}>
@@ -364,17 +364,17 @@ function IssueReport({ busy, submit, initiallyOpen, leadGen }: { busy: boolean; 
               )
             })}
           </div>
-          <label className="flex min-h-11 items-center gap-2">
+          <label className="flex min-h-11 lg:min-h-12 items-center gap-2">
             <input type="checkbox" name="offPlatform" checked={offPlatform}
               onChange={event => setOffPlatform(event.target.checked)} />
             Servis uygulama dışı / nakit ödeme önerdi
           </label>
-          {offPlatform && <p className="text-sm">Bu bilgi uyum incelemesi için ayrıca işaretlenir.</p>}
+          {offPlatform && <p className="text-sm lg:text-base">Bu bilgi uyum incelemesi için ayrıca işaretlenir.</p>}
           <label className="block">Sorunu açıklayın
             <textarea name="description" required minLength={ISSUE_MIN_LENGTH} maxLength={ISSUE_MAX_LENGTH}
-              className={field} rows={5} value={description} onChange={event => setDescription(event.target.value)} />
+              className={field + ' lg:min-h-12 lg:text-base'} rows={5} value={description} onChange={event => setDescription(event.target.value)} />
           </label>
-          <div className="flex justify-between text-xs text-th-fg-sub">
+          <div className="flex justify-between text-xs lg:text-sm text-th-fg-sub">
             <span>En az {ISSUE_MIN_LENGTH} karakter</span>
             <span>{description.length}/{ISSUE_MAX_LENGTH}</span>
           </div>
@@ -1286,7 +1286,7 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
         const choices = a.slots || [], several = choices.length > 1
         const choiceLine = (slot: ProposalSlot, i: number) => <p key={i} className="flex items-center gap-1.5">
           {several && i === 0 && <Star aria-hidden="true" className="size-3.5 shrink-0 fill-current" style={{ color: choiceStarTone(s) }}/>}
-          {several && i > 0 && <span className="rounded bg-th-overlay/10 px-1.5 text-xs font-bold text-th-fg-sub">Alternatif</span>}
+          {several && i > 0 && <span className="rounded bg-th-overlay/10 px-1.5 text-xs lg:text-sm font-bold text-th-fg-sub">Alternatif</span>}
           {i === 0 && (several ? <span className="sr-only">Tercihiniz · </span> : 'Tercihiniz · ')}{slotLabel(slot)}
         </p>
         const actions = (<>
@@ -1294,13 +1294,13 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
                 a.primary ? button('matchDate','Onayla',datePayload(a.primary,false),a.primary) : button('accept','Onayla')
               )}
               {owner && s === 'Beklemede' && button('reject','Reddet')}
-              {s === 'Tarih Belirlendi' && <div className="w-full rounded-xl border border-th-border/20 p-3">
+              {s === 'Tarih Belirlendi' && <div className="w-full rounded-xl border border-th-border/20 p-3 lg:p-4">
                 <strong>{owner ? 'Öneriniz' : 'Servisin önerisi'} · {slotLabel({date:a.appointmentDate,timeSlot:a.timeSlot})}</strong>
                 {owner ? <p>Müşterinin onayı bekleniyor. Öneri hakkı: {a.proposals || 0}/{MAX_DATE_PROPOSALS}.</p>
                   : choices.map(choiceLine)}
               </div>}
               {/* Mobile list card: the customer's own choices stay visible while the request is pending. */}
-              {!owner && s === 'Beklemede' && (a.slots || []).length > 1 && <div className="w-full rounded-xl border border-th-border/20 p-3">
+              {!owner && s === 'Beklemede' && (a.slots || []).length > 1 && <div className="w-full rounded-xl border border-th-border/20 p-3 lg:p-4">
                 {choices.map(choiceLine)}
               </div>}
               {!owner && s === 'Tarih Belirlendi' && <>
@@ -1321,7 +1321,7 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
               {receiveFirst && <details className="w-full space-y-3">
                 {/* Texts of the mobile card button (CarWashMyAppointments 4281) and of VehicleReceivedPopup (41, 60-113). */}
                 <summary className="cursor-pointer py-3 font-semibold">Aracımı Teslim Aldım</summary>
-                <p className="text-sm"><span className="block font-semibold">Aracınızı pırıl pırıl yaptık!</span>Hizmetten memnun musunuz?</p>
+                <p className="text-sm lg:text-base"><span className="block font-semibold">Aracınızı pırıl pırıl yaptık!</span>Hizmetten memnun musunuz?</p>
                 <div className="flex flex-wrap gap-2">
                   {receiptComplete && <button type="button" className={btn} disabled={busy}
                     onClick={()=>act('vehicle-received','Aracı teslim aldım ve hizmeti onaylıyorum',{},undefined,'complete')}>Tamamla</button>}
@@ -1329,16 +1329,16 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
                     onClick={()=>act('vehicle-received','Teslimi kaydet ve sorun bildirim formunu aç',{},undefined,'issue')}>Sorun Bildir</button>}
                   {button('vehicle-received','Daha Sonra Karar Vereceğim')}
                 </div>
-                {receiptComplete && <p className="text-sm">Tamamla: Hizmetten memnunum, randevuyu tamamla (+{money(10)} bonus)</p>}
-                {receiptIssue && <p className="text-sm">Sorun Bildir: Hizmette sorun var, değerlendirilmesini istiyorum</p>}
-                <p className="text-sm">Daha Sonra Karar Vereceğim: Aracınızı teslim aldığınız kaydedilecek. 24 saat içinde karar vermezseniz randevu otomatik tamamlanır.</p>
+                {receiptComplete && <p className="text-sm lg:text-base">Tamamla: Hizmetten memnunum, randevuyu tamamla (+{money(10)} bonus)</p>}
+                {receiptIssue && <p className="text-sm lg:text-base">Sorun Bildir: Hizmette sorun var, değerlendirilmesini istiyorum</p>}
+                <p className="text-sm lg:text-base">Daha Sonra Karar Vereceğim: Aracınızı teslim aldığınız kaydedilecek. 24 saat içinde karar vermezseniz randevu otomatik tamamlanır.</p>
               </details>}
               {owner && approved && !a.completedByService && canStart(minutes) && (
                 <details>
                   <summary className="cursor-pointer p-3">İşleme başla</summary>
                   {/* Mobile ProcessStartModal.tsx 42, 55-57, 72-74: the two ways of reporting the end of the job. */}
-                  <p className="px-3 text-sm font-semibold">İşlem tamamlandığında nasıl bildirmek istersiniz?</p>
-                  <ul className="space-y-1 px-3 text-sm">
+                  <p className="px-3 text-sm lg:text-base font-semibold">İşlem tamamlandığında nasıl bildirmek istersiniz?</p>
+                  <ul className="space-y-1 px-3 text-sm lg:text-base">
                     <li>Otomatik Tamamlama: Süre belirle. Süre dolunca müşteriye &quot;Aracınız hazır&quot; bildirimi gider. İş uzarsa süreyi uygulamadan uzatabilirsin.</li>
                     <li>Manuel Bildirim: İşlem bitince &quot;Araç Hazır&quot; derim. Uzun ya da süresi belirsiz işler için önerilir.</li>
                   </ul>
@@ -1356,14 +1356,14 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
                     }}
                   >
                     {/* Mobile DurationModal.tsx 76: the promise of the chosen duration. */}
-                    <p className="text-sm">Süre sonunda müşteriye &quot;Aracınız hazır&quot; bildirimi gider.</p>
+                    <p className="text-sm lg:text-base">Süre sonunda müşteriye &quot;Aracınız hazır&quot; bildirimi gider.</p>
                     {/* DurationModal.tsx 122: the field is named for assistive technology; the placeholder (132) stays. */}
-                    <input name="minutes" type="number" min={5} max={480} required aria-label="Süre (dakika olarak girin)" placeholder="Özel süre (5–480 dk)" className={field} />
+                    <input name="minutes" type="number" min={5} max={480} required aria-label="Süre (dakika olarak girin)" placeholder="Özel süre (5–480 dk)" className={field + ' lg:min-h-12 lg:text-base'} />
                     <button className={btn} disabled={busy}>Bu süreyle başlat</button>
                   </form>
                 </details>
               )}
-              {owner && approved && !a.completedByService && !canStart(minutes) && <p className="text-sm">İşlem, randevu saatine 15 dakika kala başlatılabilir.</p>}
+              {owner && approved && !a.completedByService && !canStart(minutes) && <p className="text-sm lg:text-base">İşlem, randevu saatine 15 dakika kala başlatılabilir.</p>}
               {owner && !a.completedByService &&
                 s === 'İşlem Başladı' &&
                 button('update-progress', 'Araç hazır', { newStatus: 'Araç Hazır' })}
@@ -1395,13 +1395,13 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
                           act('customer-no-show', 'Katılamayacağım', { reason })
                         }}
                       >
-                        <select name="reason" required defaultValue="" className={field}>
+                        <select name="reason" required defaultValue="" className={field + ' lg:min-h-12 lg:text-base'}>
                           <option value="" disabled>Sebep seçin</option>
                           {NO_SHOW_REASONS.map((x) => (
                             <option key={x.key} value={x.key}>{x.label}</option>
                           ))}
                         </select>
-                        <input name="custom" maxLength={200} placeholder="Diğer ise açıklayın" className={field} />
+                        <input name="custom" maxLength={200} placeholder="Diğer ise açıklayın" className={field + ' lg:min-h-12 lg:text-base'} />
                         <button className={btn} disabled={busy}>Bildir</button>
                       </form>
                     </details>
@@ -1429,7 +1429,7 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
                     })
                   }}>
                   {a.claimed && (
-                    <label className="flex items-center gap-2 text-sm">
+                    <label className="flex items-center gap-2 text-sm lg:text-base">
                       <input type="checkbox" name="contacted" disabled={busy} />
                       Müşteriyle görüştüm
                     </label>
@@ -1530,8 +1530,8 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
                     <details>
                       <summary className="p-3 cursor-pointer text-red-500">{owner ? 'Randevuyu İptal Et' : 'Randevuyu iptal et'}</summary>
                       {owner && <>
-                        <p className="text-sm">Bu randevuyu iptal etmek üzeresiniz</p>
-                        <div role="note" className="rounded-xl border border-red-300/60 p-3 text-sm">
+                        <p className="text-sm lg:text-base">Bu randevuyu iptal etmek üzeresiniz</p>
+                        <div role="note" className="rounded-xl border border-red-300/60 p-3 text-sm lg:text-base lg:p-4">
                           <strong className="block font-semibold">Önemli Uyarı</strong>
                           <p>{ownerWarning}</p>
                         </div>
@@ -1554,13 +1554,13 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
                           }, undefined, undefined, paidOnline ? cancelRefundNote(choice, policy.percent, policy.rebookOnly) : '')
                         }}
                       >
-                        <select name="cancelReasonKey" required defaultValue="" className={field}>
+                        <select name="cancelReasonKey" required defaultValue="" className={field + ' lg:min-h-12 lg:text-base'}>
                           <option value="" disabled>{owner ? 'İptal Sebebi Seçin' : 'İptal sebebi seçin'}</option>
                           {reasons.map((x) => (
                             <option key={x.key} value={x.key}>{x.short ?? x.label}</option>
                           ))}
                         </select>
-                        <input name="custom" maxLength={200} placeholder="İptal sebebinizi yazın..." className={field} />
+                        <input name="custom" maxLength={200} placeholder="İptal sebebinizi yazın..." className={field + ' lg:min-h-12 lg:text-base'} />
                         {!owner && (
                           <p>
                             {paidOnline && <strong>Tahmini iade: {refund} (%{policy.percent}) · </strong>}
@@ -1573,7 +1573,7 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
                           </p>
                         )}
                         {paidOnline && policy.choose && (
-                          <select key={policy.percent + refundChoice} name="cancelChoice" required defaultValue="" className={field}>
+                          <select key={policy.percent + refundChoice} name="cancelChoice" required defaultValue="" className={field + ' lg:min-h-12 lg:text-base'}>
                             <option value="" disabled>İade veya ücretsiz randevu seçin</option>
                             <option value={refundChoice}>
                               {card ? 'Karta' : 'Cüzdana'} {refund} iade
@@ -1592,7 +1592,7 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
                   )
                 })()}
               {owner && approved && !canServiceCancel(s, minutes) && !a.delivered && !a.received && (
-                <p className="text-sm">Randevuya 30 dakikadan az kaldığı için işletme iptali kapalı.</p>
+                <p className="text-sm lg:text-base">Randevuya 30 dakikadan az kaldığı için işletme iptali kapalı.</p>
               )}
               {done && !(owner?a.archivedByService:a.archivedByUser) && button("archive","Arşivle",{scope:owner?"service":"user"})}
               {/* Mobile hides a visit from the past page only (PastAppointments 444); the list offers "Arşivle". */}
@@ -1622,7 +1622,7 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
                       }
                     }}
                   >
-                    <textarea name="note" rows={4} maxLength={2000} defaultValue={a.pastnote || ''} placeholder="Notunuzu buraya yazın..." className={field} />
+                    <textarea name="note" rows={4} maxLength={2000} defaultValue={a.pastnote || ''} placeholder="Notunuzu buraya yazın..." className={field + ' lg:min-h-12 lg:text-base'} />
                     <button className={btn} disabled={busy}>Kaydet</button>
                   </form>
                 </details>
@@ -1633,7 +1633,7 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
                 allowed={reviewable[a.id]===true} disabled={busy}
                 saved={value=>{generation.current++;setGiven(prev=>({...prev,[a.id]:value}));setReviewable(prev=>({...prev,[a.id]:false}));showResult(a.id, actionResult('review', { owner: !!owner })!);requestRefresh(scope)}} />}
               {s==='Tamamlandı'&&!a.noShowMarked&&!owner&&reviewable[a.id]===false&&
-                <div className="flex flex-wrap items-center gap-2 rounded-xl bg-slate-50 p-3 text-sm font-semibold text-slate-700">
+                <div className="flex flex-wrap items-center gap-2 rounded-xl bg-slate-50 p-3 text-sm lg:text-base font-semibold text-slate-700">
                   {given[a.id]>0 ? <>
                     <span className="inline-flex" role="img" aria-label={given[a.id]+' / 5'} style={{color:'#E5B000'}}>
                       {[1,2,3,4,5].map(value=><Star key={value} size={16} fill={value<=given[a.id]?'currentColor':'none'}/>)}
@@ -1666,11 +1666,11 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
         </>)
         return (
           <Fragment key={a.id}>
-          {pastView && month && <h2 className="pt-2 text-sm font-bold text-th-fg-sub md:col-span-full">{month} · {monthCount(index)} randevu</h2>}
+          {pastView && month && <h2 className="pt-2 text-sm lg:text-base font-bold text-th-fg-sub md:col-span-full">{month} · {monthCount(index)} randevu</h2>}
           <div className={pastView ? 'min-w-0 space-y-4' : 'space-y-4'}>
-          {!pastView && month && <h2 className="pt-2 text-sm font-bold text-th-fg-sub md:col-span-full">{month}</h2>}
+          {!pastView && month && <h2 className="pt-2 text-sm lg:text-base font-bold text-th-fg-sub md:col-span-full">{month}</h2>}
           <AppointmentDetail open={!split && detailId === a.id} id={a.id} close={() => setDetailId(null)}>
-          <article id={'appointment-'+a.id} tabIndex={-1} className={panel+' focus:ring-2 focus:ring-brand-500'+(pastView?' overflow-hidden':'')}>
+          <article id={'appointment-'+a.id} tabIndex={-1} className={panel+' focus:ring-2 focus:ring-brand-500 lg:p-5'+(pastView?' overflow-hidden':'')}>
             {detailId===a.id && <p role="status">{busy||refreshing?'Güncelleniyor…':msg}</p>}
             {resultInDetail && result?.id === a.id && resultDialog}
             {hideInDetail && hideTarget?.id === a.id && hideDialog}
@@ -1679,7 +1679,7 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <strong className="min-w-0 flex-1 break-words">{owner ? a.customerName || 'Müşteri #' + a.id : a.serviceName || 'Oto Yıkama Servisi'}</strong>
               {embedded && detailId !== a.id && (
-                <button type="button" className="shrink-0 self-center underline min-h-11 min-w-11" onClick={() => setDetailId(a.id)}>Detay</button>
+                <button type="button" className="shrink-0 self-center underline min-h-11 lg:min-h-12 min-w-11" onClick={() => setDetailId(a.id)}>Detay</button>
               )}
               {/* A delivery sentence is a title of the mobile card, read in capitals there (buyukHarf); a status reads the words of the mobile
                   card badge (CarWashMyAppointments.tsx 3003, 3531, 5144; the table of constants/carwashStatus.ts 60-174): durumEtiketi. */}
@@ -1701,9 +1701,9 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
             {/* The status boxes of the mobile customer card (CarWashMyAppointments.tsx 4263-4269, 4317-4332, 4438-4454,
                 4505-4530, 4547-4567), inside the web card with the box of this list. */}
             {!owner && !pastView && <CustomerStatusBox a={a} status={String(displayStatus)} hasIssue={hasIssue} now={now} reveal={setRevealId} />}
-            {payout && <p className="flex flex-wrap items-center gap-2 text-sm">
+            {payout && <p className="flex flex-wrap items-center gap-2 text-sm lg:text-base">
               {payout.label}
-              {payout.free && <span className="rounded-lg bg-sky-500/10 px-2 py-1 text-xs">AKTARILAN</span>}
+              {payout.free && <span className="rounded-lg bg-sky-500/10 px-2 py-1 text-xs lg:text-sm">AKTARILAN</span>}
               <strong className={'ml-auto tabular-nums ' + (payout.cancelled ? 'text-th-fg-muted line-through' : '')}>
                 {payout.free ? 'Ücretsiz' : money(payout.net)}
               </strong>
@@ -1713,7 +1713,7 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
                 save={person => saveAssignment(a.id, person)} />
             )}
             {owner ? <PaymentRow a={a} /> : <PaymentStrip a={a} band={approved ? refundBand(minutes) : ''} />}
-            {!owner && !!a.pastnote && <p className="rounded-xl border border-th-border/30 p-3 text-sm">{a.pastnote}</p>}
+            {!owner && !!a.pastnote && <p className="rounded-xl border border-th-border/30 p-3 text-sm lg:text-base lg:p-4">{a.pastnote}</p>}
             {/* Explicit validity from the API (telafiNoteKind): refund notes always stay; the active
                 right and the same-service restored notice hide once used, replaced or past the
                 deadline, also while the page stays open. sameServiceOnly alone shows nothing. */}
@@ -1726,7 +1726,7 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
               <RebookCountdown until={a.telafi.deadline} all={a.telafi.all} />
             )}
             {a.review && (
-              <p role="status" className="text-sm font-semibold">
+              <p role="status" className="text-sm lg:text-base font-semibold">
                 {owner
                   ? 'Teslim anlaşmazlığı inceleniyor. Karar size bildirilecek. Araç sizdeyse işlemi başlatabilirsiniz.'
                   : 'Servis aracın teslim edilmediğini bildirdi. Ekibimiz sizi arayıp durumu doğrulayacak.'}
@@ -1787,7 +1787,7 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
     }
   }
   const refreshButton = (
-    <button type="button" className="inline-flex min-h-11 items-center gap-2 px-3 text-sm font-semibold disabled:opacity-60"
+    <button type="button" className="inline-flex min-h-11 lg:min-h-12 items-center gap-2 px-3 text-sm lg:text-base font-semibold disabled:opacity-60"
       disabled={busy || historyActions.busy} onClick={() => {
         failedReady.current.clear()
         notice('')
@@ -1812,11 +1812,11 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
       <div className="flex items-center justify-between gap-2">
         <h2 className="flex items-center gap-2">
           Şimdi yapılacaklar
-          {visible.length > 0 && <span className="rounded-full bg-brand-500/15 px-3 text-sm">{visible.length}</span>}
+          {visible.length > 0 && <span className="rounded-full bg-brand-500/15 px-3 text-sm lg:text-base">{visible.length}</span>}
         </h2>
         {refreshButton}
       </div>
-      {!visible.length && <div className={panel}>
+      {!visible.length && <div className={panel + ' lg:p-5'}>
         <strong>Bekleyen işlem yok</strong>
         <p>Sizden işlem bekleyen randevu olduğunda burada görünür.</p>
       </div>}
@@ -1838,12 +1838,12 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
       {!owner && <Link className={btn + ' gap-2'} href="/randevu"><Plus aria-hidden className="size-4" />Randevu Oluştur</Link>}
     </section>
   )
-  const businessSelect = (account.services?.length||0)>1&&<select aria-label="İşletme seç" className={field} disabled={busy} value={owner?.id} onChange={e=>{generation.current++;set([]);setAssignments(null);setSelected(Number(e.target.value))}}>{account.services?.map(v=><option key={v.id} value={v.id}>{v.name}</option>)}</select>
+  const businessSelect = (account.services?.length||0)>1&&<select aria-label="İşletme seç" className={field + ' lg:min-h-12 lg:text-base'} disabled={busy} value={owner?.id} onChange={e=>{generation.current++;set([]);setAssignments(null);setSelected(Number(e.target.value))}}>{account.services?.map(v=><option key={v.id} value={v.id}>{v.name}</option>)}</select>
   const pastFilterBar = (
     <div className="flex flex-wrap gap-2" role="group" aria-label="Geçmiş filtresi">
       {pastFilters.map((f) => (
         <button key={f.key} type="button" aria-pressed={past === f.key} onClick={() => setPast(f.key)}
-          className={'rounded-full border px-3 py-1 text-sm ' + (past === f.key ? 'border-[#FFC507] bg-[#FFC507]/20 font-semibold' : 'border-th-border/40')}>
+          className={'rounded-full border px-3 py-1 text-sm lg:text-base ' + (past === f.key ? 'border-[#FFC507] bg-[#FFC507]/20 font-semibold' : 'border-th-border/40')}>
           {f.label} ({f.n})
         </button>
       ))}
@@ -1891,7 +1891,7 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
     <div className="flex gap-2 overflow-x-auto pb-1 lg:flex-wrap lg:overflow-x-visible [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Randevu durumu">
       {filters.map(label => (
         <button key={label} type="button" aria-pressed={tab === label}
-          className={'shrink-0 whitespace-nowrap rounded-full border px-3 py-2 text-sm ' + (tab === label ? 'border-brand-500 bg-brand-500/15 font-semibold' : 'border-th-border/40')}
+          className={'shrink-0 whitespace-nowrap rounded-full border px-3 py-2 text-sm lg:text-base ' + (tab === label ? 'border-brand-500 bg-brand-500/15 font-semibold' : 'border-th-border/40')}
           onClick={() => select(label)}>
           {label} ({label === 'Tümü' ? current.length : current.filter(row => matchesVisitFilter(row, label, instant)).length})
         </button>
@@ -1916,15 +1916,15 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
           <button type="button" id={'appointment-row-' + a.id} data-appointment={a.id}
             aria-current={a.id === chosen?.id ? 'true' : undefined} onClick={() => pick(a.id)}
             onKeyDown={event => move(event, index)}
-            className={panel + ' w-full text-left aria-[current=true]:border-[#FFC507] aria-[current=true]:bg-[#FFC507]/15 dark:aria-[current=true]:bg-[#FFC507]/10 aria-[current=true]:ring-2 aria-[current=true]:ring-[#FFC507] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-th-bg'}>
+            className={panel + ' w-full text-left aria-[current=true]:border-[#FFC507] aria-[current=true]:bg-[#FFC507]/15 dark:aria-[current=true]:bg-[#FFC507]/10 aria-[current=true]:ring-2 aria-[current=true]:ring-[#FFC507] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-th-bg lg:p-5'}>
             <span className="flex items-center justify-between gap-2">
               <strong className="min-w-0 break-words">{owner ? a.customerName || 'Müşteri #' + a.id : a.serviceName || 'Oto Yıkama Servisi'}</strong>
               <b className="shrink-0 text-brand-500">{durumEtiketi(shownStatus(a, !!owner, now), !!owner)}</b>
             </span>
-            <span className="block text-sm">
+            <span className="block text-sm lg:text-base">
               {a.appointmentDate?.slice(0, 10).split('-').reverse().join('.')} · {a.timeSlot} · {a.vehicleBrand} {a.vehicleModel}
             </span>
-            <span className="block text-sm text-th-fg-muted">
+            <span className="block text-sm lg:text-base text-th-fg-muted">
               {owner ? a.serviceName : a.price > 0 ? a.price.toLocaleString('tr-TR') + ' ₺' : labels[a.paid]}
             </span>
           </button>
@@ -1935,7 +1935,7 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
   const offerCards = (list: Appointment[], expanded: boolean) => list.map(a =>
     <div key={a.id}>
     <AppointmentDetail open={!expanded && a.id === detailId} id={a.id} close={() => setDetailId(null)}>
-      <article id={'appointment-' + a.id} tabIndex={-1} className={panel + ' break-words'}>
+      <article id={'appointment-' + a.id} tabIndex={-1} className={panel + ' break-words lg:p-5'}>
         <h2 className="font-semibold">{a.customerName || 'Müşteri'} · #{a.id}</h2>
         {a.categoryName && <p>{a.categoryName}</p>}
         <p>{[a.offerDetails?.vehicle?.brand || a.vehicleBrand, a.offerDetails?.vehicle?.model || a.vehicleModel,
@@ -1951,12 +1951,12 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
             category={a.categoryName || ''} note={a.note} /> : a.note && <p>{a.note}</p>}
           {a.pastnote && <p>{a.pastnote}</p>}
           <div className="flex flex-wrap gap-3">
-            <button type="button" className="min-h-11 text-sm underline" disabled={busy || historyActions.busy}
+            <button type="button" className="min-h-11 lg:min-h-12 text-sm lg:text-base underline" disabled={busy || historyActions.busy}
               onClick={() => hideOffers([a.id])}>Geçmişten kaldır</button>
           </div>
         </> : <div className="flex flex-wrap gap-3">
           <button type="button" className={btn} onClick={() => setDetailId(a.id)}>Randevu detayı</button>
-          <button type="button" className="min-h-11 text-sm underline" disabled={busy || historyActions.busy}
+          <button type="button" className="min-h-11 lg:min-h-12 text-sm lg:text-base underline" disabled={busy || historyActions.busy}
             onClick={() => hideOffers([a.id])}>Geçmişten kaldır</button>
         </div>}
       </article>
@@ -1971,7 +1971,7 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
       <div className="flex flex-wrap items-center justify-between gap-1">
         {/* The offers keep their own address (#teklifler) beside the list; no history tab, that is the /gecmis page. */}
         {hasOffers && <button type="button" aria-pressed={showingOffers}
-          className={'min-h-11 rounded-xl px-3 text-sm font-semibold ' + (showingOffers ? btn : 'text-th-fg-sub hover:text-th-fg transition-colors')}
+          className={'min-h-11 lg:min-h-12 rounded-xl px-3 text-sm lg:text-base font-semibold ' + (showingOffers ? btn : 'text-th-fg-sub hover:text-th-fg transition-colors')}
           onClick={() => select(showingOffers ? 'Tümü' : offerTab)}>
           {showingOffers ? 'Randevular' : 'Geçmiş Servis Teklifleri'}
         </button>}
@@ -1979,21 +1979,21 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
       {!showingOffers && chipBar}
       {offers ? <>
         <p role="status">{busy || refreshing || historyActions.busy ? 'Güncelleniyor…' : historyActions.message || msg || (!offers.length ? 'Geçmiş servis teklifi yok.' : '')}</p>
-        {offers.length > 1 && <button type="button" className="min-h-11 underline" disabled={busy || historyActions.busy}
+        {offers.length > 1 && <button type="button" className="min-h-11 lg:min-h-12 underline" disabled={busy || historyActions.busy}
           onClick={() => hideOffers(offers.map(a => a.id))}>Tümünü geçmişten kaldır</button>}
         {offerSplit && chosenOffer ? <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
         <ul aria-label="Teklif listesi" className="space-y-2">
           {offers.map(a => <li key={a.id}>
             <button type="button" id={'appointment-row-' + a.id} data-appointment={a.id}
               aria-current={a.id === chosenOffer.id ? 'true' : undefined} onClick={() => pick(a.id)}
-              className={panel + ' w-full text-left aria-[current=true]:border-[#FFC507] aria-[current=true]:bg-[#FFC507]/15 dark:aria-[current=true]:bg-[#FFC507]/10 aria-[current=true]:ring-2 aria-[current=true]:ring-[#FFC507] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500'}>
+              className={panel + ' w-full text-left aria-[current=true]:border-[#FFC507] aria-[current=true]:bg-[#FFC507]/15 dark:aria-[current=true]:bg-[#FFC507]/10 aria-[current=true]:ring-2 aria-[current=true]:ring-[#FFC507] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 lg:p-5'}>
               <span className="flex items-center justify-between gap-2">
                 <strong className="min-w-0 break-words">{a.customerName || 'Müşteri #' + a.id}</strong>
                 <b className="shrink-0 text-brand-500">{money(a.offerPrice)}</b>
               </span>
-              <span className="block text-sm">{a.primary ? a.primary.date.split('-').reverse().join('.') + ' · ' + a.primary.timeSlot
+              <span className="block text-sm lg:text-base">{a.primary ? a.primary.date.split('-').reverse().join('.') + ' · ' + a.primary.timeSlot
                 : new Date(a.offerMatchedAt!).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' })}</span>
-              <span className="block text-sm text-th-fg-muted">{[a.offerDetails?.vehicle?.brand || a.vehicleBrand, a.offerDetails?.vehicle?.model || a.vehicleModel].filter(Boolean).join(' ')}</span>
+              <span className="block text-sm lg:text-base text-th-fg-muted">{[a.offerDetails?.vehicle?.brand || a.vehicleBrand, a.offerDetails?.vehicle?.model || a.vehicleModel].filter(Boolean).join(' ')}</span>
             </button>
           </li>)}
         </ul>
@@ -2026,14 +2026,14 @@ function CustomerStatusBox({ a, status, hasIssue, now, reveal }: {
 }) {
   const replaced = typeof a.replacedByAppointment === 'object' && a.replacedByAppointment ? a.replacedByAppointment.id : a.replacedByAppointment
   const box = (title: string, note: string, left = '') => (
-    <div className="w-full rounded-xl border border-th-border/20 p-3 text-sm">
+    <div className="w-full rounded-xl border border-th-border/20 p-3 text-sm lg:text-base lg:p-4">
       <strong className="block font-semibold uppercase">{title}</strong>
       {left && <span className="block tabular-nums">{left}</span>}
       <p className="text-th-fg-sub">{note}</p>
     </div>
   )
   if (typeof replaced === 'number') return (
-    <div className="w-full space-y-2 rounded-xl border border-th-border/20 p-3 text-sm">
+    <div className="w-full space-y-2 rounded-xl border border-th-border/20 p-3 text-sm lg:text-base lg:p-4">
       <strong className="block font-semibold">İşlem #{replaced} numaralı randevuya aktarıldı</strong>
       <p className="text-th-fg-sub">Ücretsiz telafi hakkınızla yeni bir randevu oluşturduğunuz için bu kayıt aktarıldı. Değerlendirme yeni randevu üzerinden yapılabilir.</p>
       <button type="button" className={btn} onClick={() => reveal(replaced)}>Yeni Randevuyu Görüntüle</button>
@@ -2083,9 +2083,9 @@ function TelafiNotice({ title, text, kind, valid, until }: {
   if (!valid) return null
   if (kind !== 'refund' && until && (expired || until <= Date.now())) return null
   return (
-    <div className="rounded-xl border border-amber-400/40 p-3">
+    <div className="rounded-xl border border-amber-400/40 p-3 lg:p-4">
       <strong>{title}</strong>
-      <p className="text-sm">{text}</p>
+      <p className="text-sm lg:text-base">{text}</p>
     </div>
   )
 }
@@ -2100,10 +2100,10 @@ function RebookCountdown({ until, all }: { until: number; all: boolean }) {
   if (!until || left <= 0) return null
   const part = (n: number) => String(n).padStart(2, '0')
   return (
-    <div role="timer" className="flex items-center justify-between gap-3 rounded-xl border border-red-400/40 p-3">
+    <div role="timer" className="flex items-center justify-between gap-3 rounded-xl border border-red-400/40 p-3 lg:p-4">
       <div>
         <strong className="text-red-500">Ücretsiz yenileme hakkı</strong>
-        <p className="text-sm">
+        <p className="text-sm lg:text-base">
           {all
             ? 'Bu süre içinde kredinizi dilediğiniz serviste kullanabilirsiniz.'
             : 'Bu süre içinde aynı servisten ücretsiz randevu alabilirsiniz.'}
@@ -2146,7 +2146,7 @@ function AppointmentDetail({open, id, close, children}: {
         onCancel={close} onClick={event => { if (event.target === event.currentTarget) close() }}>
         <header className="flex items-center justify-between px-4 py-2">
           <h2 className="font-semibold">Randevu detayı #{id}</h2>
-          <button type="button" className="min-h-11 underline" onClick={close}>Kapat</button>
+          <button type="button" className="min-h-11 lg:min-h-12 underline" onClick={close}>Kapat</button>
         </header>
       </dialog>
     </>
@@ -2176,7 +2176,7 @@ function DateChoices({visit,busy,hours,onSelect}: {
       {visit.status === 'Tarih Belirlendi' ? 'Öneriyi Değiştir' : slots.length > 1 ? 'Tarih Seç / Farklı Tarih Öner' : 'Farklı Tarih Öner'}
     </summary>
     {/* Mobile DateSelectionModal.tsx 109-110: the title and the sentence of the customer's dates; 225 "Müşterinin tarihlerine dön". */}
-    {slots.length > 0 && <p className="text-sm">Müşterinin Tarihleri · Birini seçerseniz randevu hemen onaylanır</p>}
+    {slots.length > 0 && <p className="text-sm lg:text-base">Müşterinin Tarihleri · Birini seçerseniz randevu hemen onaylanır</p>}
     {slots.map((slot,i) => <button type="button" key={slot.date+slot.timeSlot} className={btn+' w-full'} disabled={busy}
       onClick={()=>onSelect(slot,false,i)}>
       {i ? 'Alternatif '+i : 'Tercih'} · {slotLabel(slot)}
@@ -2192,7 +2192,7 @@ function DateChoices({visit,busy,hours,onSelect}: {
         onSelect({date,timeSlot:time},true,0)
       }}>
         <p>Farklı Tarih Öner · Müşteri onaylarsa randevu kesinleşir · kalan öneri hakkı {remaining}</p>
-        <select className={field} aria-label="Önerilen tarih" required value={date}
+        <select className={field + ' lg:min-h-12 lg:text-base'} aria-label="Önerilen tarih" required value={date}
           onChange={event=>{setDate(event.target.value);setTime('');warn('')}}>
           <option value="">Tarih seçin</option>
           {days.map(d=><option key={d.date} value={d.date} disabled={d.closed}>
@@ -2200,8 +2200,8 @@ function DateChoices({visit,busy,hours,onSelect}: {
           </option>)}
         </select>
         {/* DateSelectionModal.tsx 208: the sentence of the empty hour list before a day is chosen. */}
-        {!date && <p className="text-sm">Önce bir gün seçin</p>}
-        <select className={field} aria-label="Önerilen saat" required disabled={!date} value={time}
+        {!date && <p className="text-sm lg:text-base">Önce bir gün seçin</p>}
+        <select className={field + ' lg:min-h-12 lg:text-base'} aria-label="Önerilen saat" required disabled={!date} value={time}
           onChange={event=>{setTime(event.target.value);warn('')}}>
           <option value="">Saat seçin</option>
           {times.map(t=><option key={t} value={t}>{t}</option>)}

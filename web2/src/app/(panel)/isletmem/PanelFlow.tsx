@@ -51,7 +51,7 @@ export default function PanelFlow({ flow, now, hoursState }: { flow: Flow; now: 
   const footer: [string, number, LucideIcon][] = [['Yarın', flow.tomorrow, CalendarDays], ['Bu hafta', flow.weekRemaining, CalendarRange]]
   return (
     <section aria-labelledby="flow-title" className="min-w-0 space-y-3">
-      <h2 id="flow-title" className="lg:flex lg:min-h-11 lg:items-center">Bugünün akışı</h2>
+      <h2 id="flow-title" className="lg:flex lg:min-h-11 lg:items-center lg:text-lg">Bugünün akışı</h2>
       <div className={cn(panel, 'space-y-0 overflow-hidden p-0')}>
         <div className="space-y-3 bg-gradient-to-br from-[#FFF4CC] to-white p-4 dark:from-brand-500/15 dark:to-transparent">
           <div className="flex items-center gap-3">
@@ -65,16 +65,16 @@ export default function PanelFlow({ flow, now, hoursState }: { flow: Flow; now: 
                 ? flow.today + ' randevu' + (closed > 0 ? ' · ' + closed + ' kapalı saat' : '')
                 : closed > 0 ? closed + ' kapalı saat' : 'Randevu yok'}</p>
             </div>
-            <time className="rounded-full bg-white px-3 py-1 text-sm font-bold tabular-nums text-mobile-ink shadow-sm">{time(now)}</time>
+            <time className="rounded-full bg-white px-3 py-1 text-sm lg:text-base font-bold tabular-nums text-mobile-ink shadow-sm">{time(now)}</time>
           </div>
           {flow.today > 0 && <>
             <ul className="grid grid-cols-3 gap-2">
               {counters.map(([count, text, state]) => {
                 const { fill, Icon } = STATES[state]
                 return (
-                  <li key={text} className="flex flex-wrap items-center justify-center gap-1.5 rounded-xl bg-white/80 px-1 py-2 text-xs dark:bg-th-overlay/[0.06]">
+                  <li key={text} className="flex flex-wrap items-center justify-center gap-1.5 rounded-xl bg-white/80 px-1 py-2 text-xs lg:text-sm dark:bg-th-overlay/[0.06]">
                     <span aria-hidden className={cn('grid size-6 place-items-center rounded-lg bg-gradient-to-br text-white', fill)}><Icon size={13} /></span>
-                    <span><b className="text-sm">{count}</b> {text}</span>
+                    <span><b className="text-sm lg:text-base">{count}</b> {text}</span>
                   </li>
                 )
               })}
@@ -85,7 +85,7 @@ export default function PanelFlow({ flow, now, hoursState }: { flow: Flow; now: 
                   <span key={i} className={cn('flex-1 rounded-full', state === 'done' || state === 'ongoing' || state === 'due' ? 'bg-gradient-to-r ' + STATES[state].fill : 'bg-[#E8ECF0] dark:bg-th-overlay/15')} />
                 ))}
               </div>
-              <span className="text-xs font-bold tabular-nums">%{Math.round(flow.finished / flow.today * 100)}</span>
+              <span className="text-xs lg:text-sm font-bold tabular-nums">%{Math.round(flow.finished / flow.today * 100)}</span>
             </div>
           </>}
         </div>
@@ -97,7 +97,7 @@ export default function PanelFlow({ flow, now, hoursState }: { flow: Flow; now: 
                 {i > 0 && i === upcoming && (
                   <li data-now className="mb-3 flex items-center gap-2">
                     <span aria-hidden className="h-0.5 flex-1 bg-[#FFC507]" />
-                    <span className="rounded-full bg-[#FFC507] px-2.5 py-0.5 text-xs font-bold tabular-nums text-mobile-ink">ŞİMDİ {time(now)}</span>
+                    <span className="rounded-full bg-[#FFC507] px-2.5 py-0.5 text-xs lg:text-sm font-bold tabular-nums text-mobile-ink">ŞİMDİ {time(now)}</span>
                   </li>
                 )}
                 <Row item={item} state={states[i]} now={now} priority={!('block' in item) && item.appointment.id === flow.priorityId} last={i === flow.items.length - 1} />
@@ -109,7 +109,7 @@ export default function PanelFlow({ flow, now, hoursState }: { flow: Flow; now: 
             <span aria-hidden className="grid size-14 place-items-center rounded-full bg-gradient-to-br from-[#FFE27A] to-[#FFC507] text-mobile-ink"><CalendarCheck size={28} /></span>
             <strong>Bugün takviminiz boş</strong>
             <p>Yeni randevu geldiğinde bildirim alırsınız; randevular burada saat sırasıyla görünür.</p>
-            <Link href="/isletmem/kapali-saatler" className={cn(focus, 'inline-flex min-h-11 items-center gap-2 rounded-xl border border-th-border/20 px-4 text-sm font-semibold')}>
+            <Link href="/isletmem/kapali-saatler" className={cn(focus, 'inline-flex min-h-11 lg:min-h-12 items-center gap-2 rounded-xl border border-th-border/20 px-4 text-sm lg:text-base font-semibold lg:px-5')}>
               <Lock aria-hidden size={16} /> Bugün için saat kapat
             </Link>
           </div>
@@ -117,12 +117,12 @@ export default function PanelFlow({ flow, now, hoursState }: { flow: Flow; now: 
 
         <div className="flex items-center gap-2 border-t border-mobile-line p-3 dark:border-th-border/20">
           {footer.map(([title, count, Icon]) => (
-            <div key={title} className="flex min-w-0 flex-1 items-center gap-2 text-xs">
+            <div key={title} className="flex min-w-0 flex-1 items-center gap-2 text-xs lg:text-sm">
               <Icon aria-hidden size={18} className="shrink-0 text-th-fg-sub" />
               <span className="min-w-0"><span className="block text-th-fg-sub">{title}</span><span className="block font-bold">{count > 0 ? count + ' randevu' : 'Boş'}</span></span>
             </div>
           ))}
-          <Link href="/profilim/randevular" aria-label="Tümü, tüm randevular" className={cn(focus, 'inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xl bg-mobile-brand px-3 text-sm font-bold text-mobile-ink')}>
+          <Link href="/profilim/randevular" aria-label="Tümü, tüm randevular" className={cn(focus, 'inline-flex min-h-11 lg:min-h-12 shrink-0 items-center gap-1 rounded-xl bg-mobile-brand px-3 text-sm lg:text-base font-bold text-mobile-ink')}>
             Tümü <ArrowRight aria-hidden size={15} />
           </Link>
         </div>
@@ -136,9 +136,9 @@ function Row({ item, state, now, priority, last }: { item: Flow['items'][number]
   const done = state === 'done'
   const line = (under: string | null | undefined, content: React.ReactNode) => (
     <li data-state={state} className="flex gap-2.5">
-      <span className="w-11 shrink-0 pt-1 text-sm font-bold tabular-nums">
+      <span className="w-11 shrink-0 pt-1 text-sm lg:text-base font-bold tabular-nums">
         <span className={done ? 'text-th-fg-sub' : ''}>{time(item.at)}</span>
-        {under && <span className="block text-xs font-normal text-th-fg-sub">{under}</span>}
+        {under && <span className="block text-xs lg:text-sm font-normal text-th-fg-sub">{under}</span>}
       </span>
       <span aria-hidden className="flex w-7 shrink-0 flex-col items-center">
         <span className={cn('mt-0.5 grid shrink-0 place-items-center rounded-full bg-gradient-to-br text-white', done ? 'size-5 from-[#CBD5E1] to-[#94A3B8]' : 'size-7 ' + fill, priority && 'ring-4 ring-brand-500/25 motion-safe:animate-pulse')}><Icon size={done ? 11 : 14} /></span>
@@ -148,9 +148,9 @@ function Row({ item, state, now, priority, last }: { item: Flow['items'][number]
     </li>
   )
   if ('block' in item) return line(item.block.bitis.slice(0, 5), (
-    <Link href="/isletmem/kapali-saatler" className={cn(focus, 'flex min-h-11 items-center gap-2 rounded-xl border border-dashed bg-th-overlay/[0.025] px-3 py-2 text-sm', border)}>
-      <span className="min-w-0 flex-1"><b className="block">Kapalı saat</b><span className="block truncate text-xs text-th-fg-sub">{item.block.aciklama || 'Bu aralığa randevu alınamaz'}</span></span>
-      <span className="text-xs font-bold">Düzenle</span>
+    <Link href="/isletmem/kapali-saatler" className={cn(focus, 'flex min-h-11 lg:min-h-12 items-center gap-2 rounded-xl border border-dashed bg-th-overlay/[0.025] px-3 py-2 text-sm lg:text-base', border)}>
+      <span className="min-w-0 flex-1"><b className="block">Kapalı saat</b><span className="block truncate text-xs lg:text-sm text-th-fg-sub">{item.block.aciklama || 'Bu aralığa randevu alınamaz'}</span></span>
+      <span className="text-xs lg:text-sm font-bold">Düzenle</span>
     </Link>
   ))
 
@@ -160,7 +160,7 @@ function Row({ item, state, now, priority, last }: { item: Flow['items'][number]
   const customer = <span className="min-w-0 flex-1 truncate font-bold">{a.customerName || 'Müşteri'}</span>
   const price = Number(a.price) > 0 ? Math.round(Number(a.price)).toLocaleString('tr-TR') + ' ₺' : 'Ücretsiz'
   if (done) return line(otherDay ? originalDay(original, now) : null, (
-    <Link href={href} prefetch={false} className={cn(focus, 'flex min-h-11 items-center gap-2 rounded-xl px-2 text-sm text-th-fg-sub')}>
+    <Link href={href} prefetch={false} className={cn(focus, 'flex min-h-11 lg:min-h-12 items-center gap-2 rounded-xl px-2 text-sm lg:text-base text-th-fg-sub')}>
       <Plate plate={a.vehiclePlate} muted />{customer}
       <CheckCheck aria-hidden size={15} className="shrink-0" />
       <span className="sr-only">{a.status === 'Tamamlandı' ? 'Tamamlandı' : 'Teslim edildi'}</span>
@@ -170,14 +170,14 @@ function Row({ item, state, now, priority, last }: { item: Flow['items'][number]
   const tag = state === 'due' ? 'SAATİ GELDİ' : state === 'ongoing' ? 'ŞİMDİ' : state === 'next' ? 'SIRADAKİ · ' + waitText(item.at.getTime() - now.getTime()) : ''
   const status = a.status === 'İşlem Başladı' ? 'İşlemde' : a.status === 'Araç Hazır' ? 'Araç hazır' : a.status === 'Beklemede' ? 'Yanıt bekliyor' : a.status
   return line(otherDay ? originalDay(original, now) : end, (
-    <Link href={href} prefetch={false} className={cn(focus, 'block space-y-1.5 rounded-xl border p-3 text-sm hover:border-brand-500', border, priority && 'bg-brand-500/[0.06] shadow-md')}>
-      {tag && <span className="flex flex-wrap items-center gap-2 text-xs">
+    <Link href={href} prefetch={false} className={cn(focus, 'block space-y-1.5 rounded-xl border p-3 text-sm lg:text-base hover:border-brand-500 lg:p-4', border, priority && 'bg-brand-500/[0.06] shadow-md')}>
+      {tag && <span className="flex flex-wrap items-center gap-2 text-xs lg:text-sm">
         {/* The ink reads 4.43:1 on the dark end of the blue (#0EA5E9); sky-950 reads 5.01:1 there. The yellow tags keep the ink (5.71:1 or more). */}
         <span className={cn('rounded-full bg-gradient-to-r px-2.5 py-0.5 font-bold', state === 'ongoing' ? 'text-sky-950' : 'text-mobile-ink', fill)}>{tag}</span>
         {otherDay && <span className="text-th-fg-sub">{originalDay(original, now)} · {time(original)} randevusu</span>}
       </span>}
       <span className="flex items-center gap-2"><Plate plate={a.vehiclePlate} />{customer}<b className="tabular-nums">{price}</b></span>
-      <span className="flex flex-wrap items-center justify-between gap-2 text-xs">
+      <span className="flex flex-wrap items-center justify-between gap-2 text-xs lg:text-sm">
         <span className="min-w-0 text-th-fg-sub">
           {a.services?.[0] || 'Oto yıkama'}{a.services && a.services.length > 1 ? ' +' + (a.services.length - 1) : ''}
           {Number(a.duration) > 0 && ' · ' + a.duration + ' dk'}

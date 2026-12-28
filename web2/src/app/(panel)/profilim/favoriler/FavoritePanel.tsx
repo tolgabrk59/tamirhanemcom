@@ -41,10 +41,10 @@ function ConfirmRemove({ row, cancel, confirm }: { row: Favorite; cancel:()=>voi
       <Heart className="mx-auto text-rose-600" size={32}/>
       <h2 id="remove-favorite-title" className="text-lg font-bold">Favorilerden Çıkar</h2>
       <p className="break-words font-semibold">{row.serviceName}</p>
-      <p className="text-sm">Servis favori listenizden kaldırılır. İsterseniz servis sayfasından yeniden ekleyebilirsiniz.</p>
+      <p className="text-sm lg:text-base">Servis favori listenizden kaldırılır. İsterseniz servis sayfasından yeniden ekleyebilirsiniz.</p>
       <div className="grid grid-cols-2 gap-3">
-        <button autoFocus className="min-h-11 rounded-xl border border-th-border/30" onClick={cancel}>Vazgeç</button>
-        <button className="min-h-11 rounded-xl bg-rose-600 font-bold text-white" onClick={confirm}>Çıkar</button>
+        <button autoFocus className="min-h-11 lg:min-h-12 rounded-xl border border-th-border/30" onClick={cancel}>Vazgeç</button>
+        <button className="min-h-11 lg:min-h-12 rounded-xl bg-rose-600 font-bold text-white" onClick={confirm}>Çıkar</button>
       </div>
     </div>
   </dialog>
@@ -55,7 +55,7 @@ function Cover({ row }: { row: Favorite }) {
   return <span className="relative grid size-20 shrink-0 place-items-center overflow-hidden rounded-2xl bg-[#FFF3CD]">
     {row.photo && !failed ? <Image unoptimized src={row.photo} alt="" fill className="object-cover" onError={()=>fail(true)}/> :
       <Car aria-hidden size={35} className="text-amber-600"/>}
-    <span className="absolute bottom-1 left-1 flex items-center gap-1 rounded-lg bg-white/95 px-1.5 py-0.5 text-xs font-bold text-slate-800">
+    <span className="absolute bottom-1 left-1 flex items-center gap-1 rounded-lg bg-white/95 px-1.5 py-0.5 text-xs lg:text-sm font-bold text-slate-800">
       <Star aria-hidden size={12} className="fill-amber-400 text-amber-500"/>{row.rating > 0 ? rating(row.rating) : 'Yeni'}
     </span>
   </span>
@@ -137,7 +137,7 @@ export function FavoritePanel({ userId, dismiss }: { userId: number; dismiss?: (
         onClick={()=>dismiss ? dismiss() : goBack()}><ArrowLeft size={21}/></button>
       <div className="min-w-0 flex-1">
         <Heading id="favorite-title" className="text-lg font-extrabold tracking-tight sm:text-xl">{title}</Heading>
-        <p className="text-xs">{loading || mode === undefined ? 'Yükleniyor...' : dismiss ? items.length+(wash?' oto yıkama':' servis') :
+        <p className="text-xs lg:text-sm">{loading || mode === undefined ? 'Yükleniyor...' : dismiss ? items.length+(wash?' oto yıkama':' servis') :
           wash ? 'Beğendiğiniz oto yıkama servisleri' : 'Beğendiğiniz servisler'}</p>
       </div>
       <button className="grid size-11 place-items-center rounded-full hover:bg-black/5" disabled={busy || loading} aria-label="Favorileri yenile" onClick={reload}>
@@ -145,37 +145,37 @@ export function FavoritePanel({ userId, dismiss }: { userId: number; dismiss?: (
       </button>
     </div>
     <div className={'space-y-4 ' + (dismiss ? 'min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 pb-8' : '')}>
-      {message && <p role="status" className="rounded-xl bg-th-overlay/5 p-3 text-sm">{message}</p>}
+      {message && <p role="status" className="rounded-xl bg-th-overlay/5 p-3 text-sm lg:text-base">{message}</p>}
       {loading || mode === undefined ? <p className="py-12 text-center" role="status">Favoriler yükleniyor...</p> :
         failed ? <div className="space-y-4 py-12 text-center" role="alert">
-          <p>Favoriler yüklenemedi.</p><button className={mobileButton} onClick={reload}>Tekrar Dene</button>
+          <p>Favoriler yüklenemedi.</p><button className={mobileButton + ' lg:min-h-12 lg:px-5 lg:text-base'} onClick={reload}>Tekrar Dene</button>
         </div> : !total ? <div className="space-y-4 rounded-2xl border border-dashed border-th-border/30 px-4 py-12 text-center">
           <Heart className="mx-auto text-rose-500" size={36}/>
           <h3 className="font-bold">{wash ? 'Henüz Favori Oto Yıkama Servisiniz Yok' : 'Henüz Favori Servisiniz Yok'}</h3>
-          <p className="text-sm">Beğendiğiniz servisleri kalp ikonuna dokunarak favorilerinize ekleyebilir, buradan kolayca erişebilirsiniz.</p>
-          <button className={mobileButton} onClick={()=>go(searchHref(mode))}>Servisleri Keşfet</button>
+          <p className="text-sm lg:text-base">Beğendiğiniz servisleri kalp ikonuna dokunarak favorilerinize ekleyebilir, buradan kolayca erişebilirsiniz.</p>
+          <button className={mobileButton + ' lg:min-h-12 lg:px-5 lg:text-base'} onClick={()=>go(searchHref(mode))}>Servisleri Keşfet</button>
         </div> : <>
           <div className="relative flex items-center rounded-xl border border-th-border/20 bg-white dark:bg-th-bg">
             <Search size={18} className="absolute left-3 text-th-fg-sub"/>
             <input type="search" value={query} onChange={e=>search(e.target.value)} aria-label="Favorilerde ara"
               placeholder={wash ? 'Favori oto yıkama servislerinizde arayın...' : 'Favori servislerinizde arayın...'}
-              className="h-12 w-full rounded-xl bg-transparent px-10 text-sm focus:ring-2 focus:ring-amber-400 [&::-webkit-search-cancel-button]:hidden"/>
+              className="h-12 w-full rounded-xl bg-transparent px-10 text-sm lg:text-base focus:ring-2 focus:ring-amber-400 [&::-webkit-search-cancel-button]:hidden"/>
             {query && <button aria-label="Aramayı temizle" className="absolute right-0 grid size-11 place-items-center" onClick={()=>search('')}><X size={16}/></button>}
           </div>
           <dl className="grid grid-cols-3 divide-x divide-amber-300/50 rounded-2xl bg-[#FFF3CD] py-3 text-center text-slate-800">
             {[[wash?'favori yıkama':'favori servis',total],['ortalama puan',average === null?'—':rating(average)],['en yakını',nearest?distance(nearest):'—']].map(([name,value])=>
               <div key={name} className="flex flex-col-reverse"><dt className="text-[11px]">{name}</dt><dd className="font-bold">{value}</dd></div>)}
           </dl>
-          {permission !== 'ready' && permission !== 'checking' && <button className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-50 p-2 text-xs font-semibold text-blue-800"
+          {permission !== 'ready' && permission !== 'checking' && <button className="flex min-h-11 lg:min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-50 p-2 text-xs lg:text-sm font-semibold text-blue-800"
             disabled={permission==='waiting'} onClick={()=>void locate(true)}><LocateFixed size={16}/>
             {permission==='waiting'?'Konum alınıyor…':permission==='failed'?'Konum alınamadı. Tekrar dene':'Mesafeleri görmek için konumu aç'}</button>}
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Sıralama">
             {sorts.map(([key,label])=><button key={key} aria-pressed={sort===key} onClick={()=>order(key)}
-              className={'flex min-h-11 items-center gap-1 rounded-full border px-3 text-xs font-semibold '+(sort===key?'border-amber-400 bg-[#FFC507] text-slate-900':'border-th-border/20')}>
+              className={'flex min-h-11 lg:min-h-12 items-center gap-1 rounded-full border px-3 text-xs lg:text-sm font-semibold '+(sort===key?'border-amber-400 bg-[#FFC507] text-slate-900':'border-th-border/20')}>
               {sort===key && <Check size={14}/>}{label}</button>)}
           </div>
           {!items.length && <div className="py-8 text-center"><h3 className="font-bold">Arama Sonucu Bulunamadı</h3>
-            <button className="min-h-11 underline" onClick={()=>search('')}>Aramayı Temizle</button></div>}
+            <button className="min-h-11 lg:min-h-12 underline" onClick={()=>search('')}>Aramayı Temizle</button></div>}
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{items.map(row=>{
             const address = row.neighborhood || row.location || row.address || [row.district,row.city].filter(Boolean).join(', ')
             const route = row.point && 'https://www.google.com/maps/dir/?api=1&destination='+row.point.latitude+','+row.point.longitude+'&travelmode=driving'
@@ -186,10 +186,10 @@ export function FavoritePanel({ userId, dismiss }: { userId: number; dismiss?: (
                   <Cover row={row}/>
                   <span className="min-w-0 flex-1 space-y-1">
                     <span className="block truncate font-bold">{row.serviceName}</span>
-                    {row.sample && <span className="inline-block rounded-md bg-amber-50 px-2 text-xs font-bold text-amber-800">Örnek İşletme</span>}
-                    {address && <span className="flex items-center gap-1 text-xs text-th-fg-sub"><MapPin size={13} className="shrink-0"/><span className="truncate">{address}</span></span>}
-                    {row.category && <span className="block truncate text-xs">{row.category}</span>}
-                    <span className="flex flex-wrap items-center gap-2 text-xs text-th-fg-sub">
+                    {row.sample && <span className="inline-block rounded-md bg-amber-50 px-2 text-xs lg:text-sm font-bold text-amber-800">Örnek İşletme</span>}
+                    {address && <span className="flex items-center gap-1 text-xs lg:text-sm text-th-fg-sub"><MapPin size={13} className="shrink-0"/><span className="truncate">{address}</span></span>}
+                    {row.category && <span className="block truncate text-xs lg:text-sm">{row.category}</span>}
+                    <span className="flex flex-wrap items-center gap-2 text-xs lg:text-sm text-th-fg-sub">
                       {row.distance != null && <span>{distance(row)}</span>}
                       {row.reviewCount>0 && <span>{row.reviewCount} yorum</span>}
                       {row.amenities.map(name=>{const Icon=icons[name];return <span key={name} title={name}><Icon aria-label={name} size={15}/></span>})}
@@ -200,16 +200,16 @@ export function FavoritePanel({ userId, dismiss }: { userId: number; dismiss?: (
                   aria-label={row.serviceName+' favorilerden çıkar'} disabled={busy} onClick={()=>ask(row)}><Heart fill="currentColor" size={18}/></button>
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-th-border/10 pt-2">
-                <p className="mr-auto text-xs text-th-fg-sub">{row.startingPrice === null ? 'Fiyat serviste belirlenir' :
+                <p className="mr-auto text-xs lg:text-sm text-th-fg-sub">{row.startingPrice === null ? 'Fiyat serviste belirlenir' :
                   <><strong className="text-base text-emerald-700 dark:text-emerald-400">{formatMoney(row.startingPrice)}</strong><span>{"'den başlayan"}</span></>}</p>
                 {route ? <a href={route} target="_blank" rel="noreferrer" aria-label="Yol tarifi al" className="grid size-11 place-items-center rounded-xl bg-blue-50 text-blue-700"><Navigation size={18}/></a>
                   : <button disabled aria-label="Yol tarifi al" className="grid size-11 place-items-center opacity-30"><Navigation size={18}/></button>}
-                <button aria-label={row.serviceName+' için randevu al'} className={mobileButton+' text-sm'} onClick={()=>go(favoriteBookingLink(row))}>Randevu Al</button>
+                <button aria-label={row.serviceName+' için randevu al'} className={mobileButton+' text-sm lg:text-base lg:min-h-12 lg:px-5'} onClick={()=>go(favoriteBookingLink(row))}>Randevu Al</button>
               </div>
             </article>
           })}</div>
         </>}
-      {dismiss && <Link className="block py-2 text-center text-sm underline" href="/profilim/favoriler" onClick={e=>{e.preventDefault();go('/profilim/favoriler')}}>Favoriler sayfasını aç</Link>}
+      {dismiss && <Link className="block py-2 text-center text-sm lg:text-base underline" href="/profilim/favoriler" onClick={e=>{e.preventDefault();go('/profilim/favoriler')}}>Favoriler sayfasını aç</Link>}
     </div>
     {pending && <ConfirmRemove row={pending} cancel={()=>ask(null)} confirm={()=>void remove()}/>}
   </div>
@@ -218,7 +218,7 @@ export function FavoritePanel({ userId, dismiss }: { userId: number; dismiss?: (
 function HomeFavorites({ userId, close }: { userId:number; close:()=>void }) {
   const {ref, leaving, dismiss} = useHomePanel(close)
   return <dialog ref={ref} data-favorites-panel data-leaving={leaving} aria-labelledby="favorite-title"
-    className={styles.panel+' m-auto overflow-hidden bg-[#FAFBFC] text-th-fg dark:bg-th-bg backdrop:bg-black/50'}
+    className={styles.panel+' m-auto overflow-hidden bg-[#FAFBFC] text-th-fg dark:bg-th-bg backdrop:bg-black/50 lg:p-5'}
     onCancel={e=>{e.preventDefault();dismiss()}} onClick={e=>{if(e.target===e.currentTarget)dismiss()}}>
     <div className="h-full" inert={leaving}><FavoritePanel userId={userId} dismiss={dismiss}/></div>
   </dialog>
@@ -232,7 +232,7 @@ export function FavoritesTrigger({userId}: {userId:number}) {
     requestAnimationFrame(()=>trigger.current?.focus({preventScroll:true}))
   },[])
   return <>
-    <button ref={trigger} data-tour="favourite" className={mobileButton+' gap-2'} aria-haspopup="dialog" aria-expanded={open} onClick={()=>show(true)}>
+    <button ref={trigger} data-tour="favourite" className={mobileButton+' gap-2 lg:min-h-12 lg:px-5 lg:text-base'} aria-haspopup="dialog" aria-expanded={open} onClick={()=>show(true)}>
       <Heart size={17}/>Favorilerim
     </button>
     {open && createPortal(<HomeFavorites close={close} userId={userId}/>,portalRoot())}

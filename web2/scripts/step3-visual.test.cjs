@@ -192,7 +192,7 @@ test('E25: the history tab draws the receipt; the other tabs keep their card and
   // Before the actions: the perforation, then the price beside the actions in one row.
   has(list, /\{pastView && <FisAyirici \/>\}\s*\{pastView \? \(\s*<div className="flex flex-wrap items-center gap-2 pb-3">\s*<FisFiyat a=\{a\} etiket=\{odemeEtiketleri\(a, labels\)\} \/>\s*(?:\{\/\*[\s\S]*?\*\/\}\s*)?<div className="ml-auto flex flex-wrap items-center gap-1\.5 text-\[12px\] \[&_button\]:px-3 \[&_a\]:px-3">\{actions\}<\/div>\s*<\/div>\s*\) : \(\s*<div className="flex flex-wrap gap-2">\{actions\}<\/div>\s*\)\}/, 'perforation, then price and actions in one row; the action buttons take the phone padding and text size (652-665), the 44 px target stays')
   // The receipt notches are cut by the card itself (mobile 583: overflow hidden), so the history card clips; the others do not.
-  has(list, /className=\{panel\+' focus:ring-2 focus:ring-brand-500'\+\(pastView\?' overflow-hidden':''\)\}/, 'the history card clips the perforation notches')
+  has(list, /className=\{panel\+' focus:ring-2 focus:ring-brand-500 lg:p-5'\+\(pastView\?' overflow-hidden':''\)\}/, 'the history card clips the perforation notches')
   has(list, /const actions = \(\s*<>\s*\{owner && s === 'Beklemede' && \(/, 'the actions are the same JSX as before, held in one variable')
   // Every action of the history card is still there.
   for (const text of ['Geçmişten kaldır', 'Yeniden Al', '<RatingDialog', '<PaymentStrip', '>Değerlendirildi<', '>Puanlandı<']) assert.ok(list.includes(text), text)

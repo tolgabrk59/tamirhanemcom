@@ -86,8 +86,8 @@ test('a header with space-y on the box loses its own mb-4; without space-y it ke
 
 test('the title is cut by default; only wrapTitle lets it take a second line', () => {
   const body = [React.createElement('p', { key: 'a' }, 'A')]
-  assert.match(render({ title: 'T' }, body), /<h1 class="font-display text-2xl font-extrabold tracking-tight text-th-fg truncate">T<\/h1>/)
-  assert.match(render({ title: 'T', wrapTitle: true }, body), /<h1 class="font-display text-2xl font-extrabold tracking-tight text-th-fg">T<\/h1>/)
+  assert.match(render({ title: 'T' }, body), /<h1 class="font-display text-2xl lg:text-3xl font-extrabold tracking-tight text-th-fg truncate">T<\/h1>/)
+  assert.match(render({ title: 'T', wrapTitle: true }, body), /<h1 class="font-display text-2xl lg:text-3xl font-extrabold tracking-tight text-th-fg">T<\/h1>/)
 })
 
 test('padding: a given side overrides only itself; the other side keeps 16px / 24px from md; pt-0 stays 0 on md', () => {

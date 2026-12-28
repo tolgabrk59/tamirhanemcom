@@ -43,7 +43,7 @@ const AMENITIES: [string, string, LucideIcon][] = [
   ['accepts_online_payment', 'Online ödeme', Smartphone], ['accepts_walk_in', 'Randevusuz', Footprints], ['is_open_24_7', '7/24 açık', Clock],
 ]
 const heading = 'text-base font-bold text-th-fg'
-const more = 'min-h-11 shrink-0 text-xs font-bold text-[#8A6A00] dark:text-mobile-brand'
+const more = 'min-h-11 lg:min-h-12 shrink-0 text-xs lg:text-sm font-bold text-[#8A6A00] dark:text-mobile-brand'
 const tile = 'grid size-10 shrink-0 place-items-center rounded-xl bg-mobile-icon text-[#8A6A00] dark:bg-brand-500/15 dark:text-mobile-brand'
 const heroBadge = 'inline-flex items-center gap-1 rounded-full bg-black/50 px-2.5 py-1'
 
@@ -420,7 +420,7 @@ export default function ServiceDetailPage() {
     return null
   }
 
-  if (!result) return <PanelPage variant="split"><div role="status" className="flex min-h-[60vh] flex-col items-center justify-center gap-3 text-sm text-th-fg-sub"><span className="size-10 animate-spin rounded-full border-4 border-mobile-brand/30 border-t-mobile-brand" aria-hidden />Yükleniyor...</div></PanelPage>
+  if (!result) return <PanelPage variant="split"><div role="status" className="flex min-h-[60vh] flex-col items-center justify-center gap-3 text-sm lg:text-base text-th-fg-sub"><span className="size-10 animate-spin rounded-full border-4 border-mobile-brand/30 border-t-mobile-brand" aria-hidden />Yükleniyor...</div></PanelPage>
   if (result.status !== 'ok') return (
     <PanelPage variant="split">
       <div className={cn(panel, 'p-10 text-center')}>
@@ -506,7 +506,7 @@ export default function ServiceDetailPage() {
     {/* Mobile service-detail.tsx:934: GlobalHeader "Servis Detayı" / "Hizmet bilgileri ve randevu"; the business name
         stays on the cover as its heading (h2), so the page has one h1 like every panel page. */}
     <PanelPage variant="split" title="Servis Detayı" subtitle="Hizmet bilgileri ve randevu">
-      <nav aria-label="Sayfa yolu" className="hidden lg:block mb-4 text-sm text-th-fg-sub">
+      <nav aria-label="Sayfa yolu" className="hidden lg:block mb-4 text-sm lg:text-base text-th-fg-sub">
         <Link href="/oto-yikama" className="hover:text-th-fg">Anasayfa</Link> / <Link href="/servis-ara" className="hover:text-th-fg">Servisler</Link> / <span className="font-medium text-th-fg">{attrs.name}</span>
       </nav>
 
@@ -518,20 +518,20 @@ export default function ServiceDetailPage() {
               {fullImageUrl ? <Image src={fullImageUrl} alt={attrs.name} fill sizes="(max-width: 1023px) 100vw, 760px" className="object-cover" priority /> : <Truck className="absolute left-1/2 top-1/3 size-20 -translate-x-1/2 -translate-y-1/2 text-white/30" aria-hidden />}
               <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/10" />
               <button type="button" aria-label="Paylaş" onClick={() => void shareService()} className="absolute right-3 top-3 grid size-11 place-items-center rounded-full bg-black/45"><Share2 className="size-5" aria-hidden /></button>
-              <div className="absolute left-3 top-3 flex max-w-[70%] flex-wrap gap-2 text-xs font-bold">
+              <div className="absolute left-3 top-3 flex max-w-[70%] flex-wrap gap-2 text-xs lg:text-sm font-bold">
                 {ornekIsletme && <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF8E1] px-2.5 py-1 text-[#8A6A00]"><Info className="size-3" aria-hidden />Örnek İşletme</span>}
                 {!canBook && bookingInfo.coverBadge && <span className="inline-flex items-center gap-1 rounded-full bg-black/65 px-2.5 py-1">{bookingInfo.state === 'not_accepting' ? <CalendarX className="size-3" aria-hidden /> : <Clock className="size-3" aria-hidden />}{bookingInfo.coverBadge}</span>}
               </div>
               <div className="relative space-y-2 p-4 pt-20 md:p-6">
                 <h2 className="font-display text-2xl font-extrabold break-words md:text-3xl">{attrs.name}</h2>
-                <p className="flex items-center gap-1.5 text-sm"><MapPin className="size-4 shrink-0" aria-hidden /><span className="truncate">{locationText || 'Konum bilgisi yok'}</span></p>
-                <div className="flex flex-wrap gap-2 text-xs font-bold">
+                <p className="flex items-center gap-1.5 text-sm lg:text-base"><MapPin className="size-4 shrink-0" aria-hidden /><span className="truncate">{locationText || 'Konum bilgisi yok'}</span></p>
+                <div className="flex flex-wrap gap-2 text-xs lg:text-sm font-bold">
                   <span className={heroBadge}><Star className="size-3.5 fill-mobile-brand text-mobile-brand" aria-hidden />{ratingText(average, reviewCount)}</span>
                   <span className={heroBadge}><CheckCircle className="size-3.5 text-emerald-400" aria-hidden />Onaylı</span>
                   {attrs.is_official_service && <span className={heroBadge}><Shield className="size-3.5" aria-hidden />Yetkili Servis</span>}
                   {attrs.provides_roadside_assistance && <span className={heroBadge}><Truck className="size-3.5" aria-hidden />Yol Yardımı</span>}
                 </div>
-                {vehicleChips.length > 0 && <div className="flex flex-wrap gap-2 text-xs">
+                {vehicleChips.length > 0 && <div className="flex flex-wrap gap-2 text-xs lg:text-sm">
                   {vehicleChips.map(chip => <a key={chip} href="#araclar" onClick={showVehicles} className={cn(heroBadge, 'min-h-8')}><CarFront className="size-3.5" aria-hidden />{chip}</a>)}
                 </div>}
               </div>
@@ -545,8 +545,8 @@ export default function ServiceDetailPage() {
                 {favoriteUnknown ? 'Favoriyi tekrar kontrol et' : isFavorited ? 'Favoride' : 'Favori'}
               </button>
             </div>
-            {(ornekIsletme || favoriteMessage || shareNote) && <div className="!mt-0 space-y-2 px-4 pb-4 text-sm">
-              {ornekIsletme && <p className="flex items-start gap-2 rounded-xl border border-[#8A6A00]/25 bg-[#FFF8E1] p-3 text-xs text-[#8A6A00]"><Info className="size-4 shrink-0" aria-hidden />{ORNEK_ISLETME_ACIKLAMA}</p>}
+            {(ornekIsletme || favoriteMessage || shareNote) && <div className="!mt-0 space-y-2 px-4 pb-4 text-sm lg:text-base">
+              {ornekIsletme && <p className="flex items-start gap-2 rounded-xl border border-[#8A6A00]/25 bg-[#FFF8E1] p-3 text-xs lg:text-sm text-[#8A6A00] lg:p-4"><Info className="size-4 shrink-0" aria-hidden />{ORNEK_ISLETME_ACIKLAMA}</p>}
               {favoriteMessage && <p role="status" className="text-th-fg-sub">{favoriteMessage}</p>}
               {shareNote && <p role="status" className="break-all text-th-fg-sub">{shareNote}</p>}
             </div>}
@@ -555,13 +555,13 @@ export default function ServiceDetailPage() {
           <div role="tablist" aria-label="Servis bölümleri" onKeyDown={moveTab} className="md:col-span-2 grid grid-cols-4 gap-1 rounded-2xl border border-mobile-line bg-white p-1 dark:border-th-border/30 dark:bg-th-bg">
             {TABS.map(([key, label]) => (
               <button key={key} id={'service-tab-' + key} type="button" role="tab" aria-selected={activeTab === key} aria-controls="service-panel" tabIndex={activeTab === key ? 0 : -1} onClick={() => setActiveTab(key)}
-                className={cn('min-h-11 rounded-xl px-0.5 text-[11px] font-bold min-[390px]:text-xs md:text-sm', activeTab === key ? 'bg-mobile-brand text-mobile-ink' : 'text-th-fg-sub hover:text-th-fg')}>{label}</button>
+                className={cn('min-h-11 lg:min-h-12 rounded-xl px-0.5 text-[11px] font-bold min-[390px]:text-xs md:text-sm lg:text-base', activeTab === key ? 'bg-mobile-brand text-mobile-ink' : 'text-th-fg-sub hover:text-th-fg')}>{label}</button>
             ))}
           </div>
 
           <div id="service-panel" role="tabpanel" aria-labelledby={'service-tab-' + activeTab} className={activeTab === 'overview' ? 'contents lg:flex lg:flex-col lg:gap-4' : 'min-w-0 md:col-span-2'}>
             {activeTab === 'overview' && <>
-              <section aria-label="Özet" className={cn(panel, 'order-1 md:col-start-1 lg:order-none')}>
+              <section aria-label="Özet" className={cn(panel, 'order-1 md:col-start-1 lg:order-none lg:p-5')}>
                 <div className="flex items-center gap-4">
                   <button type="button" onClick={() => setActiveTab('reviews')} className="shrink-0 rounded-2xl bg-mobile-icon px-4 py-3 text-center dark:bg-brand-500/15">
                     <span className="block text-2xl font-extrabold text-th-fg">{average ? average.toFixed(1).replace('.', ',') : '—'}</span>
@@ -569,16 +569,16 @@ export default function ServiceDetailPage() {
                     <span className="mt-1 block text-[11px] text-th-fg-sub">{reviewCount > 0 ? `${reviewCount} değerlendirme` : 'Henüz yorum yok'}</span>
                   </button>
                   <div className="min-w-0 flex-1 space-y-3">
-                    {status && <p className={cn('inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-bold', status.open ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300' : 'bg-amber-500/15 text-amber-800 dark:text-amber-300')}><span className={cn('size-2 shrink-0 rounded-full', status.open ? 'bg-emerald-500' : 'bg-amber-500')} />{status.text}</p>}
+                    {status && <p className={cn('inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs lg:text-sm font-bold', status.open ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300' : 'bg-amber-500/15 text-amber-800 dark:text-amber-300')}><span className={cn('size-2 shrink-0 rounded-full', status.open ? 'bg-emerald-500' : 'bg-amber-500')} />{status.text}</p>}
                     {metrics.length > 0 && <dl className="grid grid-cols-3 gap-2 text-center">
-                      {metrics.map(metric => <div key={metric.label} className="flex min-w-0 flex-col-reverse"><dt className="text-[10px] text-th-fg-sub">{metric.label}</dt><dd className="text-sm font-extrabold text-th-fg">{metric.value}</dd></div>)}
+                      {metrics.map(metric => <div key={metric.label} className="flex min-w-0 flex-col-reverse"><dt className="text-[10px] text-th-fg-sub">{metric.label}</dt><dd className="text-sm lg:text-base font-extrabold text-th-fg">{metric.value}</dd></div>)}
                     </dl>}
                   </div>
                 </div>
-                {attrs.description && <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-th-fg-sub">{attrs.description}</p>}
+                {attrs.description && <p className="whitespace-pre-wrap break-words text-sm lg:text-base leading-relaxed text-th-fg-sub">{attrs.description}</p>}
               </section>
 
-              {popular.length > 0 && <section className={cn(panel, 'order-2 md:col-start-1 lg:order-none')}>
+              {popular.length > 0 && <section className={cn(panel, 'order-2 md:col-start-1 lg:order-none lg:p-5')}>
                 <div className="flex items-center justify-between gap-2">
                   <h2 className={heading}>Popüler hizmetler</h2>
                   <button type="button" onClick={() => setActiveTab('services')} className={more}>Tüm fiyatlar ›</button>
@@ -587,60 +587,60 @@ export default function ServiceDetailPage() {
                   {popular.map(row => <li key={row.key}>
                     <button type="button" onClick={() => setActiveTab('services')} className="flex min-h-14 w-full items-center gap-3 py-2 text-left">
                       <span className={tile}><Car size={20} aria-hidden /></span>
-                      <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-th-fg">{SERVICE_LABELS[row.key] || row.key.replace(/_/g, ' ')}</span>{row.duration > 0 && <span className="text-xs text-th-fg-sub">≈ {row.duration} dk · Otomobil</span>}</span>
-                      <strong className="text-sm text-th-fg">{formatMoney(row.price)}</strong>
+                      <span className="min-w-0 flex-1"><span className="block text-sm lg:text-base font-semibold text-th-fg">{SERVICE_LABELS[row.key] || row.key.replace(/_/g, ' ')}</span>{row.duration > 0 && <span className="text-xs lg:text-sm text-th-fg-sub">≈ {row.duration} dk · Otomobil</span>}</span>
+                      <strong className="text-sm lg:text-base text-th-fg">{formatMoney(row.price)}</strong>
                     </button>
                   </li>)}
                 </ul>
               </section>}
 
-              {amenities.length > 0 && <section className={cn(panel, 'order-3 md:col-start-1 lg:order-none')}>
+              {amenities.length > 0 && <section className={cn(panel, 'order-3 md:col-start-1 lg:order-none lg:p-5')}>
                 <h2 className={heading}>Olanaklar</h2>
                 <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-3 lg:grid-cols-6">
-                  {amenities.map(([key, label, Icon]) => <li key={key} className="flex min-w-0 flex-col items-center gap-1.5 text-center text-xs text-th-fg"><span className={tile}><Icon size={20} aria-hidden /></span>{label}</li>)}
+                  {amenities.map(([key, label, Icon]) => <li key={key} className="flex min-w-0 flex-col items-center gap-1.5 text-center text-xs lg:text-sm text-th-fg"><span className={tile}><Icon size={20} aria-hidden /></span>{label}</li>)}
                 </ul>
               </section>}
               <ServiceDiscountList id={service.id} className="order-4 md:col-span-2"/>
 
-              {lastReview && <section className={cn(panel, 'order-6 md:col-span-2 lg:order-none')}>
+              {lastReview && <section className={cn(panel, 'order-6 md:col-span-2 lg:order-none lg:p-5')}>
                 <div className="flex items-center justify-between gap-2">
                   <h2 className={heading}>Müşteriler ne diyor?</h2>
                   <button type="button" onClick={() => setActiveTab('reviews')} className={more}>Tümü ({reviews.length}) ›</button>
                 </div>
                 <Quote size={22} className="text-mobile-brand" aria-hidden />
-                <p className="line-clamp-3 break-words text-sm text-th-fg">{lastReview.comment}</p>
-                <div className="flex items-center justify-between gap-2 text-sm font-semibold text-th-fg"><span>{lastReview.user?.name || 'Müşteri'}</span><Stars value={Number(lastReview.value) || 0} /></div>
+                <p className="line-clamp-3 break-words text-sm lg:text-base text-th-fg">{lastReview.comment}</p>
+                <div className="flex items-center justify-between gap-2 text-sm lg:text-base font-semibold text-th-fg"><span>{lastReview.user?.name || 'Müşteri'}</span><Stars value={Number(lastReview.value) || 0} /></div>
               </section>}
             </>}
 
             {activeTab === 'services' && <div className="space-y-4">
-              {rows.length > 0 ? <div className={panel}>
+              {rows.length > 0 ? <div className={panel + ' lg:p-5'}>
                 <ServiceChoices key={serviceSource} rows={rows} choices={choices} bookable={canBook && !ornekIsletme}
                   onChange={keys=>setDraftServices({source:serviceSource,keys})} onDiscounts={setDiscountKey}/>
-              </div> : <section className={panel}>
+              </div> : <section className={panel + ' lg:p-5'}>
                 <h2 className={heading}>Hizmet Alanları</h2>
                 {attrs.categories?.length > 0 ? <ul className="flex flex-wrap gap-2">
-                  {attrs.categories.map((cat: any, idx: number) => <li key={idx} className="inline-flex items-center gap-1.5 rounded-full bg-th-overlay/5 px-3 py-2 text-sm text-th-fg"><CheckCircle size={16} className="text-emerald-600" aria-hidden />{cat.name || cat.attributes?.name || 'Hizmet'}</li>)}
-                </ul> : <p className="text-sm text-th-fg-sub">Hizmet bilgisi yok.</p>}
+                  {attrs.categories.map((cat: any, idx: number) => <li key={idx} className="inline-flex items-center gap-1.5 rounded-full bg-th-overlay/5 px-3 py-2 text-sm lg:text-base text-th-fg"><CheckCircle size={16} className="text-emerald-600" aria-hidden />{cat.name || cat.attributes?.name || 'Hizmet'}</li>)}
+                </ul> : <p className="text-sm lg:text-base text-th-fg-sub">Hizmet bilgisi yok.</p>}
               </section>}
-              <section id="araclar" className={cn(panel, 'scroll-mt-16')}>
+              <section id="araclar" className={cn(panel, 'scroll-mt-16 lg:p-5')}>
                 <h2 className={heading}>Desteklenen Araçlar</h2>
-                {attrs.supports_all_vehicles ? <p className="flex items-center gap-2 text-sm text-th-fg"><CheckCircle size={22} className="shrink-0 text-emerald-600" aria-hidden />Servis tüm araç markalarına hizmet veriyor</p>
+                {attrs.supports_all_vehicles ? <p className="flex items-center gap-2 text-sm lg:text-base text-th-fg"><CheckCircle size={22} className="shrink-0 text-emerald-600" aria-hidden />Servis tüm araç markalarına hizmet veriyor</p>
                   : brands.length > 0 ? <ul className="grid grid-cols-3 gap-3 md:grid-cols-5">
-                    {brands.map(brand => <li key={brand} className="flex min-w-0 flex-col items-center gap-1.5 break-words text-center text-xs text-th-fg"><span className={tile}><CarFront size={20} aria-hidden /></span>{brand}</li>)}
-                  </ul> : <p className="text-sm text-th-fg-sub">Desteklenen araç bilgisi bulunmuyor</p>}
+                    {brands.map(brand => <li key={brand} className="flex min-w-0 flex-col items-center gap-1.5 break-words text-center text-xs lg:text-sm text-th-fg"><span className={tile}><CarFront size={20} aria-hidden /></span>{brand}</li>)}
+                  </ul> : <p className="text-sm lg:text-base text-th-fg-sub">Desteklenen araç bilgisi bulunmuyor</p>}
               </section>
               <ServiceDiscountList id={service.id}/>
             </div>}
 
-            {activeTab === 'reviews' && <section className={panel}>
+            {activeTab === 'reviews' && <section className={panel + ' lg:p-5'}>
               <div className="flex items-center justify-between gap-2">
                 <h2 className={heading}>Müşteri Yorumları</h2>
                 {average ? <strong className="inline-flex items-center gap-1 text-lg text-th-fg"><Star size={20} className="fill-mobile-brand text-mobile-brand" aria-hidden />{average.toFixed(1).replace('.', ',')}</strong> : null}
               </div>
               {rating.total > 0 && <div className="space-y-1.5">
-                {partial && <p className="text-xs text-th-fg-sub">Yüklenen {rating.total} puanın dağılımı</p>}
-                {rating.bars.map(bar => <div key={bar.star} role="img" aria-label={`${bar.star} yıldız: ${bar.count}`} className="flex items-center gap-2 text-xs text-th-fg-sub">
+                {partial && <p className="text-xs lg:text-sm text-th-fg-sub">Yüklenen {rating.total} puanın dağılımı</p>}
+                {rating.bars.map(bar => <div key={bar.star} role="img" aria-label={`${bar.star} yıldız: ${bar.count}`} className="flex items-center gap-2 text-xs lg:text-sm text-th-fg-sub">
                   <span className="w-3">{bar.star}</span><Star size={13} className="fill-mobile-brand text-mobile-brand" aria-hidden />
                   <span className="h-2 flex-1 overflow-hidden rounded-full bg-th-overlay/10"><span className="block h-full rounded-full bg-mobile-brand" style={{ width: bar.percent + '%' }} /></span>
                   <span className="w-8 text-right">{bar.count}</span>
@@ -650,19 +650,19 @@ export default function ServiceDetailPage() {
                 {reviews.map(review => <li key={review.id} className="space-y-2 py-4">
                   <div className="flex items-center gap-3">
                     <span className={cn(tile, 'rounded-full font-bold')} aria-hidden>{(review.user?.name || 'Müşteri')[0].toLocaleUpperCase('tr-TR')}</span>
-                    <div className="min-w-0"><p className="truncate text-sm font-semibold text-th-fg">{review.user?.name || 'Müşteri'}</p><Stars value={Number(review.value) || 0} /></div>
+                    <div className="min-w-0"><p className="truncate text-sm lg:text-base font-semibold text-th-fg">{review.user?.name || 'Müşteri'}</p><Stars value={Number(review.value) || 0} /></div>
                   </div>
-                  <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-th-fg-sub">{review.comment || 'Yorum yok'}</p>
-                  {review.createdAt && <p className="text-xs text-th-fg-muted">{new Date(review.createdAt).toLocaleDateString('tr-TR')}</p>}
+                  <p className="whitespace-pre-wrap break-words text-sm lg:text-base leading-relaxed text-th-fg-sub">{review.comment || 'Yorum yok'}</p>
+                  {review.createdAt && <p className="text-xs lg:text-sm text-th-fg-muted">{new Date(review.createdAt).toLocaleDateString('tr-TR')}</p>}
                   {currentUser && currentUser.id !== review.user?.id && <ReportReview id={review.id} userId={review.user?.id ?? null} userName={review.user?.name} onBlocked={(userId) => setReviews(rows => rows.filter(r => Number(r.user?.id) !== Number(userId)))} />}
                 </li>)}
               </ul>}
-              {reviewsLoading ? <p role="status" className="text-sm text-th-fg-sub">Yükleniyor...</p>
-                : reviewError ? <p role="alert" className="text-sm text-th-fg">{reviews.length ? 'Yorumların tamamı yüklenemedi.' : 'Yorumlar yüklenemedi.'}</p>
-                : !reviews.length && <p className="py-6 text-center text-sm text-th-fg-sub">Henüz yorum yok</p>}
+              {reviewsLoading ? <p role="status" className="text-sm lg:text-base text-th-fg-sub">Yükleniyor...</p>
+                : reviewError ? <p role="alert" className="text-sm lg:text-base text-th-fg">{reviews.length ? 'Yorumların tamamı yüklenemedi.' : 'Yorumlar yüklenemedi.'}</p>
+                : !reviews.length && <p className="py-6 text-center text-sm lg:text-base text-th-fg-sub">Henüz yorum yok</p>}
             </section>}
 
-            {activeTab === 'photos' && <section className={panel}>
+            {activeTab === 'photos' && <section className={panel + ' lg:p-5'}>
               <h2 className={heading}>Fotoğraflar</h2>
               {galleryPhotos.length > 0 ? <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-4">
                 {galleryPhotos.map((url, idx) => (
@@ -670,13 +670,13 @@ export default function ServiceDetailPage() {
                     <Image src={url} alt={`${attrs.name} fotoğraf ${idx + 1}`} fill sizes="(max-width: 767px) 50vw, (max-width: 1279px) 33vw, 190px" className="object-cover" />
                   </a>
                 ))}
-              </div> : <p className="flex flex-col items-center gap-2 py-8 text-sm text-th-fg-sub"><Images size={44} aria-hidden />Henüz fotoğraf eklenmemiş</p>}
+              </div> : <p className="flex flex-col items-center gap-2 py-8 text-sm lg:text-base text-th-fg-sub"><Images size={44} aria-hidden />Henüz fotoğraf eklenmemiş</p>}
             </section>}
           </div>
 
           {/* The calendar is on every width; below lg it closes the page after the tab panel. A guest who taps a slot
               logs in first and the chosen date and time wait in pendingSlot. */}
-          <section className={cn(panel, 'order-7 md:col-span-2')}>
+          <section className={cn(panel, 'order-7 md:col-span-2 lg:p-5')}>
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-lg font-display font-bold text-th-fg">Randevu Takvimi</h2>
                 <div className="flex items-center gap-1">
@@ -688,7 +688,7 @@ export default function ServiceDetailPage() {
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
-                  <span className="text-sm font-medium text-th-fg min-w-[110px] text-center">
+                  <span className="text-sm lg:text-base font-medium text-th-fg min-w-[110px] text-center">
                     {calendarDate.toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' })}
                   </span>
                   <button
@@ -738,7 +738,7 @@ export default function ServiceDetailPage() {
                             onClick={() => !isPast && setSelectedCalDay(isSelected ? null : dateStr)}
                             disabled={isPast}
                             className={cn(
-                              'relative aspect-square flex items-center justify-center text-xs rounded-lg transition-all',
+                              'relative aspect-square flex items-center justify-center text-xs lg:text-sm rounded-lg transition-all',
                               isPast && 'text-th-fg-muted/40 cursor-default',
                               !isPast && !isBusy && !isSelected && 'hover:bg-th-overlay/10 text-th-fg',
                               isBusy && !isPast && 'bg-red-500/10 text-red-400 hover:bg-red-500/20',
@@ -770,7 +770,7 @@ export default function ServiceDetailPage() {
               </div>
               </div>
               <div>
-              {!selectedCalDay && <p className="text-sm text-th-fg-sub">Müsait saatleri görmek için bir gün seçin.</p>}
+              {!selectedCalDay && <p className="text-sm lg:text-base text-th-fg-sub">Müsait saatleri görmek için bir gün seçin.</p>}
               {selectedCalDay && (() => {
                 const dateLabel = new Date(selectedCalDay + 'T00:00:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' })
                 const busyRanges = busySlots[selectedCalDay] || []
@@ -790,14 +790,14 @@ export default function ServiceDetailPage() {
 
                 return (
                   <div className="mt-4 pt-4 border-t border-th-border/10">
-                    <p className="text-xs font-semibold text-th-fg-sub mb-3 capitalize">{dateLabel}</p>
+                    <p className="text-xs lg:text-sm font-semibold text-th-fg-sub mb-3 capitalize">{dateLabel}</p>
                     {isClosed ? (
-                      <p className="text-xs text-red-400">Bu gün servis kapalı.</p>
+                      <p className="text-xs lg:text-sm text-red-400">Bu gün servis kapalı.</p>
                     ) : scheduleState !== 'ready' || outsideWindow || !canBook || ornekIsletme ? (
                       <p role="status">{scheduleState === 'error' ? 'Kapalı saatler alınamadı. Lütfen yeniden deneyin.' :
                         scheduleState === 'loading' ? 'Saatler yükleniyor…' : outsideWindow ? 'Bu tarih randevu aralığı dışında.' : 'Bu işletme randevu kabul etmiyor.'}</p>
                     ) : slots.length === 0 ? (
-                      <p className="text-xs text-th-fg-muted">Bu tarihte müsait saat bulunmuyor.</p>
+                      <p className="text-xs lg:text-sm text-th-fg-muted">Bu tarihte müsait saat bulunmuyor.</p>
                     ) : (
                       <div className="grid grid-cols-4 gap-1.5">
                         {slots.map((slot, i) => {
@@ -838,40 +838,40 @@ export default function ServiceDetailPage() {
         <aside className="contents lg:flex lg:flex-col lg:gap-4 lg:sticky lg:top-6">
           <section aria-label="Randevu" className="fixed inset-x-0 bottom-0 z-30 border-t border-mobile-line bg-white px-4 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))] max-lg:[body:has([data-panel-bar])_&]:pb-[calc(65px+1.5rem+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(90,90,90,0.12)] dark:border-th-border/30 dark:bg-th-bg md:px-6 lg:static lg:z-auto lg:rounded-2xl lg:border lg:p-4 lg:shadow-[0_8px_24px_rgba(90,90,90,0.06)]">
             {blocked && (
-              <div className="mb-3 flex items-start gap-3 rounded-xl border border-amber-500/25 bg-amber-500/10 p-3">
+              <div className="mb-3 flex items-start gap-3 rounded-xl border border-amber-500/25 bg-amber-500/10 p-3 lg:p-4">
                 {bookingInfo.state === 'not_accepting' ? <CalendarX className="size-4 shrink-0 text-amber-700" aria-hidden /> : <Clock className="size-4 shrink-0 text-amber-700" aria-hidden />}
                 <div>
-                  <p className="text-sm font-semibold text-th-fg">{bookingInfo.title}</p>
-                  <p className="text-xs text-th-fg-sub">{bookingInfo.message}</p>
+                  <p className="text-sm lg:text-base font-semibold text-th-fg">{bookingInfo.title}</p>
+                  <p className="text-xs lg:text-sm text-th-fg-sub">{bookingInfo.message}</p>
                 </div>
               </div>
             )}
             <div className={cn('grid items-center gap-3', selection ? 'grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-1' : 'grid-cols-2')}>
               {selection ? <div role="status" className="flex items-center justify-between gap-2">
-                <p className="text-xs text-th-fg-sub"><strong className="block text-sm text-th-fg">{total.count} hizmet seçildi</strong>{total.duration} dk</p>
-                <p className="text-right text-[10px] text-th-fg-sub">{total.best < total.price && <s className="block text-xs">{formatMoney(total.price)}</s>}<strong className="block text-base text-th-fg">{formatMoney(total.best)}</strong>KDV Dahil</p>
-              </div> : <button type="button" onClick={openQuestionModal} className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-mobile-brand py-3 text-sm font-bold text-th-fg"><MessageCircle className="w-4 h-4" aria-hidden />Soru Sor</button>}
+                <p className="text-xs lg:text-sm text-th-fg-sub"><strong className="block text-sm lg:text-base text-th-fg">{total.count} hizmet seçildi</strong>{total.duration} dk</p>
+                <p className="text-right text-[10px] text-th-fg-sub">{total.best < total.price && <s className="block text-xs lg:text-sm">{formatMoney(total.price)}</s>}<strong className="block text-base text-th-fg">{formatMoney(total.best)}</strong>KDV Dahil</p>
+              </div> : <button type="button" onClick={openQuestionModal} className="flex min-h-11 lg:min-h-12 items-center justify-center gap-2 rounded-xl border border-mobile-brand py-3 text-sm lg:text-base font-bold text-th-fg"><MessageCircle className="w-4 h-4" aria-hidden />Soru Sor</button>}
               {canBook && !ornekIsletme ? (
-                <BookingLink href={`/randevu?servis=${encodeURIComponent(attrs.name)}&serviceId=${service.id}`+(bookingTip ? '&tip='+encodeURIComponent(bookingTip) : '')+washQuery} className="flex min-h-11 items-center justify-center gap-2 whitespace-nowrap btn-gold px-4 py-3 rounded-xl font-bold text-sm lg:px-2">{selection ? <>Devam Et<ArrowRight className="w-4 h-4" aria-hidden /></> : <><Calendar className="w-4 h-4" aria-hidden />Randevu Oluştur</>}</BookingLink>
+                <BookingLink href={`/randevu?servis=${encodeURIComponent(attrs.name)}&serviceId=${service.id}`+(bookingTip ? '&tip='+encodeURIComponent(bookingTip) : '')+washQuery} className="flex min-h-11 lg:min-h-12 items-center justify-center gap-2 whitespace-nowrap btn-gold px-4 py-3 rounded-xl font-bold text-sm lg:text-base lg:px-2">{selection ? <>Devam Et<ArrowRight className="w-4 h-4" aria-hidden /></> : <><Calendar className="w-4 h-4" aria-hidden />Randevu Oluştur</>}</BookingLink>
               ) : (
-              <button type="button" disabled aria-disabled="true" title={!typeOpen && flags ? 'Bu hizmet şu anda açık değil.' : bookingInfo.message || undefined} className="flex items-center justify-center gap-2 py-3 rounded-xl font-bold text-sm bg-th-overlay/20 text-th-fg-muted cursor-not-allowed"><CalendarX className="w-4 h-4" />{ctaLabel}</button>
+              <button type="button" disabled aria-disabled="true" title={!typeOpen && flags ? 'Bu hizmet şu anda açık değil.' : bookingInfo.message || undefined} className="flex items-center justify-center gap-2 py-3 rounded-xl font-bold text-sm lg:text-base bg-th-overlay/20 text-th-fg-muted cursor-not-allowed"><CalendarX className="w-4 h-4" />{ctaLabel}</button>
               )}
             </div>
           </section>
 
-          {directions && <section className={cn(panel, 'order-4 min-w-0 md:col-start-2 lg:order-none', overviewOnly)}>
+          {directions && <section className={cn(panel, 'order-4 min-w-0 md:col-start-2 lg:order-none lg:p-5', overviewOnly)}>
             <h2 className={heading}>Konum</h2>
             {route && <ServiceMap services={[place]} single/>}
             <div className="flex items-center gap-3">
               <MapPin size={20} className="shrink-0 text-[#8A6A00] dark:text-mobile-brand" aria-hidden />
-              <p className="min-w-0 flex-1 break-words text-sm text-th-fg">{locationText || 'Haritada göster'}</p>
-              <a href={directions} target="_blank" rel="noopener noreferrer" aria-label="Yol tarifi al" className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-mobile-brand px-4 text-xs font-bold text-mobile-ink"><Navigation size={14} aria-hidden />Yol tarifi</a>
+              <p className="min-w-0 flex-1 break-words text-sm lg:text-base text-th-fg">{locationText || 'Haritada göster'}</p>
+              <a href={directions} target="_blank" rel="noopener noreferrer" aria-label="Yol tarifi al" className="inline-flex min-h-11 lg:min-h-12 shrink-0 items-center gap-1.5 rounded-full bg-mobile-brand px-4 text-xs lg:text-sm font-bold text-mobile-ink lg:px-5"><Navigation size={14} aria-hidden />Yol tarifi</a>
             </div>
           </section>}
 
-          {hours.length > 0 && <section className={cn(panel, 'order-5 min-w-0 md:order-1 md:col-start-2 md:row-span-2 lg:order-none', overviewOnly)}>
+          {hours.length > 0 && <section className={cn(panel, 'order-5 min-w-0 md:order-1 md:col-start-2 md:row-span-2 lg:order-none lg:p-5', overviewOnly)}>
             <h2 className={heading}>Çalışma saatleri</h2>
-            <dl className="text-sm">
+            <dl className="text-sm lg:text-base">
               {hours.map(day => <div key={day.key} className={cn('flex justify-between gap-2 rounded-lg px-2 py-1.5', day.today ? 'bg-mobile-icon font-bold text-th-fg dark:bg-brand-500/15' : 'text-th-fg-sub')}>
                 <dt>{day.label}{day.today && ' · Bugün'}</dt><dd>{day.text}</dd>
               </div>)}
@@ -899,21 +899,21 @@ export default function ServiceDetailPage() {
     {/* Mobile service-detail.tsx question modal */}
     {showQuestionModal && (
       <Sheet title="Servise Soru Sor" subtitle={attrs.name} onClose={() => setShowQuestionModal(false)}>
-        <p className="flex items-center gap-1.5 text-sm text-th-fg-sub"><MapPin className="size-4 shrink-0" aria-hidden />{locationText || 'Konum bilgisi yok'}</p>
+        <p className="flex items-center gap-1.5 text-sm lg:text-base text-th-fg-sub"><MapPin className="size-4 shrink-0" aria-hidden />{locationText || 'Konum bilgisi yok'}</p>
         {questionSent ? (
           <div role="status" className="text-center py-4">
             <CheckCircle className="w-10 h-10 text-emerald-600 mx-auto mb-3" aria-hidden />
-          <p className="text-sm text-th-fg font-semibold">Sorunuz başarıyla gönderildi! 💬</p>
-            <p className="text-xs text-th-fg-sub mt-1">Yanıtı <Link href="/profilim/sorular" className="underline">Soru &amp; Cevaplarım</Link> sayfasından takip edebilirsiniz.</p>
+          <p className="text-sm lg:text-base text-th-fg font-semibold">Sorunuz başarıyla gönderildi! 💬</p>
+            <p className="text-xs lg:text-sm text-th-fg-sub mt-1">Yanıtı <Link href="/profilim/sorular" className="underline">Soru &amp; Cevaplarım</Link> sayfasından takip edebilirsiniz.</p>
           </div>
         ) : (
           <form onSubmit={handleAskQuestion} className="space-y-3">
           {/* mobile service-detail.tsx:2034-2037: a visible "Sorunuz" label above the field */}
-          <label htmlFor="th-soru" className="block text-sm font-medium text-th-fg">Sorunuz</label>
+          <label htmlFor="th-soru" className="block text-sm lg:text-base font-medium text-th-fg">Sorunuz</label>
           <textarea autoFocus id="th-soru" aria-label="Sorunuz" value={questionText} onChange={e => setQuestionText(e.target.value)} rows={6} placeholder="Sorunuzu buraya yazın..." disabled={questionBusy}
               className="w-full resize-none rounded-xl border border-th-border/20 bg-th-bg-alt px-4 py-3 text-base text-th-fg placeholder:text-th-fg-muted disabled:opacity-60" />
-            {questionError && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{questionError}</p>}
-            <button type="submit" disabled={questionBusy || !questionText.trim()} className="w-full btn-gold py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-60">
+            {questionError && <p role="alert" className="text-sm lg:text-base text-red-700 dark:text-red-400">{questionError}</p>}
+            <button type="submit" disabled={questionBusy || !questionText.trim()} className="w-full btn-gold py-3 rounded-xl font-bold text-sm lg:text-base flex items-center justify-center gap-2 disabled:opacity-60">
             {/* mobile :2063-2069: a spinner alone while sending, the send icon with "Gönder" otherwise */}
             {questionBusy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : <><Send className="w-4 h-4" aria-hidden />Gönder</>}
             </button>

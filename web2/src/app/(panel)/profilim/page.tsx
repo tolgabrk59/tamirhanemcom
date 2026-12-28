@@ -186,8 +186,8 @@ export default function ProfilimPage() {
   // failure keeps the error screen and "Tekrar dene".
   if (user && error && !offline) return <div className="p-6 space-y-4">
     <p role="alert">Hesap bilgileri alınamadı.</p>
-    <button className="min-h-11 underline" onClick={retryAccount}>Tekrar dene</button>
-    <button className="ml-4 min-h-11 underline" onClick={askLogout}>Çıkış Yap</button>
+    <button className="min-h-11 lg:min-h-12 underline" onClick={retryAccount}>Tekrar dene</button>
+    <button className="ml-4 min-h-11 lg:min-h-12 underline" onClick={askLogout}>Çıkış Yap</button>
     <AppAlert alert={alert} onClose={closeAlert} />
   </div>
 
@@ -228,8 +228,8 @@ export default function ProfilimPage() {
           <div className="rounded-b-[50%_36px] bg-[#FFC507] px-4 pb-20 pt-2 text-mobile-text md:bg-gradient-to-b md:from-[#FFD32E] md:to-[#FFC507] md:pt-5">
             <div className="grid grid-cols-[44px_minmax(0,1fr)_44px] items-center text-center">
               <div className="col-start-2">
-                <h1 className="text-xl font-bold tracking-tight">{owner ? 'İşletmem' : 'Profilim'}</h1>
-                <p className="text-[13px] font-medium">{owner ? 'İşletme bilgileri ve ayarlar' : 'Hesabınız ve ayarlarınız'}</p>
+                <h1 className="text-xl lg:text-2xl font-bold tracking-tight">{owner ? 'İşletmem' : 'Profilim'}</h1>
+                <p className="text-[13px] lg:text-[15px] font-medium">{owner ? 'İşletme bilgileri ve ayarlar' : 'Hesabınız ve ayarlarınız'}</p>
               </div>
               {user
                 ? <Link href="/profilim/tercihler" aria-label="Bildirim ayarları" className={settingsBell}><Bell aria-hidden className="size-5" /></Link>
@@ -249,8 +249,8 @@ export default function ProfilimPage() {
                 : <span className="flex size-full items-center justify-center rounded-full bg-mobile-icon text-4xl font-extrabold text-mobile-text dark:bg-brand-500/15 dark:text-th-fg">{initial}</span>}
               {user && <span data-camera-badge className="absolute bottom-2 right-2 rounded-full border-2 border-white bg-mobile-brand p-1 text-mobile-ink"><Camera aria-hidden className="size-3" /></span>}
             </button>
-            <p className="mt-3 max-w-full break-words text-xl font-extrabold text-th-fg">{displayName}</p>
-            <p className="mt-0.5 text-[13px] text-th-fg-sub">{subtitle}</p>
+            <p className="mt-3 max-w-full break-words text-xl lg:text-2xl font-extrabold text-th-fg">{displayName}</p>
+            <p className="mt-0.5 text-[13px] lg:text-[15px] text-th-fg-sub">{subtitle}</p>
             {offline && <p data-offline-badge role="status" className="mt-1.5 rounded bg-[#374151] px-2 py-0.5 text-[10px] text-white">Çevrimdışı Mod</p>}
           </div>
         </section>
@@ -258,11 +258,11 @@ export default function ProfilimPage() {
         {!user && <GuestBanner className="" />}
 
         {service && withoutHours === service.id && (
-          <Link href="/isletmem/calisma-saatleri" className="flex min-h-11 items-center gap-3 rounded-2xl border border-red-200 bg-mobile-danger-bg p-4 dark:border-red-500/30 dark:bg-red-500/10">
+          <Link href="/isletmem/calisma-saatleri" className="flex min-h-11 lg:min-h-12 items-center gap-3 rounded-2xl border border-red-200 bg-mobile-danger-bg p-4 dark:border-red-500/30 dark:bg-red-500/10 lg:p-5">
             <AlarmClock aria-hidden className="size-6 shrink-0 text-red-600 dark:text-red-400" />
             <span className="min-w-0 flex-1">
-              <span className="block text-[15px] font-bold text-red-700 dark:text-red-400">Çalışma saatleriniz tanımlı değil</span>
-              <span className="block text-[13px] text-th-fg">Tanımlanana kadar servisinize randevu alınamaz. Ayarlamak için dokunun.</span>
+              <span className="block text-[15px] lg:text-base font-bold text-red-700 dark:text-red-400">Çalışma saatleriniz tanımlı değil</span>
+              <span className="block text-[13px] lg:text-[15px] text-th-fg">Tanımlanana kadar servisinize randevu alınamaz. Ayarlamak için dokunun.</span>
             </span>
             <ChevronRight aria-hidden className="size-5 shrink-0 text-red-600 dark:text-red-400" />
           </Link>
@@ -276,19 +276,19 @@ export default function ProfilimPage() {
             <div key={index} className="mb-5 space-y-5 md:mb-0 md:flex md:flex-col md:gap-5 md:space-y-0">
               {items.map((section) => (
                 <div key={section.title}>
-                  <h2 className="mb-2.5 ml-1 text-xs font-bold tracking-[0.5px] text-th-fg-muted">
+                  <h2 className="mb-2.5 ml-1 text-xs lg:text-sm font-bold tracking-[0.5px] text-th-fg-muted">
                     {section.title}
                   </h2>
                   <div className="divide-y divide-mobile-line-soft overflow-hidden rounded-2xl bg-white shadow-[0_4px_10px_rgba(0,0,0,0.04)] dark:divide-th-border/10 dark:bg-th-overlay/[0.05]">
                     {section.items.map((item) => {
                       const Icon = ICONS[item.icon] || Shield
-                      const rowCls = 'flex w-full items-center gap-3 p-4 text-left transition-colors hover:bg-brand-500/[0.06]'
+                      const rowCls = 'flex w-full items-center gap-3 p-4 text-left transition-colors hover:bg-brand-500/[0.06] lg:p-5'
                       const row = (
                         <>
                           <span data-icon-box className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-[10px] bg-mobile-icon dark:bg-brand-500/15">
                             <Icon aria-hidden className="h-5 w-5 text-brand-500" />
                           </span>
-                          <span className="min-w-0 flex-1 text-[15px] font-semibold text-[#374151] dark:text-th-fg">{item.label}</span>
+                          <span className="min-w-0 flex-1 text-[15px] lg:text-base font-semibold text-[#374151] dark:text-th-fg">{item.label}</span>
                           <ChevronRight aria-hidden className="h-5 w-5 flex-shrink-0 text-th-fg-muted" />
                         </>
                       )
@@ -306,7 +306,7 @@ export default function ProfilimPage() {
         {/* Çıkış Yap */}
         {user && <button
           onClick={askLogout}
-          className="flex w-full items-center justify-center gap-2 rounded-2xl border border-[#FEE2E2] bg-mobile-danger-bg p-4 text-[15px] font-bold text-red-600 transition-colors hover:bg-red-100 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-400 dark:hover:bg-red-500/20"
+          className="flex w-full items-center justify-center gap-2 rounded-2xl border border-[#FEE2E2] bg-mobile-danger-bg p-4 text-[15px] lg:text-base font-bold text-red-600 transition-colors hover:bg-red-100 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-400 dark:hover:bg-red-500/20 lg:p-5"
         >
           <LogOut aria-hidden className="h-5 w-5" />
           ÇIKIŞ YAP

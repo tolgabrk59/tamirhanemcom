@@ -32,7 +32,7 @@ const STATUS: Record<string, { label: string; tone: Tone }> = {
   'Tarih Belirlendi': { label: 'TARİH ÖNERDİNİZ', tone: 'sky' },
 }
 const focus = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500'
-const second = focus + ' inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-th-border/25 px-3 text-sm font-semibold hover:border-brand-500'
+const second = focus + ' inline-flex min-h-11 lg:min-h-12 items-center justify-center gap-1.5 rounded-xl border border-th-border/25 px-3 text-sm lg:text-base font-semibold hover:border-brand-500'
 
 /** 21 Ara Pzt · 10:00–10:30 */
 export function slotText(slot?: { date?: string; timeSlot?: string } | null, startOnly = false) {
@@ -48,7 +48,7 @@ export const carText = (a?: { vehicleBrand?: string; vehicleModel?: string } | n
 export function CardFrame({ tone, label, side, children }: { tone: Tone; label: string; side?: string; children: ReactNode }) {
   return (
     <article className={cn(panel, 'min-w-0 space-y-0 overflow-hidden p-0')}>
-      <div data-tone={tone} className={cn('flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 px-4 py-2.5 text-xs font-bold', TONES[tone].strip)}>
+      <div data-tone={tone} className={cn('flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 px-4 py-2.5 text-xs lg:text-sm font-bold', TONES[tone].strip)}>
         <span>{label}</span>{side && <span className="font-semibold tabular-nums">{side}</span>}
       </div>
       <div className="space-y-3 p-4">{children}</div>
@@ -61,10 +61,10 @@ export function Identity({ tone, name, id, car, service, plate }: { tone: Tone; 
     <div className="flex items-center gap-3">
       <span aria-hidden className={cn('grid size-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br text-white', TONES[tone].fill)}><CarFront size={28} /></span>
       <div className="min-w-0 flex-1 space-y-1">
-        <div className="flex items-center gap-2"><strong className="min-w-0 truncate">{name}</strong>{id != null && <span className="shrink-0 rounded-md bg-th-overlay/[0.025] px-1.5 text-xs text-th-fg-sub">#{id}</span>}</div>
-        {car && <span className="block truncate text-sm text-th-fg-sub">{car}</span>}
+        <div className="flex items-center gap-2"><strong className="min-w-0 truncate">{name}</strong>{id != null && <span className="shrink-0 rounded-md bg-th-overlay/[0.025] px-1.5 text-xs lg:text-sm text-th-fg-sub">#{id}</span>}</div>
+        {car && <span className="block truncate text-sm lg:text-base text-th-fg-sub">{car}</span>}
         <div className="flex flex-wrap items-center gap-1.5">
-          {service && <span className={cn('rounded-md px-2 py-0.5 text-xs font-bold', TONES[tone].strip)}>{service.toLocaleUpperCase('tr-TR')}</span>}
+          {service && <span className={cn('rounded-md px-2 py-0.5 text-xs lg:text-sm font-bold', TONES[tone].strip)}>{service.toLocaleUpperCase('tr-TR')}</span>}
           <Plate plate={plate} />
         </div>
       </div>
@@ -75,7 +75,7 @@ export function Identity({ tone, name, id, car, service, plate }: { tone: Tone; 
 /** The last row is the amount that counts. */
 export function Breakdown({ rows, children }: { rows: [string, string][]; children?: ReactNode }) {
   return (
-    <div className="space-y-2 rounded-xl bg-th-overlay/[0.025] p-3 text-sm">
+    <div className="space-y-2 rounded-xl bg-th-overlay/[0.025] p-3 text-sm lg:text-base">
       <dl className="space-y-1.5 tabular-nums">
         {rows.map(([label, value], i) => (
           <div key={label} className={cn('flex justify-between gap-3', i === rows.length - 1 ? 'font-bold' : 'text-th-fg-sub')}><dt>{label}</dt><dd className="shrink-0">{value}</dd></div>
@@ -88,7 +88,7 @@ export function Breakdown({ rows, children }: { rows: [string, string][]; childr
 
 export function DetailToggle({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   return (
-    <button type="button" aria-expanded={open} onClick={onToggle} className={cn(focus, 'inline-flex min-h-11 items-center gap-1 rounded-lg text-sm font-semibold text-th-fg-sub')}>
+    <button type="button" aria-expanded={open} onClick={onToggle} className={cn(focus, 'inline-flex min-h-11 lg:min-h-12 items-center gap-1 rounded-lg text-sm lg:text-base font-semibold text-th-fg-sub')}>
       {open ? 'Detayları gizle' : 'Detayları gör'}<ChevronDown aria-hidden size={16} className={cn('transition-transform', open && 'rotate-180')} />
     </button>
   )
@@ -100,7 +100,7 @@ export function Details({ visit, slot, method, children }: { visit?: Visit | nul
     ['Ödeme', method === 'wallet' ? 'Platform kredisi' : method === 'card' ? 'Kart' : 'Serviste'], ['Randevu no', visit ? '#' + visit.id : ''],
   ]
   return (
-    <div className="space-y-2 rounded-xl bg-th-overlay/[0.025] p-3 text-sm">
+    <div className="space-y-2 rounded-xl bg-th-overlay/[0.025] p-3 text-sm lg:text-base">
       {visit?.serviceItems?.map((item, i) => <div key={i} className="flex justify-between gap-3"><span>{item.name}</span><span className="shrink-0 tabular-nums">{item.price > 0 ? money(item.price) : 'Ücretsiz'}</span></div>)}
       {facts.map(([label, value]) => value && <div key={label} className="flex justify-between gap-3"><span className="text-th-fg-sub">{label}</span><span className="min-w-0 break-words text-right">{value}</span></div>)}
       {children}
@@ -109,7 +109,7 @@ export function Details({ visit, slot, method, children }: { visit?: Visit | nul
 }
 
 export function PaymentButton({ primary, disabled, onClick }: { primary?: boolean; disabled?: boolean; onClick: () => void }) {
-  return <button type="button" disabled={disabled} onClick={onClick} className={cn(primary ? btn : second, primary && 'gap-1.5 px-3 text-sm')}><Banknote aria-hidden size={16} />Ödeme durumu</button>
+  return <button type="button" disabled={disabled} onClick={onClick} className={cn(primary ? btn : second, primary && 'gap-1.5 px-3 text-sm lg:text-base')}><Banknote aria-hidden size={16} />Ödeme durumu</button>
 }
 /** Without a visit there is nothing to open: a disabled button stays in its place. */
 export function VisitLink({ id }: { id?: number }) {
@@ -247,7 +247,7 @@ function PendingCard({ row, now, busy, reminded, onComplete, onRemind, onPayment
         [earnings.credit ? 'Kredi farkı' : 'Platform payı', '− ' + money(earnings.platform)],
         [earnings.credit ? 'Fatura tutarınız (KDV dahil)' : 'Size kalacak', money(earnings.expected)],
       ]}>
-        <div className="flex items-start gap-2 border-t border-th-border/10 pt-2 text-xs text-th-fg-sub">
+        <div className="flex items-start gap-2 border-t border-th-border/10 pt-2 text-xs lg:text-sm text-th-fg-sub">
           <Guard aria-hidden size={15} className="shrink-0" />
           <span className="min-w-0 flex-1">{guard}</span>
           <span className="inline-flex shrink-0 items-center gap-1"><Method aria-hidden size={13} />{method[1]}</span>
@@ -261,11 +261,11 @@ function PendingCard({ row, now, busy, reminded, onComplete, onRemind, onPayment
       )}
       <div className="flex flex-wrap gap-2">
         {action === 'complete' && (
-          <button type="button" className={btn + ' gap-1.5 text-sm'} disabled={!!busy} onClick={onComplete}><CheckCircle aria-hidden size={16} />{busy === row.id ? 'Tamamlanıyor…' : 'Tamamla'}</button>
+          <button type="button" className={btn + ' gap-1.5 text-sm lg:text-base'} disabled={!!busy} onClick={onComplete}><CheckCircle aria-hidden size={16} />{busy === row.id ? 'Tamamlanıyor…' : 'Tamamla'}</button>
         )}
         {action === 'remind' && (
           // Not disabled once sent: the closed window gives the focus back to this button. It only opens the result.
-          <button type="button" className={btn + ' gap-1.5 text-sm'} disabled={!!busy} aria-disabled={reminded || undefined} onClick={onRemind}>
+          <button type="button" className={btn + ' gap-1.5 text-sm lg:text-base'} disabled={!!busy} aria-disabled={reminded || undefined} onClick={onRemind}>
             {reminded ? <Check aria-hidden size={16} /> : <BellRing aria-hidden size={16} />}{reminded ? 'Hatırlatıldı' : 'Müşteriye hatırlat'}
           </button>
         )}
@@ -307,7 +307,7 @@ function ReminderDialog({ id, sent, busy, error, close, send }: {
       }}
       onClick={event => { if (!busy && event.target === event.currentTarget) close() }}
     >
-      <div className="space-y-4 p-5 text-sm">
+      <div className="space-y-4 p-5 text-sm lg:text-base">
         <span aria-hidden className={cn('mx-auto grid size-14 place-items-center rounded-full', sent ? TONES.green.strip : TONES.sky.strip)}>{sent ? <Check size={28} /> : <BellRing size={28} />}</span>
         <h3 id="earnings-reminder-title" className="text-center text-lg font-bold" aria-live="polite">
           {sent ? 'Hatırlatma Gönderildi' : 'Müşteriye Hatırlat'}
@@ -323,7 +323,7 @@ function ReminderDialog({ id, sent, busy, error, close, send }: {
           <p>Müşteri onay verirse randevu hemen tamamlanır; ödemeniz 24 saatlik itiraz süresinden sonra hesabınıza aktarılır.</p>
           {error && <div role="alert" className="font-medium text-red-700 dark:text-red-400">{error}</div>}
           <div className="flex justify-end gap-3">
-            <button type="button" className="min-h-11 px-3 font-semibold" onClick={close} disabled={busy}>Vazgeç</button>
+            <button type="button" className="min-h-11 lg:min-h-12 px-3 font-semibold" onClick={close} disabled={busy}>Vazgeç</button>
             <button type="button" className={btn} onClick={send} disabled={busy}>{busy ? 'Gönderiliyor…' : 'Gönder'}</button>
           </div>
         </>}

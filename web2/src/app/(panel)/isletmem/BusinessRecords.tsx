@@ -91,15 +91,15 @@ function Reviews({ id, accountId, card }: { id: number; accountId?: number; card
     <div className="grid gap-5 lg:grid-cols-[340px_minmax(0,1fr)] lg:items-start">
       <div className="min-w-0 space-y-4 lg:sticky lg:top-6">
         {card}
-        <section aria-label="Puan özeti" className={cn(panel, 'space-y-4')}>
+        <section aria-label="Puan özeti" className={cn(panel, 'space-y-4 lg:p-5')}>
           <div className="flex flex-col items-center gap-1">
             <span className="font-display text-5xl font-extrabold text-amber-600 dark:text-[#FFC507]">{formatAverage(stats)}</span>
             <Stars value={Math.round(stats.average)} size={22} />
-            <span className="text-sm text-th-fg-sub">{stats.total} Değerlendirme</span>
+            <span className="text-sm lg:text-base text-th-fg-sub">{stats.total} Değerlendirme</span>
           </div>
           <ul className="space-y-2">
             {([5, 4, 3, 2, 1] as const).map(n => (
-              <li key={n} className="flex items-center gap-2 text-sm">
+              <li key={n} className="flex items-center gap-2 text-sm lg:text-base">
                 <span className="flex w-8 shrink-0 items-center gap-1">{n}<Star aria-hidden size={13} className="fill-current text-amber-500" /></span>
                 <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-th-border/20">
                   <span className="block h-full rounded-full bg-gradient-to-r from-[#FFD32E] to-[#FFC507]" style={{ width: (stats.total ? stats.distribution[n] / stats.total * 100 : 0) + '%' }} />
@@ -152,7 +152,7 @@ function ReviewCard({ row, children }: { row: Review; children: ReactNode }) {
   const avatar = person?.avatar?.url || person?.avatar?.data?.attributes?.url
   const value = Number(row.value) || 0
   return (
-    <article className={cn(panel, 'min-w-0')}>
+    <article className={cn(panel, 'min-w-0 lg:p-5')}>
       <div className="flex flex-wrap items-center gap-3">
         {avatar
           // eslint-disable-next-line @next/next/no-img-element
@@ -160,11 +160,11 @@ function ReviewCard({ row, children }: { row: Review; children: ReactNode }) {
           : <span aria-hidden data-initial className="grid size-12 shrink-0 place-items-center rounded-full bg-gradient-to-r from-[#FFD32E] to-[#FFC507] text-lg font-bold text-mobile-ink">{upperTr(name.charAt(0))}</span>}
         <div className="min-w-0 flex-1">
           <strong className="block break-words">{name}</strong>
-          <span className="block text-xs text-th-fg-sub">{reviewTime(row.createdAt)}</span>
+          <span className="block text-xs lg:text-sm text-th-fg-sub">{reviewTime(row.createdAt)}</span>
         </div>
-        <div className="flex flex-col items-end gap-0.5"><Stars value={Math.round(value)} size={16} /><span className="text-sm font-bold">{value}/5</span></div>
+        <div className="flex flex-col items-end gap-0.5"><Stars value={Math.round(value)} size={16} /><span className="text-sm lg:text-base font-bold">{value}/5</span></div>
       </div>
-      {row.comment && <div data-comment className="break-words rounded-lg border-l-4 border-[#10B981] bg-[rgba(16,185,129,.15)] p-3 text-sm text-th-fg">{row.comment}</div>}
+      {row.comment && <div data-comment className="break-words rounded-lg border-l-4 border-[#10B981] bg-[rgba(16,185,129,.15)] p-3 text-sm lg:text-base text-th-fg">{row.comment}</div>}
       {children}
     </article>
   )
@@ -241,7 +241,7 @@ function Settlements({ rows, visits }: { rows: Settlement[]; visits: Map<number,
         ))}
       </div>
       {rest > 0 && (
-        <button type="button" data-more onClick={more} className={cn(ring, 'inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-th-border/25 px-3 text-sm font-semibold hover:border-brand-500')}>
+        <button type="button" data-more onClick={more} className={cn(ring, 'inline-flex min-h-11 lg:min-h-12 w-full items-center justify-center rounded-xl border border-th-border/25 px-3 text-sm lg:text-base font-semibold hover:border-brand-500')}>
           Daha fazla göster ({rest})
         </button>
       )}
@@ -280,7 +280,7 @@ function SettlementCard({ row, view, visit, expanded, onToggle, onPayment }: {
       <CardFrame tone={tone} label={status.label.toLocaleUpperCase('tr-TR')} side={scenarioLabel(row.senaryo)}>
         <Identity tone={tone} name={visit?.customerName || 'Müşteri'} id={visit?.id} car={carText(visit) || slot} plate={visit?.vehiclePlate} service={visit?.serviceItems?.[0]?.name || visit?.services?.[0]} />
         <Breakdown rows={lines}>
-          {status.meta && <div className="flex items-start gap-2 border-t border-th-border/10 pt-2 text-xs text-th-fg-sub"><Note aria-hidden size={15} className="shrink-0" /><span>{status.meta}</span></div>}
+          {status.meta && <div className="flex items-start gap-2 border-t border-th-border/10 pt-2 text-xs lg:text-sm text-th-fg-sub"><Note aria-hidden size={15} className="shrink-0" /><span>{status.meta}</span></div>}
         </Breakdown>
         <div className="flex flex-wrap gap-2">
           <PaymentButton primary disabled={!visit} onClick={onPayment} />
@@ -288,7 +288,7 @@ function SettlementCard({ row, view, visit, expanded, onToggle, onPayment }: {
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <DetailToggle open={expanded} onToggle={onToggle} />
-          <span className="text-xs text-th-fg-sub">{paidAt ? 'Ödeme ' + paidAt : Number.isNaN(created.getTime()) ? '' : created.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+          <span className="text-xs lg:text-sm text-th-fg-sub">{paidAt ? 'Ödeme ' + paidAt : Number.isNaN(created.getTime()) ? '' : created.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
         </div>
         {expanded && <Details visit={visit} slot={slot} method={visit?.paymentMethod ?? (credit ? 'wallet' : 'card')} />}
       </CardFrame>

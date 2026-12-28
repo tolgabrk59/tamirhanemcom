@@ -78,7 +78,7 @@ test('panel files carry no undefined (bg|border|from|ring)-gold class; text-gold
   const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => entry.isDirectory() ? walk(path.join(dir, entry.name)) : [path.join(dir, entry.name)])
   const offenders = walk(path.join(APP, '(panel)')).filter(file => /\.(tsx|ts)$/.test(file) && /(?<![\w-])(bg|border|from|ring|to|via)-gold(?![\w-])/.test(read(file)))
   assert.deepEqual(offenders, [])
-  assert.match(read(path.join(APP, '(panel)', 'profilim', 'page.tsx')), /text-xl font-bold tracking-tight/, 'the mobile profile heading is kept')
+  assert.match(read(path.join(APP, '(panel)', 'profilim', 'page.tsx')), /text-xl lg:text-2xl font-bold tracking-tight/, 'the mobile profile heading is kept (text-xl); lg:text-2xl is the desktop step')
   for (const file of ['isletmem/PanelDashboard.tsx', 'profilim/page.tsx', 'profilim/degerlendirmeler/page.tsx']) assert.match(read(srcPath('src/app/' + file)), /bg-brand-500\/\d+/, file + ' uses brand-500')
   // The public header and CTA are untouched on purpose.
   assert.match(read(srcPath('src/components/layout/Header.tsx')) + read(srcPath('src/components/home/CTA.tsx')), /-gold/, 'public files keep their gold classes')

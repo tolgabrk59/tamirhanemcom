@@ -27,10 +27,10 @@ interface ThUser {
   avatar?: string
 }
 
-const inputCls = 'w-full min-h-12 px-3.5 py-3 rounded-xl bg-white dark:bg-th-bg border border-black/[0.07] dark:border-th-border/20 text-th-fg placeholder-th-fg-muted text-sm focus:outline-none focus:border-brand-500/50 focus:ring-2 focus:ring-brand-500/20 transition-all duration-200 disabled:opacity-50'
-const labelCls = 'block !text-xs !font-semibold text-th-fg-sub mb-1.5'
-const cardCls = 'rounded-[18px] border border-[rgba(200,210,220,0.3)] bg-[rgba(245,247,250,0.95)] p-4 shadow-[0_8px_18px_rgba(100,116,139,0.08)] dark:border-th-border/20 dark:bg-th-overlay/[0.04]'
-const primaryCls = 'flex min-h-12 w-full items-center justify-center gap-2 rounded-[14px] bg-gradient-to-b from-[#FFD32E] to-[#FFC507] px-4 py-3 text-[15px] font-extrabold text-mobile-ink transition hover:brightness-95 disabled:opacity-50'
+const inputCls = 'w-full min-h-12 px-3.5 py-3 rounded-xl bg-white dark:bg-th-bg border border-black/[0.07] dark:border-th-border/20 text-th-fg placeholder-th-fg-muted text-sm lg:text-base focus:outline-none focus:border-brand-500/50 focus:ring-2 focus:ring-brand-500/20 transition-all duration-200 disabled:opacity-50'
+const labelCls = 'block !text-xs lg:!text-sm !font-semibold text-th-fg-sub mb-1.5'
+const cardCls = 'rounded-[18px] border border-[rgba(200,210,220,0.3)] bg-[rgba(245,247,250,0.95)] p-4 lg:p-5 shadow-[0_8px_18px_rgba(100,116,139,0.08)] dark:border-th-border/20 dark:bg-th-overlay/[0.04]'
+const primaryCls = 'flex min-h-12 w-full items-center justify-center gap-2 rounded-[14px] bg-gradient-to-b from-[#FFD32E] to-[#FFC507] px-4 py-3 text-[15px] lg:text-base font-extrabold text-mobile-ink transition hover:brightness-95 disabled:opacity-50'
 
 type VerifyType = 'phone' | 'email'
 type VerifyTarget = { type: VerifyType; value: string } | null
@@ -547,7 +547,7 @@ function ProfileEditor({ session }: { session: Session }) {
       <AccountPage title="Profili Düzenle" subtitle="Kişisel bilgilerinizi güncelleyin" icon={UserCog} className="animate-fade-in">
         <div className="grid gap-4 lg:grid-cols-[300px_minmax(0,1fr)] lg:items-start lg:gap-6">
           <section className="rounded-[18px] border border-[rgba(255,213,102,0.35)] bg-[rgba(255,244,214,0.9)] p-4 shadow-[0_8px_20px_rgba(255,197,7,0.12)] dark:border-brand-500/20 dark:bg-brand-500/10">
-            <h2 className="mb-3 !text-sm !font-bold !text-amber-700 dark:!text-amber-400">Profil Fotoğrafı</h2>
+            <h2 className="mb-3 !text-sm lg:!text-base !font-bold !text-amber-700 dark:!text-amber-400">Profil Fotoğrafı</h2>
             <div className="flex flex-col items-center gap-2 text-center">
               <button type="button" aria-label="Profil fotoğrafını değiştir" onClick={() => setOpen('photo')} className="relative size-16 rounded-full lg:size-24">
                 {avatar ? (
@@ -558,8 +558,8 @@ function ProfileEditor({ session }: { session: Session }) {
                 )}
                 <span className="absolute -bottom-0.5 -right-0.5 grid size-6 place-items-center rounded-full border-2 border-white bg-mobile-brand text-mobile-ink"><Pencil aria-hidden className="size-3" /></span>
               </button>
-              <span className="text-xs font-medium text-th-fg-sub">En iyi sonuç için 1:1 oranında fotoğraf seçin</span>
-              <span className="text-xs text-th-fg-sub">JPEG, PNG veya WebP, en fazla 5 MB</span>
+              <span className="text-xs lg:text-sm font-medium text-th-fg-sub">En iyi sonuç için 1:1 oranında fotoğraf seçin</span>
+              <span className="text-xs lg:text-sm text-th-fg-sub">JPEG, PNG veya WebP, en fazla 5 MB</span>
             </div>
           </section>
 
@@ -567,7 +567,7 @@ function ProfileEditor({ session }: { session: Session }) {
             {/* noValidate: the checks answer in the mobile windows, and a stored date outside min/max does not block the save. */}
             <form onSubmit={handleProfileSave} noValidate aria-label="Kişisel Bilgiler" className="space-y-4">
               <section className={cardCls}>
-                <h2 className="mb-3 !text-[15px] !font-bold">Kişisel Bilgiler</h2>
+                <h2 className="mb-3 !text-[15px] lg:!text-base !font-bold">Kişisel Bilgiler</h2>
                 <div className="grid gap-3.5 lg:grid-cols-2">
                   <div className="lg:col-span-2">
                     <label htmlFor="pf-kullanici" className={labelCls}>Kullanıcı Adı</label>
@@ -590,13 +590,13 @@ function ProfileEditor({ session }: { session: Session }) {
                   <div>
                     <label htmlFor="pf-telefon" className={labelCls}>Telefon Numarası</label>
                     <PhoneInput value={form.phone} onChange={phone => setForm(p => ({ ...p, phone }))} />
-                    {phoneChanged && <span className="mt-1 block text-xs text-amber-700 dark:text-amber-400">Telefon SMS ile doğrulandıktan sonra kaydedilir</span>}
+                    {phoneChanged && <span className="mt-1 block text-xs lg:text-sm text-amber-700 dark:text-amber-400">Telefon SMS ile doğrulandıktan sonra kaydedilir</span>}
                   </div>
                   <div>
                     <label htmlFor="pf-eposta" className={labelCls}>E-posta Adresi</label>
                     <input id="pf-eposta" autoComplete="email" type="email" value={form.email} onChange={e => setForm(p => ({ ...p, email: e.target.value }))} placeholder="ornek@mail.com" className={inputCls} />
-                    {emailChanged && <span className="mt-1 block text-xs text-amber-700 dark:text-amber-400">E-posta doğrulandıktan sonra kaydedilir</span>}
-                    {!form.email.trim() && originalEmail.current && <span className="mt-1 block text-xs text-th-fg-sub">Boş bırakırsanız kayıtlı e-postanız değişmez</span>}
+                    {emailChanged && <span className="mt-1 block text-xs lg:text-sm text-amber-700 dark:text-amber-400">E-posta doğrulandıktan sonra kaydedilir</span>}
+                    {!form.email.trim() && originalEmail.current && <span className="mt-1 block text-xs lg:text-sm text-th-fg-sub">Boş bırakırsanız kayıtlı e-postanız değişmez</span>}
                   </div>
 
                   <div className="lg:col-span-2">
@@ -604,7 +604,7 @@ function ProfileEditor({ session }: { session: Session }) {
                     <div className="flex items-center gap-2.5">
                       <input id="pf-dogum" autoComplete="bday" type="date" min={BIRTH_MIN} max={BIRTH_MAX} value={form.birthDate} onChange={e => setForm(p => ({ ...p, birthDate: e.target.value }))} className={cn(inputCls, 'min-w-0 flex-1')} />
                       {age !== null && (
-                        <span data-age className="flex shrink-0 items-center gap-1 rounded-full bg-brand-500/15 px-2.5 py-1 text-xs font-semibold text-th-fg">
+                        <span data-age className="flex shrink-0 items-center gap-1 rounded-full bg-brand-500/15 px-2.5 py-1 text-xs lg:text-sm font-semibold text-th-fg">
                           <Cake aria-hidden className="size-3.5" />
                           {age} yaşında
                         </span>
@@ -614,7 +614,7 @@ function ProfileEditor({ session }: { session: Session }) {
 
                   <div className="lg:col-span-2">
                     <label htmlFor="pf-adres" className={labelCls}>Adres</label>
-                    <button type="button" onClick={() => setOpen('map')} className="mb-2 inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-brand-500/30 bg-brand-500/15 px-3 text-xs font-semibold text-th-fg">
+                    <button type="button" onClick={() => setOpen('map')} className="mb-2 inline-flex min-h-11 lg:min-h-12 items-center gap-1.5 rounded-xl border border-brand-500/30 bg-brand-500/15 px-3 text-xs lg:text-sm font-semibold text-th-fg">
                       <MapPin aria-hidden className="size-4" />
                       Haritadan Seç
                     </button>
@@ -625,11 +625,11 @@ function ProfileEditor({ session }: { session: Session }) {
 
               <fieldset className={cardCls}>
                 {/* float: a legend otherwise sits on the border of its box. */}
-                <legend className="float-left mb-3 w-full font-display text-[15px] font-bold text-th-fg">Cinsiyet</legend>
+                <legend className="float-left mb-3 w-full font-display text-[15px] lg:text-base font-bold text-th-fg">Cinsiyet</legend>
                 <div className="clear-both grid grid-cols-3 gap-2.5">
                   {GENDERS.map(gender => (
                     <label key={gender} className={cn(
-                      'flex min-h-12 cursor-pointer items-center justify-center rounded-xl border px-2 text-center !text-[13px] focus-within:ring-2 focus-within:ring-th-fg',
+                      'flex min-h-12 cursor-pointer items-center justify-center rounded-xl border px-2 text-center !text-[13px] lg:!text-sm focus-within:ring-2 focus-within:ring-th-fg',
                       form.gender === gender ? 'border-transparent bg-gradient-to-b from-[#FFD32E] to-[#FFC507] !font-bold !text-mobile-ink' : 'border-black/[0.06] bg-black/[0.03] !font-semibold dark:border-th-border/20 dark:bg-th-overlay/[0.05]',
                     )}>
                       <input type="radio" name="gender" value={gender} checked={form.gender === gender} onChange={() => setForm(p => ({ ...p, gender }))} className="sr-only" />
@@ -647,7 +647,7 @@ function ProfileEditor({ session }: { session: Session }) {
 
             {/* Only on the web: the one place to change the password while signed in. */}
             <details className={cn(cardCls, 'group')}>
-              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2.5 text-[15px] font-bold text-th-fg [&::-webkit-details-marker]:hidden">
+              <summary className="flex min-h-11 lg:min-h-12 cursor-pointer list-none items-center gap-2.5 text-[15px] lg:text-base font-bold text-th-fg [&::-webkit-details-marker]:hidden">
                 <Lock aria-hidden className="size-4 text-brand-500" />
                 <span className="flex-1">Şifre Değiştir</span>
                 <ChevronDown aria-hidden className="size-5 text-th-fg-muted transition-transform group-open:rotate-180" />
@@ -675,11 +675,11 @@ function ProfileEditor({ session }: { session: Session }) {
                       {showPasswords[key] ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
                   </div>
-                  {hint && <p className="text-xs text-th-fg-muted mt-1">{hint}</p>}
+                  {hint && <p className="text-xs lg:text-sm text-th-fg-muted mt-1">{hint}</p>}
                 </div>
               ))}
 
-              <button type="submit" disabled={saving} className="w-full flex items-center justify-center gap-2 py-3 rounded-full bg-brand-500 hover:bg-brand-600 text-surface-900 font-bold text-sm transition-all duration-200 disabled:opacity-50 shadow-glow-sm hover:-translate-y-0.5">
+              <button type="submit" disabled={saving} className="w-full flex items-center justify-center gap-2 py-3 rounded-full bg-brand-500 hover:bg-brand-600 text-surface-900 font-bold text-sm lg:text-base transition-all duration-200 disabled:opacity-50 shadow-glow-sm hover:-translate-y-0.5">
                 <Lock className="w-4 h-4" />
                 {saving ? 'Güncelleniyor...' : 'Şifreyi Güncelle'}
               </button>
@@ -697,7 +697,7 @@ function ProfileEditor({ session }: { session: Session }) {
 
             <div className="flex flex-col items-center gap-1 pb-2">
               <span aria-hidden className="h-px w-10 bg-black/[0.08] dark:bg-white/10" />
-              <button type="button" disabled={deleting} onClick={askDelete} className="min-h-11 px-4 text-xs font-medium text-th-fg-sub underline disabled:opacity-50">Hesabımı kalıcı olarak sil</button>
+              <button type="button" disabled={deleting} onClick={askDelete} className="min-h-11 lg:min-h-12 px-4 text-xs lg:text-sm font-medium text-th-fg-sub underline disabled:opacity-50 lg:px-5">Hesabımı kalıcı olarak sil</button>
             </div>
           </div>
         </div>
@@ -734,7 +734,7 @@ function ProfileEditor({ session }: { session: Session }) {
                 <h3 className="text-base font-bold text-th-fg">
                   {verifyTarget.type === 'phone' ? 'Yeni Numaranızı Doğrulayın' : 'E-Posta Doğrulama'}
                 </h3>
-                <p className="text-xs text-th-fg-muted">
+                <p className="text-xs lg:text-sm text-th-fg-muted">
                   {verifyTarget.type === 'phone' ? `${formatPhone(verifyTarget.value)} numarasına` : `${verifyTarget.value} adresine`} gönderdiğimiz 6 haneli kodu girin.
                 </p>
               </div>
@@ -757,7 +757,7 @@ function ProfileEditor({ session }: { session: Session }) {
               />
             </div>
 
-            {otpError && <p role="alert" className="mb-3 text-center text-sm text-red-600 dark:text-red-400">{otpError}</p>}
+            {otpError && <p role="alert" className="mb-3 text-center text-sm lg:text-base text-red-600 dark:text-red-400">{otpError}</p>}
 
             <button
               onClick={handleVerifyOtp}
@@ -775,11 +775,11 @@ function ProfileEditor({ session }: { session: Session }) {
                   }
                 }}
                 disabled={sendingOtp || otpCountdown > 0}
-                className="min-h-11 text-[13px] font-bold text-th-fg underline disabled:opacity-60 disabled:cursor-not-allowed"
+                className="min-h-11 lg:min-h-12 text-[13px] lg:text-[15px] font-bold text-th-fg underline disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 {sendingOtp ? 'Gönderiliyor...' : otpCountdown > 0 ? `Kodu tekrar gönder (${otpCountdown}s)` : 'Kodu tekrar gönder'}
               </button>
-              <button onClick={closeVerifyModal} className="min-h-11 text-[13px] font-semibold text-th-fg-sub">
+              <button onClick={closeVerifyModal} className="min-h-11 lg:min-h-12 text-[13px] lg:text-[15px] font-semibold text-th-fg-sub">
                 Vazgeç
               </button>
             </div>
@@ -797,7 +797,7 @@ function ProfileEditor({ session }: { session: Session }) {
               </div>
               <div>
                 <h3 className="text-base font-bold text-th-fg">Kimliğinizi Doğrulayın</h3>
-                <p className="text-xs text-th-fg-muted">
+                <p className="text-xs lg:text-sm text-th-fg-muted">
                   {reauth.mode === 'password'
                     ? 'Hesabınızın güvenliği için numaranızı değiştirmeden önce mevcut şifrenizi girin.'
                     : reauth.codeSent
@@ -842,41 +842,41 @@ function ProfileEditor({ session }: { session: Session }) {
               </div>
             ) : null}
 
-            {reauth.error && <p role="alert" className="text-xs text-red-400 text-center mb-3">{reauth.error}</p>}
+            {reauth.error && <p role="alert" className="text-xs lg:text-sm text-red-400 text-center mb-3">{reauth.error}</p>}
 
             <button
               onClick={reauthCodeStep ? sendOldPhoneCode : confirmReauth}
               disabled={reauth.busy}
-              className="w-full py-3 rounded-full bg-brand-500 hover:bg-brand-600 text-surface-900 font-bold text-sm mb-3 disabled:opacity-50 transition-all duration-200"
+              className="w-full py-3 rounded-full bg-brand-500 hover:bg-brand-600 text-surface-900 font-bold text-sm lg:text-base mb-3 disabled:opacity-50 transition-all duration-200"
             >
               {reauth.busy ? 'Lütfen bekleyin...' : reauthCodeStep ? 'Kod Gönder' : 'Doğrula ve Kaydet'}
             </button>
 
-            <div className="flex min-h-11 items-center justify-between">
+            <div className="flex min-h-11 lg:min-h-12 items-center justify-between">
               {reauth.methods.length > 1 ? (
                 <button
                   onClick={() => setReauth(k => ({ ...k, mode: k.mode === 'password' ? 'old_phone' : 'password', error: null }))}
                   disabled={reauth.busy}
-                  className="min-h-11 text-xs text-brand-500 hover:text-brand-400 disabled:opacity-40 transition-colors"
+                  className="min-h-11 lg:min-h-12 text-xs lg:text-sm text-brand-500 hover:text-brand-400 disabled:opacity-40 transition-colors"
                 >
                   {reauth.mode === 'password' ? 'Eski numarama kod gönder' : 'Şifremle doğrula'}
                 </button>
               ) : reauth.mode === 'old_phone' && reauth.codeSent ? (
-                <button onClick={sendOldPhoneCode} disabled={reauth.busy} className="min-h-11 text-xs text-brand-500 hover:text-brand-400 disabled:opacity-40 transition-colors">
+                <button onClick={sendOldPhoneCode} disabled={reauth.busy} className="min-h-11 lg:min-h-12 text-xs lg:text-sm text-brand-500 hover:text-brand-400 disabled:opacity-40 transition-colors">
                   Kodu tekrar gönder
                 </button>
               ) : <span />}
               <button
                 onClick={() => setReauth(k => ({ ...k, visible: false, password: '', code: '', error: null }))}
                 disabled={reauth.busy}
-                className="min-h-11 text-xs text-th-fg-muted hover:text-th-fg disabled:opacity-40 transition-colors"
+                className="min-h-11 lg:min-h-12 text-xs lg:text-sm text-th-fg-muted hover:text-th-fg disabled:opacity-40 transition-colors"
               >
                 Vazgeç
               </button>
             </div>
 
             {reauth.mode === 'old_phone' && !reauth.methods.includes('password') && (
-              <p className="text-xs text-th-fg-muted text-center mt-3">Eski numaranıza erişiminiz yoksa destek ekibimizle iletişime geçin.</p>
+              <p className="text-xs lg:text-sm text-th-fg-muted text-center mt-3">Eski numaranıza erişiminiz yoksa destek ekibimizle iletişime geçin.</p>
             )}
           </div>
         </div>

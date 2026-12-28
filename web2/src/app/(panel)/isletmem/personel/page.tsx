@@ -55,16 +55,16 @@ export default function Staff() {
       actions={actions}
     >
       {loading && (
-        <div className={panel + ' mx-auto max-w-sm text-center'} role="status">
+        <div className={panel + ' mx-auto max-w-sm text-center lg:p-5'} role="status">
           <span aria-hidden className="mx-auto block size-8 animate-spin rounded-full border-4 border-th-border/20 border-t-[#FFC507]" />
           <p className="mt-3">{wash ? 'Personel yükleniyor...' : 'Teknisyenler yükleniyor...'}</p>
         </div>
       )}
       {failed && (
-        <div role="alert" className={panel + ' mx-auto max-w-sm text-center'}>
+        <div role="alert" className={panel + ' mx-auto max-w-sm text-center lg:p-5'}>
           <CircleAlert aria-hidden className="mx-auto size-12 text-red-600 dark:text-red-400" />
           <p className="mt-2">{error || 'İşletme bilgileri alınamadı.'}</p>
-          <button type="button" className="mt-3 inline-flex min-h-11 items-center justify-center rounded-xl bg-mobile-brand px-4 font-bold text-mobile-ink" onClick={() => void refresh()}>
+          <button type="button" className="mt-3 inline-flex min-h-11 lg:min-h-12 items-center justify-center rounded-xl bg-mobile-brand px-4 font-bold text-mobile-ink lg:px-5" onClick={() => void refresh()}>
             Tekrar Dene
           </button>
         </div>

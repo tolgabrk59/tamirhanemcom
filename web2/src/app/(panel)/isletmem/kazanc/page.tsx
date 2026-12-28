@@ -133,7 +133,7 @@ export default function Earnings() {
   // OdemeTakibi.tsx:566-567: the pending cards and the rows of the history.
   const counts: Record<Tab, number> = { ozet: 0, bekleyen: pending.rows?.length ?? 0, gecmis: records.rows?.length ?? 0 }
   const failure = (error: string) => error && (
-    <div role="alert" className={panel}>
+    <div role="alert" className={panel + ' lg:p-5'}>
       <p>{error}</p>
       <button type="button" className={btn} onClick={reload}>Tekrar dene</button>
     </div>
@@ -160,8 +160,8 @@ export default function Earnings() {
           {TABS.map(({ key, label }) => (
             <button key={key} ref={node => { buttons.current[key] = node }} type="button" role="tab" id={'kazanc-sekme-' + key} aria-controls={'kazanc-' + key}
               aria-selected={tab === key} tabIndex={tab === key ? 0 : -1} onClick={() => setTab(key)}
-              className={cn(focus, 'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2 text-sm font-bold', tab === key ? 'bg-mobile-brand text-mobile-ink' : 'text-th-fg-sub')}>
-              {label}{counts[key] > 0 && <> <span className={cn('rounded-full px-1.5 text-xs', tab === key ? 'bg-white/60' : 'bg-th-overlay/10 text-th-fg')}>{counts[key]}</span></>}
+              className={cn(focus, 'inline-flex min-h-11 lg:min-h-12 items-center justify-center gap-1.5 rounded-xl px-2 text-sm lg:text-base font-bold', tab === key ? 'bg-mobile-brand text-mobile-ink' : 'text-th-fg-sub')}>
+              {label}{counts[key] > 0 && <> <span className={cn('rounded-full px-1.5 text-xs lg:text-sm', tab === key ? 'bg-white/60' : 'bg-th-overlay/10 text-th-fg')}>{counts[key]}</span></>}
             </button>
           ))}
         </div>
@@ -204,35 +204,35 @@ function Summary({ pending, records, onPending }: { pending: PendingRow[]; recor
       <section aria-label="Beklenen kazanç" className="space-y-5 rounded-3xl bg-gradient-to-br from-[#FFDD55] via-[#FFC507] to-[#F5A300] p-5 text-mobile-ink">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <span className="block text-sm font-semibold">Beklenen kazanç</span>
+            <span className="block text-sm lg:text-base font-semibold">Beklenen kazanç</span>
             <strong className="block break-words font-display text-3xl font-extrabold tabular-nums">{money(expected)}</strong>
-            <span className="block text-sm">{pending.length ? pending.length + ' onaylı randevudan' : 'Onaylı randevu yok'}</span>
+            <span className="block text-sm lg:text-base">{pending.length ? pending.length + ' onaylı randevudan' : 'Onaylı randevu yok'}</span>
           </div>
-          <div className="flex items-center gap-2 rounded-xl bg-white/45 px-3 py-2 text-xs"><ShieldHalf aria-hidden size={16} /><span>İptalde en az<b className="block text-sm tabular-nums">{money(minimum)}</b></span></div>
+          <div className="flex items-center gap-2 rounded-xl bg-white/45 px-3 py-2 text-xs lg:text-sm"><ShieldHalf aria-hidden size={16} /><span>İptalde en az<b className="block text-sm lg:text-base tabular-nums">{money(minimum)}</b></span></div>
         </div>
         <div className="space-y-2">
           <div role="progressbar" aria-label="Aktarılan hakediş" aria-valuemin={0} aria-valuemax={100} aria-valuenow={share} className="h-2.5 overflow-hidden rounded-full bg-white/50">
             <div className="h-full rounded-full bg-emerald-600" style={{ width: share + '%' }} />
           </div>
-          <div className="flex flex-wrap justify-between gap-2 text-sm"><span>Aktarılan <b>{money(paid)}</b></span><span>Bekleyen <b>{money(waiting)}</b></span></div>
+          <div className="flex flex-wrap justify-between gap-2 text-sm lg:text-base"><span>Aktarılan <b>{money(paid)}</b></span><span>Bekleyen <b>{money(waiting)}</b></span></div>
         </div>
       </section>
       <section aria-labelledby="earnings-summary" className="space-y-3">
         <h2 id="earnings-summary">Kazanç Özeti</h2>
         <dl className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-2">
           {boxes.map(([label, value, Icon, tone]) => (
-            <div key={label} className={cn(panel, 'min-w-0 space-y-1')}>
+            <div key={label} className={cn(panel, 'min-w-0 space-y-1 lg:p-5')}>
               <span aria-hidden className={cn('grid size-9 place-items-center rounded-xl', tone)}><Icon size={18} /></span>
-              <dt className="text-xs text-th-fg-sub">{label}</dt>
+              <dt className="text-xs lg:text-sm text-th-fg-sub">{label}</dt>
               <dd className="break-words font-bold tabular-nums">{money(value)}</dd>
             </div>
           ))}
         </dl>
       </section>
       {pending.length > 0 && (
-        <button type="button" onClick={onPending} className={cn(focus, panel, 'flex w-full items-center gap-3 space-y-0 text-left hover:border-brand-500 lg:col-span-2')}>
+        <button type="button" onClick={onPending} className={cn(focus, panel, 'flex w-full items-center gap-3 space-y-0 text-left hover:border-brand-500 lg:col-span-2 lg:p-5')}>
           <CalendarClock aria-hidden size={24} className="shrink-0" />
-          <span className="min-w-0 flex-1"><strong className="block">{pending.length} Bekleyen Randevu</strong><span className="block text-sm text-th-fg-sub">Detaylar için tıklayın</span></span>
+          <span className="min-w-0 flex-1"><strong className="block">{pending.length} Bekleyen Randevu</strong><span className="block text-sm lg:text-base text-th-fg-sub">Detaylar için tıklayın</span></span>
           <ArrowRight aria-hidden size={18} className="shrink-0" />
         </button>
       )}

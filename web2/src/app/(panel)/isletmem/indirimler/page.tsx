@@ -60,7 +60,7 @@ function Campaigns({ promos, failed }: { promos: Promo[] | null; failed: boolean
     <section id="indirimler" className="rounded-2xl border border-th-border/20 p-6 text-center">
       <Tags aria-hidden className="mx-auto size-16 text-th-fg-sub" />
       <h2 className="mt-2 font-bold">Henüz indirim yok</h2>
-      <p className="mt-1 text-sm text-th-fg-sub">İlk indiriminizi oluşturarak müşterilerinize özel fırsatlar sunun</p>
+      <p className="mt-1 text-sm lg:text-base text-th-fg-sub">İlk indiriminizi oluşturarak müşterilerinize özel fırsatlar sunun</p>
       <Link href={DISCOUNTS + '/yeni'} className={btn + ' mt-4 inline-flex'}>İndirim Oluştur</Link>
     </section>
   )
@@ -70,7 +70,7 @@ function Campaigns({ promos, failed }: { promos: Promo[] | null; failed: boolean
       <Link href={DISCOUNTS + '/yeni'} aria-label="İndirim Oluştur"
         className="fixed right-5 bottom-[calc(env(safe-area-inset-bottom)+24px)] max-lg:[body:has([data-panel-bar])_&]:bottom-[calc(65px+env(safe-area-inset-bottom)+24px)] z-30 grid size-14 place-items-center rounded-full bg-gradient-to-br from-[#FFD32E] to-[#FFC507] text-mobile-ink shadow-lg lg:static lg:mb-3 lg:ml-auto lg:h-11 lg:w-fit lg:rounded-xl lg:px-4 lg:shadow-none">
         <Plus aria-hidden className="size-7 lg:hidden" />
-        <span className="hidden items-center gap-1.5 text-sm font-bold lg:inline-flex"><Plus aria-hidden className="size-4" /> İndirim Oluştur</span>
+        <span className="hidden items-center gap-1.5 text-sm lg:text-base font-bold lg:inline-flex"><Plus aria-hidden className="size-4" /> İndirim Oluştur</span>
       </Link>
       <div className="grid gap-4 pb-24 md:grid-cols-2 lg:pb-0 xl:grid-cols-3 xl:items-start">
         {promos.map(c => {
@@ -88,38 +88,38 @@ function Campaigns({ promos, failed }: { promos: Promo[] | null; failed: boolean
               <div className="p-3">
                 <div className="flex items-center justify-between gap-2">
                   {info ? (
-                    <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold" style={{ backgroundColor: from + '20', color: from }}>
+                    <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs lg:text-sm font-bold" style={{ backgroundColor: from + '20', color: from }}>
                       <Icon aria-hidden className="size-3.5" /> {info.subtitle}
                     </span>
-                  ) : <span className="text-xs font-bold text-th-fg-sub">Eski indirim</span>}
-                  <span className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-bold" style={{ backgroundColor: badge.bg, color: badge.dot }}>
+                  ) : <span className="text-xs lg:text-sm font-bold text-th-fg-sub">Eski indirim</span>}
+                  <span className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs lg:text-sm font-bold" style={{ backgroundColor: badge.bg, color: badge.dot }}>
                     <span aria-hidden className="size-1.5 rounded-full" style={{ backgroundColor: badge.dot }} /> {status}
                   </span>
                 </div>
                 <h2 className="mt-2 truncate font-bold">{c.title}</h2>
-                <p className="truncate text-sm text-th-fg-sub">{c.description || 'Açıklama yok'}</p>
-                {!info && <span className="block text-xs text-th-fg-sub">Türü değiştirmediğiniz sürece eski indirim türü korunur.</span>}
+                <p className="truncate text-sm lg:text-base text-th-fg-sub">{c.description || 'Açıklama yok'}</p>
+                {!info && <span className="block text-xs lg:text-sm text-th-fg-sub">Türü değiştirmediğiniz sürece eski indirim türü korunur.</span>}
                 <div className="mt-3 flex items-center gap-3">
                   <span className="flex flex-col items-center rounded-xl px-3 py-1.5 text-white [text-shadow:0_1px_2px_rgba(0,0,0,.6)]" style={{ background: `linear-gradient(135deg, ${from}, ${to})` }}>
                     <strong className="text-base leading-5">{pill}</strong>
                     <span className="text-[10px] font-bold leading-3">{c.discount_type === 'percentage' ? 'İNDİRİM' : 'TL İNDİRİM'}</span>
                   </span>
                   {c.end_date && <span className="min-w-0">
-                    <span className="block text-xs text-th-fg-sub">Son Gün</span>
+                    <span className="block text-xs lg:text-sm text-th-fg-sub">Son Gün</span>
                     <strong>{new Date(c.end_date).toLocaleDateString('tr-TR', { day: '2-digit', month: 'short' })}</strong>
                   </span>}
                   {image?.url && <Image alt="" width={52} height={52} unoptimized src={mediaUrl(image)} className="ml-auto size-[52px] rounded-lg object-cover" />}
                 </div>
-                <div className="mt-3 flex items-center justify-center gap-3 border-t border-th-border/10 pt-2 text-sm text-th-fg-sub">
+                <div className="mt-3 flex items-center justify-center gap-3 border-t border-th-border/10 pt-2 text-sm lg:text-base text-th-fg-sub">
                   <span className="inline-flex items-center gap-1"><Eye aria-hidden className="size-3.5" /> {c.views || 0}<span className="sr-only"> görüntüleme</span></span>
                   <span className="inline-flex items-center gap-1"><Hand aria-hidden className="size-3.5" /> {c.clicks || 0}<span className="sr-only"> tıklama</span></span>
                   <span className="inline-flex items-center gap-1"><Check aria-hidden className="size-3.5" /> {c.conversions || 0}<span className="sr-only"> dönüşüm</span></span>
                 </div>
                 <div className="mt-1 flex items-center justify-between gap-2 pt-1">
-                  <Link href={DISCOUNTS + '/' + c.id} className="inline-flex min-h-11 items-center gap-1 px-1 font-bold text-th-fg">
+                  <Link href={DISCOUNTS + '/' + c.id} className="inline-flex min-h-11 lg:min-h-12 items-center gap-1 px-1 font-bold text-th-fg">
                     <Pencil aria-hidden className="size-4" style={{ color: from }} /> Düzenle
                   </Link>
-                  <button type="button" disabled={busy} className="inline-flex min-h-11 items-center px-1 font-bold"
+                  <button type="button" disabled={busy} className="inline-flex min-h-11 lg:min-h-12 items-center px-1 font-bold"
                     onClick={() => save(CAMPAIGNS + '/' + c.id + '/toggle-active', 'PATCH', {}, {
                       done: c.is_active
                         ? { title: 'Durduruldu', message: 'İndirim geçici olarak durduruldu. Dilediğiniz zaman tekrar başlatabilirsiniz.', tone: 'warning' }
@@ -128,7 +128,7 @@ function Campaigns({ promos, failed }: { promos: Promo[] | null; failed: boolean
                     })}>
                     {c.is_active ? 'Durdur' : 'Başlat'}
                   </button>
-                  <button type="button" disabled={busy} className="inline-flex min-h-11 items-center gap-1 px-1 font-bold text-red-600 dark:text-red-400"
+                  <button type="button" disabled={busy} className="inline-flex min-h-11 lg:min-h-12 items-center gap-1 px-1 font-bold text-red-600 dark:text-red-400"
                     onClick={() => say({
                       title: 'İndirimi Sil',
                       message: '"' + c.title + '" indirimini silmek istediğinize emin misiniz?',

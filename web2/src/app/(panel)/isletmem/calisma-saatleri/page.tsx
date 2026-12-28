@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
 import { BusinessPage, DAYS, ServiceGate, useBusiness, useRouteData, type BusinessService } from '../BusinessProvider'
 import Switch from '../servis-bilgileri/Switch'
 
-const warning = 'flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300'
+const warning = 'flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm lg:text-base text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300 lg:p-4'
 
 export default function OpeningHours() {
   useRouteData()
@@ -48,7 +48,7 @@ function WorkingHours({ data }: { data: BusinessService }) {
   } catch (err) {
     error = (err as Error).message
   }
-  const time = cn(field, 'min-h-11 flex-1 px-1 py-2 text-center text-base max-md:[&::-webkit-calendar-picker-indicator]:hidden')
+  const time = cn(field, 'min-h-11 lg:min-h-12 flex-1 px-1 py-2 text-center text-base max-md:[&::-webkit-calendar-picker-indicator]:hidden lg:text-base')
   return (
     <div className="gap-6 lg:grid lg:grid-cols-[minmax(0,42rem)_minmax(0,1fr)] lg:items-start">
       <form className="max-w-2xl" onSubmit={e => {
@@ -65,22 +65,22 @@ function WorkingHours({ data }: { data: BusinessService }) {
               <span>Çalışma saatleriniz tanımlı değil. Tanımlanana kadar bu servise <strong>randevu alınamaz</strong>.</span>
             </div>
           )}
-          <label className={cn(panel, 'flex min-h-11 items-center gap-3 space-y-0')}>
+          <label className={cn(panel, 'flex min-h-11 lg:min-h-12 items-center gap-3 space-y-0 lg:p-5')}>
             <span className="min-w-0 flex-1">
               <span className="block text-base font-bold text-th-fg">7/24 Açık</span>
-              <span id="always-hint" className="block text-xs">Her gün, tüm saatlerde randevu alınabilir</span>
+              <span id="always-hint" className="block text-xs lg:text-sm">Her gün, tüm saatlerde randevu alınabilir</span>
             </span>
             <Switch name="always" aria-label="7/24 Açık" aria-describedby="always-hint" checked={always} onChange={e => setAlways(e.target.checked)} />
           </label>
           {!always && <>
-            <button type="button" onClick={copyMonday} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-mobile-brand/40 bg-mobile-icon px-4 text-sm font-semibold text-mobile-ink">
+            <button type="button" onClick={copyMonday} className="flex min-h-11 lg:min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-mobile-brand/40 bg-mobile-icon px-4 text-sm lg:text-base font-semibold text-mobile-ink lg:px-5">
               <Copy aria-hidden className="size-4 shrink-0" /> Pazartesi saatlerini tüm günlere uygula
             </button>
             <div className={cn(panel, 'divide-y divide-th-border/20 space-y-0 px-3 py-1')}>
               {week.map(({ key, label, closed, open, close }) => (
                 <div key={key} data-day={key} className="flex min-h-14 items-center gap-1.5 py-1.5 md:gap-3">
-                  <span className={cn('w-[4.75rem] shrink-0 text-sm font-semibold md:w-28', closed ? 'text-th-fg-sub' : 'text-th-fg')}>{label}</span>
-                  {closed ? <span className="flex-1 text-center text-sm text-th-fg-sub">Kapalı</span> : (
+                  <span className={cn('w-[4.75rem] shrink-0 text-sm lg:text-base font-semibold md:w-28', closed ? 'text-th-fg-sub' : 'text-th-fg')}>{label}</span>
+                  {closed ? <span className="flex-1 text-center text-sm lg:text-base text-th-fg-sub">Kapalı</span> : (
                     <span className="flex min-w-0 flex-1 items-center gap-1">
                       <input className={time} type="time" aria-label={label + ' açılış'} name={key + 'Start'}
                         value={open} onChange={e => update(key, { open: e.target.value })} />
@@ -93,7 +93,7 @@ function WorkingHours({ data }: { data: BusinessService }) {
                 </div>
               ))}
             </div>
-            <span className="block text-xs text-th-fg-sub">Gece yarısını aşan saatler desteklenir (örn. 22:00 – 01:00).</span>
+            <span className="block text-xs lg:text-sm text-th-fg-sub">Gece yarısını aşan saatler desteklenir (örn. 22:00 – 01:00).</span>
           </>}
           {error && (
             <div role="alert" className={warning}>
@@ -109,10 +109,10 @@ function WorkingHours({ data }: { data: BusinessService }) {
           </button>
         </div>
       </form>
-      <section aria-labelledby="week-summary" className={cn(panel, 'hidden lg:sticky lg:top-6 lg:block')}>
+      <section aria-labelledby="week-summary" className={cn(panel, 'hidden lg:sticky lg:top-6 lg:block lg:p-5')}>
         <h2 id="week-summary">Haftalık özet</h2>
         {always ? <p>Her gün 24 saat açık</p> : (
-          <dl className="space-y-2 text-sm">
+          <dl className="space-y-2 text-sm lg:text-base">
             {week.map(({ key, label, closed, open, close }) => (
               <div key={key} className="flex justify-between gap-3">
                 <dt>{label}</dt>

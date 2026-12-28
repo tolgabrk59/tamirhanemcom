@@ -88,7 +88,7 @@ export default function Amenities() {
   }, [])
 
   const count = (keys: readonly Amenity[]) => keys.filter(on).length
-  const quick = 'flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl text-sm font-semibold disabled:opacity-50 '
+  const quick = 'flex min-h-11 lg:min-h-12 flex-1 items-center justify-center gap-2 rounded-xl text-sm lg:text-base font-semibold disabled:opacity-50 '
   return (
     <BusinessPage variant="list" title="Servis İmkanları" subtitle={service ? count(KEYS) + ' / ' + KEYS.length + ' aktif' : undefined}>
       <ServiceGate>{() => <>
@@ -106,14 +106,14 @@ export default function Amenities() {
             <CircleX aria-hidden className="size-[18px]" /> Tümünü Kapat
           </button>
         </div>
-        <div className="flex items-start gap-2 rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-200">
+        <div className="flex items-start gap-2 rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm lg:text-base text-blue-900 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-200 lg:p-4">
           <Info aria-hidden className="size-5 shrink-0" />
           <span>Müşterilerinize sunduğunuz imkanları işaretleyin. Aktif imkanlar servis detay sayfanızda görünecektir.</span>
         </div>
         {failed && !busy && (
-          <div role="alert" className="text-sm font-medium text-red-700 dark:text-red-400">
+          <div role="alert" className="text-sm lg:text-base font-medium text-red-700 dark:text-red-400">
             Son değişiklik kaydedilemedi.{' '}
-            <button type="button" className="min-h-11 font-semibold underline" onClick={() => change({}, 0)}>Tekrar dene</button>
+            <button type="button" className="min-h-11 lg:min-h-12 font-semibold underline" onClick={() => change({}, 0)}>Tekrar dene</button>
           </div>
         )}
         <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -125,9 +125,9 @@ export default function Amenities() {
                   <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-mobile-icon text-mobile-ink"><Icon aria-hidden className="size-5" /></span>
                   <div className="min-w-0 flex-1">
                     <h2>{title}</h2>
-                    <span className="block text-xs text-th-fg-sub">{active} / {items.length} aktif</span>
+                    <span className="block text-xs lg:text-sm text-th-fg-sub">{active} / {items.length} aktif</span>
                   </div>
-                  {active > 0 && <span aria-hidden className="grid h-7 min-w-7 place-items-center rounded-full bg-mobile-brand px-2 text-xs font-bold text-mobile-ink">{active}</span>}
+                  {active > 0 && <span aria-hidden className="grid h-7 min-w-7 place-items-center rounded-full bg-mobile-brand px-2 text-xs lg:text-sm font-bold text-mobile-ink">{active}</span>}
                 </div>
                 <div className="divide-y divide-th-border/20">
                   {items.map(({ key, label, text, Icon }) => (
@@ -136,8 +136,8 @@ export default function Amenities() {
                         <Icon aria-hidden className="size-[18px]" />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block text-sm font-semibold text-th-fg">{label}</span>
-                        <span id={key + '-text'} className="block text-xs">{text}</span>
+                        <span className="block text-sm lg:text-base font-semibold text-th-fg">{label}</span>
+                        <span id={key + '-text'} className="block text-xs lg:text-sm">{text}</span>
                       </span>
                       <Switch name={key} aria-label={label} aria-describedby={key + '-text'} checked={on(key)} onChange={e => change({ [key]: e.target.checked })} />
                     </label>

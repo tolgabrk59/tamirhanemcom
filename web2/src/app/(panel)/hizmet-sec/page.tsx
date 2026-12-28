@@ -68,7 +68,7 @@ function Slider(){
     </div>
     {slide && <div key={index} className="pointer-events-none absolute inset-x-5 top-[calc(100%-76px)] z-10 flex flex-col items-end gap-1 sm:relative sm:inset-x-auto sm:top-auto sm:-mt-14 sm:pb-9 md:-mt-16">
       <span className="inline-flex max-w-full items-center gap-1 rounded-2xl border-[1.5px] border-[#FFC507] bg-white px-2.5 py-1 text-[9px] font-bold leading-3 tracking-[0.3px] text-[#FFC507] sm:leading-4 dark:bg-th-bg dark:text-brand-500"><Star size={12} aria-hidden="true"/>{slide.badge||'Özel Kampanya'}</span>
-      <strong className="max-w-full text-center text-sm font-bold leading-[18px] text-[#5A5A5A] line-clamp-1 break-words sm:line-clamp-2 dark:text-th-fg">{slide.title}</strong>
+      <strong className="max-w-full text-center text-sm lg:text-base font-bold leading-[18px] text-[#5A5A5A] line-clamp-1 break-words sm:line-clamp-2 dark:text-th-fg">{slide.title}</strong>
       <span className="max-w-full text-right text-[11px] font-medium leading-[15px] text-[#7A7A7A] line-clamp-1 break-words sm:line-clamp-2 dark:text-th-fg-sub">{slide.description||slide.subtitle}</span>
     </div>}
     {slides && slides.length>1 && <div className="absolute -bottom-4 right-5 z-10 flex items-center gap-1.5 rounded-full bg-[#5A5A5A]/60 px-2.5 sm:bottom-2 sm:z-auto sm:py-1">
@@ -122,13 +122,13 @@ function Results({userId,enabled,query,select}:{userId?:number;enabled:ServiceMo
   const groups=[['SERVİSLER',results.services],['RANDEVULARIM',results.appointments],['ARAÇLARIM',results.vehicles],['KAMPANYALAR',results.offers]] as const
   const busy=!!userId&&!current
   const rowClass='flex min-h-14 w-full items-center gap-3 px-2 py-2 text-left rounded-xl hover:bg-th-fg/5'
-  return <section aria-label="Hizmet arama sonuçları" className="md:col-span-2 space-y-3 rounded-2xl border border-th-border/20 p-4">
+  return <section aria-label="Hizmet arama sonuçları" className="md:col-span-2 space-y-3 rounded-2xl border border-th-border/20 p-4 lg:p-5">
     {!!types.length&&<div><h2 className="font-bold">HİZMET TİPLERİ</h2>
       {types.map(type=>{
         const Icon=icons[type]
         return <button key={type} className={rowClass} onClick={()=>select(type)}>
           <Icon color={colors[type]}/>{serviceNames[type]}
-          <span className="ml-auto text-sm">{enabled.includes(type)?'Açık':'Yakında'}</span><ChevronRight size={18}/>
+          <span className="ml-auto text-sm lg:text-base">{enabled.includes(type)?'Açık':'Yakında'}</span><ChevronRight size={18}/>
         </button>
       })}
     </div>}
@@ -145,11 +145,11 @@ function Results({userId,enabled,query,select}:{userId?:number;enabled:ServiceMo
       <h2 className="font-bold">{title}</h2>
       {rows.map(row=><Link key={row.id} className={rowClass} href={row.href} prefetch={false}>
         {row.image && <img alt="" className="size-9 rounded-lg object-cover" src={row.image}/>}
-        <span className="min-w-0"><strong className="block truncate">{row.title}</strong><span className="text-sm text-th-fg-sub">{row.subtitle}</span></span>
+        <span className="min-w-0"><strong className="block truncate">{row.title}</strong><span className="text-sm lg:text-base text-th-fg-sub">{row.subtitle}</span></span>
         <ChevronRight className="ml-auto shrink-0" size={18}/>
       </Link>)}
     </div>)}
-    {busy?<p role="status">Aranıyor...</p>:current?.failed?<p role="alert">Bazı sonuçlar yüklenemedi. <button className="min-h-11 underline" onClick={()=>retry(n=>n+1)}>Tekrar dene</button></p>
+    {busy?<p role="status">Aranıyor...</p>:current?.failed?<p role="alert">Bazı sonuçlar yüklenemedi. <button className="min-h-11 lg:min-h-12 underline" onClick={()=>retry(n=>n+1)}>Tekrar dene</button></p>
       : !types.length&&!washes.length&&!groups.some(([,rows])=>rows.length>0)&&<p role="status">&quot;{query}&quot; için sonuç bulunamadı</p>}
   </section>
 }
@@ -204,7 +204,7 @@ function Selection({userId}:{userId?:number}){
         {/* lg ve üzerindeki ekranlarda logo sol rayda görünür. */}
         <img alt="" src="/brand-logo.png" className="lg:hidden h-10 w-auto shrink-0 self-center"/>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium">Merhaba 👋</p>
+          <p className="text-sm lg:text-base font-medium">Merhaba 👋</p>
           {/* Telefonda tek satır: 360 px'te 13 px, 390 px'te 15 px, geniş ekranda 24 px. */}
           <h1 className="font-display text-[clamp(13px,calc(6.67vw-11px),24px)] leading-7 md:leading-8 font-extrabold">Hangi hizmeti arıyorsunuz?</h1>
         </div>
@@ -218,7 +218,7 @@ function Selection({userId}:{userId?:number}){
     <div className="md:col-span-2 flex items-center gap-2 rounded-2xl border border-th-border/25 bg-th-bg px-3 shadow-sm focus-within:ring-2 focus-within:ring-amber-400">
       <Search className="shrink-0" size={20}/>
       <input type="search" aria-label="Hizmet ara" autoComplete="off" maxLength={100} value={query} onChange={e=>search(e.target.value)}
-        onKeyDown={e=>{if(e.key==='Escape')search('')}} placeholder="Hizmet, Servis veya Kampanya Ara..." className="bg-transparent min-w-0 flex-1 min-h-12 text-sm outline-none [&::-webkit-search-cancel-button]:hidden"/>
+        onKeyDown={e=>{if(e.key==='Escape')search('')}} placeholder="Hizmet, Servis veya Kampanya Ara..." className="bg-transparent min-w-0 flex-1 min-h-12 text-sm lg:text-base outline-none [&::-webkit-search-cancel-button]:hidden"/>
       {!!query&&<button aria-label="Aramayı temizle" className="grid size-11 place-items-center" onClick={()=>search('')}><X size={18}/></button>}
     </div>
     {message && <p role="alert" className="md:col-span-2">{message}</p>}
@@ -232,7 +232,7 @@ function Selection({userId}:{userId?:number}){
           {/* mobile :715-726: paddingTop 10, title scaleFont(17) = 18 px, marginBottom 12; the phone takes them scaled (vw). */}
           <div className="flex justify-between items-center mb-[3.2vw] pt-[2.667vw] sm:mb-4 sm:pt-0">
             <h2 className="border-l-4 border-[#FFC507] pl-2 font-bold text-[18px] leading-6 sm:text-xl">Hizmetlerimiz</h2>
-            <span className="text-xs font-semibold rounded-full bg-amber-400/20 px-3 py-1">KEŞFET</span>
+            <span className="text-xs lg:text-sm font-semibold rounded-full bg-amber-400/20 px-3 py-1">KEŞFET</span>
           </div>
           {/* mobile :544-549, 769-773, 854-856, 932-935: card 76 scaled (20.267vw), gaps 6 and 12 scaled; the big card
               spans two rows plus the gap, so the right column equals it. Smaller inner measures: :786-792 padding 14,
@@ -248,11 +248,11 @@ function Selection({userId}:{userId?:number}){
                   style={{color:colors[mode],backgroundColor:main?undefined:colors[mode]+'1a'}}>
                   <Icon size={main?32:23}/>
                 </span>
-                <strong className={main?'text-[17px] leading-5 sm:text-2xl font-extrabold':'text-xs sm:text-sm'}>{serviceNames[mode]}</strong>
-                {main&&<span className="text-[11px] leading-[13px] sm:text-sm">Premium Parlaklık</span>}
+                <strong className={main?'text-[17px] leading-5 sm:text-2xl font-extrabold':'text-xs sm:text-sm lg:text-base'}>{serviceNames[mode]}</strong>
+                {main&&<span className="text-[11px] leading-[13px] sm:text-sm lg:text-base">Premium Parlaklık</span>}
                 {active && main && <Check className="absolute top-4 right-4 bg-white rounded-full p-1 text-green-700"/>}
                 {!active?<span className="absolute -top-2 rounded-full px-2 py-0.5 bg-[#FFC507] text-slate-950 font-bold text-[10px]">Yakında</span>:
-                  main?<span className="rounded-full bg-white/80 px-3 py-1 text-xs font-bold inline-flex gap-2 items-center"><span className="size-2 rounded-full bg-green-700"/>AKTİF</span>:
+                  main?<span className="rounded-full bg-white/80 px-3 py-1 text-xs lg:text-sm font-bold inline-flex gap-2 items-center"><span className="size-2 rounded-full bg-green-700"/>AKTİF</span>:
                     <ArrowRight className="absolute right-2 top-2" size={15}/>}
               </button>
             })}
@@ -271,6 +271,6 @@ export default function ServiceSelectionPage(){
   const owner=!!account?.service
   useEffect(()=>{if(owner)router.replace('/isletmem')},[owner,router])
   if(checking || owner)return <p role="status" className="p-6">Hesap kontrol ediliyor…</p>
-  if(error)return <p role="alert" className="p-6">{error} <button className={mobileButton} onClick={retryAccount}>Tekrar dene</button></p>
+  if(error)return <p role="alert" className="p-6">{error} <button className={mobileButton + ' lg:min-h-12 lg:px-5 lg:text-base'} onClick={retryAccount}>Tekrar dene</button></p>
   return <Selection key={account?.id || 'guest'} userId={account?.id}/>
 }

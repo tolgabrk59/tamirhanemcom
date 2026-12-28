@@ -27,7 +27,7 @@ export const ratingText = (service?: Service | null) => Number(service?.rating |
 /** Whole lira, like the mobile strip. */
 export const lira = (value: number) => Math.round(value).toLocaleString('tr-TR') + ' ₺'
 
-const chip = 'inline-flex items-center gap-1.5 rounded-full bg-white/45 px-2.5 py-1 text-xs font-bold'
+const chip = 'inline-flex items-center gap-1.5 rounded-full bg-white/45 px-2.5 py-1 text-xs lg:text-sm font-bold'
 const focus = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500'
 
 /**
@@ -104,7 +104,7 @@ export default function PanelHero({ name, service, now = new Date() }: { name: s
         </span>
         <div className="min-w-0 flex-1">
           <span className="block text-[11px] font-bold tracking-widest">SERVİS PANELİ</span>
-          <h1 className="font-display text-xl font-extrabold md:text-2xl">{name}</h1>
+          <h1 className="font-display text-xl font-extrabold md:text-2xl lg:text-3xl">{name}</h1>
           <div className="mt-1.5 flex flex-wrap gap-2">
             <span className={chip}><Star aria-hidden size={12} className="fill-current" />{reviews > 0 ? ratingText(service) + ' · ' + reviews + ' yorum' : 'Yorum yok'}</span>
             <span className={chip}>
@@ -120,7 +120,7 @@ export default function PanelHero({ name, service, now = new Date() }: { name: s
 }
 
 const card = 'min-w-0 rounded-2xl border border-mobile-line bg-white text-center shadow-[0_8px_24px_rgba(90,90,90,0.10)] dark:border-th-border/30 dark:bg-th-bg'
-const label = 'flex min-h-11 items-center justify-center gap-1 px-1 text-xs font-semibold text-th-fg-sub'
+const label = 'flex min-h-11 lg:min-h-12 items-center justify-center gap-1 px-1 text-xs lg:text-sm font-semibold text-th-fg-sub'
 
 /** A number that is not read yet is a dash, never a zero. */
 export function SummaryStrip({ today, pending, amount, period, onPeriod }: {
@@ -131,7 +131,7 @@ export function SummaryStrip({ today, pending, amount, period, onPeriod }: {
   onPeriod: (value: Period) => void
 }) {
   const value = (text: string) => <strong className={cn('block break-words px-1 font-display font-extrabold tabular-nums text-th-fg', text.length > 9 ? 'text-sm sm:text-2xl' : 'text-lg sm:text-2xl')}>{text}</strong>
-  const unit = (text: string) => <span className="block pb-3 text-xs text-th-fg-sub">{text}</span>
+  const unit = (text: string) => <span className="block pb-3 text-xs lg:text-sm text-th-fg-sub">{text}</span>
   const total = amount === null ? '–' : lira(amount)
   return (
     <div data-summary className="relative -mt-[76px] grid grid-cols-3 gap-2 px-2 sm:gap-4 sm:px-5 lg:col-span-2">
@@ -190,7 +190,7 @@ function PeriodMenu({ period, onPick }: { period: Period; onPick: (value: Period
           {PERIODS.map(p => (
             <button key={p.key} type="button" role="menuitemradio" aria-checked={p.key === period} tabIndex={-1}
               onClick={() => { onPick(p.key); close() }}
-              className={cn(focus, 'flex min-h-11 w-full items-center justify-between rounded-xl px-3 text-sm font-semibold text-th-fg hover:bg-brand-500/10', p.key === period && 'bg-brand-500/15')}>
+              className={cn(focus, 'flex min-h-11 lg:min-h-12 w-full items-center justify-between rounded-xl px-3 text-sm lg:text-base font-semibold text-th-fg hover:bg-brand-500/10', p.key === period && 'bg-brand-500/15')}>
               {p.label}{p.key === period && <Check aria-hidden size={16} />}
             </button>
           ))}
@@ -229,14 +229,14 @@ export function OpenSwitch() {
   }
   const Icon = open ? Check : Lock
   return (
-    <div className={cn(panel, 'flex items-center gap-3 space-y-0 lg:col-span-2')}>
+    <div className={cn(panel, 'flex items-center gap-3 space-y-0 lg:col-span-2 lg:p-5')}>
       <span aria-hidden className={cn('grid size-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br text-white', open ? 'from-[#34D399] to-[#10B981]' : 'from-[#FCA5A5] to-[#EF4444]')}><Icon size={20} /></span>
       <div className="min-w-0 flex-1">
         <strong>{open ? 'Randevuya açık' : 'Randevuya kapalı'}</strong>
         <p id="open-switch-text">{open ? 'Müşteriler işletmenize randevu alabilir' : 'Yeniden açana kadar randevu alınamaz'}</p>
       </div>
       <button type="button" role="switch" aria-checked={open} aria-label="Randevuya açık" aria-describedby="open-switch-text" disabled={busy} onClick={toggle}
-        className={cn(focus, 'grid min-h-11 shrink-0 place-items-center rounded-xl px-1 disabled:opacity-60')}>
+        className={cn(focus, 'grid min-h-11 lg:min-h-12 shrink-0 place-items-center rounded-xl px-1 disabled:opacity-60')}>
         <span aria-hidden className={cn('block h-7 w-12 rounded-full p-0.5 transition-colors', open ? 'bg-emerald-600' : 'bg-gray-400')}>
           <span className={cn('block size-6 rounded-full bg-white shadow transition-transform', open && 'translate-x-5')} />
         </span>

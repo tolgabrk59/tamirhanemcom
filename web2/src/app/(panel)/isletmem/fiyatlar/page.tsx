@@ -98,7 +98,7 @@ export default function Prices() {
       </button>
     }>
       <ServiceGate>{() => <>
-        <div className="flex items-start gap-2 rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-200">
+        <div className="flex items-start gap-2 rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm lg:text-base text-blue-900 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-200 lg:p-4">
           <Info aria-hidden className="size-5 shrink-0" />
           <span>Sunmak istediğiniz hizmetleri seçin ve her araç tipi için fiyat belirleyin. Fiyat girilen hizmetler müşterilere gösterilir.</span>
         </div>
@@ -120,8 +120,8 @@ export default function Prices() {
                       <Icon aria-hidden className="size-5" />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className={cn('block text-sm font-semibold', selected ? 'text-th-fg' : 'text-th-fg-sub')}>{label}</span>
-                      <span className="block text-xs text-th-fg-sub">
+                      <span className={cn('block text-sm lg:text-base font-semibold', selected ? 'text-th-fg' : 'text-th-fg-sub')}>{label}</span>
+                      <span className="block text-xs lg:text-sm text-th-fg-sub">
                         {!selected ? 'Hizmeti eklemek için tıklayın' : prices ? prices + ' araç tipinde fiyat girildi' : 'Fiyat girilmemiş'}
                       </span>
                     </span>
@@ -131,7 +131,7 @@ export default function Prices() {
                 {open && (
                   <div className="space-y-2 px-1 pb-1 pt-3">
                     <button type="button" disabled={busy} onClick={() => askApply(key)}
-                      className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-mobile-icon px-3 text-sm font-semibold text-mobile-ink disabled:opacity-50">
+                      className="flex min-h-11 lg:min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-mobile-icon px-3 text-sm lg:text-base font-semibold text-mobile-ink disabled:opacity-50">
                       <Copy aria-hidden className="size-4 shrink-0" /> Otomobil fiyatını tümüne uygula
                     </button>
                     <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
@@ -144,11 +144,11 @@ export default function Prices() {
                             aria-label={`${label}, ${vehicle}: ${price > 0 ? `${formatMoney(price)}, ${duration} dk` : 'Fiyat Ekle'}`}
                             onClick={() => setEdit({ key, type, vehicle, emoji, price: price > 0 ? amountInput(price) : '', duration: String(duration) })}
                             className={cn('flex min-h-24 min-w-0 flex-col items-center justify-center gap-1 rounded-xl border p-2 text-th-fg disabled:opacity-50', price > 0 ? 'border-mobile-brand' : 'border-dashed border-th-border/40')}>
-                            <span className="text-xs font-semibold"><span aria-hidden>{emoji}</span> {vehicle}</span>
+                            <span className="text-xs lg:text-sm font-semibold"><span aria-hidden>{emoji}</span> {vehicle}</span>
                             {price > 0 ? <>
-                              <span className="max-w-full break-words text-sm font-bold">{formatMoney(price)}</span>
-                              <span className="flex items-center gap-1 text-xs text-th-fg-sub"><Clock aria-hidden className="size-3" />{duration} dk</span>
-                            </> : <span className="flex items-center gap-1 text-xs font-semibold"><CirclePlus aria-hidden className="size-4" />Fiyat Ekle</span>}
+                              <span className="max-w-full break-words text-sm lg:text-base font-bold">{formatMoney(price)}</span>
+                              <span className="flex items-center gap-1 text-xs lg:text-sm text-th-fg-sub"><Clock aria-hidden className="size-3" />{duration} dk</span>
+                            </> : <span className="flex items-center gap-1 text-xs lg:text-sm font-semibold"><CirclePlus aria-hidden className="size-4" />Fiyat Ekle</span>}
                           </button>
                         )
                       })}
@@ -162,19 +162,19 @@ export default function Prices() {
       </>}</ServiceGate>
       {edit && (
         <BottomSheet title={SERVICE_LABELS[edit.key]} busy={busy} error={problem || (failed && !busy ? notice : '')} onClose={closeEdit} onSubmit={() => void saveEdit(edit)}>
-          <div className="text-center text-sm">
+          <div className="text-center text-sm lg:text-base">
             <span aria-hidden className="block text-3xl">{edit.emoji}</span>
             {edit.vehicle} için fiyat belirle
           </div>
           <div className="grid grid-cols-2 gap-3">
             <label>
               Fiyat (₺)
-              <input name="price" type="text" inputMode="decimal" autoComplete="off" placeholder="0" className={field} disabled={busy}
+              <input name="price" type="text" inputMode="decimal" autoComplete="off" placeholder="0" className={field + ' lg:min-h-12 lg:text-base'} disabled={busy}
                 value={edit.price} onChange={e => { setProblem(''); setEdit({ ...edit, price: amountText(e.target.value) }) }} />
             </label>
             <label>
               Süre (dk)
-              <input name="duration" type="text" inputMode="numeric" autoComplete="off" placeholder="30" className={field} disabled={busy}
+              <input name="duration" type="text" inputMode="numeric" autoComplete="off" placeholder="30" className={field + ' lg:min-h-12 lg:text-base'} disabled={busy}
                 value={edit.duration} onChange={e => setEdit({ ...edit, duration: e.target.value.replace(/[^0-9]/g, '') })} />
             </label>
           </div>

@@ -72,11 +72,11 @@ function Info({ data, edited, setEdited }: { data: BusinessService; edited?: boo
   }
 
   const row = (Icon: LucideIcon, label: string, value: string, action: string, open: Sheet) => (
-    <div className={cn(panel, 'flex items-center gap-3 space-y-0')}>
+    <div className={cn(panel, 'flex items-center gap-3 space-y-0 lg:p-5')}>
       <RowIcon Icon={Icon} />
       <div className="min-w-0 flex-1">
-        <span className="block text-xs text-th-fg-sub">{label}</span>
-        <span className="block break-words text-sm font-semibold text-th-fg">{value}</span>
+        <span className="block text-xs lg:text-sm text-th-fg-sub">{label}</span>
+        <span className="block break-words text-sm lg:text-base font-semibold text-th-fg">{value}</span>
       </div>
       <button type="button" aria-label={action} disabled={busy} onClick={() => setSheet(open)} className="grid size-11 shrink-0 place-items-center rounded-xl text-th-fg disabled:opacity-50">
         <Pencil aria-hidden className="size-[18px]" />
@@ -84,11 +84,11 @@ function Info({ data, edited, setEdited }: { data: BusinessService; edited?: boo
     </div>
   )
   const link = (href: string, Icon: LucideIcon, color: string, title: string, text: string) => (
-    <Link href={href} className={cn(panel, 'flex min-h-11 items-center gap-3 space-y-0')}>
+    <Link href={href} className={cn(panel, 'flex min-h-11 lg:min-h-12 items-center gap-3 space-y-0 lg:p-5')}>
       <span className={'grid size-10 shrink-0 place-items-center rounded-xl ' + color}><Icon aria-hidden className="size-5" /></span>
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-semibold text-th-fg">{title}</span>
-        <span className="block text-xs text-th-fg-sub">{text}</span>
+        <span className="block text-sm lg:text-base font-semibold text-th-fg">{title}</span>
+        <span className="block text-xs lg:text-sm text-th-fg-sub">{text}</span>
       </span>
       <ChevronRight aria-hidden className="size-5 shrink-0 text-th-fg-sub" />
     </Link>
@@ -101,11 +101,11 @@ function Info({ data, edited, setEdited }: { data: BusinessService; edited?: boo
       {row(MapPin, 'Adres', data.location?.trim() || EMPTY, 'Adres Düzenle', 'location')}
       {/* Web only (E18-03): the one place where the categories can be changed. */}
       {row(Tags, 'Hizmet Kategorileri', chosenNames, 'Hizmetleri Seç', 'categories')}
-      <label className={cn(panel, 'flex items-center gap-3 space-y-0')}>
+      <label className={cn(panel, 'flex items-center gap-3 space-y-0 lg:p-5')}>
         <RowIcon Icon={available ? CircleCheck : CircleX} />
         <span className="min-w-0 flex-1">
-          <span className="block text-xs text-th-fg-sub">Müsaitlik</span>
-          <span className={cn('block text-sm font-semibold', available ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400')}>{available ? 'Müsait' : 'Müsait Değil'}</span>
+          <span className="block text-xs lg:text-sm text-th-fg-sub">Müsaitlik</span>
+          <span className={cn('block text-sm lg:text-base font-semibold', available ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400')}>{available ? 'Müsait' : 'Müsait Değil'}</span>
         </span>
         <Switch name="available" aria-label="Müsaitlik" disabled={busy} checked={available} onChange={e => setEdited(e.target.checked)} />
       </label>
@@ -155,8 +155,8 @@ function TextSheet({ field: name, data, onClose }: { field: 'name' | 'phone'; da
     <BottomSheet title={phone ? 'Telefon Numarasını Düzenle' : 'Servis Adını Düzenle'} busy={busy} error={error} onClose={close}
       onSubmit={() => void submit(() => profileFieldPayload(name, { [name]: text }))}>
       <input name={name} type={phone ? 'tel' : 'text'} aria-label={phone ? 'Telefon numarası' : 'Servis adı'} aria-describedby={phone ? 'phone-hint' : undefined}
-        placeholder={phone ? '532 123 45 67' : 'Servis adını girin'} className={field} disabled={busy} value={text} onChange={e => setText(e.target.value)} />
-      {phone && <span id="phone-hint" className="block text-xs text-th-fg-sub">Türkiye telefon numarası formatında giriniz (532 123 45 67)</span>}
+        placeholder={phone ? '532 123 45 67' : 'Servis adını girin'} className={field + ' lg:min-h-12 lg:text-base'} disabled={busy} value={text} onChange={e => setText(e.target.value)} />
+      {phone && <span id="phone-hint" className="block text-xs lg:text-sm text-th-fg-sub">Türkiye telefon numarası formatında giriniz (532 123 45 67)</span>}
     </BottomSheet>
   )
 }
@@ -208,14 +208,14 @@ function AddressSheet({ data, onClose }: { data: BusinessService; onClose: () =>
       throw location ? Error('Konum gerekli: ' + (err as Error).message) : err
     }
   }
-  const choice = 'flex min-h-11 items-center justify-center gap-2 rounded-xl border border-th-border/40 px-2 text-sm font-semibold text-th-fg disabled:opacity-50'
+  const choice = 'flex min-h-11 lg:min-h-12 items-center justify-center gap-2 rounded-xl border border-th-border/40 px-2 text-sm lg:text-base font-semibold text-th-fg disabled:opacity-50'
   return <>
     <BottomSheet title="Adres Düzenle" busy={busy} error={problem || error} onClose={close} onSubmit={() => {
       if (locating) return setProblem('Konum alınıyor, lütfen bekleyin.')
       setProblem('')
       void submit(fields)
     }}>
-      <textarea name="location" rows={3} aria-label="Adres" placeholder="Adres girin" className={field} disabled={busy} value={text} onChange={e => {
+      <textarea name="location" rows={3} aria-label="Adres" placeholder="Adres girin" className={field + ' lg:min-h-12 lg:text-base'} disabled={busy} value={text} onChange={e => {
         turn.current++
         setLocating(false)
         setProblem('')
@@ -239,10 +239,10 @@ function CategorySheet({ list, saved, retry, onClose }: { list: Category[] | 'lo
   return (
     <BottomSheet title="Hizmetleri Seç" busy={busy} error={error} onClose={close} onSubmit={ready ? () => void submit(() => ({ categories: chosen })) : undefined}>
       {list === 'loading' && <p role="status">Kategoriler yükleniyor…</p>}
-      {list === 'error' && <div role="alert" className="text-sm">Kategoriler alınamadı. <button type="button" className="min-h-11 font-semibold underline" onClick={retry}>Tekrar dene</button></div>}
+      {list === 'error' && <div role="alert" className="text-sm lg:text-base">Kategoriler alınamadı. <button type="button" className="min-h-11 lg:min-h-12 font-semibold underline" onClick={retry}>Tekrar dene</button></div>}
       {ready && !list.length && <p>Seçilebilecek kategori yok.</p>}
       {ready && list.map(({ id, name }) => (
-        <label key={id} className="flex min-h-11 items-center justify-between gap-3">
+        <label key={id} className="flex min-h-11 lg:min-h-12 items-center justify-between gap-3">
           <span className="text-th-fg">{name}</span>
           <input type="checkbox" className="!m-0 size-5 accent-mobile-brand" disabled={busy} checked={chosen.includes(id)}
             onChange={e => setChosen(e.target.checked ? [...chosen, id] : chosen.filter(other => other !== id))} />
@@ -263,7 +263,7 @@ function ProfilePhoto({ data }: { data: BusinessService }) {
   }
   const round = 'grid size-11 place-items-center rounded-full shadow '
   return (
-    <section aria-label="Profil fotoğrafı" className={cn(panel, 'flex flex-col items-center text-center')}>
+    <section aria-label="Profil fotoğrafı" className={cn(panel, 'flex flex-col items-center text-center lg:p-5')}>
       <div className="relative">
         {photo
           ? <Image alt="Profil fotoğrafı" width={240} height={240} unoptimized src={mediaUrl(photo)} className="size-28 rounded-full object-cover" />
@@ -286,7 +286,7 @@ function ProfilePhoto({ data }: { data: BusinessService }) {
           </button>
         )}
       </div>
-      <span className="block text-xs text-th-fg-sub">Profil fotoğrafınızı güncellemek için kamera simgesine dokunun</span>
+      <span className="block text-xs lg:text-sm text-th-fg-sub">Profil fotoğrafınızı güncellemek için kamera simgesine dokunun</span>
     </section>
   )
 }
@@ -308,14 +308,14 @@ function Gallery({ data }: { data: BusinessService }) {
     })
   }
   return (
-    <section className={panel}>
+    <section className={panel + ' lg:p-5'}>
       <h2>Galeri ({gallery.length}/30)</h2>
       {!gallery.length && <p>Galeride fotoğraf yok.</p>}
       <div className="grid grid-cols-3 gap-2 md:grid-cols-4 lg:grid-cols-3">
         {gallery.map((photo, index) => (
           <div key={photo.id}>
             <Image alt={`Galeri fotoğrafı ${index + 1}`} width={400} height={400} unoptimized src={mediaUrl(photo)} className="aspect-square w-full rounded-xl object-cover" />
-            <button type="button" aria-label={`Galeri fotoğrafı ${index + 1}: Kaldır`} disabled={busy} className="min-h-11 w-full text-sm font-semibold text-red-700 disabled:opacity-50 dark:text-red-400" onClick={() => say({
+            <button type="button" aria-label={`Galeri fotoğrafı ${index + 1}: Kaldır`} disabled={busy} className="min-h-11 lg:min-h-12 w-full text-sm lg:text-base font-semibold text-red-700 disabled:opacity-50 dark:text-red-400" onClick={() => say({
               title: 'Fotoğrafı Kaldır', message: 'Bu fotoğrafı galeriden kaldırmak istediğinizden emin misiniz?',
               buttons: [{ text: 'İptal', style: 'cancel' }, { text: 'Kaldır', style: 'destructive', onPress: () => void put(async () => gallery.filter(other => other.id !== photo.id).map(other => other.id)) }],
             })}>

@@ -56,6 +56,8 @@ export function paddingClasses(tokens: string[]): string {
 /**
   Page container of the panel (DESIGN-SYSTEM.md §4.7). It adds no outer offset: PanelShell owns the top
   bar, the rail and the bottom bar. Phone: one column, px-4; 768–1023: two columns where asked; ≥1024: max-w-6xl.
+ *  From lg the box moves half the rail's width to the left (lg:-translate-x-10): mx-auto centres it in the room right of
+ *  the rail (147px left, 67px right at 1366); the shift centres it in the whole window (107px both sides at its top width).
 */
 export default function PanelPage({
   variant = 'list', aside, columns = 1, title, wrapTitle, subtitle, icon, back, onBack, actions, className, children,
@@ -72,7 +74,7 @@ export default function PanelPage({
   // With space-y on the box the header's own margin would double the gap to the first block.
   const spaced = direct && rest.some(token => token.startsWith('space-y-'))
   return (
-    <div data-panel-page className={cn('mx-auto w-full px-4 md:px-6 xl:px-8', padding, aside ? 'max-w-6xl' : WIDTH[variant], direct && rest)}>
+    <div data-panel-page className={cn('mx-auto w-full px-4 md:px-6 xl:px-8 lg:-translate-x-10', padding, aside ? 'max-w-6xl' : WIDTH[variant], direct && rest)}>
       {header && (
         <div className={cn('flex items-center gap-3', !spaced && 'mb-4')}>
           {back && (
@@ -83,8 +85,8 @@ export default function PanelPage({
           {icon && <div className="w-9 h-9 rounded-[10px] bg-mobile-icon dark:bg-brand-500/15 flex items-center justify-center">{icon}</div>}
           {title && (
             <div className="min-w-0 flex-1">
-              <h1 className={cn('font-display text-2xl font-extrabold tracking-tight text-th-fg', !wrapTitle && 'truncate')}>{title}</h1>
-              {subtitle && <p className="text-sm text-th-fg-sub">{subtitle}</p>}
+              <h1 className={cn('font-display text-2xl lg:text-3xl font-extrabold tracking-tight text-th-fg', !wrapTitle && 'truncate')}>{title}</h1>
+              {subtitle && <p className="text-sm lg:text-base text-th-fg-sub">{subtitle}</p>}
             </div>
           )}
           {actions && <div className="flex items-center gap-2 ml-auto">{actions}</div>}

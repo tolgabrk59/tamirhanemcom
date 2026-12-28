@@ -250,7 +250,7 @@ function Offers({ jwt, history }: { jwt: string; history: boolean }) {
 
         <button
           onClick={back}
-          className="hidden lg:flex items-center gap-2 text-th-fg-muted hover:text-th-fg text-sm font-semibold mb-6 transition-colors duration-200 group"
+          className="hidden lg:flex items-center gap-2 text-th-fg-muted hover:text-th-fg text-sm lg:text-base font-semibold mb-6 transition-colors duration-200 group"
         >
           <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform duration-200" />
           Geri
@@ -262,20 +262,20 @@ function Offers({ jwt, history }: { jwt: string; history: boolean }) {
           </div>
           <div>
             <h1 className="text-xl font-black text-th-fg">{history ? 'Geçmiş Teklifler' : 'Teklif Taleplerim'}</h1>
-            <p className="text-xs text-th-fg-muted mt-0.5">{history ? 'Aldığınız ve verdiğiniz teklifler' : 'Servislere gönderdiğiniz teklif talepleri'}</p>
+            <p className="text-xs lg:text-sm text-th-fg-muted mt-0.5">{history ? 'Aldığınız ve verdiğiniz teklifler' : 'Servislere gönderdiğiniz teklif talepleri'}</p>
           </div>
         </div>
 
-        <div className="mb-3 flex flex-wrap justify-between gap-3 text-sm font-semibold">
-          <button className="min-h-11 underline" disabled={loading || busy} onClick={() => refresh(n => n + 1)}>
+        <div className="mb-3 flex flex-wrap justify-between gap-3 text-sm lg:text-base font-semibold">
+          <button className="min-h-11 lg:min-h-12 underline" disabled={loading || busy} onClick={() => refresh(n => n + 1)}>
             {error ? 'Tekrar dene' : 'Yenile'}
           </button>
-          {history && !loading && !error && teklifler.length > 0 && <button className="min-h-11 underline" disabled={busy}
+          {history && !loading && !error && teklifler.length > 0 && <button className="min-h-11 lg:min-h-12 underline" disabled={busy}
             onClick={() => setDeleteAllOpen(true)}>Tümünü geçmişten kaldır</button>}
         </div>
         <p role="status">{busy ? 'Güncelleniyor…' : toast || notice}</p>
-        {history && ratingsFailed && <p role="alert" className="text-sm text-th-fg-sub">
-          Değerlendirme alınamadı. <button type="button" className="min-h-11 underline" onClick={() => retryRatings(n => n + 1)}>Tekrar dene</button>
+        {history && ratingsFailed && <p role="alert" className="text-sm lg:text-base text-th-fg-sub">
+          Değerlendirme alınamadı. <button type="button" className="min-h-11 lg:min-h-12 underline" onClick={() => retryRatings(n => n + 1)}>Tekrar dene</button>
         </p>}
         {loading ? (
           <div className="space-y-4">
@@ -287,10 +287,10 @@ function Offers({ jwt, history }: { jwt: string; history: boolean }) {
               <Tag className="w-8 h-8 text-brand-500/50" />
             </div>
             <h3 className="text-base font-bold text-th-fg mb-2">{history ? 'Geçmiş Teklif Yok' : 'Henüz teklif talebi yok'}</h3>
-            {!history && <p className="text-sm text-th-fg-muted mb-4">Servislerden fiyat teklifi almak için talepte bulunun.</p>}
+            {!history && <p className="text-sm lg:text-base text-th-fg-muted mb-4">Servislerden fiyat teklifi almak için talepte bulunun.</p>}
             <button
               onClick={() => router.push(history ? '/randevu' : '/teklif-al')}
-              className="btn-gold text-sm px-5 py-2.5"
+              className="btn-gold text-sm lg:text-base px-5 py-2.5"
             >
               {history ? 'Yeni Randevu Oluştur' : 'Teklif Al'}
             </button>
@@ -315,20 +315,20 @@ function Offers({ jwt, history }: { jwt: string; history: boolean }) {
                 >
                   {/* Durum */}
                   <div className="flex items-center justify-between mb-3">
-                    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border ${sc.cls}`}>
+                    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs lg:text-sm font-bold border ${sc.cls}`}>
                       <Icon className="w-3 h-3" />
                       {sc.label}
                     </span>
-                    <span className="text-xs text-th-fg-muted">{t.details ? offerDay(t.details.completedAt || t.details.matched) : formatDate(t.createdAt)}</span>
+                    <span className="text-xs lg:text-sm text-th-fg-muted">{t.details ? offerDay(t.details.completedAt || t.details.matched) : formatDate(t.createdAt)}</span>
                   </div>
 
                   {t.offerPrice != null && <p className="font-semibold">Teklif Fiyatı {money(t.offerPrice)}</p>}
                   {t.details?.total != null && <p>Tutar {money(t.details.total)}</p>}
-                  {t.pastnote && <p className="line-clamp-2 break-words text-sm">{t.pastnote}</p>}
+                  {t.pastnote && <p className="line-clamp-2 break-words text-sm lg:text-base">{t.pastnote}</p>}
                   {/* Konum */}
                   <div className="flex items-center gap-2 mb-2">
                     <MapPin className="w-3.5 h-3.5 text-brand-400 shrink-0" />
-                    <span className="text-sm font-semibold text-th-fg truncate">
+                    <span className="text-sm lg:text-base font-semibold text-th-fg truncate">
                       {t.city}{t.district ? ` / ${t.district}` : ''}
                     </span>
                   </div>
@@ -337,7 +337,7 @@ function Offers({ jwt, history }: { jwt: string; history: boolean }) {
                   {t.vehicleInfo && (
                     <div className="flex items-center gap-2 mb-2">
                       <Car className="w-3.5 h-3.5 text-th-fg-muted shrink-0" />
-                      <span className="text-xs text-th-fg-sub truncate">
+                      <span className="text-xs lg:text-sm text-th-fg-sub truncate">
                         {t.vehicleInfo}{t.vehiclePlate ? ` • ${t.vehiclePlate}` : ''}
                       </span>
                     </div>
@@ -346,7 +346,7 @@ function Offers({ jwt, history }: { jwt: string; history: boolean }) {
                   {/* Servis / Kapsam */}
                   <div className="flex items-center gap-2">
                     <Building2 className="w-3.5 h-3.5 text-th-fg-muted shrink-0" />
-                    <span className="text-xs text-th-fg-muted truncate">
+                    <span className="text-xs lg:text-sm text-th-fg-muted truncate">
                       {t.scope === 'single' && t.serviceName
                         ? t.serviceName
                         : 'Tüm servislerden teklif'}
@@ -355,7 +355,7 @@ function Offers({ jwt, history }: { jwt: string; history: boolean }) {
 
                   {t.categoryName && (
                     <div className="mt-2.5 pt-2.5 border-t border-th-border/[0.06]">
-                      <span className="text-xs bg-brand-500/10 text-brand-400 px-2 py-0.5 rounded-full">{t.categoryName}</span>
+                      <span className="text-xs lg:text-sm bg-brand-500/10 text-brand-400 px-2 py-0.5 rounded-full">{t.categoryName}</span>
                     </div>
                   )}
                 </div>
@@ -388,7 +388,7 @@ function Offers({ jwt, history }: { jwt: string; history: boolean }) {
 
             <div className="p-5 space-y-1">
               {[
-                { label: 'Durum', value: (() => { const sc = STATUS_CONFIG[detail.status] || STATUS_CONFIG.bekliyor; const Icon = sc.icon; return <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold border ${sc.cls}`}><Icon className="w-3 h-3" />{sc.label}</span> })() },
+                { label: 'Durum', value: (() => { const sc = STATUS_CONFIG[detail.status] || STATUS_CONFIG.bekliyor; const Icon = sc.icon; return <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs lg:text-sm font-bold border ${sc.cls}`}><Icon className="w-3 h-3" />{sc.label}</span> })() },
                 ...(detail.offerPrice != null ? [{label:'Teklif Fiyatı',value:detail.offerPrice.toLocaleString('tr-TR') + ' ₺'}] : []),
                 { label: 'Konum', value: `${detail.city}${detail.district ? ` / ${detail.district}` : ''}` },
                 { label: 'Kapsam', value: detail.scope === 'single' ? 'Tek servis' : 'Tüm servisler' },
@@ -398,8 +398,8 @@ function Offers({ jwt, history }: { jwt: string; history: boolean }) {
                 { label: 'Tarih', value: formatDate(detail.createdAt) },
               ].map(row => (
                 <div key={row.label} className="flex items-center justify-between py-3 border-b border-th-border/[0.06] last:border-0">
-                  <span className="text-sm text-th-fg-muted">{row.label}</span>
-                  <span className="text-sm font-semibold text-th-fg text-right">{row.value}</span>
+                  <span className="text-sm lg:text-base text-th-fg-muted">{row.label}</span>
+                  <span className="text-sm lg:text-base font-semibold text-th-fg text-right">{row.value}</span>
                 </div>
               ))}
 
@@ -407,9 +407,9 @@ function Offers({ jwt, history }: { jwt: string; history: boolean }) {
                 <div className="pt-3">
                   <div className="flex items-center gap-2 mb-2">
                     <MessageSquare className="w-3.5 h-3.5 text-brand-400" />
-                    <span className="text-sm font-bold text-th-fg">Notlar</span>
+                    <span className="text-sm lg:text-base font-bold text-th-fg">Notlar</span>
                   </div>
-                  <p className="text-sm text-th-fg-muted leading-relaxed bg-th-overlay/5 rounded-xl p-3">{detail.notes}</p>
+                  <p className="text-sm lg:text-base text-th-fg-muted leading-relaxed bg-th-overlay/5 rounded-xl p-3">{detail.notes}</p>
                 </div>
               )}
             </div>
@@ -422,7 +422,7 @@ function Offers({ jwt, history }: { jwt: string; history: boolean }) {
       {rebookTarget && <OfferDialog title="Yeniden Randevu Al" confirmLabel="Randevu Al" disabled={!rebookTarget.serviceId || !rebookTarget.details?.categoryId}
         message={(rebookTarget.serviceName || 'Bu servis') + ' ile yeniden randevu almak ister misiniz?'}
         onConfirm={() => { rebook(rebookTarget); setRebookTarget(null) }} onClose={() => setRebookTarget(null)}>
-        <dl className="space-y-2 rounded-xl bg-th-overlay/5 p-3 text-sm">
+        <dl className="space-y-2 rounded-xl bg-th-overlay/5 p-3 text-sm lg:text-base">
           <div className="flex justify-between gap-3"><dt>Servis:</dt><dd>{rebookTarget.serviceName || 'Bilinmeyen'}</dd></div>
           <div className="flex justify-between gap-3"><dt>Hizmet:</dt><dd>{rebookTarget.categoryName || 'Bilinmeyen'}</dd></div>
         </dl>
@@ -439,33 +439,33 @@ function Offers({ jwt, history }: { jwt: string; history: boolean }) {
       {noteTarget && <OfferDialog title={noteTarget.pastnote ? 'Notu Düzenle' : 'Not Ekle'} confirmLabel="Kaydet"
         busy={noteBusy} disabled={!note.trim()} message="Bu randevuya özel notunuzu ekleyin"
         onConfirm={() => void saveNote()} onClose={() => setNoteTarget(null)}>
-        <textarea className={field} aria-label="Not" maxLength={500} value={note} disabled={noteBusy}
+        <textarea className={field + ' lg:min-h-12 lg:text-base'} aria-label="Not" maxLength={500} value={note} disabled={noteBusy}
           onChange={e => setNote(e.target.value)} placeholder="Notunuzu buraya yazın..." />
         <small className="block text-right">{note.length}/500</small>
-        {noteError && <p role="alert" className="text-sm text-red-600">{noteError}</p>}
+        {noteError && <p role="alert" className="text-sm lg:text-base text-red-600">{noteError}</p>}
       </OfferDialog>}
       {dateTarget && <OfferDialog title="Tamamlanma Tarihi" confirmLabel="Kaydet" cancelLabel="İptal"
         busy={dateBusy} onConfirm={() => void saveDate()} onClose={() => setDateTarget(null)}>
-        <div className="grid grid-cols-3 gap-2 text-sm font-semibold">
-          <label>Gün<select className={field} value={picker.day} disabled={dateBusy}
+        <div className="grid grid-cols-3 gap-2 text-sm lg:text-base font-semibold">
+          <label>Gün<select className={field + ' lg:min-h-12 lg:text-base'} value={picker.day} disabled={dateBusy}
             onChange={e => setPicker(prev => ({ ...prev, day: Number(e.target.value) }))}>
             {Array.from({ length: daysInMonth(picker.year, picker.month) }, (_, i) => i + 1).map(day => <option key={day} value={day}>{day}</option>)}
           </select></label>
-          <label>Ay<select className={field} value={picker.month} disabled={dateBusy} onChange={e => pickerMonth(Number(e.target.value))}>
+          <label>Ay<select className={field + ' lg:min-h-12 lg:text-base'} value={picker.month} disabled={dateBusy} onChange={e => pickerMonth(Number(e.target.value))}>
             {OFFER_MONTHS.map((month, index) => <option key={month} value={index}>{month}</option>)}
           </select></label>
-          <label>Yıl<select className={field} value={picker.year} disabled={dateBusy} onChange={e => pickerYear(Number(e.target.value))}>
+          <label>Yıl<select className={field + ' lg:min-h-12 lg:text-base'} value={picker.year} disabled={dateBusy} onChange={e => pickerYear(Number(e.target.value))}>
             {offerPickerYears().map(year => <option key={year} value={year}>{year}</option>)}
           </select></label>
         </div>
-        <p className="rounded-xl bg-th-overlay/5 p-3 text-center text-sm font-semibold tabular-nums">{picker.day} {OFFER_MONTHS[picker.month]} {picker.year}</p>
-        {dateError && <p role="alert" className="text-sm text-red-600">{dateError}</p>}
+        <p className="rounded-xl bg-th-overlay/5 p-3 text-center text-sm lg:text-base font-semibold tabular-nums">{picker.day} {OFFER_MONTHS[picker.month]} {picker.year}</p>
+        {dateError && <p role="alert" className="text-sm lg:text-base text-red-600">{dateError}</p>}
       </OfferDialog>}
       {amountTarget && <OfferDialog title="Ödenecek Tutar" confirmLabel="Kaydet" cancelLabel="İptal"
         busy={amountBusy} onConfirm={() => void saveAmount()} onClose={() => setAmountTarget(null)}>
-        <input className={field} aria-label="Ödenecek Tutar" inputMode="decimal" value={amount} disabled={amountBusy}
+        <input className={field + ' lg:min-h-12 lg:text-base'} aria-label="Ödenecek Tutar" inputMode="decimal" value={amount} disabled={amountBusy}
           onChange={e => setAmount(e.target.value)} placeholder="0.00" />
-        {amountError && <p role="alert" className="text-sm text-red-600">{amountError}</p>}
+        {amountError && <p role="alert" className="text-sm lg:text-base text-red-600">{amountError}</p>}
       </OfferDialog>}
     </div>
   )

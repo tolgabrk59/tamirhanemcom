@@ -20,7 +20,7 @@ import {
 
 // Label and icon pairs of mobile Campaigns.tsx:364-369.
 const CHIP_ICONS: Record<CampaignChip, LucideIcon> = { all: LayoutGrid, ending_soon: Flame, highest_discount: Tag, newest: Sparkles }
-const chipBase = 'inline-flex shrink-0 items-center gap-1.5 min-h-11 px-3 rounded-xl border-[1.5px] text-sm whitespace-nowrap '
+const chipBase = 'inline-flex shrink-0 items-center gap-1.5 min-h-11 lg:min-h-12 px-3 rounded-xl border-[1.5px] text-sm lg:text-base whitespace-nowrap '
 const chipOn = chipBase + 'bg-mobile-brand/20 border-mobile-brand font-semibold text-amber-900 dark:text-amber-200'
 const chipOff = chipBase + 'border-th-border/40 font-medium text-th-fg-sub'
 
@@ -58,15 +58,15 @@ function CampaignFeed({type}:{type:ServiceMode}) {
       {loading ? (
         <p role="status">Yükleniyor…</p>
       ) : error ? (
-        <div className={panel + ' text-center'} role="alert">
+        <div className={panel + ' text-center lg:p-5'} role="alert">
           <strong className="block">{DISCOUNT_EMPTY.errorTitle}</strong>
-          <p className="text-sm text-th-fg-sub">{error}</p>
+          <p className="text-sm lg:text-base text-th-fg-sub">{error}</p>
           <button type="button" className={btn} onClick={refresh}>Tekrar dene</button>
         </div>
       ) : empty ? (
-        <div className={panel + ' text-center'}>
+        <div className={panel + ' text-center lg:p-5'}>
           <strong className="block">{empty.title}</strong>
-          <p className="text-sm text-th-fg-sub">{empty.subtitle}</p>
+          <p className="text-sm lg:text-base text-th-fg-sub">{empty.subtitle}</p>
         </div>
       ) : (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -75,16 +75,16 @@ function CampaignFeed({type}:{type:ServiceMode}) {
             const percent = percentText(c)
             const soon = isEndingSoon(c.end_date)
             return (
-              <Link className={panel + ' flex gap-3 !space-y-0'} href={'/firsatlar/kampanya/' + c.id} key={c.id}>
+              <Link className={panel + ' flex gap-3 !space-y-0 lg:p-5'} href={'/firsatlar/kampanya/' + c.id} key={c.id}>
                 <div className="relative grid place-items-center w-24 h-24 shrink-0 rounded-xl overflow-hidden bg-[#FFC507]/30">
                   {image ? <img className="w-full h-full object-cover" src={image} alt="" loading="lazy" /> :
                     <Tag aria-hidden size={36} className="text-amber-900/60 dark:text-amber-200"/>}
                   {percent && (
-                    <span className="absolute top-1 left-1 rounded-md bg-red-500 text-white text-xs font-extrabold px-1.5 py-0.5">{percent}</span>
+                    <span className="absolute top-1 left-1 rounded-md bg-red-500 text-white text-xs lg:text-sm font-extrabold px-1.5 py-0.5">{percent}</span>
                   )}
                 </div>
                 <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex gap-1 flex-wrap text-xs font-semibold">
+                  <div className="flex gap-1 flex-wrap text-xs lg:text-sm font-semibold">
                     {c.campaign_category && <span className="rounded-md bg-[#FFC507]/20 px-1.5 py-0.5">{c.campaign_category}</span>}
                     {soon && (
                       <span className="inline-flex items-center gap-1 rounded-md bg-red-500/10 text-red-600 dark:text-red-400 px-1.5 py-0.5">
@@ -93,9 +93,9 @@ function CampaignFeed({type}:{type:ServiceMode}) {
                     )}
                   </div>
                   <strong className="block line-clamp-2">{c.title}</strong>
-                  <p className="text-sm text-th-fg-sub truncate">{c.description}</p>
+                  <p className="text-sm lg:text-base text-th-fg-sub truncate">{c.description}</p>
                   <div className="flex items-center justify-between gap-2">
-                    <span className={'inline-flex items-center gap-1 text-xs ' + (soon ? 'font-semibold text-red-600 dark:text-red-400' : 'text-th-fg-sub')}>
+                    <span className={'inline-flex items-center gap-1 text-xs lg:text-sm ' + (soon ? 'font-semibold text-red-600 dark:text-red-400' : 'text-th-fg-sub')}>
                       <CalendarDays size={14} aria-hidden/>{endLabel(c.end_date)}
                     </span>
                     <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-mobile-brand/20 text-amber-900 dark:text-amber-200">

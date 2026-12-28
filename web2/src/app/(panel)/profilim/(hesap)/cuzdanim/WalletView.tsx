@@ -78,12 +78,12 @@ function Row({ tx, historyOnly }: { tx: Tx; historyOnly: boolean }) {
   return <article className={cn(panel, 'flex items-center gap-3 space-y-0 p-3.5')}>
     <span aria-hidden className={cn('grid shrink-0 place-items-center rounded-full', historyOnly ? 'h-12 w-12' : 'h-10 w-10', circle)}><Icon size={historyOnly ? 24 : 20}/></span>
     <div className="min-w-0 flex-1">
-      <strong className="block text-sm font-semibold">{line.title}</strong>
-      {line.subtitle && <p className="line-clamp-2 text-xs text-th-fg-sub">{line.subtitle}</p>}
-      <time className="block text-xs text-th-fg-muted">{shortDate(tx.createdAt)}</time>
+      <strong className="block text-sm lg:text-base font-semibold">{line.title}</strong>
+      {line.subtitle && <p className="line-clamp-2 text-xs lg:text-sm text-th-fg-sub">{line.subtitle}</p>}
+      <time className="block text-xs lg:text-sm text-th-fg-muted">{shortDate(tx.createdAt)}</time>
       {appointmentId && <Link href={'/profilim/randevular?appointmentId=' + appointmentId}
         className="mt-1 inline-flex items-center gap-1 rounded-md bg-blue-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-blue-600"><CalendarDays aria-hidden size={12}/>Randevu #{appointmentId}</Link>}
-      {note && <p className="mt-1 line-clamp-2 text-xs italic text-th-fg-muted">{note}</p>}
+      {note && <p className="mt-1 line-clamp-2 text-xs lg:text-sm italic text-th-fg-muted">{note}</p>}
       {!historyOnly && <div className="mt-1"><StatusBadge status={tx.status} historyOnly={false}/></div>}
     </div>
     <div className="shrink-0 text-right">
@@ -100,9 +100,9 @@ function PaymentsClosed({ title, text, back }: { title: string; text: string; ba
   return <div className="mx-auto flex max-w-md flex-col items-center gap-4 py-10 text-center">
     <span aria-hidden className={'grid h-24 w-24 place-items-center rounded-full text-white shadow-lg ' + gradient}><Hand size={48}/></span>
     <h2 className="text-xl font-bold">{title}</h2>
-    <p className="text-sm text-th-fg-muted">{text}</p>
-    <Link replace href={homeTarget(role === 'owner')} className={mobileButton + ' mt-2 w-full'}>Ana Sayfaya Dön</Link>
-    <button type="button" onClick={back} className="min-h-11 w-full text-sm font-semibold text-th-fg-sub">Geri Dön</button>
+    <p className="text-sm lg:text-base text-th-fg-muted">{text}</p>
+    <Link replace href={homeTarget(role === 'owner')} className={mobileButton + ' mt-2 w-full lg:min-h-12 lg:px-5 lg:text-base'}>Ana Sayfaya Dön</Link>
+    <button type="button" onClick={back} className="min-h-11 lg:min-h-12 w-full text-sm lg:text-base font-semibold text-th-fg-sub">Geri Dön</button>
   </div>
 }
 
@@ -211,7 +211,7 @@ export default function WalletView({historyOnly=false}:{historyOnly?:boolean}){
     {loaded&&!rows.length&&<div className="py-10 text-center">
       {historyOnly?<CreditCard aria-hidden size={56} className="mx-auto mb-4 text-th-fg-muted opacity-50"/>:<Receipt aria-hidden size={56} className="mx-auto mb-4 text-th-fg-muted opacity-50"/>}
       <p className="font-bold">{historyOnly?'Henüz Ödeme Yok':'Henüz İşlem Yok'}</p>
-      <p className="text-sm opacity-70">{historyOnly?'Randevu oluşturduğunuzda ödeme geçmişiniz burada görünecek':'İlk randevunuzu oluşturduğunuzda işlem geçmişiniz burada görünecek'}</p>
+      <p className="text-sm lg:text-base opacity-70">{historyOnly?'Randevu oluşturduğunuzda ödeme geçmişiniz burada görünecek':'İlk randevunuzu oluşturduğunuzda işlem geçmişiniz burada görünecek'}</p>
     </div>}
     {rows.length>0&&<div data-transactions className={'grid gap-3 md:grid-cols-2 '+(historyOnly?'xl:grid-cols-3':'lg:grid-cols-1')}>
       {rows.map(tx=><Row key={tx.id} tx={tx} historyOnly={historyOnly}/>)}
@@ -220,7 +220,7 @@ export default function WalletView({historyOnly=false}:{historyOnly?:boolean}){
   return <PanelPage variant="list" className="space-y-5 pt-4">
     <header className="flex items-center justify-between gap-2">
       <button aria-label="Geri" onClick={back} className="invisible lg:visible"><ArrowLeft className="mx-[10px] my-[10px] size-6"/></button>
-      <div className="text-center"><h1 className="text-xl font-bold">{title}</h1><p className="text-sm opacity-70">{subtitle}</p></div>
+      <div className="text-center"><h1 className="text-xl lg:text-2xl font-bold">{title}</h1><p className="text-sm lg:text-base opacity-70">{subtitle}</p></div>
       {closed?<span aria-hidden className="w-11 shrink-0"/>:<button disabled={busy} aria-label="Yenile" onClick={reload} className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-th-overlay/5 disabled:opacity-50"><RefreshCw className={busy?'animate-spin':''}/></button>}
     </header>
     {closed?<PaymentsClosed title={closedTitle} back={back}
@@ -228,8 +228,8 @@ export default function WalletView({historyOnly=false}:{historyOnly?:boolean}){
     :!ready&&error&&!busy?<div role="alert" className="flex flex-col items-center gap-3 py-16 text-center">
       <AlertCircle aria-hidden size={64} className="text-red-500"/>
       <h2 className="text-lg font-bold">Bir Hata Oluştu</h2>
-      <p className="text-sm text-th-fg-sub">Veriler yüklenemedi</p>
-      <button className={mobileButton+' mt-3 gap-2'} onClick={reload}><RefreshCw aria-hidden size={18}/>Tekrar Dene</button>
+      <p className="text-sm lg:text-base text-th-fg-sub">Veriler yüklenemedi</p>
+      <button className={mobileButton+' mt-3 gap-2 lg:min-h-12 lg:px-5 lg:text-base'} onClick={reload}><RefreshCw aria-hidden size={18}/>Tekrar Dene</button>
     </div>
     :!ready?<div className="flex flex-col items-center gap-4 py-24">
       <Loader2 aria-hidden size={36} className="animate-spin text-[#FFC507]"/>
@@ -238,25 +238,25 @@ export default function WalletView({historyOnly=false}:{historyOnly?:boolean}){
     :<>
       {error&&<div role="alert">{error} <button disabled={busy} className="underline" onClick={reload}>Tekrar dene</button></div>}
       {historyOnly?<>
-        <section className={'rounded-2xl p-6 text-center text-[#353535] '+gradient}><p className="font-bold">Toplam İşlem</p><strong className="block text-4xl">{rows.length}</strong><p className="text-sm">ödeme işlemi bulundu</p></section>
+        <section className={'rounded-2xl p-6 text-center text-[#353535] '+gradient}><p className="font-bold">Toplam İşlem</p><strong className="block text-4xl">{rows.length}</strong><p className="text-sm lg:text-base">ödeme işlemi bulundu</p></section>
         {list}
       </>:balance&&<div className="space-y-5 lg:grid lg:grid-cols-[360px_minmax(0,1fr)] lg:items-start lg:gap-6 lg:space-y-0">
         <div className="space-y-4">
           <section data-balance className={'rounded-2xl p-5 text-[#353535] '+gradient}>
             <div className="flex justify-between font-bold">Cüzdan Kredisi<Wallet aria-hidden/></div>
             <strong className="my-3 block text-4xl">{money(balance.total)}</strong>
-            <p className="text-sm">{balance.expiry&&balance.expiry.amount>0?money(balance.expiry.amount)+' kredi '+shortDate(balance.expiry.expiresAt)+' tarihinde sona erer':'Platform kredisi; nakde çevrilemez, randevu bedelinden düşülür'}</p>
+            <p className="text-sm lg:text-base">{balance.expiry&&balance.expiry.amount>0?money(balance.expiry.amount)+' kredi '+shortDate(balance.expiry.expiresAt)+' tarihinde sona erer':'Platform kredisi; nakde çevrilemez, randevu bedelinden düşülür'}</p>
           </section>
           <div className="grid grid-cols-2 gap-3">
-            <div className={cn(panel,'space-y-1')}><Banknote aria-hidden size={20} className="text-emerald-600"/><span className="block text-sm font-semibold">Kullanılabilir</span><strong className="block text-lg text-emerald-600">{money(balance.balance)}</strong></div>
-            <div className={cn(panel,'space-y-1')}><ShieldCheck aria-hidden size={20} className="text-blue-600"/><span className="block text-sm font-semibold">Blokeli (Güvence)</span><strong className="block text-lg text-blue-600">{money(balance.held)}</strong></div>
+            <div className={cn(panel,'space-y-1 lg:p-5')}><Banknote aria-hidden size={20} className="text-emerald-600"/><span className="block text-sm lg:text-base font-semibold">Kullanılabilir</span><strong className="block text-lg text-emerald-600">{money(balance.balance)}</strong></div>
+            <div className={cn(panel,'space-y-1 lg:p-5')}><ShieldCheck aria-hidden size={20} className="text-blue-600"/><span className="block text-sm lg:text-base font-semibold">Blokeli (Güvence)</span><strong className="block text-lg text-blue-600">{money(balance.held)}</strong></div>
           </div>
           {right&&credit!==null&&<Link href={'/profilim/randevular?appointmentId='+right.id} className="flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-3.5 text-slate-700">
             <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-emerald-100 text-emerald-600"><TicketPercent size={22}/></span>
             <span className="min-w-0 flex-1">
-              <strong className="block text-sm">Telafi Randevu Kredisi</strong>
-              <span className="block truncate text-xs text-slate-500">{right.all?'Tüm servislerde':right.service}</span>
-              {right.deadline>0&&<span className="mt-0.5 flex items-center gap-1 text-xs font-semibold text-orange-600"><Clock aria-hidden size={12} className="shrink-0"/>Son kullanma: {new Date(right.deadline).toLocaleString('tr-TR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}</span>}
+              <strong className="block text-sm lg:text-base">Telafi Randevu Kredisi</strong>
+              <span className="block truncate text-xs lg:text-sm text-slate-500">{right.all?'Tüm servislerde':right.service}</span>
+              {right.deadline>0&&<span className="mt-0.5 flex items-center gap-1 text-xs lg:text-sm font-semibold text-orange-600"><Clock aria-hidden size={12} className="shrink-0"/>Son kullanma: {new Date(right.deadline).toLocaleString('tr-TR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}</span>}
               <span className="mt-1 block text-[11px] text-slate-500">{right.all?'Seçtiğin hizmetten bu tutar düşülür.':'Aynı hizmet ücretsiz; farklı hizmette bu tutar düşülür.'} Nakde çevrilmez.</span>
             </span>
             <span className="flex shrink-0 flex-col items-end gap-1"><strong className="whitespace-nowrap text-emerald-700">{money(credit)}</strong><ChevronRight aria-hidden size={16} className="text-slate-400"/></span>

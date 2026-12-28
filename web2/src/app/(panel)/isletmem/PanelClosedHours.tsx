@@ -9,7 +9,7 @@ import { useBusiness } from './BusinessProvider'
 const part = (date: string, kind: 'weekday' | 'day' | 'month') =>
   new Date(date + 'T00:00:00').toLocaleDateString('tr-TR',
     kind === 'day' ? { day: 'numeric' } : kind === 'weekday' ? { weekday: 'short' } : { month: 'short' })
-const chip = 'min-h-11 rounded-[14px] border border-th-border/30 px-4 py-2 text-sm font-bold disabled:opacity-50'
+const chip = 'min-h-11 lg:min-h-12 rounded-[14px] border border-th-border/30 px-4 py-2 text-sm lg:text-base font-bold disabled:opacity-50 lg:px-5'
 
 /**
   Keyboard for a group of `role="radio"` buttons, like native radios: one tab stop (the chosen one, else the first),
@@ -76,19 +76,19 @@ export default function PanelClosedHours({ service, blocks, busy, onClose, onOpe
   return (
     <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
     <div>
-      <div className="mb-2 flex gap-2.5 rounded-2xl border border-[#FDE68A] bg-[#FFF8E1] p-3 dark:bg-brand-500/10">
+      <div className="mb-2 flex gap-2.5 rounded-2xl border border-[#FDE68A] bg-[#FFF8E1] p-3 dark:bg-brand-500/10 lg:p-4">
         <Info aria-hidden className="size-5 shrink-0 text-th-fg" />
-        <span className="text-sm text-th-fg">Saatleriniz, siz kapatmadıkça randevuya açıktır. Kapattığınız aralığa müşteriler randevu alamaz; mevcut randevularınız etkilenmez.</span>
+        <span className="text-sm lg:text-base text-th-fg">Saatleriniz, siz kapatmadıkça randevuya açıktır. Kapattığınız aralığa müşteriler randevu alamaz; mevcut randevularınız etkilenmez.</span>
       </div>
       <h2 className="font-bold">Saat kapat</h2>
-      <section className={panel}>
-        <span className="mb-1 block text-sm font-medium text-th-fg-sub">Gün</span>
+      <section className={panel + ' lg:p-5'}>
+        <span className="mb-1 block text-sm lg:text-base font-medium text-th-fg-sub">Gün</span>
         <div {...radioGroupProps()} role="radiogroup" aria-label="Gün" className="flex gap-2 overflow-x-auto pb-1 md:grid md:grid-cols-7 md:overflow-visible">
           {days.map((d) => (
             <Radio key={d} value={d} checked={d === tarih} disabled={busy}
               label={dayLabel(d) + (blocks.some((b) => b.tarih === d) ? ', kapalı saat var' : '')}
               onPick={value => { pickDay(value); setStart(''); setEnd('') }}>
-              <span className="block text-xs font-semibold leading-4">{part(d, 'weekday')}</span>
+              <span className="block text-xs lg:text-sm font-semibold leading-4">{part(d, 'weekday')}</span>
               <span className="block text-lg font-extrabold leading-5">{part(d, 'day')}</span>
               <span className="block text-[11px] font-semibold leading-4">{part(d, 'month')}</span>
               {blocks.some((b) => b.tarih === d) && <span aria-hidden className="mx-auto mt-1 block size-1.5 rounded-full bg-[#EF4444]" />}
@@ -96,7 +96,7 @@ export default function PanelClosedHours({ service, blocks, busy, onClose, onOpe
           ))}
         </div>
         {range.closed ? (
-          <p className="mt-3 text-sm text-th-fg-sub">Bu gün çalışma saatlerinizde kapalı görünüyor; zaten randevu alınamaz.</p>
+          <p className="mt-3 text-sm lg:text-base text-th-fg-sub">Bu gün çalışma saatlerinizde kapalı görünüyor; zaten randevu alınamaz.</p>
         ) : (
           <form
             className="mt-3 space-y-3"
@@ -113,8 +113,8 @@ export default function PanelClosedHours({ service, blocks, busy, onClose, onOpe
           >
             <div>
               <div className="flex items-center justify-between">
-                <span className="text-sm font-medium text-th-fg-sub">Başlangıç</span>
-                <button type="button" className="min-h-11 px-2 text-sm font-bold underline disabled:opacity-50" disabled={busy}
+                <span className="text-sm lg:text-base font-medium text-th-fg-sub">Başlangıç</span>
+                <button type="button" className="min-h-11 lg:min-h-12 px-2 text-sm lg:text-base font-bold underline disabled:opacity-50" disabled={busy}
                   onClick={() => { setStart(clock(range.open)); setEnd(clock(range.close)) }}>
                   Tüm günü kapat
                 </button>
@@ -130,7 +130,7 @@ export default function PanelClosedHours({ service, blocks, busy, onClose, onOpe
             </div>
             {baslangic && (
               <div>
-                <span className="text-sm font-medium text-th-fg-sub">Bitiş</span>
+                <span className="text-sm lg:text-base font-medium text-th-fg-sub">Bitiş</span>
                 <div {...radioGroupProps()} role="radiogroup" aria-label="Bitiş" className="mt-1 flex gap-2 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible">
                   {ends.map((s) => (
                     <Radio key={s} value={s} checked={s === bitis} disabled={busy} label={'Bitiş ' + s} onPick={setEnd}>
@@ -142,7 +142,7 @@ export default function PanelClosedHours({ service, blocks, busy, onClose, onOpe
             )}
             <label>
               Not (isteğe bağlı, yalnız siz görürsünüz)
-              <input className={field} value={aciklama} onChange={(e) => setNote(e.target.value)} maxLength={120}
+              <input className={field + ' lg:min-h-12 lg:text-base'} value={aciklama} onChange={(e) => setNote(e.target.value)} maxLength={120}
                 placeholder="Örn. telefonla gelen müşteri, öğle arası" />
             </label>
             <button disabled={busy || !baslangic || !bitis} className={btn}>
@@ -155,12 +155,12 @@ export default function PanelClosedHours({ service, blocks, busy, onClose, onOpe
     <div>
       <h2 className="font-bold">Kapalı saatleriniz</h2>
       {groups.length === 0 ? (
-        <section className={panel}>
+        <section className={panel + ' lg:p-5'}>
           <div className="flex items-center gap-2.5 rounded-xl bg-[#ECFDF5] p-3 dark:bg-emerald-500/10">
             <LockOpen aria-hidden className="size-5 text-emerald-700 dark:text-emerald-400" />
             <div className="min-w-0">
               <strong className="block font-bold">Kapalı saatiniz yok</strong>
-              <span className="text-sm text-th-fg-sub">Çalışma saatlerinizin tamamı randevuya açık.</span>
+              <span className="text-sm lg:text-base text-th-fg-sub">Çalışma saatlerinizin tamamı randevuya açık.</span>
             </div>
           </div>
         </section>
@@ -176,9 +176,9 @@ export default function PanelClosedHours({ service, blocks, busy, onClose, onOpe
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block font-bold">{b.baslangic} – {b.bitis}</span>
-                    <span className="block truncate text-sm text-th-fg-sub">{blockLabel(b)}</span>
+                    <span className="block truncate text-sm lg:text-base text-th-fg-sub">{blockLabel(b)}</span>
                   </span>
-                  <button type="button" className="min-h-11 rounded-xl border border-th-border/40 px-4 font-semibold disabled:opacity-50"
+                  <button type="button" className="min-h-11 lg:min-h-12 rounded-xl border border-th-border/40 px-4 font-semibold disabled:opacity-50 lg:px-5"
                     disabled={busy} onClick={() => {
                       say({
                         title: 'Saati yeniden aç',

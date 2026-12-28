@@ -161,7 +161,7 @@ function CampaignForm({ page, campaign, service }: { page: { title: string; subt
     } : null,
   })
   const aside = (
-    <section className={panel + ' hidden lg:block'} aria-label="Önizleme">
+    <section className={panel + ' hidden lg:block lg:p-5'} aria-label="Önizleme">
       <h2 className="font-bold">Önizleme</h2>
       {story.mode === 'file' ? (
         // eslint-disable-next-line @next/next/no-img-element
@@ -173,8 +173,8 @@ function CampaignForm({ page, campaign, service }: { page: { title: string; subt
         <img src={mediaUrl(campaign.story_images[0])} alt="" className="mx-auto aspect-[9/16] w-full max-w-[240px] rounded-xl object-cover" />
       ) : story.mode === 'saved' && story.style ? (
         <StoryPreview text={previewText} description={preview.description} rows={prices} title={upperTr(preview.title)} bg={story.style.bg} overlay={story.style.overlay} font={story.style.font} />
-      ) : <p className="text-sm text-th-fg-sub">Story görünümü oluşturun veya görsel yükleyin</p>}
-      <div className="mt-3 space-y-1 text-sm">
+      ) : <p className="text-sm lg:text-base text-th-fg-sub">Story görünümü oluşturun veya görsel yükleyin</p>}
+      <div className="mt-3 space-y-1 text-sm lg:text-base">
         {prices.map(r => <p key={r.key}>{r.name}: <s>{formatMoney(r.original)}</s> <strong>{formatMoney(r.discounted)}</strong></p>)}
       </div>
     </section>
@@ -250,21 +250,21 @@ function CampaignForm({ page, campaign, service }: { page: { title: string; subt
   }
 
   const section = 'space-y-2 ' + panel
-  const tile = 'relative flex min-h-14 items-center rounded-xl border px-3 py-1.5 text-sm font-semibold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-th-fg'
+  const tile = 'relative flex min-h-14 items-center rounded-xl border px-3 py-1.5 text-sm lg:text-base font-semibold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-th-fg'
   // Important ink: the owner panel's own colour for label would win.
   const radioTile = (checked: boolean | undefined) => tile + (checked ? ' border-[#FFC507] bg-[#FFF5CC] !text-mobile-ink' : ' border-th-border/30')
-  const hint = (checked: boolean) => 'text-xs' + (checked ? '' : ' text-th-fg-sub')
+  const hint = (checked: boolean) => 'text-xs lg:text-sm' + (checked ? '' : ' text-th-fg-sub')
   return (
     <>
     <BusinessPage variant="form" {...page} aside={aside}>
       {payment === 'off' && (
-        <div className="mb-4 flex gap-2.5 rounded-2xl border border-[#FDE68A] bg-[#FFFBEB] p-3 text-[#92400E] dark:bg-brand-500/10 dark:text-amber-400">
+        <div className="mb-4 flex gap-2.5 rounded-2xl border border-[#FDE68A] bg-[#FFFBEB] p-3 text-[#92400E] dark:bg-brand-500/10 dark:text-amber-400 lg:p-4">
           <Info aria-hidden className="size-5 shrink-0" />
-          <span className="text-sm">Online ödeme kapalıyken indirimler randevu fiyatını bilgilendirme amaçlı gösterir; tahsilat serviste yapılır.</span>
+          <span className="text-sm lg:text-base">Online ödeme kapalıyken indirimler randevu fiyatını bilgilendirme amaçlı gösterir; tahsilat serviste yapılır.</span>
         </div>
       )}
-      <div className={panel} role="progressbar" aria-label="İndirim Hazırlığı" aria-valuenow={progress.done} aria-valuemax={progress.total} aria-valuemin={0}>
-        <div className="flex items-center justify-between text-sm font-bold"><span>İndirim Hazırlığı</span><span>{progress.done}/{progress.total}</span></div>
+      <div className={panel + ' lg:p-5'} role="progressbar" aria-label="İndirim Hazırlığı" aria-valuenow={progress.done} aria-valuemax={progress.total} aria-valuemin={0}>
+        <div className="flex items-center justify-between text-sm lg:text-base font-bold"><span>İndirim Hazırlığı</span><span>{progress.done}/{progress.total}</span></div>
         <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-th-border/20">
           <div className="h-full rounded-full bg-[#FFC507]" style={{ width: Math.round(progress.done / progress.total * 100) + '%' }} />
         </div>
@@ -291,23 +291,23 @@ function CampaignForm({ page, campaign, service }: { page: { title: string; subt
           <h2 className="font-bold">Temel Bilgiler</h2>
           <div>
             <div className="flex items-baseline justify-between">
-              <label htmlFor="campaign-title" className="text-sm font-medium text-th-fg-sub">İndirim Başlığı *</label>
-              <span className="text-xs text-th-fg-sub">{preview.title.length}/35</span>
+              <label htmlFor="campaign-title" className="text-sm lg:text-base font-medium text-th-fg-sub">İndirim Başlığı *</label>
+              <span className="text-xs lg:text-sm text-th-fg-sub">{preview.title.length}/35</span>
             </div>
-            <input id="campaign-title" className={field} name="title" maxLength={35} defaultValue={upperTr(campaign.title)} placeholder="ÖRN: İLK YIKAMADA %20 İNDİRİM" />
-            <p className="mt-1 text-xs text-th-fg-sub">Story&#39;de görünecek ana başlık (büyük harf)</p>
+            <input id="campaign-title" className={field + ' lg:min-h-12 lg:text-base'} name="title" maxLength={35} defaultValue={upperTr(campaign.title)} placeholder="ÖRN: İLK YIKAMADA %20 İNDİRİM" />
+            <p className="mt-1 text-xs lg:text-sm text-th-fg-sub">Story&#39;de görünecek ana başlık (büyük harf)</p>
           </div>
           <div>
             <div className="flex items-baseline justify-between">
-              <label htmlFor="campaign-description" className="text-sm font-medium text-th-fg-sub">Açıklama</label>
-              <span className="text-xs text-th-fg-sub">{preview.description.length}/80</span>
+              <label htmlFor="campaign-description" className="text-sm lg:text-base font-medium text-th-fg-sub">Açıklama</label>
+              <span className="text-xs lg:text-sm text-th-fg-sub">{preview.description.length}/80</span>
             </div>
-            <textarea id="campaign-description" className={field} name="description" maxLength={80} defaultValue={campaign.description} placeholder="İndirim hakkında kısa açıklama" />
+            <textarea id="campaign-description" className={field + ' lg:min-h-12 lg:text-base'} name="description" maxLength={80} defaultValue={campaign.description} placeholder="İndirim hakkında kısa açıklama" />
           </div>
         </section>
         <section className={section}>
           <h2 className="font-bold">Geçerli Hizmetler</h2>
-          <p className="text-sm text-th-fg-sub">
+          <p className="text-sm lg:text-base text-th-fg-sub">
             {type === 'vip_package'
               ? 'VIP paket için istediğiniz kadar hizmet seçebilirsiniz'
               : `En fazla 3 hizmet seçebilirsiniz (${preview.keys.length}/3)`}
@@ -325,7 +325,7 @@ function CampaignForm({ page, campaign, service }: { page: { title: string; subt
             })}
           </div>
           {preview.keys.length > 3 && type !== 'vip_package' && (
-            <p className="text-xs text-th-fg-sub">Mevcut seçimler korunur. Yeni hizmet eklemek için seçimi 3&#39;ün altına indirin.</p>
+            <p className="text-xs lg:text-sm text-th-fg-sub">Mevcut seçimler korunur. Yeni hizmet eklemek için seçimi 3&#39;ün altına indirin.</p>
           )}
         </section>
         <section className={section}>
@@ -342,7 +342,7 @@ function CampaignForm({ page, campaign, service }: { page: { title: string; subt
             const total = prices.reduce((n, r) => n + r.original, 0)
             const discounted = Math.max(0, total - preview.value)
             return (
-              <div className="space-y-1 rounded-xl border border-th-border/30 p-3 text-sm">
+              <div className="space-y-1 rounded-xl border border-th-border/30 p-3 text-sm lg:text-base lg:p-4">
                 <div className="flex justify-between"><span>Seçilen hizmetlerin toplam fiyatı:</span><strong>{formatMoney(total)}</strong></div>
                 {preview.value > 0 && <div className="flex justify-between text-emerald-700 dark:text-emerald-400"><span>İndirimli fiyat:</span><strong>{formatMoney(discounted)}</strong></div>}
                 {preview.value >= total && <p className="text-red-700 dark:text-red-400">Sabit indirim tutarı toplam fiyatın altında olmalı.</p>}
@@ -350,7 +350,7 @@ function CampaignForm({ page, campaign, service }: { page: { title: string; subt
             )
           })()}
           <label>İndirim Değeri ({preview.type === 'percentage' ? '%' : '₺'}) *
-            <input className={field} name="discount_value" type="text" inputMode="decimal" required
+            <input className={field + ' lg:min-h-12 lg:text-base'} name="discount_value" type="text" inputMode="decimal" required
               defaultValue={amountInput(campaign.discount_value)} placeholder={preview.type === 'percentage' ? 'Örn: 20' : 'Örn: 50'} />
           </label>
         </section>
@@ -358,19 +358,19 @@ function CampaignForm({ page, campaign, service }: { page: { title: string; subt
           <section className={section}>
             <h2 className="font-bold">Müdavim Ayarları</h2>
             <label>Kaçıncı yıkamada indirim?
-              <input className={field} name="loyalty_count" type="number" min="2" max="10" step="1" required
+              <input className={field + ' lg:min-h-12 lg:text-base'} name="loyalty_count" type="number" min="2" max="10" step="1" required
                 defaultValue={preview.loyalty} placeholder="Örn: 5" />
             </label>
-            <p className="text-xs text-th-fg-sub">Her {Number(preview.loyalty) || 5} yıkamada bir indirim uygulanacak</p>
+            <p className="text-xs lg:text-sm text-th-fg-sub">Her {Number(preview.loyalty) || 5} yıkamada bir indirim uygulanacak</p>
           </section>
         )}
         {type === 'happy_hours' && (
           <section className={section}>
             <h2 className="font-bold">Fırsat Saati Ayarları</h2>
-            <span className="text-sm font-medium text-th-fg-sub">Geçerli Günler</span>
+            <span className="text-sm lg:text-base font-medium text-th-fg-sub">Geçerli Günler</span>
             <div className="flex flex-wrap gap-2">
               {Object.entries(DAYS).map(([k, v]) => (
-                <label key={k} className={radioTile(preview.days.includes(k)) + ' min-h-11 px-3'}>
+                <label key={k} className={radioTile(preview.days.includes(k)) + ' min-h-11 lg:min-h-12 px-3'}>
                   <input type="checkbox" name="happy_days" value={k} defaultChecked={preview.days.includes(k)} className="sr-only" aria-label={v} />
                   {WEEKDAYS[k]}
                 </label>
@@ -378,10 +378,10 @@ function CampaignForm({ page, campaign, service }: { page: { title: string; subt
             </div>
             <div className="grid grid-cols-2 gap-2">
               <label>Başlangıç
-                <input className={field + ' dark:[color-scheme:dark]'} type="time" name="happy_start" required defaultValue={preview.start} />
+                <input className={field + ' dark:[color-scheme:dark] lg:min-h-12 lg:text-base'} type="time" name="happy_start" required defaultValue={preview.start} />
               </label>
               <label>Bitiş
-                <input className={field + ' dark:[color-scheme:dark]'} type="time" name="happy_end" required defaultValue={preview.end} />
+                <input className={field + ' dark:[color-scheme:dark] lg:min-h-12 lg:text-base'} type="time" name="happy_end" required defaultValue={preview.end} />
               </label>
             </div>
           </section>
@@ -390,19 +390,19 @@ function CampaignForm({ page, campaign, service }: { page: { title: string; subt
           <h2 className="font-bold">Tarih Aralığı</h2>
           <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
             <label className="rounded-xl border border-th-border/30 px-2.5 pt-2">
-              <span className="block text-xs font-bold text-th-fg-sub">BAŞLANGIÇ</span>
+              <span className="block text-xs lg:text-sm font-bold text-th-fg-sub">BAŞLANGIÇ</span>
               <span className="flex items-center gap-2">
                 <CalendarDays aria-hidden className="hidden size-4 shrink-0 text-[#FFC507] sm:block" />
-                <input className="min-h-11 w-full min-w-0 flex-1 bg-transparent text-sm dark:[color-scheme:dark]" name="from" type="date" required min={isNew ? defaultCampaignDates().from : undefined}
+                <input className="min-h-11 lg:min-h-12 w-full min-w-0 flex-1 bg-transparent text-sm lg:text-base dark:[color-scheme:dark]" name="from" type="date" required min={isNew ? defaultCampaignDates().from : undefined}
                   defaultValue={campaignDay(campaign.start_date)} />
               </span>
             </label>
             <ArrowRight aria-hidden className="size-4 text-th-fg-sub" />
             <label className="rounded-xl border border-th-border/30 px-2.5 pt-2">
-              <span className="block text-xs font-bold text-th-fg-sub">BİTİŞ</span>
+              <span className="block text-xs lg:text-sm font-bold text-th-fg-sub">BİTİŞ</span>
               <span className="flex items-center gap-2">
                 <CalendarDays aria-hidden className="hidden size-4 shrink-0 text-[#FFC507] sm:block" />
-                <input className="min-h-11 w-full min-w-0 flex-1 bg-transparent text-sm dark:[color-scheme:dark]" name="to" type="date" required min={preview.from}
+                <input className="min-h-11 lg:min-h-12 w-full min-w-0 flex-1 bg-transparent text-sm lg:text-base dark:[color-scheme:dark]" name="to" type="date" required min={preview.from}
                   defaultValue={campaignDay(campaign.end_date)} />
               </span>
             </label>
@@ -410,7 +410,7 @@ function CampaignForm({ page, campaign, service }: { page: { title: string; subt
         </section>
         <section className={section}>
           <h2 className="font-bold">Story Görünümü *</h2>
-          <p className="text-sm text-th-fg-sub">Otomatik oluşturun veya kendi görselinizi yükleyin</p>
+          <p className="text-sm lg:text-base text-th-fg-sub">Otomatik oluşturun veya kendi görselinizi yükleyin</p>
           <div className="grid grid-cols-2 gap-2.5">
             <button type="button" className={radioTile(story.mode === 'auto')} onClick={() => showDesigner(true)}>
               <span className="min-w-0 text-left">
@@ -432,12 +432,12 @@ function CampaignForm({ page, campaign, service }: { page: { title: string; subt
               if (file) setStory({ mode: 'file', url: URL.createObjectURL(file), file })
             }} />
           {story.mode !== 'none' && (
-            <div className="flex items-center justify-between rounded-xl bg-th-border/10 px-3 py-2 text-sm">
+            <div className="flex items-center justify-between rounded-xl bg-th-border/10 px-3 py-2 text-sm lg:text-base">
               <span className="inline-flex items-center gap-1.5 font-semibold">
                 <Check aria-hidden className="size-4 text-emerald-600 dark:text-emerald-400" />
                 {story.mode === 'file' ? 'Görsel yüklendi' : story.mode === 'saved' ? 'Kayıtlı görünüm' : 'Görünüm oluşturuldu'}
               </span>
-              <button type="button" className="inline-flex min-h-11 items-center gap-1 px-2 font-bold text-red-600 dark:text-red-400" onClick={() => setStory({ mode: 'none' })}>
+              <button type="button" className="inline-flex min-h-11 lg:min-h-12 items-center gap-1 px-2 font-bold text-red-600 dark:text-red-400" onClick={() => setStory({ mode: 'none' })}>
                 <X aria-hidden className="size-3.5" /> Temizle
               </button>
             </div>
@@ -449,7 +449,7 @@ function CampaignForm({ page, campaign, service }: { page: { title: string; subt
         </section>
         <section className={section}>
           <h2 id="campaign-terms" className="font-bold">Şartlar ve Koşullar</h2>
-          <textarea aria-labelledby="campaign-terms" className={field} name="terms_conditions" defaultValue={campaign.terms_conditions} placeholder="İndirim şartları (opsiyonel)" />
+          <textarea aria-labelledby="campaign-terms" className={field + ' lg:min-h-12 lg:text-base'} name="terms_conditions" defaultValue={campaign.terms_conditions} placeholder="İndirim şartları (opsiyonel)" />
         </section>
         <button className={btn + ' w-full'} disabled={busy}>
           <CircleCheck aria-hidden className="mr-1 inline size-5" />
@@ -462,12 +462,12 @@ function CampaignForm({ page, campaign, service }: { page: { title: string; subt
             <span className="mx-auto grid size-14 place-items-center rounded-full text-white" style={{ background: `linear-gradient(135deg, ${CAMPAIGN_TYPE_INFO[help.type]?.gradientColors[0] ?? '#FFC507'}, ${CAMPAIGN_TYPE_INFO[help.type]?.gradientColors[1] ?? '#e6b006'})` }}>
               <Info aria-hidden className="size-7" />
             </span>
-            <p className="mt-2 text-sm text-th-fg">{CAMPAIGN_TYPE_HELP[help.type]}</p>
-            <label className="mt-1 inline-flex min-h-11 items-center gap-2 text-sm">
+            <p className="mt-2 text-sm lg:text-base text-th-fg">{CAMPAIGN_TYPE_HELP[help.type]}</p>
+            <label className="mt-1 inline-flex min-h-11 lg:min-h-12 items-center gap-2 text-sm lg:text-base">
               <input type="checkbox" checked={!!help.dontRemind} onChange={e => setHelp(v => v && { ...v, dontRemind: e.target.checked })} />
               Bir daha hatırlatma
             </label>
-            <button type="button" className="mt-4 min-h-11 w-full rounded-xl bg-mobile-brand font-bold text-mobile-ink"
+            <button type="button" className="mt-4 min-h-11 lg:min-h-12 w-full rounded-xl bg-mobile-brand font-bold text-mobile-ink"
               onClick={closeHelp}>Anladım</button>
           </div>
         </BottomSheet>

@@ -54,17 +54,17 @@ function StaffForm({ busy, wash, serviceId, onSave, person, onClose }: {
     <BottomSheet title={person ? role + ' Düzenle' : 'Yeni ' + role + ' Ekle'} busy={busy} error={error || (refused ? notice : '')}
       onClose={onClose} onSubmit={submit} submitLabel={person ? 'Güncelle' : 'Kaydet'}>
       <label>{role} Adı *
-        <input className={field} value={name} placeholder="Adı ve Soyadı" onChange={e => setName(e.target.value)} />
+        <input className={field + ' lg:min-h-12 lg:text-base'} value={name} placeholder="Adı ve Soyadı" onChange={e => setName(e.target.value)} />
       </label>
       {!wash && <div className="grid grid-cols-2 gap-2">
-        <label>Yaş *<input className={field} value={age} inputMode="numeric" maxLength={2} placeholder="25" onChange={e => setAge(e.target.value)} /></label>
-        <label>Tecrübe (Yıl) *<input className={field} value={experience} inputMode="numeric" maxLength={2} placeholder="5" onChange={e => setExperience(e.target.value)} /></label>
+        <label>Yaş *<input className={field + ' lg:min-h-12 lg:text-base'} value={age} inputMode="numeric" maxLength={2} placeholder="25" onChange={e => setAge(e.target.value)} /></label>
+        <label>Tecrübe (Yıl) *<input className={field + ' lg:min-h-12 lg:text-base'} value={experience} inputMode="numeric" maxLength={2} placeholder="5" onChange={e => setExperience(e.target.value)} /></label>
       </div>}
       <label>{wash ? 'Görev (isteğe bağlı)' : 'Uzmanlık Alanı'}
-        <input className={field} value={job} placeholder={wash ? 'İç temizlik, pasta cila, vb.' : 'Elektrik, Tesisat, vb.'} onChange={e => setJob(e.target.value)} />
+        <input className={field + ' lg:min-h-12 lg:text-base'} value={job} placeholder={wash ? 'İç temizlik, pasta cila, vb.' : 'Elektrik, Tesisat, vb.'} onChange={e => setJob(e.target.value)} />
       </label>
       <label>Telefon
-        <input className={field} type="tel" value={phone} placeholder="+90 555 123 45 67" onChange={e => setPhone(e.target.value)} />
+        <input className={field + ' lg:min-h-12 lg:text-base'} type="tel" value={phone} placeholder="+90 555 123 45 67" onChange={e => setPhone(e.target.value)} />
       </label>
     </BottomSheet>
   )
@@ -79,17 +79,17 @@ export default function PanelStaff({ people, counts, form, onForm, ...props }: P
   return (
     <div className="space-y-4">
       {people.length === 0 && (
-        <section className={panel + ' mx-auto max-w-sm text-center'}>
+        <section className={panel + ' mx-auto max-w-sm text-center lg:p-5'}>
           <span className="mx-auto grid size-16 place-items-center rounded-full bg-gradient-to-br from-[#FFD32E] to-[#FFC507]">
             <HardHat aria-hidden className="size-8 text-mobile-ink" />
           </span>
           <h2 className="mt-3 font-bold">Henüz {role} Yok</h2>
-          <p className="mt-1 text-sm text-th-fg-sub">
+          <p className="mt-1 text-sm lg:text-base text-th-fg-sub">
             {wash
               ? 'Ekibinizi ekleyin; randevularda aracı kimin yıkadığını seçip iş sayılarını takip edin.'
               : 'Servisinize teknisyen ekleyerek randevuları onlara atayabilirsiniz.'}
           </p>
-          <button type="button" className="mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-mobile-brand px-4 font-bold text-mobile-ink disabled:opacity-50"
+          <button type="button" className="mt-4 inline-flex min-h-11 lg:min-h-12 items-center justify-center gap-2 rounded-xl bg-mobile-brand px-4 font-bold text-mobile-ink disabled:opacity-50 lg:px-5"
             disabled={busy} onClick={() => onForm(true)}>
             <UserPlus aria-hidden className="size-4" /> {role} Ekle
           </button>
@@ -105,7 +105,7 @@ export default function PanelStaff({ people, counts, form, onForm, ...props }: P
             ...(p.phone ? [{ Icon: Phone, text: String(p.phone) }] : []),
           ]
           return (
-            <article key={p.id} className="relative rounded-2xl border border-th-border/20 p-4">
+            <article key={p.id} className="relative rounded-2xl border border-th-border/20 p-4 lg:p-5">
               <button type="button" aria-label={(p.name || 'İsimsiz') + ' düzenle'} disabled={busy}
                 className="absolute inset-0 z-10 rounded-2xl disabled:cursor-not-allowed"
                 onClick={() => edit(editing === p.id ? null : p.id)} />
@@ -115,7 +115,7 @@ export default function PanelStaff({ people, counts, form, onForm, ...props }: P
                 </span>
                 <span className="min-w-0 flex-1">
                   <strong className="block truncate">{p.name || 'İsimsiz'}</strong>
-                  <span className="block truncate text-sm text-th-fg-sub">{wash ? summary : p.age ? p.age + ' yaşında' : 'Yaş belirtilmemiş'}</span>
+                  <span className="block truncate text-sm lg:text-base text-th-fg-sub">{wash ? summary : p.age ? p.age + ' yaşında' : 'Yaş belirtilmemiş'}</span>
                 </span>
                 <button type="button" aria-label={(p.name || 'İsimsiz') + ' sil'} disabled={busy}
                   className="relative z-20 grid size-11 shrink-0 place-items-center rounded-full text-red-600 disabled:opacity-50 dark:text-red-400"
@@ -132,12 +132,12 @@ export default function PanelStaff({ people, counts, form, onForm, ...props }: P
               </div>
               <div className="mt-3 space-y-1.5">
                 {rows.map(({ Icon, text }, i) => (
-                  <span key={i} className="flex items-center gap-2 text-sm text-th-fg-sub">
+                  <span key={i} className="flex items-center gap-2 text-sm lg:text-base text-th-fg-sub">
                     <Icon aria-hidden className="size-4 shrink-0" /> <span className="min-w-0 truncate">{text}</span>
                   </span>
                 ))}
               </div>
-              <p className="mt-3 flex items-center gap-1.5 text-xs text-th-fg-sub">
+              <p className="mt-3 flex items-center gap-1.5 text-xs lg:text-sm text-th-fg-sub">
                 <Briefcase aria-hidden className="size-3.5" /> Düzenlemek için dokunun
               </p>
             </article>

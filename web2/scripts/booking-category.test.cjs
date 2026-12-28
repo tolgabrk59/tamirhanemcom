@@ -497,7 +497,7 @@ test('map keeps the tip; wash choices, prices, campaigns and hizmet stay availab
   // Every wash surface and the booking actions read the gates.
   assert.match(detail,/const canBook = bookingInfo\.bookable && typeOpen/,'CTA and calendar slots need an open type')
   assert.match(detail,/<ServiceChoices [^>]*bookable=\{canBook && !ornekIsletme\}/,'wash choices only while the provider is bookable (no wash flag)')
-  assert.match(detail,/\{rows\.length > 0 \? <div className=\{panel\}>\s*<ServiceChoices/,'wash prices always (no wash flag, no bookable gate)')
+  assert.match(detail,/\{rows\.length > 0 \? <div className=\{panel \+ ' lg:p-5'\}>\s*<ServiceChoices/,'wash prices always (no wash flag, no bookable gate)')
   assert.match(detail,CAMPAIGN_GUARD,'a wash campaign never reaches /randevu while the provider is closed')
   assert.match(detail,/const clickable = !busy && canBook && !ornekIsletme/,'calendar slots follow canBook')
   assert.match(detail,/const ctaLabel = ornekIsletme \? 'Örnek İşletme' : waiting \? 'Yükleniyor…' : !typeOpen \? 'Şu anda açık değil' : bookingInfo\.shortLabel \|\| 'Uygun değil'/,'the disabled CTA names the closed state; a non-wash visitor sees a neutral label while the flags are pending')
@@ -625,7 +625,7 @@ test('disabled booking CTA is never empty: a closed or unresolved type shows "Ş
   const panel=fs.readFileSync('src/components/service-search/ServiceDetailPanel.tsx','utf8')
   const detailExpr=detail.match(/const ctaLabel = ([^\r\n]+)/)[1]
   assert.equal(detailExpr,"ornekIsletme ? 'Örnek İşletme' : waiting ? 'Yükleniyor…' : !typeOpen ? 'Şu anda açık değil' : bookingInfo.shortLabel || 'Uygun değil'")
-  assert.match(detail,/<button type="button" disabled aria-disabled="true" title=\{[^\r\n]*?\} className="flex items-center justify-center gap-2 py-3 rounded-xl font-bold text-sm bg-th-overlay\/20 text-th-fg-muted cursor-not-allowed"><CalendarX className="w-4 h-4" \/>\{ctaLabel\}<\/button>/,'the disabled detail CTA renders the label; the flag-pending busy state is gone with the wash gate')
+  assert.match(detail,/<button type="button" disabled aria-disabled="true" title=\{[^\r\n]*?\} className="flex items-center justify-center gap-2 py-3 rounded-xl font-bold text-sm lg:text-base bg-th-overlay\/20 text-th-fg-muted cursor-not-allowed"><CalendarX className="w-4 h-4" \/>\{ctaLabel\}<\/button>/,'the disabled detail CTA renders the label; the flag-pending busy state is gone with the wash gate')
   const detailLabel=(...a)=>evalTS('return '+detailExpr,['ornekIsletme','typeOpen','bookingInfo','waiting'])(...a)
   const bookable={bookable:true,shortLabel:null}
   assert.equal(detailLabel(false,false,bookable),'Şu anda açık değil','unresolved or closed type: the closed label')

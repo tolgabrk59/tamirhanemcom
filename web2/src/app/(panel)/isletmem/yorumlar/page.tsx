@@ -13,7 +13,7 @@ export default function Reviews() {
   const photo = logoUrl(service)
   // Mobile: without the business record only this card is missing.
   const card = service && (
-    <section aria-label="Servis" className={cn(panel, 'flex items-center gap-4 space-y-0')}>
+    <section aria-label="Servis" className={cn(panel, 'flex items-center gap-4 space-y-0 lg:p-5')}>
       <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full border-[3px] border-[#FFC507] bg-mobile-icon text-mobile-text">
         {photo
           // eslint-disable-next-line @next/next/no-img-element
@@ -22,7 +22,7 @@ export default function Reviews() {
       </span>
       <div className="min-w-0">
         <strong className="block break-words text-lg">{service.name || 'Servis Adı'}</strong>
-        <span className="flex items-start gap-1 text-sm text-th-fg-sub"><MapPin aria-hidden size={16} className="mt-0.5 shrink-0" />{service.location || 'Konum Belirtilmemiş'}</span>
+        <span className="flex items-start gap-1 text-sm lg:text-base text-th-fg-sub"><MapPin aria-hidden size={16} className="mt-0.5 shrink-0" />{service.location || 'Konum Belirtilmemiş'}</span>
       </div>
     </section>
   )

@@ -14,7 +14,7 @@ import {
   discountStats, filterDiscounted, mapDiscountedService, type DiscountSort, type DiscountedService,
 } from '@/lib/campaignRules'
 
-const chipOff = 'inline-flex items-center min-h-11 px-4 py-2 rounded-xl border border-th-border/40'
+const chipOff = 'inline-flex items-center min-h-11 lg:min-h-12 px-4 py-2 rounded-xl border border-th-border/40 lg:px-5'
 const chipRow = 'flex gap-2 overflow-x-auto py-1 [scrollbar-width:none]'
 // Icons of mobile AllDiscounts.tsx:150-169.
 const TYPE_ICONS: Record<(typeof TYPE_CHIPS)[number]['id'], LucideIcon> = { all: LayoutGrid, first_wash: Gift, loyalty: Heart, happy_hours: Clock, vip_package: Tag }
@@ -86,18 +86,18 @@ export default function AllDiscounts({ signedIn, ctx, revision, retry }: { signe
   return (
     <section id="tum-indirimler" aria-label="Tüm İndirimler" className="space-y-3">
       <div className="flex items-stretch gap-2">
-        <dl className={panel + ' grid flex-1 grid-cols-3 text-center !space-y-0'}>
+        <dl className={panel + ' grid flex-1 grid-cols-3 text-center !space-y-0 lg:p-5'}>
           <div>
             <dd className="text-lg font-bold">{stats.services}</dd>
-            <dt className="text-xs text-th-fg-sub">Servis</dt>
+            <dt className="text-xs lg:text-sm text-th-fg-sub">Servis</dt>
           </div>
           <div>
             <dd className="text-lg font-bold">%{stats.maxDiscount}</dd>
-            <dt className="text-xs text-th-fg-sub">Max İndirim</dt>
+            <dt className="text-xs lg:text-sm text-th-fg-sub">Max İndirim</dt>
           </div>
           <div>
             <dd className="text-lg font-bold">{stats.campaigns}</dd>
-            <dt className="text-xs text-th-fg-sub">Kampanya</dt>
+            <dt className="text-xs lg:text-sm text-th-fg-sub">Kampanya</dt>
           </div>
         </dl>
         <button type="button" aria-label="Sıralama" title="Sıralama" aria-haspopup="dialog" onClick={()=>sortSheet.current?.showModal()}
@@ -122,11 +122,11 @@ export default function AllDiscounts({ signedIn, ctx, revision, retry }: { signe
           </button>
         ))}
       </div>
-      <label className="hidden items-center gap-2 text-sm lg:flex">
+      <label className="hidden items-center gap-2 text-sm lg:text-base lg:flex">
         Sıralama
         <select
           id="campaign-sort" name="sort"
-          className="border border-th-border/40 rounded-xl bg-th-bg p-2 min-h-11"
+          className="border border-th-border/40 rounded-xl bg-th-bg p-2 min-h-11 lg:min-h-12"
           value={sort}
           onChange={(e) => chooseSort(e.target.value as DiscountSort)}
         >
@@ -154,21 +154,21 @@ export default function AllDiscounts({ signedIn, ctx, revision, retry }: { signe
           })}
         </div>
       </dialog>
-      {sort==='distance' && <div role="status" className="text-sm text-th-fg-sub">
-        {locating ? 'Konum alınıyor…' : geoNote ? <>{geoNote} <button type="button" onClick={locate} className="min-h-11 underline">Konumu tekrar dene</button></>
+      {sort==='distance' && <div role="status" className="text-sm lg:text-base text-th-fg-sub">
+        {locating ? 'Konum alınıyor…' : geoNote ? <>{geoNote} <button type="button" onClick={locate} className="min-h-11 lg:min-h-12 underline">Konumu tekrar dene</button></>
           : position && shown.length>0 && shown.every(s=>s.distance==null) && 'Mesafe bilgisi henüz alınamadı.'}
       </div>}
       {loading ? <p role="status">İndirimler yükleniyor...</p>
         : error ? (
-          <div className={panel+' text-center'} role="alert">
+          <div className={panel+' text-center lg:p-5'} role="alert">
             <strong className="block">{DISCOUNT_EMPTY.errorTitle}</strong>
-            <p className="text-sm text-th-fg-sub">{error}</p>
+            <p className="text-sm lg:text-base text-th-fg-sub">{error}</p>
             <button type="button" className={btn} onClick={retry}>Tekrar dene</button>
           </div>
         ) : !shown.length ? (
-          <div className={panel+' text-center'}>
+          <div className={panel+' text-center lg:p-5'}>
             <strong className="block">{DISCOUNT_EMPTY.title}</strong>
-            <p className="text-sm text-th-fg-sub">{DISCOUNT_EMPTY.text}</p>
+            <p className="text-sm lg:text-base text-th-fg-sub">{DISCOUNT_EMPTY.text}</p>
             <button className={btn} onClick={()=>{setType('all');setRange('all')}}>{DISCOUNT_EMPTY.reset}</button>
           </div>
         ) : (
@@ -178,19 +178,19 @@ export default function AllDiscounts({ signedIn, ctx, revision, retry }: { signe
                 <Link className="flex-1" href={'/servis-ara/'+s.id}>
                   <div className="relative grid place-items-center bg-amber-100 text-amber-900 h-32">
                     {s.image ? <img className="absolute inset-0 size-full object-cover" src={s.image} alt="" loading="lazy"/> : <Tag size={34} aria-hidden/>}
-                    <strong className="absolute left-2 top-2 rounded-lg bg-red-700 text-white px-2 py-1 text-xs">
+                    <strong className="absolute left-2 top-2 rounded-lg bg-red-700 text-white px-2 py-1 text-xs lg:text-sm">
                       {discountBadge(s.discountType,s.discountType==='percentage'?s.discountPercentage:s.discountAmount)} İNDİRİM
                     </strong>
-                    <span className="absolute left-2 bottom-2 rounded-lg bg-black/75 text-white px-2 py-1 text-xs">★ {ratingLabel(s.rawRating,s.reviewCount)}</span>
-                    {s.campaignCount>1 && <span className="absolute right-2 bottom-2 rounded-lg bg-[#FFC507] px-2 py-1 text-xs font-bold text-slate-900">{s.campaignCount} FIRSAT</span>}
+                    <span className="absolute left-2 bottom-2 rounded-lg bg-black/75 text-white px-2 py-1 text-xs lg:text-sm">★ {ratingLabel(s.rawRating,s.reviewCount)}</span>
+                    {s.campaignCount>1 && <span className="absolute right-2 bottom-2 rounded-lg bg-[#FFC507] px-2 py-1 text-xs lg:text-sm font-bold text-slate-900">{s.campaignCount} FIRSAT</span>}
                   </div>
                   <div className="px-3 pt-3">
                     <strong className="block truncate">{s.name}</strong>
-                    {s.ornekIsletme && <span className="text-xs">Örnek İşletme</span>}
-                    <p className="text-xs text-th-fg-sub break-words">{s.district}{s.distance!=null && ' · '+distanceText(s.distance,s.byRoad)}</p>
+                    {s.ornekIsletme && <span className="text-xs lg:text-sm">Örnek İşletme</span>}
+                    <p className="text-xs lg:text-sm text-th-fg-sub break-words">{s.district}{s.distance!=null && ' · '+distanceText(s.distance,s.byRoad)}</p>
                   </div>
                 </Link>
-                <button type="button" className={btn+' m-2 text-sm'} aria-haspopup="dialog" onClick={()=>setOpen(s.id)}>Detaylar</button>
+                <button type="button" className={btn+' m-2 text-sm lg:text-base'} aria-haspopup="dialog" onClick={()=>setOpen(s.id)}>Detaylar</button>
               </article>
             )}
           </div>

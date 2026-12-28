@@ -230,13 +230,13 @@ export default function Support() {
       actions={
         <>
           {(view !== 'chat' || conversation) && (
-            <button type="button" className="min-h-11 px-2 text-sm font-semibold text-th-fg underline decoration-[#FFC507] underline-offset-4" onClick={refresh}>Yenile</button>
+            <button type="button" className="min-h-11 lg:min-h-12 px-2 text-sm lg:text-base font-semibold text-th-fg underline decoration-[#FFC507] underline-offset-4" onClick={refresh}>Yenile</button>
           )}
           {view === 'conversations' && <button type="button" className={btn} onClick={startNew}>+ Yeni</button>}
         </>
       }>
       {error && (
-        <p role="alert" className="rounded-xl border border-red-500/40 p-3 text-sm">
+        <p role="alert" className="rounded-xl border border-red-500/40 p-3 text-sm lg:text-base lg:p-4">
           <b>{error.title}</b> — {error.description}
         </p>
       )}
@@ -245,20 +245,20 @@ export default function Support() {
         <>
           <div className="text-center space-y-1">
             <h2 className="text-lg font-bold">Size Nasıl Yardımcı Olabiliriz?</h2>
-            <p className="text-sm opacity-70">Lütfen destek almak istediğiniz konuyu seçin</p>
+            <p className="text-sm lg:text-base opacity-70">Lütfen destek almak istediğiniz konuyu seçin</p>
             {totalUnread > 0 && <p role="status" className="font-semibold">{totalUnread} okunmamış mesaj</p>}
           </div>
           <div className="grid gap-3 md:grid-cols-2">
           {CATEGORIES.map((c) => {
             const s = stats[c.id]
             return (
-              <button type="button" key={c.id} className={panel + ' flex w-full items-center gap-3 text-left space-y-0 hover:border-brand-500/40 transition-colors'} onClick={() => selectCategory(c)}>
+              <button type="button" key={c.id} className={panel + ' flex w-full items-center gap-3 text-left space-y-0 hover:border-brand-500/40 transition-colors lg:p-5'} onClick={() => selectCategory(c)}>
                 <span className="flex-1 min-w-0">
                   <span className="block font-semibold">{c.title}</span>
-                  <span className="block text-sm opacity-70">{c.subtitle}</span>
+                  <span className="block text-sm lg:text-base opacity-70">{c.subtitle}</span>
                 </span>
                 {!!s && Number(s.total) > 0 && (
-                  <span className="flex items-center gap-1 text-xs font-bold">
+                  <span className="flex items-center gap-1 text-xs lg:text-sm font-bold">
                     <span className="rounded-full bg-gray-500 px-2 text-white" title="Konuşma">{s.total}</span>
                     {Number(s.waitingResponse) > 0 && <span className="rounded-full bg-amber-500 px-2 text-white" title="Yanıt bekleniyor">⏱</span>}
                     {Number(s.unread) > 0 && <span className="rounded-full bg-red-500 px-2 text-white" title="Okunmamış">{s.unread}</span>}
@@ -280,7 +280,7 @@ export default function Support() {
           ) : conversations.length === 0 ? (
             <div className="text-center space-y-2 py-6">
               <p className="font-bold">Henüz konuşma yok</p>
-              <p className="text-sm opacity-70">Bu kategoride henüz bir konuşma başlatmadınız</p>
+              <p className="text-sm lg:text-base opacity-70">Bu kategoride henüz bir konuşma başlatmadınız</p>
               <button type="button" className={btn} onClick={startNew}>
                 Konuşma Başlat
               </button>
@@ -290,23 +290,23 @@ export default function Support() {
               const unread = c.unreadByUser > 0
               const dot = c.status === 'responded' ? 'bg-emerald-500' : c.status === 'waiting_response' ? 'bg-amber-500' : 'bg-gray-400'
               return (
-                <div key={c.id} className={panel + ' flex items-center gap-3 space-y-0'}>
+                <div key={c.id} className={panel + ' flex items-center gap-3 space-y-0 lg:p-5'}>
                   <button type="button" className="flex-1 min-w-0 text-left" onClick={() => selectConversation(c)}>
                     <span className="flex justify-between gap-2">
                       <span className={'truncate ' + (unread ? 'font-bold' : 'font-medium')}>{c.title || 'Konuşma'}</span>
-                      <span className="text-xs opacity-70">
+                      <span className="text-xs lg:text-sm opacity-70">
                         {new Date(c.lastMessageAt).toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit' })}
                       </span>
                     </span>
                     <span className="flex items-center justify-between gap-2">
-                      <span className={'truncate text-sm ' + (unread ? 'font-semibold' : 'opacity-70')}>{c.lastMessagePreview || 'Mesaj yok'}</span>
+                      <span className={'truncate text-sm lg:text-base ' + (unread ? 'font-semibold' : 'opacity-70')}>{c.lastMessagePreview || 'Mesaj yok'}</span>
                       <span className="flex items-center gap-1">
-                        {unread && <span className="rounded-full bg-red-500 px-2 text-xs font-bold text-white">{c.unreadByUser}</span>}
+                        {unread && <span className="rounded-full bg-red-500 px-2 text-xs lg:text-sm font-bold text-white">{c.unreadByUser}</span>}
                         <span className={'inline-block h-2 w-2 rounded-full ' + dot} />
                       </span>
                     </span>
                   </button>
-                  <button type="button" className="text-sm text-red-600 underline" onClick={() => askRemove(c.id)}>
+                  <button type="button" className="text-sm lg:text-base text-red-600 underline" onClick={() => askRemove(c.id)}>
                     Sil
                   </button>
                 </div>
@@ -318,7 +318,7 @@ export default function Support() {
 
       {view === 'chat' && (
         <>
-          <div className="flex items-center justify-between gap-3 text-sm">
+          <div className="flex items-center justify-between gap-3 text-sm lg:text-base">
             <span className="font-semibold">{category?.title}</span>
             {conversation && (
               <span className="opacity-70">
@@ -326,11 +326,11 @@ export default function Support() {
               </span>
             )}
           </div>
-          <section className={panel}>
-            {messages.length === 0 && <p className="text-center text-sm opacity-70 py-6">Mesajınızı yazarak konuşmayı başlatın</p>}
+          <section className={panel + ' lg:p-5'}>
+            {messages.length === 0 && <p className="text-center text-sm lg:text-base opacity-70 py-6">Mesajınızı yazarak konuşmayı başlatın</p>}
             {messages.map((m) =>
               m.isSystem ? (
-                <p key={m.id} className="text-center text-xs opacity-70">{m.text}</p>
+                <p key={m.id} className="text-center text-xs lg:text-sm opacity-70">{m.text}</p>
               ) : (
                 <div key={m.id} className={'flex ' + (m.sender === 'user' ? 'justify-end' : 'justify-start')}>
                   <div className={'max-w-[80%] rounded-xl p-3 ' + (m.sender === 'user' ? 'bg-[#FFC507] text-[#5A5A5A]' : 'border border-th-border/40')}>
@@ -352,7 +352,7 @@ export default function Support() {
             }}
           >
             <textarea
-              className={field}
+              className={field + ' lg:min-h-12 lg:text-base'}
               rows={2}
               placeholder="Mesajınızı yazın..."
               maxLength={1000}

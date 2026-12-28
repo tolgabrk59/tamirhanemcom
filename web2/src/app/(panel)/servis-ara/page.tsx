@@ -147,24 +147,24 @@ function ServiceCard({
   const price = startingPrice(service.car_wash_pricing as Parameters<typeof startingPrice>[0])
   const saved = favorite.favorites.has(service.id)
   const actions = <div className="mt-auto space-y-2 border-t border-th-border/10 pt-2">
-    {showWash && <div className="flex flex-wrap items-center gap-2 text-xs text-th-fg-sub">
+    {showWash && <div className="flex flex-wrap items-center gap-2 text-xs lg:text-sm text-th-fg-sub">
       <strong className="text-emerald-700 dark:text-emerald-400">{price != null ? 'Başlangıç '+formatMoney(Number(price)) : 'Fiyat serviste belirlenir'}</strong>
       {!!service.discountPercent && <span className="rounded-md bg-red-600 px-2 py-1 text-white">%{service.discountPercent} İndirim</span>}
       {!service.ornek_isletme && <span>{service.is_insured ? 'Sigortalı' : 'Sigortasız'}</span>}
       {service.amenities?.map(label=><span className="rounded-md bg-th-overlay/5 px-1.5 py-1" key={label}>{label}</span>)}
     </div>}
-    <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+    <div className="flex flex-wrap items-center gap-2 text-xs lg:text-sm font-semibold">
       {route && <a href={route} target="_blank" rel="noreferrer" className="flex min-h-10 items-center gap-1"><Navigation size={14}/>Yol tarifi</a>}
       <button onClick={()=>onDetailClick(service)} className="hidden min-h-10 items-center px-1 underline lg:inline-flex">Detay</button>
       {favorite.loaded && <button type="button" aria-label={service.name+' favori'} aria-pressed={saved} disabled={favorite.busy.has(service.id)}
         className="ml-auto grid size-10 place-items-center rounded-full bg-rose-50 text-rose-600 disabled:opacity-50" onClick={()=>void favorite.toggle(service.id)}>
         <Heart size={18} fill={saved?'currentColor':'none'}/></button>}
     </div>
-    <div className="flex flex-wrap gap-2 text-xs font-semibold">
-      <Link href={detail} className="flex min-h-11 flex-1 items-center justify-center rounded-xl border border-th-border/20 px-2">Detayları Gör</Link>
+    <div className="flex flex-wrap gap-2 text-xs lg:text-sm font-semibold">
+      <Link href={detail} className="flex min-h-11 lg:min-h-12 flex-1 items-center justify-center rounded-xl border border-th-border/20 px-2">Detayları Gör</Link>
       {booking.bookable && !service.ornek_isletme ?
-        <BookingLink href={'/randevu?serviceId='+service.id+(bookingTip?'&tip='+encodeURIComponent(bookingTip):'')+(washKey?'&hizmet='+encodeURIComponent(washKey):'')} className="flex min-h-11 flex-1 items-center justify-center rounded-xl bg-[#FFC507] px-2 text-slate-900">Randevu Al</BookingLink> :
-        <button disabled className="min-h-11 flex-1 rounded-xl bg-th-overlay/5 px-2 text-th-fg-sub">{service.ornek_isletme?'Örnek İşletme':booking.badge || 'Uygun değil'}</button>}
+        <BookingLink href={'/randevu?serviceId='+service.id+(bookingTip?'&tip='+encodeURIComponent(bookingTip):'')+(washKey?'&hizmet='+encodeURIComponent(washKey):'')} className="flex min-h-11 lg:min-h-12 flex-1 items-center justify-center rounded-xl bg-[#FFC507] px-2 text-slate-900">Randevu Al</BookingLink> :
+        <button disabled className="min-h-11 lg:min-h-12 flex-1 rounded-xl bg-th-overlay/5 px-2 text-th-fg-sub">{service.ornek_isletme?'Örnek İşletme':booking.badge || 'Uygun değil'}</button>}
     </div>
   </div>
 
@@ -230,7 +230,7 @@ function ServiceCard({
             </span>
           )}
 
-          <div className="flex flex-wrap items-center gap-4 text-sm mb-3">
+          <div className="flex flex-wrap items-center gap-4 text-sm lg:text-base mb-3">
             <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-th-fg-sub">
               <MapPin className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">{service.location || service.address}</span>
@@ -238,9 +238,9 @@ function ServiceCard({
             </div>
             <div className="flex items-center gap-1 shrink-0">
               <Star className="w-3.5 h-3.5 text-brand-500 fill-brand-500" />
-              <span className="text-sm font-semibold text-th-fg">{ratingLabel(service.rating, service.rating_count)}</span>
+              <span className="text-sm lg:text-base font-semibold text-th-fg">{ratingLabel(service.rating, service.rating_count)}</span>
               {!!service.rating_count && ratingLabel(service.rating, service.rating_count) !== 'Yeni' && (
-                <span className="text-xs text-th-fg-muted">({service.rating_count})</span>
+                <span className="text-xs lg:text-sm text-th-fg-muted">({service.rating_count})</span>
               )}
             </div>
           </div>
@@ -320,7 +320,7 @@ function ServiceCard({
       {/* Card Content */}
       <div className="p-4 flex flex-col flex-1">
         <div className="flex items-center gap-1.5 mb-1.5">
-          <h3 className="text-sm font-display font-bold text-th-fg truncate">
+          <h3 className="text-sm lg:text-base font-display font-bold text-th-fg truncate">
             <Link href={detail}>{service.name}</Link>
           </h3>
           {service.provides_roadside_assistance && (
@@ -333,7 +333,7 @@ function ServiceCard({
           </span>
         )}
 
-        <div className="flex items-center gap-1.5 text-th-fg-sub text-xs mb-2">
+        <div className="flex items-center gap-1.5 text-th-fg-sub text-xs lg:text-sm mb-2">
           <MapPin className="w-3 h-3 shrink-0" />
           <span className="truncate">{service.location || service.address}</span>
           {distanceText && <span className="shrink-0 text-th-fg">· {distanceText} · {service.driveDuration}</span>}
@@ -342,7 +342,7 @@ function ServiceCard({
         {/* Rating */}
         <div className="flex items-center gap-1.5 mb-3">
             <Star className="w-3.5 h-3.5 text-brand-500 fill-brand-500" />
-            <span className="text-xs font-semibold text-th-fg">{ratingLabel(service.rating,service.rating_count)}</span>
+            <span className="text-xs lg:text-sm font-semibold text-th-fg">{ratingLabel(service.rating,service.rating_count)}</span>
             {!!service.rating_count && ratingLabel(service.rating,service.rating_count) !== 'Yeni' && (
               <span className="text-[10px] text-th-fg-muted">({service.rating_count})</span>
             )}
@@ -804,7 +804,7 @@ function ServisAraContent() {
               setSelectedCategory('')
               setWashKey('')
             }}
-            className="input-dark pl-8 pr-7 appearance-none cursor-pointer text-xs"
+            className="input-dark pl-8 pr-7 appearance-none cursor-pointer text-xs lg:text-sm"
           >
             {!(enabledModes && !enabledModes.includes('all') && !multiType) && <option value="">Ana Kategori</option>}
             {CATEGORY_TYPES.filter((type) => !!enabledModes?.includes(type.key)).map((type) => (
@@ -823,7 +823,7 @@ function ServisAraContent() {
             onChange={(e) => setSelectedCategory(e.target.value)}
             disabled={!selectedCategoryType && !selectedCategory}
             className={cn(
-              'input-dark pr-7 appearance-none cursor-pointer text-xs',
+              'input-dark pr-7 appearance-none cursor-pointer text-xs lg:text-sm',
               !selectedCategoryType && !selectedCategory && 'opacity-50 cursor-not-allowed',
               selectedCategory && !selectedCategoryType && 'border-brand-500/30'
             )}
@@ -850,7 +850,7 @@ function ServisAraContent() {
         <div className="relative">
           <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-th-fg-sub pointer-events-none z-10" />
           <select value={selectedCity} onChange={(e) => { setSelectedCity(e.target.value); setSelectedDistrict('') }}
-            className="input-dark pl-8 pr-7 appearance-none cursor-pointer text-xs">
+            className="input-dark pl-8 pr-7 appearance-none cursor-pointer text-xs lg:text-sm">
             <option value="">İl</option>
             {cityList.map((city) => (
               <option key={city} value={city}>
@@ -865,7 +865,7 @@ function ServisAraContent() {
         <div className="relative">
           <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-th-fg-muted pointer-events-none z-10" />
           <select value={selectedDistrict} onChange={(e) => setSelectedDistrict(e.target.value)} disabled={!selectedCity}
-            className={cn('input-dark pl-8 pr-7 appearance-none cursor-pointer text-xs', !selectedCity && 'opacity-50 cursor-not-allowed')}>
+            className={cn('input-dark pl-8 pr-7 appearance-none cursor-pointer text-xs lg:text-sm', !selectedCity && 'opacity-50 cursor-not-allowed')}>
             <option value="">
               {selectedCity ? 'İlçe' : 'Önce il seçin'}
             </option>
@@ -883,7 +883,7 @@ function ServisAraContent() {
           <select
             value={selectedBrand}
             onChange={(e) => setSelectedBrand(e.target.value)}
-            className="input-dark appearance-none cursor-pointer pr-7 text-xs"
+            className="input-dark appearance-none cursor-pointer pr-7 text-xs lg:text-sm"
           >
             <option value="">Marka</option>
             {brands.map((b) => (
@@ -904,7 +904,7 @@ function ServisAraContent() {
             type="button"
             onClick={() => setShowOpenOnly(!showOpenOnly)}
             className={cn(
-              'inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-all border',
+              'inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs lg:text-sm font-medium transition-all border',
               showOpenOnly
                 ? 'bg-green-500/10 border-green-500/30 text-green-400'
                 : 'bg-th-overlay/[0.03] border-th-border/[0.06] text-th-fg-sub hover:border-th-border/10'
@@ -921,12 +921,12 @@ function ServisAraContent() {
 
           {washKey && (
             <button type="button" onClick={() => setWashKey('')} aria-label={SERVICE_LABELS[washKey] + ' filtresini kaldır'}
-              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium border bg-brand-500/10 border-brand-500/30 text-brand-400">
+              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs lg:text-sm font-medium border bg-brand-500/10 border-brand-500/30 text-brand-400">
               {SERVICE_LABELS[washKey]} ×
             </button>
           )}
           <button type="button" onClick={() => setOnlyDiscount(!onlyDiscount)} aria-pressed={onlyDiscount}
-            className={cn('inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-all border',
+            className={cn('inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs lg:text-sm font-medium transition-all border',
               onlyDiscount ? 'bg-brand-500/10 border-brand-500/30 text-brand-400' : 'bg-th-overlay/[0.03] border-th-border/[0.06] text-th-fg-sub hover:border-th-border/10')}>
             Sadece indirimli
           </button>
@@ -936,7 +936,7 @@ function ServisAraContent() {
             type="button"
             onClick={() => setShowOfficialOnly(!showOfficialOnly)}
             className={cn(
-              'inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-all border',
+              'inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs lg:text-sm font-medium transition-all border',
               showOfficialOnly
                 ? 'bg-brand-500/10 border-brand-500/30 text-brand-400'
                 : 'bg-th-overlay/[0.03] border-th-border/[0.06] text-th-fg-sub hover:border-th-border/10'
@@ -947,7 +947,7 @@ function ServisAraContent() {
           </button>
 
           {/* Sort */}
-          <div className="flex items-center gap-1 text-xs text-th-fg-muted">
+          <div className="flex items-center gap-1 text-xs lg:text-sm text-th-fg-muted">
             <SlidersHorizontal className="w-3 h-3" />
             <select
               aria-label="Sıralama"
@@ -957,7 +957,7 @@ function ServisAraContent() {
                 setSortBy(next)
                 if (next === 'distance' && !userLocation) requestLocation()
               }}
-              className="bg-transparent border-none text-th-fg-sub text-xs cursor-pointer outline-none"
+              className="bg-transparent border-none text-th-fg-sub text-xs lg:text-sm cursor-pointer outline-none"
             >
               <option value="rating">Puana Göre</option>
               <option value="reviews">Yoruma Göre</option>
@@ -974,7 +974,7 @@ function ServisAraContent() {
             disabled={geoState === 'asking'}
             aria-pressed={!!userLocation}
             className={cn(
-              'inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-all border',
+              'inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs lg:text-sm font-medium transition-all border',
               userLocation
                 ? 'bg-brand-500/10 border-brand-500/30 text-brand-400'
                 : 'bg-th-overlay/[0.03] border-th-border/[0.06] text-th-fg-sub hover:border-th-border/10'
@@ -989,7 +989,7 @@ function ServisAraContent() {
             <button
               type="button"
               onClick={clearFilters}
-              className="inline-flex items-center gap-1 px-2 py-1 text-xs text-red-400 hover:text-red-300 transition-colors"
+              className="inline-flex items-center gap-1 px-2 py-1 text-xs lg:text-sm text-red-400 hover:text-red-300 transition-colors"
             >
               <X className="w-3 h-3" />
               Temizle
@@ -997,7 +997,7 @@ function ServisAraContent() {
           )}
         </div>
 
-        <button type="submit" className="btn-gold px-10 py-3 text-sm shrink-0" disabled={loading}>
+        <button type="submit" className="btn-gold px-10 py-3 text-sm lg:text-base shrink-0" disabled={loading}>
           {loading ? (
             <>
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -1028,7 +1028,7 @@ function ServisAraContent() {
       setSortBy(key)
       if (key === 'distance' && !userLocation && geoState !== 'asking') requestLocation()
     }
-    const chip = (active: boolean) => cn('min-h-10 shrink-0 whitespace-nowrap rounded-full border px-4 text-sm font-semibold',
+    const chip = (active: boolean) => cn('min-h-10 shrink-0 whitespace-nowrap rounded-full border px-4 text-sm lg:text-base font-semibold',
       active ? 'border-[#FFC507] bg-[#FFC507] text-slate-900' : 'border-th-border/20 bg-th-bg text-th-fg-sub')
     const chips = (options: [SortKey, string][]) => options.map(([key, text]) =>
       <button key={key} type="button" aria-pressed={sortBy === key} onClick={() => pickSort(key)} className={chip(sortBy === key)}>{text}</button>)
@@ -1043,7 +1043,7 @@ function ServisAraContent() {
         {action && <div className="mt-4">{action}</div>}
       </div>
     )
-    const retry = (text: string) => <button type="button" onClick={() => void handleSearch()} className="btn-gold px-6 py-2 text-sm">{text}</button>
+    const retry = (text: string) => <button type="button" onClick={() => void handleSearch()} className="btn-gold px-6 py-2 text-sm lg:text-base">{text}</button>
     const spinner = (text: string) => (
       <div role="status" className="flex flex-col items-center gap-3 py-16 text-th-fg-sub"><Loader2 className="h-10 w-10 animate-spin text-brand-500" />{text}</div>
     )
@@ -1051,32 +1051,32 @@ function ServisAraContent() {
     return (
       <PanelPage variant="grid" back title={title} wrapTitle={view === 'near'} subtitle={subtitle} actions={view === 'near' && (<>
         {/* The list comes first like mobile (nearbyservices.tsx:774-846); the filters open in a window */}
-        <button type="button" onClick={() => setFiltersOpen(true)} aria-label="Filtreler" aria-haspopup="dialog" className="flex min-h-11 items-center gap-2 rounded-xl border border-th-border/20 px-3 text-sm font-semibold text-th-fg">
+        <button type="button" onClick={() => setFiltersOpen(true)} aria-label="Filtreler" aria-haspopup="dialog" className="flex min-h-11 lg:min-h-12 items-center gap-2 rounded-xl border border-th-border/20 px-3 text-sm lg:text-base font-semibold text-th-fg">
           <SlidersHorizontal size={18} aria-hidden /><span className="hidden sm:inline">Filtreler</span>
         </button>
         {mappable && !pending && (
-          <button type="button" onClick={() => setMapOpen(true)} aria-label="Haritada görüntüle" className="flex min-h-11 items-center gap-2 rounded-xl border border-th-border/20 px-3 text-sm font-semibold text-th-fg">
+          <button type="button" onClick={() => setMapOpen(true)} aria-label="Haritada görüntüle" className="flex min-h-11 lg:min-h-12 items-center gap-2 rounded-xl border border-th-border/20 px-3 text-sm lg:text-base font-semibold text-th-fg">
             <MapIcon size={18} aria-hidden /><span className="hidden sm:inline">Haritada görüntüle</span>
           </button>
         )}
       </>)}>
-        {favorite.message && <p role="status" className="mb-3 text-sm">{favorite.message}</p>}
+        {favorite.message && <p role="status" className="mb-3 text-sm lg:text-base">{favorite.message}</p>}
 
         {view === 'wash' && <>
           <div className="mb-4 flex items-center gap-2 overflow-x-auto pb-1" role="group" aria-label="Sıralama">
-            <span className="shrink-0 text-sm font-semibold text-th-fg-sub">Sırala:</span>
+            <span className="shrink-0 text-sm lg:text-base font-semibold text-th-fg-sub">Sırala:</span>
             {chips([['rating', 'Puan'], ['distance', 'Yakınlık'], ['discount', 'İndirim']])}
             {(discounted > 0 || onlyDiscount) && (
               <button type="button" aria-pressed={onlyDiscount} onClick={() => setOnlyDiscount(!onlyDiscount)} className={chip(onlyDiscount)}>Sadece İndirimli ({discounted})</button>
             )}
           </div>
-          {sortBy === 'distance' && geoState === 'denied' && !userLocation && <p role="status" className="mb-4 text-sm text-th-fg-sub">Konum alınamadı. Yakınlığa göre sıralamak için konum izni verin.</p>}
+          {sortBy === 'distance' && geoState === 'denied' && !userLocation && <p role="status" className="mb-4 text-sm lg:text-base text-th-fg-sub">Konum alınamadı. Yakınlığa göre sıralamak için konum izni verin.</p>}
           {pending ? spinner('Servisler yükleniyor...')
             : error ? notice('Bir Hata Oluştu', error, retry('Tekrar Dene'))
             : !targets.length ? notice((label || 'Oto Yıkama') + ' Bulunamadı', label
                 ? label + ' hizmeti sunan oto yıkama servisi henüz bulunmamaktadır.' : 'Yakınınızda oto yıkama servisi henüz bulunmamaktadır.')
             : !count ? notice('İndirimli Servis Bulunamadı', (label || 'Oto Yıkama') + ' kategorisinde şu an indirimli servis bulunmamaktadır.',
-                <button type="button" onClick={() => setOnlyDiscount(false)} className="btn-gold px-6 py-2 text-sm">Tüm Servisleri Göster</button>)
+                <button type="button" onClick={() => setOnlyDiscount(false)} className="btn-gold px-6 py-2 text-sm lg:text-base">Tüm Servisleri Göster</button>)
             : <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3">
                 {processedServices.map(service => <WashCard key={service.id} variant="wash" service={service} bookingTip={tipOf(service.id)} washKey={washKey} favorite={favorite} />)}
               </div>}
@@ -1090,10 +1090,10 @@ function ServisAraContent() {
           </div>}
           <div className="min-w-0">
             {!userLocation && (
-              <button type="button" onClick={requestLocation} disabled={geoState === 'asking'} aria-live="polite" className="mb-4 flex w-full items-center gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-left text-th-fg">
+              <button type="button" onClick={requestLocation} disabled={geoState === 'asking'} aria-live="polite" className="mb-4 flex w-full items-center gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-left text-th-fg lg:p-5">
                 {geoState === 'asking' ? <Loader2 className="h-6 w-6 shrink-0 animate-spin" aria-hidden /> : <LocateFixed className="h-6 w-6 shrink-0" aria-hidden />}
-                <span><strong className="block text-sm">{geoState === 'asking' ? 'Konumunuz bulunuyor…' : geoState === 'denied' ? 'Konum alınamadı' : 'Mesafeleri görmek için dokunun'}</strong>
-                  <span className="text-xs text-th-fg-sub">{geoState === 'asking' ? 'Size en yakın yıkamacıları sıralayalım' : geoState === 'denied' ? 'Tarayıcınızın konum iznini kontrol edip tekrar dokunun' : 'Konumunuzu açın, en yakınları sıralayalım'}</span></span>
+                <span><strong className="block text-sm lg:text-base">{geoState === 'asking' ? 'Konumunuz bulunuyor…' : geoState === 'denied' ? 'Konum alınamadı' : 'Mesafeleri görmek için dokunun'}</strong>
+                  <span className="text-xs lg:text-sm text-th-fg-sub">{geoState === 'asking' ? 'Size en yakın yıkamacıları sıralayalım' : geoState === 'denied' ? 'Tarayıcınızın konum iznini kontrol edip tekrar dokunun' : 'Konumunuzu açın, en yakınları sıralayalım'}</span></span>
               </button>
             )}
             <div className="mb-4 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Sıralama">
@@ -1165,7 +1165,7 @@ function ServisAraContent() {
               <AlertCircle className="w-12 h-12 text-red-400 mx-auto mb-4" />
               <h3 className="text-xl font-display font-bold text-th-fg mb-2">Bir hata oluştu</h3>
               <p className="text-th-fg-sub mb-6">{error}</p>
-              <button onClick={handleSearch} className="btn-gold px-6 py-2 text-sm">
+              <button onClick={handleSearch} className="btn-gold px-6 py-2 text-sm lg:text-base">
                 Tekrar Dene
               </button>
             </div>
@@ -1175,7 +1175,7 @@ function ServisAraContent() {
         {/* Results */}
         {!loading && !error && hasSearched && (
           <>
-            {favorite.message && <p role="status" className="mb-3 text-sm">{favorite.message}</p>}
+            {favorite.message && <p role="status" className="mb-3 text-sm lg:text-base">{favorite.message}</p>}
             {(source === 'nearby' || sortBy === 'distance') && <ServiceMap services={processedServices} origin={userLocation}
               tipOf={id => bookingTipFor(processedServices.find(s => s.id === id)?.serviceTypes, enabledModes, selectedCategoryType || null, washKey)}
               washKey={washKey}/>}
@@ -1291,7 +1291,7 @@ function ServisAraContent() {
                         aria-current={currentPage === page ? 'page' : undefined}
                         onClick={() => setCurrentPage(page)}
                         className={cn(
-                          'w-10 h-10 rounded-xl flex items-center justify-center text-sm font-semibold transition-all',
+                          'w-10 h-10 rounded-xl flex items-center justify-center text-sm lg:text-base font-semibold transition-all',
                           currentPage === page
                             ? 'bg-brand-500 text-th-fg-invert'
                             : 'border border-th-border/10 text-th-fg-sub hover:border-brand-500/30 hover:text-brand-500'
@@ -1317,7 +1317,7 @@ function ServisAraContent() {
                   </button>
                 </div>
 
-                <p className="text-center text-xs text-th-fg-muted mt-3">
+                <p className="text-center text-xs lg:text-sm text-th-fg-muted mt-3">
                   Sayfa {currentPage} / {totalPages}
                 </p>
               </AnimatedSection>

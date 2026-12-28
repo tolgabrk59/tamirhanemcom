@@ -52,12 +52,12 @@ function CampaignView({id}:{id:string}) {
   if (error || (campaign && !isActiveCampaign(campaign,now)))
     return (
       <PanelPage variant="list" className="space-y-4" title="Kampanya Detayı" subtitle="Fırsatlar" back>
-        <section className={panel} role="alert">
+        <section className={panel + ' lg:p-5'} role="alert">
           <strong>Kampanya açılamadı</strong>
           <p>{error || 'Kampanya süresi doldu.'}</p>
           <div className="flex gap-3 items-center">
             <Link className={btn} href="/firsatlar">Tamam</Link>
-            {error && <button className="min-h-11 underline" onClick={()=>retry(n=>n+1)}>Tekrar dene</button>}
+            {error && <button className="min-h-11 lg:min-h-12 underline" onClick={()=>retry(n=>n+1)}>Tekrar dene</button>}
           </div>
         </section>
       </PanelPage>
@@ -112,14 +112,14 @@ function CampaignView({id}:{id:string}) {
   return (
     <PanelPage variant="split" className="space-y-4" aside={service ? (
       <div className="space-y-4">
-        <Link className={panel + ' flex items-center gap-3 !space-y-0'} href={'/servis-ara/' + service.id}>
+        <Link className={panel + ' flex items-center gap-3 !space-y-0 lg:p-5'} href={'/servis-ara/' + service.id}>
           <div className="w-12 h-12 shrink-0 rounded-xl overflow-hidden bg-[#FFC507]">
             {logo && <img className="w-full h-full object-cover" src={logo} alt="" />}
           </div>
           <div className="min-w-0 flex-1">
-            <span className="block text-xs text-th-fg-sub">Geçerli Servisler</span>
+            <span className="block text-xs lg:text-sm text-th-fg-sub">Geçerli Servisler</span>
             <strong className="block">{service.name}</strong>
-            {service.address && <span className="block text-xs text-th-fg-sub truncate">{service.address}</span>}
+            {service.address && <span className="block text-xs lg:text-sm text-th-fg-sub truncate">{service.address}</span>}
           </div>
           <span aria-hidden>›</span>
         </Link>
@@ -136,31 +136,31 @@ function CampaignView({id}:{id:string}) {
         {!!campaign.discount_percentage && (
           <span className="absolute top-2 right-2 rounded-lg bg-red-500 text-white font-extrabold px-2 py-1">%{campaign.discount_percentage}</span>
         )}
-        <div className="absolute bottom-2 left-2 right-2 flex justify-between gap-2 text-xs font-semibold">
+        <div className="absolute bottom-2 left-2 right-2 flex justify-between gap-2 text-xs lg:text-sm font-semibold">
           <span className="rounded-md bg-black/60 text-white px-2 py-1">{campaign.campaign_category || 'Kampanya'}</span>
           {countdown && (
             <span className={'rounded-md bg-white px-2 py-1 ' + (countdown.urgent ? 'text-red-600' : 'text-[#353535]')}>{countdown.text}</span>
           )}
         </div>
       </div>
-      <section className={panel}>
+      <section className={panel + ' lg:p-5'}>
         <h2 className="text-lg font-bold">{campaign.title}</h2>
         {campaign.description && <p className="text-th-fg-sub whitespace-pre-line">{campaign.description}</p>}
       </section>
-      <dl className={panel + ' grid grid-cols-2 !space-y-0'}>
+      <dl className={panel + ' grid grid-cols-2 !space-y-0 lg:p-5'}>
         <div>
-          <dt className="text-xs text-th-fg-sub">Başlangıç</dt>
+          <dt className="text-xs lg:text-sm text-th-fg-sub">Başlangıç</dt>
           <dd className="font-semibold">{longDate(campaign.start_date)}</dd>
         </div>
         <div>
-          <dt className="text-xs text-th-fg-sub">Bitiş</dt>
+          <dt className="text-xs lg:text-sm text-th-fg-sub">Bitiş</dt>
           <dd className="font-semibold">{longDate(campaign.end_date)}</dd>
         </div>
       </dl>
       {campaign.terms_conditions && (
-        <section className={panel}>
+        <section className={panel + ' lg:p-5'}>
           <h2 className="font-semibold">Kampanya Şartları</h2>
-          <div className="text-sm text-th-fg-sub">
+          <div className="text-sm lg:text-base text-th-fg-sub">
             {termsParts(campaign.terms_conditions).map((line, i) => (
               <p className="min-h-[1em]" key={i}>
                 {line.map((part, j) => (part.bold ? <strong key={j}>{part.text}</strong> : <span key={j}>{part.text}</span>))}

@@ -94,12 +94,12 @@ const normalizeFuelType = (value: string) => FUEL_CODES[value] || value
 const withCurrent = (list: string[], current: string) => (current && !list.includes(current) ? [current, ...list] : list)
 const trDate = (iso: string) => (/^\d{4}-\d{2}-\d{2}/.test(iso) ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : '-')
 
-const selectCls = 'w-full px-3 py-2.5 rounded-xl bg-th-bg/60 border border-th-border/[0.1] text-th-fg text-sm focus:outline-none focus:border-brand-500/50 focus:ring-2 focus:ring-brand-500/10 transition-all duration-200 disabled:opacity-50'
-const inputCls = 'w-full px-3 py-2.5 rounded-xl bg-th-bg/60 border border-th-border/[0.1] text-th-fg placeholder-th-fg-muted text-sm focus:outline-none focus:border-brand-500/50 focus:ring-2 focus:ring-brand-500/10 transition-all duration-200'
-const labelCls = 'block text-xs font-semibold text-th-fg-sub uppercase tracking-wide mb-2'
-const cancelBtn = 'px-5 py-2.5 rounded-full border border-th-border/10 text-th-fg-muted hover:text-th-fg hover:border-th-border/20 font-semibold text-sm transition-all duration-200 disabled:opacity-50'
-const primaryBtn = 'px-6 py-2.5 rounded-full bg-brand-500 hover:bg-brand-600 text-surface-900 font-bold text-sm transition-all duration-200 disabled:opacity-50 shadow-glow-sm'
-const dangerBtn = 'px-6 py-2.5 rounded-full bg-red-500 hover:bg-red-600 text-white font-bold text-sm transition-all duration-200 disabled:opacity-50'
+const selectCls = 'w-full px-3 py-2.5 rounded-xl bg-th-bg/60 border border-th-border/[0.1] text-th-fg text-sm lg:text-base focus:outline-none focus:border-brand-500/50 focus:ring-2 focus:ring-brand-500/10 transition-all duration-200 disabled:opacity-50'
+const inputCls = 'w-full px-3 py-2.5 rounded-xl bg-th-bg/60 border border-th-border/[0.1] text-th-fg placeholder-th-fg-muted text-sm lg:text-base focus:outline-none focus:border-brand-500/50 focus:ring-2 focus:ring-brand-500/10 transition-all duration-200'
+const labelCls = 'block text-xs lg:text-sm font-semibold text-th-fg-sub uppercase tracking-wide mb-2'
+const cancelBtn = 'px-5 py-2.5 rounded-full border border-th-border/10 text-th-fg-muted hover:text-th-fg hover:border-th-border/20 font-semibold text-sm lg:text-base transition-all duration-200 disabled:opacity-50'
+const primaryBtn = 'px-6 py-2.5 rounded-full bg-brand-500 hover:bg-brand-600 text-surface-900 font-bold text-sm lg:text-base transition-all duration-200 disabled:opacity-50 shadow-glow-sm'
+const dangerBtn = 'px-6 py-2.5 rounded-full bg-red-500 hover:bg-red-600 text-white font-bold text-sm lg:text-base transition-all duration-200 disabled:opacity-50'
 const sectionCls = 'border-t border-th-border/10 pt-4'
 const detailIcon = 'w-3.5 h-3.5 shrink-0 text-brand-500'
 
@@ -201,20 +201,20 @@ function PhotoSource({ open, onClose, title, text, accept, options, onPick, onRe
         <Sheet title={title} onClose={onClose}>
           <div className="p-5 text-center">
             <h3 className="text-lg font-bold text-th-fg">{title}</h3>
-            <p className="mt-1 text-sm text-th-fg-muted">{text}</p>
+            <p className="mt-1 text-sm lg:text-base text-th-fg-muted">{text}</p>
             <div className="mt-5 grid grid-cols-2 gap-3">
               {options.map(option => (
                 <button
                   key={option.label}
                   type="button"
                   onClick={() => { (option.camera ? camera : gallery).current?.click(); onClose() }}
-                  className="flex flex-col items-center gap-1 rounded-2xl border border-th-border/10 bg-th-overlay/[0.03] p-4 hover:border-brand-500/40"
+                  className="flex flex-col items-center gap-1 rounded-2xl border border-th-border/10 bg-th-overlay/[0.03] p-4 hover:border-brand-500/40 lg:p-5"
                 >
                   <span className={`mb-1 grid h-12 w-12 place-items-center rounded-2xl ${option.camera ? 'bg-amber-100 text-amber-600' : 'bg-indigo-100 text-indigo-500'}`}>
                     {option.camera ? <Camera aria-hidden className="h-6 w-6" /> : <Images aria-hidden className="h-6 w-6" />}
                   </span>
-                  <span className="text-sm font-bold text-th-fg">{option.label}</span>
-                  {option.description && <span className="text-xs text-th-fg-muted">{option.description}</span>}
+                  <span className="text-sm lg:text-base font-bold text-th-fg">{option.label}</span>
+                  {option.description && <span className="text-xs lg:text-sm text-th-fg-muted">{option.description}</span>}
                 </button>
               ))}
             </div>
@@ -222,13 +222,13 @@ function PhotoSource({ open, onClose, title, text, accept, options, onPick, onRe
               <button
                 type="button"
                 onClick={() => { onRemove(); onClose() }}
-                className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-red-500/10 text-sm font-semibold text-red-500"
+                className="mt-3 flex min-h-11 lg:min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-red-500/10 text-sm lg:text-base font-semibold text-red-500"
               >
                 <Trash2 aria-hidden className="h-4 w-4" />
                 Fotoğrafı Kaldır
               </button>
             )}
-            <button type="button" onClick={onClose} className="mt-3 min-h-11 w-full rounded-xl bg-th-overlay/5 text-sm font-semibold text-th-fg-sub">İptal</button>
+            <button type="button" onClick={onClose} className="mt-3 min-h-11 lg:min-h-12 w-full rounded-xl bg-th-overlay/5 text-sm lg:text-base font-semibold text-th-fg-sub">İptal</button>
           </div>
         </Sheet>
       )}
@@ -273,7 +273,7 @@ function SelectionSheet({ title, items, value, search, onSelect, onClose }: {
                 type="button"
                 aria-pressed={item === value}
                 onClick={() => { onSelect(item); onClose() }}
-                className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-xl px-3 text-left text-sm ${item === value ? 'bg-brand-500/10 font-bold text-th-fg' : 'text-th-fg-sub hover:bg-th-overlay/5'}`}
+                className={`flex min-h-11 lg:min-h-12 w-full items-center justify-between gap-2 rounded-xl px-3 text-left text-sm lg:text-base ${item === value ? 'bg-brand-500/10 font-bold text-th-fg' : 'text-th-fg-sub hover:bg-th-overlay/5'}`}
               >
                 {item}
                 {item === value && <CheckCircle aria-hidden className="h-5 w-5 shrink-0 text-brand-500" />}
@@ -282,7 +282,7 @@ function SelectionSheet({ title, items, value, search, onSelect, onClose }: {
           ))}
         </ul>
       ) : (
-        <div role="status" className="flex flex-col items-center gap-3 px-5 pb-12 pt-8 text-sm text-th-fg-muted">
+        <div role="status" className="flex flex-col items-center gap-3 px-5 pb-12 pt-8 text-sm lg:text-base text-th-fg-muted">
           <SearchX aria-hidden className="h-10 w-10 opacity-40" />
           Sonuç bulunamadı
         </div>
@@ -293,7 +293,7 @@ function SelectionSheet({ title, items, value, search, onSelect, onClose }: {
 
 function PickerButton({ id, label, value, placeholder, disabled, onClick }: { id: string; label: string; value: string; placeholder: string; disabled?: boolean; onClick: () => void }) {
   return (
-    <button id={id} type="button" aria-haspopup="dialog" disabled={disabled} onClick={onClick} className={`${selectCls} flex min-h-11 items-center justify-between gap-2 text-left`}>
+    <button id={id} type="button" aria-haspopup="dialog" disabled={disabled} onClick={onClick} className={`${selectCls} flex min-h-11 lg:min-h-12 items-center justify-between gap-2 text-left`}>
       <span className={`min-w-0 truncate ${value ? '' : 'text-th-fg-muted'}`}>
         {value && <span className="sr-only">{label}: </span>}
         {value || placeholder}
@@ -315,7 +315,7 @@ function Dialog({ title, children, actions, icon, onClose }: { title: string; ch
       <div className="glass-card rounded-2xl w-full max-w-sm max-h-[90dvh] overflow-y-auto p-6 text-center shadow-card">
         {icon && <div className="flex justify-center mb-3">{icon}</div>}
         <h3 className="text-lg font-bold text-th-fg mb-2">{title}</h3>
-        <div className="text-sm text-th-fg-muted mb-5">{children}</div>
+        <div className="text-sm lg:text-base text-th-fg-muted mb-5">{children}</div>
         <div className="flex items-center justify-center gap-3">{actions}</div>
       </div>
     </div>
@@ -851,7 +851,7 @@ function Garage({ user }: { user: ThUser }) {
 
         <button
           onClick={back}
-          className="hidden lg:flex items-center gap-2 text-th-fg-muted hover:text-th-fg text-sm font-semibold mb-6 transition-colors duration-200 group"
+          className="hidden lg:flex items-center gap-2 text-th-fg-muted hover:text-th-fg text-sm lg:text-base font-semibold mb-6 transition-colors duration-200 group"
         >
           <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform duration-200" />
           Geri
@@ -864,12 +864,12 @@ function Garage({ user }: { user: ThUser }) {
             </div>
             <div>
               <h1 className="text-xl font-black text-th-fg">Araçlarım</h1>
-              <p className="text-xs text-th-fg-muted">Garajını yönet</p>
+              <p className="text-xs lg:text-sm text-th-fg-muted">Garajını yönet</p>
             </div>
           </div>
           <button
             onClick={openAddModal}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-brand-500 hover:bg-brand-600 text-surface-900 font-bold text-sm transition-all duration-200 shadow-glow-sm hover:-translate-y-0.5"
+            className="flex items-center gap-2 px-4 py-2.5 rounded-full bg-brand-500 hover:bg-brand-600 text-surface-900 font-bold text-sm lg:text-base transition-all duration-200 shadow-glow-sm hover:-translate-y-0.5"
           >
             <Plus className="w-4 h-4" />
             Araç Ekle
@@ -878,7 +878,7 @@ function Garage({ user }: { user: ThUser }) {
 
         {/* List */}
         {loading || !drawn ? (
-          <div role="status" className="flex flex-col items-center justify-center gap-4 py-24 text-sm font-semibold text-th-fg-sub">
+          <div role="status" className="flex flex-col items-center justify-center gap-4 py-24 text-sm lg:text-base font-semibold text-th-fg-sub">
             <Loader2 aria-hidden className="h-9 w-9 animate-spin text-brand-500" />
             Yükleniyor...
           </div>
@@ -888,7 +888,7 @@ function Garage({ user }: { user: ThUser }) {
               <Car className="w-8 h-8 text-brand-500/60" />
             </div>
             <h3 className="text-base font-bold text-th-fg mb-2">Henüz araç eklenmemiş</h3>
-            <p className="text-sm text-th-fg-muted">Sağ üstteki Araç Ekle butonuna basarak garajınıza ilk aracınızı ekleyin</p>
+            <p className="text-sm lg:text-base text-th-fg-muted">Sağ üstteki Araç Ekle butonuna basarak garajınıza ilk aracınızı ekleyin</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-start">
@@ -905,7 +905,7 @@ function Garage({ user }: { user: ThUser }) {
                   ) : (
                     <Car className="w-10 h-10 text-th-fg-muted/40" />
                   )}
-                  <span className="absolute bottom-2 left-2 bg-white text-surface-900 border border-black/10 px-3 py-1 rounded-lg font-mono font-bold text-xs tracking-widest shadow">
+                  <span className="absolute bottom-2 left-2 bg-white text-surface-900 border border-black/10 px-3 py-1 rounded-lg font-mono font-bold text-xs lg:text-sm tracking-widest shadow">
                     {v.plate}
                   </span>
                   <div className="absolute top-2 right-2 flex items-center gap-2">
@@ -932,7 +932,7 @@ function Garage({ user }: { user: ThUser }) {
                   <div className="flex items-start justify-between gap-2 mb-2">
                     <div className="min-w-0">
                       <h3 className="text-base font-bold text-th-fg truncate">{v.make} {v.model}</h3>
-                      <p className="text-xs text-th-fg-muted">{v.year} Model</p>
+                      <p className="text-xs lg:text-sm text-th-fg-muted">{v.year} Model</p>
                     </div>
                     {verification && (
                       <span className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold flex-shrink-0 ${v.isVerified ? 'bg-emerald-500/10 text-emerald-500' : 'bg-red-500/10 text-red-500'}`}>
@@ -941,7 +941,7 @@ function Garage({ user }: { user: ThUser }) {
                       </span>
                     )}
                   </div>
-                  <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 rounded-[10px] bg-th-overlay/5 p-2.5 text-xs text-th-fg-sub">
+                  <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 rounded-[10px] bg-th-overlay/5 p-2.5 text-xs lg:text-sm text-th-fg-sub">
                     <div><dt className="sr-only">Kilometre</dt><dd className="flex items-center gap-1.5"><Gauge aria-hidden className={detailIcon} />{v.mileage ? v.mileage.toLocaleString('tr-TR') : '0'} km</dd></div>
                     <div><dt className="sr-only">Yakıt türü</dt><dd className="flex items-center gap-1.5"><Fuel aria-hidden className={detailIcon} />{v.fuelType || '-'}</dd></div>
                     <div><dt className="sr-only">Muayene tarihi</dt><dd className="flex items-center gap-1.5"><CalendarCheck aria-hidden className={detailIcon} />{trDate(v.inspectionDate)}</dd></div>
@@ -951,7 +951,7 @@ function Garage({ user }: { user: ThUser }) {
                   {verification && !v.isVerified && (
                     <button
                       onClick={e => { e.stopPropagation(); openRegistration({ id: v.id, name: `${v.make} ${v.model}`, temporary: false }) }}
-                      className="mt-3 w-full flex items-center gap-1.5 px-3 py-2 rounded-xl bg-brand-500/10 text-brand-600 text-xs font-bold hover:bg-brand-500/20 transition-all duration-200"
+                      className="mt-3 w-full flex items-center gap-1.5 px-3 py-2 rounded-xl bg-brand-500/10 text-brand-600 text-xs lg:text-sm font-bold hover:bg-brand-500/20 transition-all duration-200"
                     >
                       <ShieldCheck className="w-3.5 h-3.5" />
                       <span className="flex-1 text-left">Aracı Doğrula</span>
@@ -997,12 +997,12 @@ function Garage({ user }: { user: ThUser }) {
               {quickAdd && (
                 <div>
                   <h4 className="text-xl font-bold text-th-fg">Aracınızı Ekleyin</h4>
-                  <p className="mt-1 text-sm text-th-fg-muted">Size özel bakım hatırlatmaları ve servis önerileri almak için aracınızın bilgilerini girin.</p>
+                  <p className="mt-1 text-sm lg:text-base text-th-fg-muted">Size özel bakım hatırlatmaları ve servis önerileri almak için aracınızın bilgilerini girin.</p>
                 </div>
               )}
 
               {formError && !quickAdd && (
-                <div role="alert" className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-red-500/10 border border-red-500/20 text-red-500 text-sm font-semibold">
+                <div role="alert" className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-red-500/10 border border-red-500/20 text-red-500 text-sm lg:text-base font-semibold">
                   <AlertCircle className="w-4 h-4 flex-shrink-0" />
                   {formError}
                 </div>
@@ -1015,7 +1015,7 @@ function Garage({ user }: { user: ThUser }) {
                   type="button"
                   aria-haspopup="dialog"
                   onClick={() => setPhotoSheet(true)}
-                  className="relative w-full h-36 rounded-xl border border-dashed border-th-border/30 bg-th-bg/60 flex flex-col items-center justify-center gap-2 text-th-fg-muted text-sm overflow-hidden"
+                  className="relative w-full h-36 rounded-xl border border-dashed border-th-border/30 bg-th-bg/60 flex flex-col items-center justify-center gap-2 text-th-fg-muted text-sm lg:text-base overflow-hidden"
                 >
                   {imagePreview ? (
                     <>
@@ -1041,7 +1041,7 @@ function Garage({ user }: { user: ThUser }) {
                   ? <label htmlFor="arac-marka" className={labelCls}>Marka *</label>
                   : <span className={labelCls}>Marka &amp; Model</span>}
                 {brandsError && (
-                  <div role="alert" className="flex items-center justify-between px-3 py-2 rounded-xl bg-red-500/10 text-sm text-red-500">
+                  <div role="alert" className="flex items-center justify-between px-3 py-2 rounded-xl bg-red-500/10 text-sm lg:text-base text-red-500">
                     <span>Markalar yüklenemedi.</span>
                     <button type="button" onClick={loadBrands} className="font-semibold underline">Tekrar dene</button>
                   </div>
@@ -1084,9 +1084,9 @@ function Garage({ user }: { user: ThUser }) {
               {/* Plate */}
               <div className={quickAdd ? undefined : sectionCls}>
                 <div className="flex items-center justify-between mb-2">
-                  <label htmlFor="arac-plaka" className="text-xs font-semibold text-th-fg-sub uppercase tracking-wide">{quickAdd ? 'Plaka *' : 'Plaka Bilgisi'}</label>
+                  <label htmlFor="arac-plaka" className="text-xs lg:text-sm font-semibold text-th-fg-sub uppercase tracking-wide">{quickAdd ? 'Plaka *' : 'Plaka Bilgisi'}</label>
                   {!editing && !quickAdd && (
-                    <label className="flex items-center gap-2 text-[13px] text-th-fg-muted cursor-pointer">
+                    <label className="flex items-center gap-2 text-[13px] lg:text-[15px] text-th-fg-muted cursor-pointer">
                       <input
                         type="checkbox"
                         checked={form.isForeign}
@@ -1123,7 +1123,7 @@ function Garage({ user }: { user: ThUser }) {
                   aria-invalid={!!plateError}
                   className={`${inputCls} font-mono tracking-widest ${plateError ? '!border-red-500' : ''}`}
                 />
-                {plateError && <p className="mt-1 text-xs font-semibold text-red-500">{plateError}</p>}
+                {plateError && <p className="mt-1 text-xs lg:text-sm font-semibold text-red-500">{plateError}</p>}
               </div>
 
               {/* Mileage + inspection date */}
@@ -1139,7 +1139,7 @@ function Garage({ user }: { user: ThUser }) {
                     aria-invalid={!!kmHint}
                     className={`${inputCls} ${kmHint ? '!border-red-500' : ''}`}
                   />
-                  {kmHint && <p className="mt-1 text-xs font-semibold text-red-500">{kmHint}</p>}
+                  {kmHint && <p className="mt-1 text-xs lg:text-sm font-semibold text-red-500">{kmHint}</p>}
                 </div>
                 {quickAdd ? (
                   <div>
@@ -1215,7 +1215,7 @@ function Garage({ user }: { user: ThUser }) {
                       role="radio"
                       aria-checked={form.fuelType === f}
                       onClick={() => setForm(prev => ({ ...prev, fuelType: f }))}
-                      className={`px-3 py-2 rounded-full border text-sm font-semibold transition-all duration-200 ${form.fuelType === f ? 'bg-brand-500 border-brand-500 text-surface-900' : 'border-th-border/20 text-th-fg-sub hover:border-brand-500/40'}`}
+                      className={`px-3 py-2 rounded-full border text-sm lg:text-base font-semibold transition-all duration-200 ${form.fuelType === f ? 'bg-brand-500 border-brand-500 text-surface-900' : 'border-th-border/20 text-th-fg-sub hover:border-brand-500/40'}`}
                     >
                       {f}
                     </button>
@@ -1227,7 +1227,7 @@ function Garage({ user }: { user: ThUser }) {
             {quickAdd ? (
               <div className="flex flex-col gap-3 p-5 bg-th-overlay/[0.02] border-t border-th-border/[0.06] rounded-b-2xl">
                 {formError && (
-                  <div role="alert" className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-red-500/10 border border-red-500/20 text-red-500 text-sm font-semibold">
+                  <div role="alert" className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-red-500/10 border border-red-500/20 text-red-500 text-sm lg:text-base font-semibold">
                     <AlertCircle className="w-4 h-4 flex-shrink-0" />
                     {formError}
                   </div>
@@ -1235,11 +1235,11 @@ function Garage({ user }: { user: ThUser }) {
                 <button onClick={handleSubmit} disabled={submitting || !!plateError} className={`${primaryBtn} w-full`}>
                   {submitting ? 'Kaydediliyor...' : 'Kaydet ve Devam Et'}
                 </button>
-                <button type="button" onClick={leaveAddModal} disabled={submitting} className="w-full py-2 text-sm font-semibold text-th-fg-muted hover:text-th-fg transition-all duration-200 disabled:opacity-50">Şimdilik Atla</button>
+                <button type="button" onClick={leaveAddModal} disabled={submitting} className="w-full py-2 text-sm lg:text-base font-semibold text-th-fg-muted hover:text-th-fg transition-all duration-200 disabled:opacity-50">Şimdilik Atla</button>
               </div>
             ) : (
               <div className="px-5 pb-6 pt-1">
-                <button onClick={handleSubmit} disabled={submitting || !!plateError} className={`${mobileButton} w-full gap-2`}>
+                <button onClick={handleSubmit} disabled={submitting || !!plateError} className={`${mobileButton} w-full gap-2 lg:min-h-12 lg:px-5 lg:text-base`}>
                   <Check aria-hidden className="h-4 w-4" />
                   {submitting ? 'Kaydediliyor...' : editing ? 'Kaydet' : 'Ekle'}
                 </button>
@@ -1294,28 +1294,28 @@ function Garage({ user }: { user: ThUser }) {
       {preference && (
         <Dialog title="Kişiselleştirilmiş Deneyim" actions={
           <div className="grid w-full gap-3 text-left">
-            <button className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-left disabled:opacity-50" disabled={submitting} onClick={() => selectPreference(true)}>
+            <button className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-left disabled:opacity-50 lg:p-5" disabled={submitting} onClick={() => selectPreference(true)}>
               <span className="flex items-center gap-3">
                 <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-500 text-white"><ListFilter className="h-5 w-5" /></span>
                 <span className="flex-1">
-                  <span className="block text-sm font-bold text-th-fg">Sadece Aracıma Özel</span>
-                  <span className="block text-xs font-semibold text-emerald-600">Önerilen</span>
+                  <span className="block text-sm lg:text-base font-bold text-th-fg">Sadece Aracıma Özel</span>
+                  <span className="block text-xs lg:text-sm font-semibold text-emerald-600">Önerilen</span>
                 </span>
                 <CheckCircle aria-hidden className="h-5 w-5 shrink-0 text-emerald-500" />
               </span>
-              <span className="mt-2 block text-xs text-th-fg-sub">Sadece {preference.name} aracınıza hizmet veren servisler ve kampanyalar gösterilir</span>
-              <span className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-th-fg-sub">
+              <span className="mt-2 block text-xs lg:text-sm text-th-fg-sub">Sadece {preference.name} aracınıza hizmet veren servisler ve kampanyalar gösterilir</span>
+              <span className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs lg:text-sm text-th-fg-sub">
                 {['İlgili içerik', 'Hızlı arama', 'Özel kampanyalar'].map(benefit => (
                   <span key={benefit} className="flex items-center gap-1"><Check aria-hidden className="h-3.5 w-3.5 text-emerald-500" />{benefit}</span>
                 ))}
               </span>
             </button>
-            <button className="rounded-2xl border border-th-border/10 bg-th-overlay/[0.03] p-4 text-left disabled:opacity-50" disabled={submitting} onClick={() => selectPreference(false)}>
+            <button className="rounded-2xl border border-th-border/10 bg-th-overlay/[0.03] p-4 text-left disabled:opacity-50 lg:p-5" disabled={submitting} onClick={() => selectPreference(false)}>
               <span className="flex items-center gap-3">
                 <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gray-500 text-white"><LayoutGrid className="h-5 w-5" /></span>
-                <span className="text-sm font-bold text-th-fg">Tüm İçerikler</span>
+                <span className="text-sm lg:text-base font-bold text-th-fg">Tüm İçerikler</span>
               </span>
-              <span className="mt-2 block text-xs text-th-fg-sub">Tüm servisler ve kampanyalar gösterilir</span>
+              <span className="mt-2 block text-xs lg:text-sm text-th-fg-sub">Tüm servisler ve kampanyalar gösterilir</span>
             </button>
           </div>
         }>
@@ -1370,7 +1370,7 @@ function Garage({ user }: { user: ThUser }) {
             </div>
             {registrationDone ? (
               <>
-                <p className="p-5 text-sm text-th-fg-sub">{TEXT.registrationDone}</p>
+                <p className="p-5 text-sm lg:text-base text-th-fg-sub">{TEXT.registrationDone}</p>
                 <div className="flex justify-end p-5 border-t border-th-border/[0.06]">
                   <button onClick={closeRegistration} className={primaryBtn}>Tamam</button>
                 </div>
@@ -1378,8 +1378,8 @@ function Garage({ user }: { user: ThUser }) {
             ) : (
               <>
                 <div className="p-5 space-y-4">
-                  <p className="text-sm text-th-fg-sub">{registrationInfo(registration.name)}</p>
-                  <p className="flex items-start gap-2 px-3 py-2.5 rounded-xl bg-brand-500/10 text-sm text-th-fg-sub">
+                  <p className="text-sm lg:text-base text-th-fg-sub">{registrationInfo(registration.name)}</p>
+                  <p className="flex items-start gap-2 px-3 py-2.5 rounded-xl bg-brand-500/10 text-sm lg:text-base text-th-fg-sub">
                     <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0 text-brand-600" />
                     {TEXT.registrationHint}
                   </p>
@@ -1394,11 +1394,11 @@ function Garage({ user }: { user: ThUser }) {
                   ) : (
                     <button type="button" aria-haspopup="dialog" onClick={() => setRegistrationSheet(true)} className="w-full h-40 rounded-xl border border-dashed border-th-border/30 flex flex-col items-center justify-center gap-1 text-th-fg-muted">
                       <Camera className="w-8 h-8" />
-                      <span className="text-sm font-semibold">Ruhsat Fotoğrafı Ekle</span>
-                      <span className="text-xs">Kameradan çek veya galeriden seç</span>
+                      <span className="text-sm lg:text-base font-semibold">Ruhsat Fotoğrafı Ekle</span>
+                      <span className="text-xs lg:text-sm">Kameradan çek veya galeriden seç</span>
                     </button>
                   )}
-                  {registrationError && <p role="alert" className="text-sm font-semibold text-red-500">{registrationError}</p>}
+                  {registrationError && <p role="alert" className="text-sm lg:text-base font-semibold text-red-500">{registrationError}</p>}
                 </div>
                 <div className="flex items-center justify-end gap-3 p-5 border-t border-th-border/[0.06]">
                   <button onClick={closeRegistration} disabled={uploading} className={cancelBtn}>Daha Sonra</button>

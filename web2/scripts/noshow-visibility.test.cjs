@@ -403,11 +403,11 @@ test('the card badge and the list row read the words of the mobile status badge,
 test('the customer card with several dates: a filled star opens the first date and each next one gets an "Alternatif" chip without a number (CarWashMyAppointments 4167-4174, 7443, 7455-7462); the star takes the tone of the status (4172-4174, getStatusTone 3049-3052)',()=>{
   // The fill is the tone of the status, set inline (no class of the web has it): "Beklemede" #E88D2A, "Tarih Belirlendi" #3B82F6.
   const icon=tone=>'<svg data-icon="star" aria-hidden="true" class="size-3.5 shrink-0 fill-current" style="color:'+tone+'"></svg>'
-  const chip='<span class="rounded bg-th-overlay/10 px-1.5 text-xs font-bold text-th-fg-sub">Alternatif</span>'
+  const chip='<span class="rounded bg-th-overlay/10 px-1.5 text-xs lg:text-sm font-bold text-th-fg-sub">Alternatif</span>'
   const line='<p class="flex items-center gap-1.5">'
   const first='21.12.2026 · 10:00-11:00', second='22.12.2026 · 14:00-15:00'
   const slots=[pending.primary,{date:'2026-12-22',timeSlot:'14:00-15:00'}]
-  const box='<div class="w-full rounded-xl border border-th-border/20 p-3">'
+  const box='<div class="w-full rounded-xl border border-th-border/20 p-3 lg:p-4">'
   const lines=tone=>line+icon(tone)+'<span class="sr-only">Tercihiniz · </span>'+first+'</p>'+line+chip+second+'</p>'
   // Beklemede (7443): the choices stay on the card while the request waits; the star comes before the first word, the chip before the second.
   const waiting=card({...pending,slots}).html

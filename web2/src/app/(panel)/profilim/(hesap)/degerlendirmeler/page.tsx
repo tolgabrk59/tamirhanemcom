@@ -56,10 +56,10 @@ function ServiceHead({ name, location, image, date, children }: { name: string; 
       <AccountPhoto src={image} icon={CarFront} className="size-[42px]" />
       <div className="flex-1 min-w-0">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm font-bold text-th-fg truncate">{name || 'Servis Adı'}</h3>
+          <h3 className="text-sm lg:text-base font-bold text-th-fg truncate">{name || 'Servis Adı'}</h3>
           <div className="flex-shrink-0">{children}</div>
         </div>
-        {location && <p className="text-xs font-medium text-th-fg-sub truncate">{location}</p>}
+        {location && <p className="text-xs lg:text-sm font-medium text-th-fg-sub truncate">{location}</p>}
         <p className="flex items-center gap-1 text-[11px] text-th-fg-sub mt-0.5">
           <Clock className="w-3 h-3" />
           {ratingDate(date)}
@@ -154,12 +154,12 @@ function Ratings({ accountId }: { accountId: number }) {
         {error ? (
           <div role="alert" className="glass-card rounded-2xl p-8 text-center border border-th-border/[0.06]">
             <h3 className="text-base font-bold text-th-fg mb-2">Bir Hata Oluştu</h3>
-            <p className="text-sm text-th-fg-muted mb-4">{error}</p>
-            <button onClick={refresh} className="min-h-11 px-4 py-2 rounded-xl bg-brand-500 text-surface-900 font-bold text-sm">Tekrar Dene</button>
+            <p className="text-sm lg:text-base text-th-fg-muted mb-4">{error}</p>
+            <button onClick={refresh} className="min-h-11 lg:min-h-12 px-4 py-2 rounded-xl bg-brand-500 text-surface-900 font-bold text-sm lg:text-base lg:px-5">Tekrar Dene</button>
           </div>
         ) : loading && !reviews.length && !likes.length ? (
           <div className="space-y-4">
-            <p role="status" className="text-sm text-th-fg-muted">Veriler Yükleniyor...</p>
+            <p role="status" className="text-sm lg:text-base text-th-fg-muted">Veriler Yükleniyor...</p>
             {[1, 2].map(i => <div key={i} className="h-36 rounded-2xl bg-th-overlay/5 animate-pulse" />)}
           </div>
         ) : (
@@ -176,13 +176,13 @@ function Ratings({ accountId }: { accountId: number }) {
                   { icon: Heart, tone: 'text-red-500 fill-red-500', value: likes.length, label: 'Beğeni' },
                 ]}
               >
-                <p className="mb-2.5 text-sm font-bold text-amber-500">Görüntüle</p>
+                <p className="mb-2.5 text-sm lg:text-base font-bold text-amber-500">Görüntüle</p>
                 <div role="tablist" aria-label="Görüntüle" className="grid grid-cols-2 gap-3">
                   <button
                     role="tab"
                     aria-selected={tab === 'ratings'}
                     onClick={() => setTab('ratings')}
-                    className={`flex min-h-12 items-center justify-center gap-1.5 rounded-[14px] px-1 text-xs font-semibold transition-colors ${tab === 'ratings' ? 'bg-gradient-to-b from-mobile-brand-light to-mobile-brand font-bold text-mobile-text' : 'bg-black/[0.04] text-th-fg-sub dark:bg-th-overlay/10'}`}
+                    className={`flex min-h-12 items-center justify-center gap-1.5 rounded-[14px] px-1 text-xs lg:text-sm font-semibold transition-colors ${tab === 'ratings' ? 'bg-gradient-to-b from-mobile-brand-light to-mobile-brand font-bold text-mobile-text' : 'bg-black/[0.04] text-th-fg-sub dark:bg-th-overlay/10'}`}
                   >
                     <Star aria-hidden className="w-4 h-4 shrink-0 fill-current" />
                     Değerlendirme ({reviews.length})
@@ -191,7 +191,7 @@ function Ratings({ accountId }: { accountId: number }) {
                     role="tab"
                     aria-selected={tab === 'likes'}
                     onClick={() => setTab('likes')}
-                    className={`flex min-h-12 items-center justify-center gap-1.5 rounded-[14px] px-1 text-xs font-semibold transition-colors ${tab === 'likes' ? 'bg-gradient-to-b from-red-500 to-red-600 font-bold text-white' : 'bg-black/[0.04] text-th-fg-sub dark:bg-th-overlay/10'}`}
+                    className={`flex min-h-12 items-center justify-center gap-1.5 rounded-[14px] px-1 text-xs lg:text-sm font-semibold transition-colors ${tab === 'likes' ? 'bg-gradient-to-b from-red-500 to-red-600 font-bold text-white' : 'bg-black/[0.04] text-th-fg-sub dark:bg-th-overlay/10'}`}
                   >
                     <Heart aria-hidden className="w-4 h-4 shrink-0 fill-current" />
                     Beğeni ({likes.length})
@@ -207,8 +207,8 @@ function Ratings({ accountId }: { accountId: number }) {
                   <div className="w-16 h-16 rounded-full bg-brand-500/10 flex items-center justify-center mx-auto mb-3">
                     {tab === 'ratings' ? <Star className="w-10 h-10 text-brand-500" /> : <Heart className="w-10 h-10 text-red-500" />}
                   </div>
-                  <h2 className="text-[15px] font-bold text-th-fg mb-1">{empty.title}</h2>
-                  <p className="text-xs text-th-fg-sub">{empty.subtitle}</p>
+                  <h2 className="text-[15px] lg:text-base font-bold text-th-fg mb-1">{empty.title}</h2>
+                  <p className="text-xs lg:text-sm text-th-fg-sub">{empty.subtitle}</p>
                 </div>
               ) : (
                 <ListSection title={tab === 'ratings' ? 'Değerlendirmeler' : 'Beğeniler'}>
@@ -231,7 +231,7 @@ function Ratings({ accountId }: { accountId: number }) {
                               <span aria-hidden className="flex size-4 items-center justify-center rounded-full bg-emerald-500/15"><MessageSquareText className="size-3" /></span>
                               Yorum
                             </div>
-                            <p className="break-words rounded-[5px] border border-brand-500/15 bg-white p-2 text-xs font-medium leading-relaxed text-th-fg dark:bg-th-bg">&quot;{r.comment}&quot;</p>
+                            <p className="break-words rounded-[5px] border border-brand-500/15 bg-white p-2 text-xs lg:text-sm font-medium leading-relaxed text-th-fg dark:bg-th-bg">&quot;{r.comment}&quot;</p>
                           </div>
                         )}
                       </article>
