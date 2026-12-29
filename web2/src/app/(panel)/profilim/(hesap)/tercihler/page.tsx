@@ -2,13 +2,14 @@
 import { useStoredServiceType } from '@/components/ServiceMode'
 import { refreshBadge } from '@/lib/notification-badge'
 import { BrowserPush } from "@/components/BrowserPush"
+import { PermissionRows, phoneSwitch, switchCls } from '@/components/shared/PermissionRows'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { LucideIcon } from '@/components/icons'
 import {
   MciBellOff, MciBellRing, MciCalendarClock, MciCarClock, MciCarWrench, MciCashCheck, MciChevronDown, MciChevronUp, MciCogCounterclockwise, MciTagHeart,
   MciTuneVertical,
 } from '@/components/icons/mobil'
-import { api, token, useAccount, panel } from '@/lib/mobil'
+import { api, login, mobileButton, panel, token, useAccount } from '@/lib/mobil'
 import AccountPage from '@/components/account/AccountPage'
 import { Loader } from '@/components/shared/Loader'
 import {
@@ -17,9 +18,6 @@ import {
 } from '@/lib/prefsRules'
 
 const PATH = 'notifications/preferences'
-// Below lg the checkbox is drawn as the app's switch; from lg it stays the browser's checkbox.
-const phoneSwitch = "max-lg:relative max-lg:h-[26px] max-lg:w-11 max-lg:cursor-pointer max-lg:appearance-none max-lg:rounded-full max-lg:bg-gray-400 max-lg:transition-colors max-lg:before:absolute max-lg:before:left-0.5 max-lg:before:top-0.5 max-lg:before:size-[22px] max-lg:before:rounded-full max-lg:before:bg-white max-lg:before:shadow max-lg:before:transition-transform max-lg:before:content-[''] max-lg:checked:before:translate-x-[18px] motion-reduce:before:transition-none"
-const switchCls = 'w-5 h-5 shrink-0 accent-[#FFC507] max-lg:checked:bg-[#FFC507] ' + phoneSwitch
 // mobile NotificationSettings.tsx:93,105,117,128,138,169.
 const CATEGORY_ICONS: Record<string, LucideIcon> = {
   appointments: MciCalendarClock,
@@ -31,9 +29,27 @@ const CATEGORY_ICONS: Record<string, LucideIcon> = {
 }
 
 export default function Preferences() {
-  const { account } = useAccount()
-  if (!account) return null
+  const { account, checking } = useAccount()
+  // Guests reach the two device permissions too; the notification categories need an account.
+  if (checking) return null
+  if (!account) return <DevicePermissions />
   return <PreferenceForm key={account.id} account={account} />
+}
+
+function DevicePermissions() {
+  return (
+    <AccountPage title="Bildirim Ayarları" subtitle="Bu cihazdaki izinler">
+      <section className={panel}>
+        <h2 className="font-bold max-lg:!text-base">Bu cihazdaki izinler</h2>
+        <p className="text-sm text-th-fg-sub">Bildirim kategorileri için giriş yapın.</p>
+        <button type="button" className={mobileButton} onClick={login}>Giriş Yap</button>
+      </section>
+      <section className={panel}>
+        <h2 className="font-bold max-lg:!text-base">İzinler</h2>
+        <PermissionRows id={null} />
+      </section>
+    </AccountPage>
+  )
 }
 
 function PreferenceForm({account}: {account: NonNullable<ReturnType<typeof useAccount>['account']>}) {
@@ -125,6 +141,10 @@ function PreferenceForm({account}: {account: NonNullable<ReturnType<typeof useAc
 
   return (
     <AccountPage title="Bildirim Ayarları" subtitle={subtitle}>
+      <section className={panel}>
+        <h2 className="font-bold max-lg:!text-base">İzinler</h2>
+        <PermissionRows id={account.id} jwt={session} />
+      </section>
       {account && <BrowserPush key={account.id} id={account.id} />}
       {msg && <p role="status">{msg}</p>}
       {/* mobile 279-355: the master card is a golden gradient with a bell that swings when the switch changes (grey when off).

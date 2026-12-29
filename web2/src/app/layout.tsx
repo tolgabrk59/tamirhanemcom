@@ -3,7 +3,7 @@ import SessionGates from '@/components/SessionGates'
 import type { Metadata, Viewport } from 'next'
 import { Inter, Plus_Jakarta_Sans } from 'next/font/google'
 import './globals.css'
-import { IntroModal } from '@/components/layout/ClientChrome'
+import { IntroModal, PermissionModal } from '@/components/layout/ClientChrome'
 import AuthHost from '@/components/layout/AuthHost'
 import ThemeProvider from '@/components/providers/ThemeProvider'
 
@@ -100,6 +100,7 @@ export default function RootLayout({
           <div className="noise-overlay" aria-hidden="true" />
           <AuthHost />
           <IntroModal />
+          <PermissionModal />
           <PushSession />
           <SessionGates>{children}</SessionGates>
         </ThemeProvider>

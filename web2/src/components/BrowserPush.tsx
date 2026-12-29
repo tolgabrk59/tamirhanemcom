@@ -2,16 +2,7 @@
 import {useEffect,useState} from 'react'
 import { MciBellRing, MciCheckCircle } from '@/components/icons/mobil'
 import {api,mobileButton,panel,token} from '@/lib/mobil'
-
-const ownerKey='th-browser-push-owner'
-function supported(){
-  return window.isSecureContext && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
-}
-async function current(){
-  const registration=await navigator.serviceWorker.getRegistration('/')
-  if(!registration?.active?.scriptURL.endsWith('/th-push.js'))return null
-  return registration.pushManager.getSubscription()
-}
+import {currentSubscription as current,ownerKey,pushSupported as supported,subscribeDevice,unsubscribeDevice} from '@/lib/devicePermissions'
 export function PushSession(){
   useEffect(()=>{
     const receive = (event: MessageEvent) => {
@@ -24,8 +15,17 @@ export function PushSession(){
       const old=previous
       previous=token()
       const owner=localStorage.getItem(ownerKey)
-      if(!owner||!supported())return
+      if(!supported())return
       const user=JSON.parse(localStorage.getItem('th_user')||'{}')
+      if(!owner){
+        // A guest subscription of this device is claimed by the account signing in: the same record, now with its session.
+        if(!previous||!user?.id)return
+        const sub=await current()
+        if(!sub)return
+        const result=await api('browser-push/subscribe','POST',sub.toJSON(),previous).catch(()=>null)
+        if(result?.ok&&token()===previous)localStorage.setItem(ownerKey,String(user.id))
+        return
+      }
       if(previous && owner===String(user?.id))return
       localStorage.removeItem(ownerKey)
       const sub=await current()
@@ -73,6 +73,12 @@ export function BrowserPush({id,onSubscription,tag}:{id:number;onSubscription?:(
     init().catch(()=>{if(active)setMessage('Bildirim servisine ulaşılamadı.')})
     return ()=>{active=false}
   },[id,retry,onSubscription])
+  useEffect(()=>{
+    // The Profilim → Tercihler rows switch the same subscription; read it again.
+    const sync=()=>setRetry(v=>v+1)
+    window.addEventListener('th-push-change',sync)
+    return ()=>window.removeEventListener('th-push-change',sync)
+  },[])
   async function toggle(){
     if(busy)return
     const jwt=token()
@@ -80,36 +86,21 @@ export function BrowserPush({id,onSubscription,tag}:{id:number;onSubscription?:(
     setMessage('')
     try {
       if(enabled){
-        const sub=await current()
-        if(sub){
-          const data=sub.toJSON()
-          if(!await sub.unsubscribe()&&await current())throw Error('Abonelik kapatılamadı.')
-          await api('browser-push/remove','POST',data,jwt).catch(()=>{})
-        }
-        localStorage.removeItem(ownerKey)
+        await unsubscribeDevice(jwt)
         setEnabled(false)
         onSubscription?.(false)
         return
       }
-      if(await Notification.requestPermission()!=='granted'){
+      const result=await subscribeDevice(id,key,jwt)
+      if(result==='denied'){
         setMessage('Bildirim izni verilmedi. Tarayıcının site ayarlarından izin verebilirsiniz.')
         return
       }
-      await navigator.serviceWorker.register('/th-push.js',{scope:'/'})
-      const reg=await navigator.serviceWorker.ready
-      const old=await reg.pushManager.getSubscription()
-      if(old&&localStorage.getItem(ownerKey)!==String(id))await old.unsubscribe()
-      const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/').padEnd(Math.ceil(key.length/4)*4,'=')),c=>c.charCodeAt(0))})
-      try {
-        if(!jwt||jwt!==token())throw Error('Oturum değişti.')
-        const result=await api('browser-push/subscribe','POST',sub.toJSON(),jwt)
-        if(!result.ok||jwt!==token())throw Error('Abonelik doğrulanamadı.')
-        localStorage.setItem(ownerKey,String(id))
-        setEnabled(true)
-        onSubscription?.(true)
-      } catch(e){await sub.unsubscribe();throw e}
+      if(result!=='subscribed')throw Error('Abonelik doğrulanamadı.')
+      setEnabled(true)
+      onSubscription?.(true)
     } catch {setMessage('Bildirim ayarı değiştirilemedi. Tekrar deneyin.')}
-    finally {setBusy(false)}
+    finally {setBusy(false);window.dispatchEvent(new Event('th-push-change'))}
   }
   const retryButton=message==='Bildirim servisine ulaşılamadı.'&&<button type="button" className="min-h-11 underline" onClick={()=>{setMessage('');setRetry(v=>v+1)}}>Tekrar dene</button>
   if(onSubscription)return <div data-suggestion="bildirim" className="flex flex-wrap items-center gap-3 border-t border-th-border/10 pt-3">

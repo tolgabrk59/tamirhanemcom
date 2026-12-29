@@ -12,6 +12,7 @@ import {
 } from '@/lib/homeRules'
 import { useWashRewards } from '@/lib/useWashRewards'
 import { useRoadDistances } from '@/lib/useRoadDistances'
+import { locationEnabled, setStoredPoint } from '@/lib/devicePermissions'
 import { RegionAlert } from './MobileExtras'
 import { FavoritesTrigger } from '../profilim/favoriler/FavoritePanel'
 import { ConnectionError, GuestBanner, HomeSearch, LiveAppointment, LoyaltyBubble, ReferralCard, WeatherCard, useSignedIn, type RoundData } from './HomeCards'
@@ -130,14 +131,18 @@ function WashHome({ account, signedIn }: {
   }, [showError, failures, load])
 
   // Location is read silently only when the browser already allows it; otherwise the visitor asks for it.
+  // With the location preference off (Profilim → Tercihler) nothing is read; the point is shared with the other lists.
   const locate = useCallback((asked: boolean) => {
+    if (!locationEnabled()) return
     if (!navigator.geolocation) {
       if (asked) setLocationNote('Tarayıcınız konum paylaşımını desteklemiyor.')
       return
     }
     navigator.geolocation.getCurrentPosition(
       (p) => {
-        setLocation({ latitude: p.coords.latitude, longitude: p.coords.longitude })
+        const next = { latitude: p.coords.latitude, longitude: p.coords.longitude }
+        setLocation(next)
+        setStoredPoint(next)
         setLocationNote('')
       },
       () => {
