@@ -5,6 +5,9 @@
 // 728-885, 1441-1511: one field each, the shown value changed only after the backend's 200), the dialogs, light and
 // dark, 390/820/1366. Every /api call is
 // answered here; nothing leaves 127.0.0.1. `node scripts/past-offers.browser.cjs` boots the existing production build.
+// Since 5702afb (2026-12-28) the card carries the mobile palette below lg (PastOfferCard's max-lg classes): the
+// avatar badge is the app's MciCheckDecagram (the mobile icons carry only "lucide", no icon-name class) and "Not Ekle"
+// is blue there; from lg on, and for "Yeniden Al", the inks are as before. The page title takes the phone bar's #4A4A4A.
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
@@ -102,8 +105,10 @@ module.exports = async function run(browser, origin, width) {
     }
     return color
   }
-  const themeColors = async note => {
-    for (const [name, want] of [['Yeniden Al', 'rgb(53, 53, 53)'], ['Not Ekle', note]])
+// The ink of "Not Ekle" for this width and theme: the panel's (--th-fg) from lg on, the mobile blue below.
+const noteInk = dark => width >= 1024 ? (dark ? 'rgb(248, 250, 252)' : 'rgb(90, 90, 90)') : (dark ? 'rgb(147, 197, 253)' : 'rgb(29, 78, 216)')
+const themeColors = async dark => {
+  for (const [name, want] of [['Yeniden Al', 'rgb(53, 53, 53)'], ['Not Ekle', noteInk(dark)]])
       assert.equal(await settledColor(card(501), name, want), want, name + ' color')
   }
   const t0 = Date.now()
@@ -132,7 +137,7 @@ module.exports = async function run(browser, origin, width) {
       assert.equal(await main.locator('[data-offer-card][role="button"]').count(), 0)
       assert.equal(await page.getByRole('dialog').count(), 0)
       assert.equal(await card(501).getByText('M', { exact: true }).count(), 1, 'service initial')
-      assert.equal(await card(501).locator('svg.lucide-badge-check').count(), 1, 'badge on the avatar')
+  assert.equal(await card(501).locator('span.rounded-full.bg-th-bg > svg.lucide').count(), 1, 'badge on the avatar')
       assert.equal(await card(501).getByText('Model Yılı Belirtilmemiş').count(), 0, 'no car, no car section')
     })
     await check('picture, model year fallback, plate, service rating and the rated badge (1)', async () => {
@@ -174,7 +179,7 @@ module.exports = async function run(browser, origin, width) {
     await check('koyu tema (varsayılan, açıkça seçili) okunur', async () => {
       await page.evaluate(() => { document.documentElement.classList.remove('light'); document.documentElement.classList.add('dark') })
       assert.equal(await card(501).count(), 1, 'the cards are listed while the theme is checked')
-      await themeColors('rgb(248, 250, 252)')
+  await themeColors(true)
       const c = await colors()
       assert.match(c.theme, /(^| )dark( |$)/, 'the dark theme is chosen explicitly')
       const ratio = (() => { const L = rgb => rgb.map(v => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4 }).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0); const [hi, lo] = [L(c.fg), L(c.bg)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05) })()
@@ -184,9 +189,11 @@ module.exports = async function run(browser, origin, width) {
     })
     await check('açık tema okunur', async () => {
       await page.evaluate(() => { document.documentElement.classList.remove('dark'); document.documentElement.classList.add('light') })
-      await page.waitForFunction(() => getComputedStyle(document.querySelector('main h1')).color.includes('90'))
+  // The title's ink once the light theme has settled: the panel's --th-fg from lg on, the phone bar's #4A4A4A below.
+  const titleInk = width >= 1024 ? 'rgb(90, 90, 90)' : 'rgb(74, 74, 74)'
+  await page.waitForFunction(ink => getComputedStyle(document.querySelector('main h1')).color === ink, titleInk)
       assert.equal(await card(501).count(), 1, 'the cards are listed while the theme is checked')
-      await themeColors('rgb(90, 90, 90)')
+  await themeColors(false)
       const after = await colors()
       assert.match(after.theme, /(^| )light( |$)/)
       const L = rgb => rgb.map(v => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4 }).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0)

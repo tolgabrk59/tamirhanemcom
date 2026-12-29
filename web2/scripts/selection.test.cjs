@@ -165,7 +165,10 @@ test('favorites explore link follows the open mode',()=>{
 })
 test('region input collapses whitespace and rejects invalid values',()=>{
   assert.deepEqual(regionInput('  İzmir  ','  Merkez    İlçe '),{il:'İzmir',ilce:'Merkez İlçe'})
-  for(const value of ['1','42','.<x>', 'x'.repeat(61),null,{}])assert.equal(regionInput('Ankara',value),null)
+  // 2026-12-29 (p24-c): the district may open with a number (Samsun's 19 Mayıs); a bare number, a bad mark or a non-string is still refused.
+  assert.deepEqual(regionInput('Samsun',' 19   Mayıs '),{il:'Samsun',ilce:'19 Mayıs'})
+  assert.equal(regionInput('19 Mayıs','Samsun'),null,'the city still opens with a letter')
+  for(const value of ['1','42','19','.<x>', 'x'.repeat(61),null,{}])assert.equal(regionInput('Ankara',value),null)
   assert.equal(regionInput('x'.repeat(41)),null)
 })
 test('guest cannot list or write, public region probe supports an unknown city',async()=>{
@@ -182,7 +185,8 @@ test('waitlist payloads strip account overrides, mobile push credentials and coo
   const r=await f.send('hizmet-bekleme',{hizmetTuru:'industrial',user:92,bildirildi:true})
   assert.deepEqual(r,{status:201,json:{ok:true,mesaj:'Listedesiniz'}})
   assert.equal((await f.send('bolge-bekleme',{il:'İzmir',ilce:' Konak ',userId:92,latitude:41,longitude:27,pushToken:'bad',platform:'ios'})).status,201)
-  assert.deepEqual(f.writes,[['/api/hizmet-bekleme',{hizmetTuru:'industrial'}],['/api/bolge-bekleme',{il:'İzmir',ilce:'Konak'}]])
+  assert.equal((await f.send('bolge-bekleme',{il:'Samsun',ilce:'19 Mayıs'})).status,201,'a district opening with a number goes through')
+  assert.deepEqual(f.writes,[['/api/hizmet-bekleme',{hizmetTuru:'industrial'}],['/api/bolge-bekleme',{il:'İzmir',ilce:'Konak'}],['/api/bolge-bekleme',{il:'Samsun',ilce:'19 Mayıs'}]])
 })
 test('stale selection, malformed values and a closed region do not mutate; the service waitlist needs no config',async()=>{
   const f=proxy({visibility:{goster:false}})

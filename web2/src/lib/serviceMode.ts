@@ -26,10 +26,12 @@ export function serviceDestination(mode:ServiceMode, enabled:ServiceMode[], wash
 
 export function regionInput(city:unknown,district:unknown='') {
   const place=/^[\p{L}][\p{L}\s.'-]+$/u
+  // 2026-12-29 (p24-c): a district may open with a number (Samsun's 19 Mayıs) as long as it has a letter; a bare number is still refused.
+  const ilcePlace=/^[\p{L}\d][\p{L}\d\s.'-]+$/u
   if(typeof city!=='string'||typeof district!=='string')return null
   const il=city.replace(/\s+/g,' ').trim()
   const ilce=district.replace(/\s+/g,' ').trim()
-  return il.length<=40 && place.test(il) && ilce.length<=60 && (!ilce || place.test(ilce)) ? {il,ilce} : null
+  return il.length<=40 && place.test(il) && ilce.length<=60 && (!ilce || (ilcePlace.test(ilce) && /\p{L}/u.test(ilce))) ? {il,ilce} : null
 }
 
 export function enabledModes(disabled: unknown): ServiceMode[] {

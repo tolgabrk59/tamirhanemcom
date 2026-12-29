@@ -315,10 +315,22 @@ module.exports = async function runRebookTransfer(browser, origin, width, state)
       assert.equal(await link(21, OTHER).getAttribute('href'), '/randevu?telafi=21')
       assert.equal(await telafiLinks(21).count(), 2)
     })
-    // Görsel 3: from lg the card has one filled button; below lg both links are filled.
+    // Görsel 3: from lg the card has one filled button (the gold same-service link; the alternative is outlined).
+    // Below lg the two links are the phone's state buttons (RandevuKarti DUGME, 5702afb): the same-service link is
+    // the filled green one (#047857, white text, no border), the alternative the blue tinted one with its blue text.
     await check('eligible: the filled links', async () => {
-      const filled = name => link(21, name).evaluate(node => getComputedStyle(node).backgroundColor === 'rgb(255, 197, 7)')
-      assert.deepEqual([await filled(SAME), await filled(OTHER)], [true, width < 1024])
+      const style = name => link(21, name).evaluate(node => {
+        const cs = getComputedStyle(node)
+        return { bg: cs.backgroundColor, color: cs.color, border: cs.borderTopColor, borderWidth: cs.borderTopWidth }
+      })
+      const [same, other] = [await style(SAME), await style(OTHER)]
+      if (width < 1024) {
+        assert.deepEqual([same.bg, same.color, same.borderWidth], ['rgb(4, 120, 87)', 'rgb(255, 255, 255)', '0px'], SAME + ': the filled green phone button')
+        assert.deepEqual([other.bg, other.color, other.border], ['rgb(239, 246, 255)', 'rgb(37, 99, 235)', 'rgb(191, 219, 254)'], OTHER + ': the blue tinted phone button')
+        return SAME + ' ' + same.bg + ' / ' + OTHER + ' ' + other.bg
+      }
+      assert.deepEqual([same.bg, other.bg], ['rgb(255, 197, 7)', 'rgba(0, 0, 0, 0)'], 'from lg one filled gold button, the alternative outlined')
+      return SAME + ' ' + same.bg + ' / ' + OTHER + ' transparent'
     })
     await check('eligible: both links render inside the viewport', async () => {
       for (const name of [SAME, OTHER]) {

@@ -149,10 +149,15 @@ module.exports = async function runRequestNewDate(browser, origin, width, state)
     assert.ok((await status(BLOCK).innerText()).includes('Randevunuz ve mevcut öneri değişmedi'))
     // Mobile list card (CarWashMyAppointments.tsx 4165-4174): the first date carries a star (its word stays for a screen reader), each next
     // one an "Alternatif" chip without a number.
-    assert.equal(await card(31).getByText('Tercihiniz · 18.12.2026 · 10:00-11:00').count(), 1)
-    assert.equal(await card(31).locator('svg.lucide-star').count(), 1)
-    // 4172-4174 with getStatusTone 3051-3052: the star takes the tone of its status, "Tarih Belirlendi" #3B82F6 (set inline).
-    assert.deepEqual(await card(31).locator('svg.lucide-star').evaluate(el => [getComputedStyle(el).color, getComputedStyle(el).fill]),
+    const first = card(31).locator('p').filter({ hasText: 'Tercihiniz · 18.12.2026 · 10:00-11:00' })
+    assert.equal(await first.count(), 1)
+    // 5702afb: the star is the mobile app's IonStar (one-colour icon of @/components/icons/mobil, class "lucide"), not lucide-react's.
+    const star = first.locator('svg.lucide')
+    assert.equal(await star.count(), 1, 'one star on the first date')
+    assert.equal(await card(31).locator('svg.lucide-star').count(), 0)
+    // 4172-4174 with getStatusTone 3051-3052: the star takes the tone of its status, "Tarih Belirlendi" #3B82F6 (set inline on
+    // the svg; the IonStar path is filled with currentColor, the svg element itself stays fill none).
+    assert.deepEqual(await star.evaluate(el => [getComputedStyle(el).color, getComputedStyle(el.querySelector('path')).fill]),
       ['rgb(59, 130, 246)', 'rgb(59, 130, 246)'], 'the star in the tone of its status')
     assert.equal(await card(31).getByText('Alternatif', { exact: true }).count(), 1)
     assert.equal(await card(31).getByText('19.12.2026 · 12:00-13:00').count(), 1)

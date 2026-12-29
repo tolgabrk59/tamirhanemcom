@@ -247,11 +247,11 @@ if (require.main === module) {
         return reply({ data: [{ id: 1, attributes: { feature_flags: state.flags.value || {} } }] })
       }
       const emptyPage = { data: [], meta: { pagination: { page: 1, pageCount: 1, total: 0 } } }
-      // Lists read by the home, the wash home (api/home route.ts targets: slides, directory, rounds, search,
-      // services, favorites, appointments) and the inbox (/api/user/notifications reads users/me + appointments);
-      // each proxy needs a `data` array or it answers 502.
-      if (['/api/services', '/api/services/car-wash', '/api/home-page-sliders', '/api/wash-home-campaigns/grouped',
-        '/api/service-discounts/active', '/api/appointments', '/api/favorites'].includes(pathname)) return reply(emptyPage)
+  // Lists read by the home, the wash home (api/home route.ts targets: slides, directory, rounds, search,
+  // services, favorites, appointments; since 5702afb the panel homes also read /api/campaigns?tip=…) and the inbox
+  // (/api/user/notifications reads users/me + appointments); each proxy needs a `data` array or it answers 502.
+if (['/api/services', '/api/services/car-wash', '/api/home-page-sliders', '/api/wash-home-campaigns/grouped',
+  '/api/campaigns', '/api/service-discounts/active', '/api/appointments', '/api/favorites'].includes(pathname)) return reply(emptyPage)
       // Region waitlist visibility (api/mobil path=bolge-bekleme/durum): a boolean `goster` is required.
       if (pathname === '/api/bolge-bekleme/durum') return reply({ goster: false })
       if (pathname === '/api/categories') return reply({ data: [] })

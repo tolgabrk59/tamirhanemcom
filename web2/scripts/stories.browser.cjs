@@ -249,10 +249,13 @@ module.exports=async function stories(browser,origin,width,state){
     await date.fill(new Date(Date.parse(await date.getAttribute('min'))+86400000).toISOString().slice(0,10))
     await page.getByRole('button',{name:'11:00',exact:true}).click()
     await btn('Devam Et',page).click()
-    const summary=page.getByText('Fiyat Detayı',{exact:true})
+    // The price summary on the last step: the desktop's sticky aside, and since 5702afb the card inside the step (the
+    // phone's; from lg both are drawn, the step's card first in the document). Read from the step's card: no "%13"
+    // anywhere, the campaign line, the total and the duration.
+    const summary=page.getByRole('region',{name:'Fiyat özeti'}).first()
     await summary.waitFor()
     assert.doesNotMatch(await page.locator('main').innerText(),/%13/)
-    for(const value of ['-50 ₺','350 ₺','Tahmini süre: 60 dakika'])await page.getByText(value,{exact:true}).first().waitFor()
+    for(const value of ['-50 ₺','350 ₺','Tahmini süre: 60 dakika'])await summary.getByText(value,{exact:true}).waitFor()
     await summary.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
     await shot('summary')
     assert.ok(await btn('Randevu Oluştur',page).isDisabled())

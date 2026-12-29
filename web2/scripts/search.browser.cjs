@@ -26,6 +26,13 @@ const ratings=[
   review(2,2,4,'Hızlıydı.',{name:'gizli_hesap_2',surname:null,username:'gizli_hesap_2'}),
   review(3,1,3,'',{name:'Can',surname:'Er',username:'gizli_hesap_3'}),
 ]
+// The distance and the drive of a wash card (WashCard): from lg one line, "800 m · 3 dk sürüş"; on the phone (since
+// 5702afb) the badge over the photo carries the distance with the drive under it — two text nodes of one paragraph, no
+// " · " — so the badge paragraph is the one that carries both.
+const distanceLine=(width,card,distance,drive)=>{
+  if(width>=1024)return card.getByText(typeof distance==='string'?distance+' · '+drive:new RegExp(distance.source+' · '+drive))
+  return card.locator('p').filter({hasText:distance}).filter({hasText:drive}).filter({visible:true})
+}
 module.exports=async function exercise(browser,origin,width,state){
   fs.mkdirSync(out,{recursive:true})
   const page=await browser.newPage({viewport:{width,height:900},timezoneId:'Europe/Istanbul',serviceWorkers:'block'})
@@ -249,19 +256,19 @@ module.exports=async function exercise(browser,origin,width,state){
     gate=new Promise(r=>{release=r})
     routes.length=0
     await page.goto(near)
-    await nearCards.first().getByText(/≈ .*m · ≈ 1 dk sürüş/).waitFor()
+  await distanceLine(width,nearCards.first(),/≈ .*m/,'≈ 1 dk sürüş').waitFor()
     await chip('En uygun fiyat').click()
     await chip('En yüksek puan').click()
     release()
     gate=null
-    await nearCards.first().getByText('13,0 km · 4 dk sürüş').waitFor()
+  await distanceLine(width,nearCards.first(),'13,0 km','4 dk sürüş').waitFor()
     assert.equal(await chip('En yüksek puan').getAttribute('aria-pressed'),'true')
     for(let i=0;i<80 && routes.length<2;i++)await pause(20)
     assert.deepEqual(routes.map(b=>b.length),[25,1])
     await chip('En yakın').click()
-    await nearCards.first().getByText('800 m · 3 dk sürüş').waitFor()
+  await distanceLine(width,nearCards.first(),'800 m','3 dk sürüş').waitFor()
     assert.match(await nearCards.first().innerText(),/Servis 2\b/)
-    assert.match(await nearCards.filter({has:title('Servis 6')}).innerText(),/≈ .*m · ≈/)
+  assert.match(await nearCards.filter({has:title('Servis 6')}).innerText(),width>=1024?/≈ .*m · ≈/:/≈ .*m\s*≈ /,'the distance with the drive')
     // Every row is listed, without pages; the one without a place comes last and has no distance.
     assert.equal(await nearCards.count(),27)
     assert.match(await nearCards.last().innerText(),/Servis 27\b/)
@@ -270,9 +277,9 @@ module.exports=async function exercise(browser,origin,width,state){
     await page.getByRole('button',{name:'Haritada görüntüle 27 oto yıkama · en yakını 800 m'}).waitFor()
     failRoad=true
     await page.goto(near)
-    await nearCards.first().getByText(/≈ .*m · ≈ 1 dk/).waitFor()
+  await distanceLine(width,nearCards.first(),/≈ .*m/,'≈ 1 dk').waitFor()
     await pause(400)
-    assert.match(await nearCards.first().innerText(),/≈ .*m · ≈ 1 dk/)
+  assert.match(await nearCards.first().innerText(),width>=1024?/≈ .*m · ≈ 1 dk/:/≈ .*m\s*≈ 1 dk/)
     failRoad=false
     await page.goto(origin+'/oto-yikama')
     const nearest=page.locator('section').filter({has:title('En Yakın Servisler')})
@@ -442,7 +449,8 @@ async function washViews(browser,origin,width,state,{serve,flags,ratingsDown,clo
     await card(1).waitFor()
     await location('grant')
     await chip('Yakınlık').click()
-    await card(1).getByText(/^≈ \d+ m$|^11,0 km$/).waitFor()
+  // The grid card carries its distance twice: a span on the phone and a line from lg (WashCard); the drawn one counts.
+  await card(1).getByText(/^≈ \d+ m$|^11,0 km$/).filter({visible:true}).waitFor()
     assert.equal(await asked(),2)
     assert.equal((await names()).at(-1),'Servis 7')
     await page.goto(link+'&hizmet=ic_temizlik')
@@ -467,7 +475,7 @@ async function washViews(browser,origin,width,state,{serve,flags,ratingsDown,clo
     await page.evaluate(()=>window.answer())
     await banner.waitFor({state:'detached'})
     await card(1).getByText('Mesafe',{exact:true}).waitFor()
-    await cards.first().getByText('800 m · 3 dk sürüş').waitFor()
+  await distanceLine(width,cards.first(),'800 m','3 dk sürüş').waitFor()
     await page.getByText('7 oto yıkama bulundu',{exact:true}).waitFor()
     await cards.first().getByText('En yakın',{exact:true}).waitFor()
     await page.getByRole('button',{name:'Haritada görüntüle 7 oto yıkama · en yakını 800 m'}).waitFor()

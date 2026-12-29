@@ -13,6 +13,14 @@
 // everything closed the start slide never promises an immediate appointment.
 // J: /sifremi-unuttum never opens the intro; a touch swipe on the last slide opens the registration.
 // K: legal pages never open the intro and mark nothing seen; /iletisim does open; leaving a legal page in-app opens it.
+// A and L: the card is inset on every side with rounded corners on every width (since 2026-12-29 the phone too, which
+// drew it over the whole screen before), so the dimmed backdrop shows around it; a tap on the backdrop closes the intro
+// and leaves the page, a tap on the card does not, and only a press that goes down and up on the backdrop counts (a
+// drag across the card's edge is no tap) — with the mouse (A) and with a real finger over CDP (L).
+// On the phone the card leaves 64 px above and below itself (44 px on a short screen), so the tap aims at the middle
+// of the strip above the card. `--frame` runs only the frame measurement: 390x844, 390x664, 360x640 and 1366x900,
+// where on every slide "Geç", the dots, the slide's button and "Giriş yap" must lie on the card and be hit at their
+// centre, and a slide taller than the card scrolls inside it instead of being cut off.
 // The journey list has six rows: the five services and "Tüm Hizmetler" (flag `all`); I enables only that one.
 // The footer is the mobile deck's (Onboarding.tsx:4015-4042): "Geç" in the header, the dots, each slide its own button
 // (Keşfet / Devam Et / Anladım / Devam Et, then "Haydi Başlayalım" + arrow, which hands over to registration) and no
@@ -58,6 +66,43 @@ const SCENARIOS = {
   I: { name: 'all-only', flags: { service_types: { all: { enabled: true } } }, expect: { ...off, all: 'Aktif' } },
 }
 const USER = { id: 71, jwt: 'fixture-a', username: 'Test A', phone: 'fixture' }
+// The card's box on screen and the computed corner radius: on every width the card keeps a margin on each side
+// (12 px) with rounded corners, so the dimmed backdrop shows around it. Until 2026-12-29 the phone (< lg) drew the
+// card over the whole screen (m-0, h-dvh, w-full, no radius): nothing of the backdrop was left to tap there. On the
+// phone the card leaves a tappable strip above and below itself (64 px = 8rem; 44 px on a short screen under
+// 700 px) instead of 12 px, so a finger reaches the backdrop without hitting the card's edge.
+const frame = async page => page.locator(DIALOG).evaluate(d => {
+  const r = d.getBoundingClientRect()
+  const round = v => Math.round(v * 100) / 100
+  return { x: round(r.x), y: round(r.y), width: round(r.width), height: round(r.height), radius: getComputedStyle(d).borderRadius, viewport: [innerWidth, innerHeight] }
+})
+// The strip the card must leave above and below itself on a phone: 56 px, relaxed to 44 px on a short screen.
+const verticalMargin = height => (height < 700 ? 44 : 56)
+const assertInsetCard = (box, label) => {
+  const margins = { left: box.x, top: box.y, right: box.viewport[0] - box.x - box.width, bottom: box.viewport[1] - box.y - box.height }
+  const vertical = verticalMargin(box.viewport[1])
+  assert.ok(margins.left >= 8 && margins.right >= 8, label + ': the card keeps a margin beside itself on both sides, the backdrop shows around it ' + JSON.stringify(box))
+  if (box.viewport[0] < 1024) {
+    assert.ok(margins.top >= vertical && margins.bottom >= vertical, label + ': on a phone the card leaves a tappable strip above and below itself (' + vertical + ' px), got ' + JSON.stringify(margins))
+  }
+  assert.ok(box.width < box.viewport[0] && box.height < box.viewport[1], label + ': the card does not cover the whole screen ' + JSON.stringify(box))
+  assert.notEqual(box.radius, '0px', label + ': the card keeps its rounded corners ' + JSON.stringify(box))
+  return { ...Object.fromEntries(Object.entries(margins).map(([side, v]) => [side, Math.round(v * 100) / 100])), minVertical: vertical }
+}
+// The middle of the strip above the card: a finger's aim for the backdrop.
+const topStrip = box => ({ x: Math.round(box.x + box.width / 2), y: Math.round(box.y / 2) })
+// A control is "on the card and pressable" when its whole box lies inside the card and the element at its centre is
+// the control itself (nothing painted over it).
+const pressable = (page, selector) => page.locator(DIALOG).evaluate((d, sel) => {
+  const card = d.getBoundingClientRect()
+  return [...d.querySelectorAll(sel)].map(control => {
+    const r = control.getBoundingClientRect()
+    const x = r.x + r.width / 2, y = r.y + r.height / 2
+    const at = document.elementFromPoint(x, y)
+    return { label: control.getAttribute('aria-label') || control.textContent.trim(), x: Math.round(r.x), y: Math.round(r.y), width: Math.round(r.width), height: Math.round(r.height),
+      inside: r.x >= card.left && r.right <= card.right && r.y >= card.top && r.bottom <= card.bottom, hit: !!at && control.contains(at) }
+  })
+}, selector)
 
 module.exports = async function runIntroFlags(browser, origin, width, state) {
   assert.match(process.env.STRAPI_API_URL, /^http:\/\/127\.0\.0\.1:\d+\/api$/)
@@ -71,8 +116,8 @@ module.exports = async function runIntroFlags(browser, origin, width, state) {
   const pages = []
   const flagReads = new Map()
   // A first visitor per scenario: a fresh context (no th_user, no seen key, nothing left by an earlier open).
-  const visitor = async () => {
-    const context = await browser.newContext({ viewport: { width, height: 900 }, timezoneId: 'Europe/Istanbul', serviceWorkers: 'block' })
+  const visitor = async (options = {}) => {
+    const context = await browser.newContext({ viewport: { width, height: 900 }, timezoneId: 'Europe/Istanbul', serviceWorkers: 'block', ...options })
     contexts.push(context)
     const page = await context.newPage()
     pages.push(page)
@@ -226,6 +271,31 @@ module.exports = async function runIntroFlags(browser, origin, width, state) {
     await page.waitForTimeout(3000)
     assert.equal(await dialog(page).count(), 0, label + ': no intro for this visit')
   }
+  // A spot on the slide area of the card that is no button or link: a tap there must close nothing.
+  const cardSpot = async page => {
+    const spot = await dialog(page).evaluate(d => {
+      const area = d.querySelector('[aria-live="polite"]')
+      const r = area.getBoundingClientRect()
+      for (const share of [0.3, 0.5, 0.7, 0.2, 0.8, 0.4, 0.6]) {
+        const x = Math.round(r.x + r.width / 2), y = Math.round(r.y + r.height * share)
+        const at = document.elementFromPoint(x, y)
+        if (at && !at.closest('button, a, input, [role="button"]')) return { x, y, tag: at.tagName }
+      }
+      return null
+    })
+    assert.ok(spot, 'a neutral spot on the card')
+    return spot
+  }
+  // After something that must not count as a backdrop tap: the intro is still the one open modal dialog, on the same
+  // slide, and nothing was marked seen.
+  const stillOpen = async (page, label, index, count) => {
+    await page.waitForTimeout(300)
+    assert.equal(await dialog(page).count(), 1, label + ': the intro stays open')
+    assert.equal(await dialog(page).evaluate(d => d.open && d.matches(':modal')), true, label + ': still the modal dialog')
+    assert.equal(await stored(page, SEEN), null, label + ': nothing marked seen')
+    assert.equal(await page.locator('[data-modal-card]').count(), 0, label + ': no login modal opened')
+    assert.equal((await slide(page, index, label, count)).current, index, label + ': still on the same slide')
+  }
   // The login modal's tab bar (its active tab carries the brand background class); read after the form has settled, never
   // from computed colors, which are transient during the open animation.
   const activeTabs = page => page.locator('[data-modal-card]').first().evaluate(card => {
@@ -324,13 +394,36 @@ module.exports = async function runIntroFlags(browser, origin, width, state) {
     await slide(page, 1, 'A', 2)
     assert.equal(await button(page, 'Giriş yap').count(), 1, 'A: "Keşfet" from the first slide reaches the last one, which offers "Giriş yap"')
     await page.screenshot({ path: path.join(out, `intro-flags-${width}-A-mixed.png`) })
-    // Exit 1: a click on the backdrop closes the intro and marks it seen for this visitor.
-    await page.mouse.click(2, 2)
+    // The frame: the card is inset on every side with rounded corners (on the phone too), the backdrop shows around it.
+    const frameA = await frame(page)
+    const marginsA = assertInsetCard(frameA, 'A')
+    // The card is not the backdrop: a tap on the slide area closes nothing. Neither does a press that goes down on
+    // the backdrop and comes up on the card, nor one that goes down on the card and comes up on the backdrop: only a
+    // tap that goes down and up on the backdrop counts (a swipe that leaves the card is not a tap).
+    const spotA = await cardSpot(page)
+    await page.mouse.click(spotA.x, spotA.y)
+    await stillOpen(page, 'A: a tap on the card', 1, 2)
+    await page.mouse.move(2, 2)
+    await page.mouse.down()
+    await page.mouse.move(spotA.x, spotA.y, { steps: 6 })
+    await page.mouse.up()
+    await stillOpen(page, 'A: pressed on the backdrop, released on the card', 1, 2)
+    await page.mouse.move(spotA.x, spotA.y)
+    await page.mouse.down()
+    await page.mouse.move(spotA.x, spotA.y - 40, { steps: 3 })
+    await page.mouse.move(spotA.x, 2, { steps: 6 })
+    await page.mouse.up()
+    await stillOpen(page, 'A: pressed on the card, released on the backdrop', 1, 2)
+    // Exit 1: a click in the middle of the strip above the card closes the intro and marks it seen for this visitor,
+    // and the page stays where it was.
+    const stripA = topStrip(frameA)
+    await page.mouse.click(stripA.x, stripA.y)
     await closed(page, 'A backdrop')
     assert.equal(here(page), '/', 'A: the backdrop exit does not navigate')
+    assert.equal(await stored(page, SEEN), '1', 'A: the backdrop exit marks the visit seen')
     await page.reload({ waitUntil: 'domcontentloaded' })
     await staysClosed(page, 'A after the exit')
-    report.A = { deck: firstA.dots, statuses: badges(rowsA), rows: rowsA, texts: textsA, washClaims: washClaims(textsA), banner: bannerA, exit: 'backdrop', urlAfter: here(page) }
+    report.A = { deck: firstA.dots, statuses: badges(rowsA), rows: rowsA, texts: textsA, washClaims: washClaims(textsA), banner: bannerA, frame: frameA, margins: marginsA, cardTap: 'stays open', drags: 'stay open', exit: 'backdrop (top strip ' + stripA.x + ',' + stripA.y + ')', urlAfter: here(page) }
 
     // ──── B: all off → every badge "Yakında"; step through, resume, the last CTA opens registration ────
     flags.value = SCENARIOS.B.flags
@@ -525,6 +618,53 @@ module.exports = async function runIntroFlags(browser, origin, width, state) {
     await open(page, 'K /iletisim')
     report.K = { legal: 'no intro, nothing seen', afterLeavingInApp: 'opens', contact: 'opens' }
 
+    // ──── L: a finger → a tap on the backdrop closes the intro, a tap on the card does not; a drag across the card's edge is no tap ────
+    // Real touch input (a context with touch, driven over CDP). The browser keeps the dialog as the target of a touch
+    // that started on the backdrop while the finger moves (implicit capture), so where the finger is over the card's
+    // box is what tells a tap beside the card from a drag that ends on it, not the event's target.
+    flags.value = ALL_ON
+    const touchVisitor = async () => {
+      const page = await visitor({ hasTouch: true })
+      await page.goto(origin + '/', { waitUntil: 'domcontentloaded' })
+      await open(page, 'L touch')
+      const cdp = await page.context().newCDPSession(page)
+      // One finger: down at the first point, through the others, up at the last.
+      const stroke = async points => {
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [points[0]] })
+        for (const point of points.slice(1)) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [point] })
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+      }
+      const box = await frame(page)
+      await page.screenshot({ path: path.join(out, `intro-flags-${width}-L-touch.png`) })
+      return { page, stroke, box }
+    }
+    // L1: a tap in the middle of the strip above the card closes the intro; the page stays and the visit counts as seen.
+    let finger = await touchVisitor()
+    const marginsL = assertInsetCard(finger.box, 'L')
+    const stripL = topStrip(finger.box)
+    await finger.stroke([stripL])
+    await closed(finger.page, 'L1 a tap in the strip above the card')
+    assert.equal(here(finger.page), '/', 'L1: the backdrop tap does not navigate')
+    assert.equal(await stored(finger.page, SEEN), '1', 'L1: the backdrop tap marks the visit seen')
+    // L2: a tap on the slide area closes nothing; a drag from the backdrop onto the card does not either; nor one from
+    // the card onto the backdrop (straight up, so the slide's own swipe is not involved); then a tap on the backdrop
+    // still closes it.
+    finger = await touchVisitor()
+    await slide(finger.page, 0, 'L2', 5)
+    const spotL = await cardSpot(finger.page)
+    await finger.stroke([spotL])
+    await stillOpen(finger.page, 'L2 a tap on the card', 0, 5)
+    const cornerL = { x: 2, y: 2 }
+    const insideL = { x: finger.box.x + finger.box.width / 2, y: finger.box.y + 8 }
+    await finger.stroke([cornerL, { x: 20, y: 20 }, insideL, spotL])
+    await stillOpen(finger.page, 'L2 a drag from the backdrop onto the card', 0, 5)
+    await finger.stroke([spotL, { x: spotL.x, y: spotL.y - 40 }, { x: spotL.x, y: 2 }])
+    await stillOpen(finger.page, 'L2 a drag from the card onto the backdrop', 0, 5)
+    await finger.stroke([stripL])
+    await closed(finger.page, 'L2 the tap in the strip above the card after all that')
+    assert.equal(here(finger.page), '/', 'L2: no navigation')
+    report.L = { frame: finger.box, margins: marginsL, topStrip: stripL, backdropTap: 'closes, stays on /, seen=1', cardTap: 'stays open', drags: 'stay open' }
+
     // ──── F: first visit, flags held → nothing promised, no wash slide reachable; released with the wash closed ────
     flags.value = SCENARIOS.A.flags
     page = await visitor()
@@ -627,6 +767,83 @@ module.exports = async function runIntroFlags(browser, origin, width, state) {
   }
 }
 
+// The card on one viewport: its frame and the strips around it, and on every slide of the five-slide deck that
+// the skip button, the dots, the slide's own button and the login link lie on the card and are hit at their
+// centre. On a short screen (360x640, 390x664) the deck is taller than the card, so the slide area scrolls inside
+// it; nothing is cut off inside the slide itself and every line of it is on the area at one end of the scroll. One
+// screenshot per slide, for the record.
+module.exports.frame = async function runIntroFrame(browser, origin, width, height, state) {
+  assert.match(process.env.STRAPI_API_URL, /^http:\/\/127\.0\.0\.1:\d+\/api$/)
+  fs.mkdirSync(out, { recursive: true })
+  state.flags = { value: ALL_ON }
+  const errors = []
+  const context = await browser.newContext({ viewport: { width, height }, timezoneId: 'Europe/Istanbul', serviceWorkers: 'block', hasTouch: width < 1024 })
+  const page = await context.newPage()
+  page.on('pageerror', e => errors.push(String(e)))
+  const report = { width, height }
+  const label = 'frame ' + width + 'x' + height
+  try {
+    await page.goto(origin + '/', { waitUntil: 'domcontentloaded' })
+    await page.locator(DIALOG).waitFor({ state: 'visible', timeout: 20000 })
+    await page.locator(DIALOG).locator('button[aria-label="5. slayt"]').waitFor({ timeout: 15000 })
+    report.frame = await frame(page)
+    report.margins = assertInsetCard(report.frame, label)
+    report.slides = []
+    for (let index = 0; index < 5; index++) {
+      if (index) await page.locator(DIALOG).locator(`button[aria-label="${index + 1}. slayt"]`).click()
+      await page.waitForTimeout(400)
+      const layout = await page.locator(DIALOG).evaluate(d => {
+        const area = d.querySelector('[aria-live="polite"]')
+        const slide = area.firstElementChild
+        const inside = (inner, outer) => { const a = inner.getBoundingClientRect(), b = outer.getBoundingClientRect(); return a.top >= b.top - 1 && a.bottom <= b.bottom + 1 }
+        const nodes = [...slide.querySelectorAll('h3, p, li')]
+        const measure = () => nodes.map(node => { const r = node.getBoundingClientRect(); return { text: node.innerText.trim().replace(/\s+/g, ' ').slice(0, 48), top: Math.round(r.top), bottom: Math.round(r.bottom), shown: inside(node, area) } })
+        const lines = measure()
+        const result = {
+          cta: [...d.querySelectorAll('button')].find(b => /^(Keşfet|Devam Et|Anladım|Haydi Başlayalım)$/.test(b.textContent.trim()))?.textContent.trim() ?? null,
+          area: { client: area.clientHeight, scroll: area.scrollHeight, overflowY: getComputedStyle(area).overflowY },
+          slide: { client: slide.clientHeight, scroll: slide.scrollHeight },
+          lines,
+        }
+        // Every line is on the slide area at the top of the scroll or at its bottom (the scroll range is shorter
+        // than the area, so no line can hide between the two); a line shown at the top only needs scrolling to
+        // be read again, one shown at the bottom only needs scrolling to be reached the first time.
+        area.scrollTop = area.scrollHeight
+        const scrolled = measure()
+        for (let i = 0; i < lines.length; i++) lines[i].reached = lines[i].shown || scrolled[i].shown
+        area.scrollTop = 0
+        return result
+      })
+      const controls = await pressable(page, 'button')
+      const dots = controls.filter(control => /^\d+\. slayt$/.test(control.label))
+      const login = controls.filter(control => control.label === 'Giriş yap')
+      const onCard = controls.filter(control => !dots.includes(control) && !login.includes(control))
+      assert.deepEqual(onCard.map(control => control.label), ['Geç', layout.cta], label + ': slide ' + (index + 1) + ' offers the skip button and its own button')
+      assert.equal(dots.length, 5, label + ': five dots on slide ' + (index + 1))
+      assert.equal(login.length, index === 4 ? 1 : 0, label + ': the login link only on the last slide')
+      for (const control of [...onCard, ...dots, ...login]) {
+        assert.ok(control.inside, label + ': slide ' + (index + 1) + ' "' + control.label + '" lies on the card ' + JSON.stringify(control))
+        assert.ok(control.hit, label + ': slide ' + (index + 1) + ' "' + control.label + '" is hit at its centre ' + JSON.stringify(control))
+      }
+      assert.ok(layout.slide.scroll <= layout.slide.client + 1, label + ': slide ' + (index + 1) + ' is not cut off inside itself ' + JSON.stringify(layout.slide))
+      assert.equal(layout.area.overflowY, 'auto', label + ': slide ' + (index + 1) + ' the slide area scrolls inside the card when the deck is taller than the card')
+      assert.ok(layout.lines.every(line => line.reached), label + ': slide ' + (index + 1) + ' every line is on the slide area at the top or the bottom of its scroll ' + JSON.stringify(layout.lines))
+      const shot = `intro-frame-${width}x${height}-slide${index + 1}.png`
+      await page.screenshot({ path: path.join(out, shot) })
+      report.slides.push({ slide: index + 1, cta: layout.cta, area: layout.area, box: layout.slide, scrolls: layout.area.scroll > layout.area.client, shownLines: layout.lines.filter(line => line.shown).length + '/' + layout.lines.length, lines: layout.lines, controls: [...onCard, ...dots, ...login].map(control => [control.label, control.x, control.y, control.width, control.height]), screenshot: shot })
+    }
+    assert.deepEqual(errors, [], label + ': page errors')
+    fs.writeFileSync(path.join(out, `intro-frame-${width}x${height}.json`), JSON.stringify(report, null, 2))
+    console.log(width + 'x' + height, 'PASS intro frame:', JSON.stringify(report.frame), 'margins', JSON.stringify(report.margins), '| slides', report.slides.map(slide => slide.slide + ':' + slide.cta + (slide.scrolls ? ' (scrolls ' + slide.area.scroll + '>' + slide.area.client + ', shown ' + slide.shownLines + ')' : '')).join(', '))
+    return report
+  } catch (error) {
+    fs.writeFileSync(path.join(out, `intro-frame-${width}x${height}-FAIL.png`), await page.screenshot({ fullPage: true }).catch(() => Buffer.alloc(0)))
+    throw error
+  } finally {
+    await context.close()
+  }
+}
+
 if (require.main === module) {
   ;(async () => {
     const http = require('node:http')
@@ -682,7 +899,8 @@ if (require.main === module) {
       await app.prepare()
       const origin = await listen(server)
       browser = await chromium.launch({ channel: 'chrome', args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] })
-      for (const width of [390, 1366]) await module.exports(browser, origin, width, state)
+      if (!process.argv.includes('--frame')) for (const width of [390, 1366]) await module.exports(browser, origin, width, state)
+      for (const [width, height] of [[390, 844], [390, 664], [360, 640], [1366, 900]]) await module.exports.frame(browser, origin, width, height, state)
     } finally {
       if (browser) await browser.close()
       server.close()

@@ -726,12 +726,13 @@ module.exports = async function run(browser, origin, width, only) {
     state.legalDown = false
     await fits(state, 'legal list')
     await shot(state, 'yasal')
-    // E51: the panel help centre draws the category icons, two tones and no box; the public page keeps its own look.
+    // E51: the panel help centre draws the category icons without a box and, since 5702afb, in one colour like the app's
+    // (Ion/Mci icons, no icon-accent second tone; step3-parity.test.cjs E51); the public page keeps its own look.
     const helpIcons = () => main(state).locator('button[aria-expanded] > span[aria-hidden]:first-child')
     await go(state, '/profilim/yardim')
     await h1(state, 'Yardım Merkezi').waitFor()
     assert.deepEqual(await helpIcons().evaluateAll(items => items.map(item => [getComputedStyle(item).backgroundColor, item.classList.contains('icon-accent'), !!item.querySelector('svg')])),
-      Array(5).fill(['rgba(0, 0, 0, 0)', true, true]))
+      Array(5).fill(['rgba(0, 0, 0, 0)', false, true]))
     await fits(state, 'panel help')
     await shot(state, 'yardim')
     await go(state, '/yardim')
@@ -1515,12 +1516,14 @@ module.exports = async function run(browser, origin, width, only) {
       assert.ok(await main(state).getByText('İndirim bulunamadı.').count() > 0, 'the form column page')
       await done(state, 'LAYOUT isletme')
       assert.deepEqual([...bare].sort(), [], 'every page visited draws the PanelPage box')
-      // The wide box (list, grid, split, every page with an aside) and the readable form column.
+  // The wide box (list, grid, split, every page with an aside) fills the room right of the rail from lg (PanelPage
+  // lg:max-w-none since 5702afb; before, max-w-6xl centred in that room: 107px on both sides at 1366); the readable
+  // form column (max-w-3xl) stands in the middle of the whole window.
       if (lg) {
-        const wide = RAIL + Math.max(0, (width - RAIL - 1152) / 2 - 40), form = RAIL + Math.max(0, (width - RAIL - 768) / 2 - 40)
+  const wide = RAIL, form = RAIL + Math.max(0, (width - RAIL - 768) / 2 - 40)
         assert.deepEqual([lefts['/hizmet-sec'], lefts['/isletmem'], lefts['/isletmem/servis-bilgileri'], lefts[FORM]], [wide, wide, wide, form].map(Math.round), 'the wide box (also a form with an aside) and the form column')
         if (width === 1024) assert.deepEqual([wide, form], [80, 128], '1024: the wide box at the rail, the form in the middle of the window')
-        if (width === 1366) assert.equal(wide, 107, '1366: 107px on both sides')
+  if (width === 1366) assert.equal(wide, 80, '1366: the wide box starts at the rail, no side margins')
       }
       console.log(width, 'layout box left', JSON.stringify({ wide: lefts['/hizmet-sec'], form: lefts[FORM] }))
 

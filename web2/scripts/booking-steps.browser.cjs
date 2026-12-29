@@ -54,7 +54,13 @@ async function run(browser, origin, width, {USER, JWT, SHOP, DATE, CATEGORIES}) 
   page.on('dialog',dialog=>{dialogs.push(dialog.message());return dialog.accept()})
   const nav = page.getByRole('navigation',{name:'Randevu adımları'})
   const button = name=>page.getByRole('main').getByRole('button',{name,exact:true})
-  const summary = page.getByRole('region',{name:'Fiyat özeti'})
+  // 5702afb: the price summary ("Fiyat özeti") is drawn twice from lg — the sticky aside of the page (PanelPage aside) and the
+  // card inside the confirm form (randevu/page.tsx:2486); on the phone the aside's card is max-lg:hidden and only the form's
+  // is there (a hidden region is no role match). The confirm step reads the aside from lg and the form's card on the phone;
+  // the other steps have no card on the phone, the date step names the business under its heading (:2345) instead.
+  const summary = ()=>width>=1024?page.locator('aside').getByRole('region',{name:'Fiyat özeti'}):page.getByRole('region',{name:'Fiyat özeti'}).filter({visible:true})
+  const escape = text=>text.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')
+  const namesBusiness = name=>width>=1024?summary().getByText(name,{exact:true}):page.getByText(new RegExp('^'+escape(name)+' · '))
   const shot = name=>page.screenshot({path:`${out}/${width}-${name}.png`})
   const heading = label=>page.getByRole('heading',{name:({'Tarih/Saat':'Tarih ve Saat',Onay:'Randevu Onayı'})[label]||label,exact:true})
   const advance = async label=>{
@@ -68,11 +74,26 @@ async function run(browser, origin, width, {USER, JWT, SHOP, DATE, CATEGORIES}) 
     assert.equal(await nav.locator('[aria-current=step]').textContent(),`${index+1}${labels[index]}`)
     const action=button(labels[index]==='Onay'?'Randevu Oluştur':'Devam Et')
     await action.evaluate(node=>node.scrollIntoView({block:'center',behavior:'instant'}))
-    assert.ok(await action.evaluate(node=>{
+    const room=await action.evaluate(node=>{
       const box=node.getBoundingClientRect()
-      return document.documentElement.scrollWidth<=innerWidth && box.bottom<=innerHeight-(innerWidth<1024?85:0) &&
-        node.contains(document.elementFromPoint(box.left+box.width/2,box.top+box.height/2))
-    }),labels[index]+' fits')
+      // 5702afb: on the phone the action of a step stands in the sticky bar at the bottom of the screen (randevu/page.tsx
+      // BAR), so the floor is the app's tab bar when the page draws one (a tab root), else the screen's bottom edge;
+      // the centre of the button must still be the topmost element there (nothing drawn over it).
+      // (The rail from lg carries the same label, at the top: a bar is the one drawn at the bottom half of the screen.)
+      const bar=[...document.querySelectorAll('nav[aria-label="Uygulama"]')].map(nav=>nav.getBoundingClientRect()).find(box=>box.width>0&&box.top>=innerHeight/2)
+      const floor=bar?bar.top:innerHeight
+      const top=document.elementFromPoint(box.left+box.width/2,box.top+box.height/2)
+      return {bottom:Math.round(box.bottom),floor:Math.round(floor),topmost:node.contains(top),topmostTag:top?.tagName,sideways:document.documentElement.scrollWidth-innerWidth}
+    })
+    assert.ok(room.sideways<=0&&room.bottom<=room.floor+0.5&&room.topmost,labels[index]+' fits '+JSON.stringify(room))
+  }
+  // The step's own Geri (randevu/page.tsx BAR_BACK, goToStep(index - 1)) stands in the action bar beside the step's action.
+  // 5702afb's titled row carries a round Geri too on the phone (PanelPage PHONE_BACK, first in the DOM) that leaves the page
+  // instead: the bar's is the last visible one, and it is told by its bar before it is pressed.
+  const back = async ()=>{
+    const target=page.getByRole('main').getByRole('button',{name:'Geri',exact:true}).filter({visible:true}).last()
+    assert.ok(await target.evaluate(node=>/Devam Et|Randevu Oluştur/.test(node.parentElement.textContent)),'the Geri of the action bar, not the one of the title row')
+    await target.click()
   }
   const guestUrl = `${origin}/randevu?serviceId=${SHOP.id}&tip=car_wash&hizmet=dis_yikama&campaign=31&date=${DATE}&time=11:00`
   // F3/F4: the service page's slot link with a new vehicle. Returns at the provider step with the linked business listed.
@@ -128,7 +149,7 @@ async function run(browser, origin, width, {USER, JWT, SHOP, DATE, CATEGORIES}) 
       const labels=['Araç Seçimi',...middle,'Tarih/Saat','Onay']
       await check(labels,0)
       await advance(labels[1])
-      await button('Geri').click()
+      await back()
       await check(labels,0)
       await nav.locator('button').nth(1).click()
       if(middle.length){
@@ -165,9 +186,9 @@ async function run(browser, origin, width, {USER, JWT, SHOP, DATE, CATEGORIES}) 
       await advance('Onay')
       await check(labels,labels.length-1)
       if(!industrial){
-        await summary.getByText('Dış Yıkama',{exact:true}).waitFor()
-        assert.match(await summary.innerText(),kind==='normal'?/300 ₺/:/270 ₺/)
-        const aside=summary.locator('..')
+        await summary().getByText('Dış Yıkama',{exact:true}).waitFor()
+        assert.match(await summary().innerText(),kind==='normal'?/300 ₺/:/270 ₺/)
+        const aside=width>=1024?summary().locator('xpath=ancestor::aside[1]'):summary().locator('xpath=..')
         assert.equal(await aside.evaluate(node=>getComputedStyle(node).position),width>=1024?'sticky':'static')
         if(width>=1024){
           await page.evaluate(()=>scrollTo({top:100,behavior:'instant'}))
@@ -250,7 +271,7 @@ async function run(browser, origin, width, {USER, JWT, SHOP, DATE, CATEGORIES}) 
         await check(labels,1)
       }
       await advance('Tarih/Saat')
-      await summary.getByText(SHOP.attributes.name,{exact:true}).waitFor()
+      await namesBusiness(SHOP.attributes.name).waitFor()
       assert.equal(await page.getByRole('group',{name:'Servisler',exact:true}).count(),0)
       await check(labels,labels.length-2)
       await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}))

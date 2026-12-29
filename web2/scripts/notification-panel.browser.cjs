@@ -200,7 +200,10 @@ module.exports = async function exercisePanel(browser,origin,width,state){
     await panel.getByText('100 bildirim • 100 okunmamış').waitFor()
     await btn('Bildirim merkezini aç').click()
     await page.waitForURL('**/profilim/bildirimler')
-    await page.getByText('100 bildirim • 100 okunmamış').waitFor()
+  // The page's subtitle shows the count; since 5702afb the same sentence is announced by an sr-only aria-live copy
+  // (bildirimler/page.tsx), so the visible one is told by the absence of the sr-only class.
+  await page.getByText('100 bildirim • 100 okunmamış').and(page.locator(':not(.sr-only)')).waitFor()
+  assert.equal(await page.locator('p.sr-only[aria-live="polite"]').getByText('100 bildirim • 100 okunmamış').count(),1,'the count is announced')
     owner=true
     rows=makeRows(10)
     const business=origin+'/isletmem' // the only page with the in-place panel (P07)

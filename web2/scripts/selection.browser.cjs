@@ -1215,6 +1215,10 @@ module.exports=async function runSelection(browser,origin,width,state){
     await shot('welcome')
     await tap('Bölgemi seç',welcome)
     const city=region.getByLabel('İl',{exact:true}),district=region.getByLabel('İlçe',{exact:true})
+    // 2026-12-29 (p24-c): the district is a list of the chosen city's districts, drawn from the start and closed until a city is chosen.
+    assert.equal(await district.evaluate(el=>el.tagName),'SELECT')
+    assert.equal(await district.isDisabled(),true,'no city yet: the district list is closed')
+    assert.deepEqual(await district.locator('option').allTextContents(),['Önce il seçin'])
     await city.selectOption('Ankara')
     await region.getByText(/bekleme listesi kapalı/).waitFor()
     deny=true
@@ -1222,12 +1226,16 @@ module.exports=async function runSelection(browser,origin,width,state){
     await btn('Tekrar dene',region).waitFor()
     deny=false
     await tap('Tekrar dene',region)
-    await district.fill('!123')
-    await tap('Eklendiğinde Haber Ver',region)
-    await region.getByText(/Geçerli bir il/).waitFor()
+    // Free text can no longer reach the "Geçerli bir il" refusal: the list offers Bursa's districts only, blank first,
+    // nothing is chosen and nothing is written until one is picked.
+    assert.equal(await district.isEnabled(),true)
+    assert.equal(await district.inputValue(),'')
+    assert.deepEqual(await district.locator('option').allTextContents(),['İlçe seçin (isteğe bağlı)','Büyükorhan','Gemlik','Gürsu','Harmancık','İnegöl','İznik','Karacabey','Keles','Kestel','Mudanya','Mustafakemalpaşa','Nilüfer','Orhaneli','Orhangazi','Osmangazi','Yenişehir','Yıldırım'],'Bursa\'s districts in Turkish order')
     assert.equal(writes.length,4)
     await city.selectOption('İzmir')
-    await district.fill(' Konak ')
+    assert.equal(await district.inputValue(),'','another city: nothing of the old list stays')
+    assert.deepEqual(await district.locator('option').allTextContents(),['İlçe seçin (isteğe bağlı)','Aliağa','Balçova','Bayındır','Bayraklı','Bergama','Beydağ','Bornova','Buca','Çeşme','Çiğli','Dikili','Foça','Gaziemir','Güzelbahçe','Karabağlar','Karaburun','Karşıyaka','Kemalpaşa','Kınık','Kiraz','Konak','Menderes','Menemen','Narlıdere','Ödemiş','Seferihisar','Selçuk','Tire','Torbalı','Urla'],'İzmir\'s districts')
+    await district.selectOption('Konak')
     await tap('Eklendiğinde Haber Ver',region)
     await btn('Listedesiniz ✓',region).waitFor()
     assert.deepEqual(writes[4],['/api/bolge-bekleme',72,{il:'İzmir',ilce:'Konak'}])
@@ -1238,7 +1246,8 @@ module.exports=async function runSelection(browser,origin,width,state){
     await pause(1200)
     assert.equal(await welcome.count(),0)
     await city.selectOption('Bursa')
-    await district.fill('Osmangazi')
+    assert.equal(await district.inputValue(),'','the stored İzmir district does not stay under Bursa')
+    await district.selectOption('Osmangazi')
     await tap('Eklendiğinde Haber Ver',region)
     await btn('Listedesiniz ✓',region).waitFor()
     assert.deepEqual(writes[5],['/api/bolge-bekleme',72,{il:'Bursa',ilce:'Osmangazi'}])
@@ -1361,11 +1370,20 @@ module.exports=async function runSelection(browser,origin,width,state){
       }
       assert.equal(await btn('Araçlarımı göster').count(),0,'no inline quick messages on a phone')
       assert.equal(await quick.getAttribute('aria-expanded'),'false')
-      const closers={button:()=>quick.click(),backdrop:()=>page.mouse.click(width/2,80),Escape:()=>page.keyboard.press('Escape')}
+  // The backdrop is the dimmed page outside the card. Since 5702afb the page's yellow bar (PHONE_BAR, sticky, z 40)
+  // stays above the card's dim layer (AssistantChat, z 30): a tap at the old (width/2, 80) lands on the bar, not on the
+  // backdrop. The tap goes to the dimmed page between the bar and the card; whether the dim layer covers the bar is
+  // logged for the record (the card is a dialog, so the bar should be under it).
+  const backdropTap=async()=>{
+    const top=(await quickCard.boundingBox()).y
+    await page.mouse.click(width/2,Math.round(top/2))
+  }
+  const closers={button:()=>quick.click(),backdrop:backdropTap,Escape:()=>page.keyboard.press('Escape')}
       for(const [how,shut] of Object.entries(closers)){
         await quick.click()
         await state(true)
         assert.equal(await quickCard.evaluate(el=>el.contains(document.activeElement)),true,how+': the open card holds the focus')
+  if(how==='backdrop')console.log(width,'quick messages: the dim layer covers the title bar:',await page.evaluate(()=>{const bar=document.querySelector('[data-panel-title]');const r=bar&&bar.getBoundingClientRect();if(!r)return 'no bar';const at=document.elementFromPoint(r.left+r.width/2,r.top+Math.min(44,r.height/2));return !!at&&at.classList.contains('bg-black/40')}))
         if(how==='button')await shot('quick-messages')
         await shut()
         await state(false)

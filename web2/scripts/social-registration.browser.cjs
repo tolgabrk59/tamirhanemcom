@@ -220,6 +220,11 @@ module.exports = async function run(browser, origin, width, state) {
     await providerButton(APPLE ? 'apple' : 'facebook').waitFor()
   }
   // Press the provider's button and wait for the first-login answer to show the profile form.
+  // 5702afb prints "… hesabınızla devam edin" twice: in the window's phone header (LoginModal.tsx:924, hidden from lg)
+  // and over the profile form (SocialRegistration.tsx:116, hidden on the phone). The header line is there at once,
+  // while the sign-in form is still leaving (AnimatePresence mode="wait": its exit animation runs first, then the
+  // profile form mounts). So the line is awaited visible, then the leaving form is awaited gone: the provider
+  // buttons detached and the profile's username field in the window.
   const startFirstLogin = async provider => {
     if (provider === 'apple') {
       const before = await page.evaluate(() => window.__apple.signIns.length)
@@ -231,7 +236,9 @@ module.exports = async function run(browser, origin, width, state) {
     } else {
       await providerButton('facebook').click()
     }
-    await dialog().getByText(LABEL[provider] + ' hesabınızla devam edin').waitFor()
+    await dialog().getByText(LABEL[provider] + ' hesabınızla devam edin').filter({ visible: true }).waitFor()
+    await providerButton(provider).waitFor({ state: 'detached' })
+    await dialog().locator('input[autocomplete="username"]').waitFor()
   }
   // Profile card: name, e-mail, provider badge and the photo (or the icon when there is no allowed photo).
   const checkProfileCard = async provider => {
@@ -246,7 +253,10 @@ module.exports = async function run(browser, origin, width, state) {
       assert.ok(log.photos.length > 0 && log.photos.every(referer => referer === ''), 'the photo is requested without a referrer ' + JSON.stringify(log.photos))
     } else {
       assert.equal(await photo.count(), 0, 'no photo from a host outside the allow list')
-      assert.equal(await card.locator('svg').count(), 1, 'the icon stands in for the photo')
+      // 5702afb: the person icon stands in for the photo, and the card carries the provider's logo badge too
+      // (SocialRegistration.tsx:124 and :129, the badge drawn on the phone only).
+      assert.equal(await card.locator('svg').count(), 2, 'the icon stands in for the photo, plus the provider badge')
+      assert.equal(await card.locator('span[aria-hidden] svg').count(), 1, 'the provider badge')
     }
     const text = await storageText()
     for (const value of ['a@b.com', 'Ayşe Yılmaz', 'fixture-photo']) assert.equal(text.includes(value), false, 'the provider profile is not stored: ' + value)
@@ -287,10 +297,11 @@ module.exports = async function run(browser, origin, width, state) {
     await form.getByRole('checkbox').nth(2).check()
     await form.getByRole('checkbox').nth(3).check()
     const proceed = form.getByRole('button', { name: 'Devam Et' })
-    // The availability checks debounce 500ms; wait until they both answer before pressing.
+    // The availability checks debounce 500ms; wait until they both answer "Kullanılabilir" before pressing
+    // (SocialRegistration Hint: text-green-700 light / text-green-500 dark since 5702afb, so the word is the signal).
     await page.waitForFunction(() => {
       const card = document.querySelector('[data-modal-card]')
-      return !!card && card.querySelectorAll('.text-green-500').length >= 2
+      return !!card && [...card.querySelectorAll('p')].filter(p => p.textContent.trim() === 'Kullanılabilir').length >= 2
     }, null, { timeout: 9000 })
     assert.equal(await proceed.isEnabled(), true, 'Devam Et enabled after both availability checks')
     if (holdSms) {
@@ -331,6 +342,10 @@ module.exports = async function run(browser, origin, width, state) {
   // The modal's top tab bar: "Giriş Yap" (first exact match) and "Kayıt Ol" (first exact match) are the tabs;
   // under them the submit and the grey button carry the same names.
   const topTabs = () => ({ login: dialog().getByRole('button', { name: 'Giriş Yap', exact: true }).first(), register: dialog().getByRole('button', { name: 'Kayıt Ol', exact: true }).first() })
+  // 5702afb: the window has no tab bar on a phone (LoginModal.tsx:950 max-lg:hidden); there the grey button under each
+  // form changes the side, and the profile form has none. The two tab buttons are all a pointer or the keyboard can
+  // reach to change the side while the profile is completed.
+  const sideSwitches = () => dialog().getByRole('button', { name: /^(Giriş Yap|Kayıt Ol)$/ })
   const domClick = locator => locator.evaluate(el => el.click())
   const calls = (from, p) => log.strapi.slice(from).filter(c => c.path === p)
   const credentialOf = (provider, login) => (provider === 'google' ? { idToken: login.body.idToken } : { accessToken: login.body.accessToken })
@@ -460,19 +475,20 @@ module.exports = async function run(browser, origin, width, state) {
         const tabs = topTabs()
         const otpButton = dialog().getByRole('button', { name: /^Doğrula ve Kayıt Ol$|^Doğrulanıyor/ })
         const pending = {
-          loginTabDisabled: await tabs.login.isDisabled(),
-          registerTabDisabled: await tabs.register.isDisabled(),
+          loginTabDisabled: width >= 1024 ? await tabs.login.isDisabled() : 'no tab bar on the phone',
+          registerTabDisabled: width >= 1024 ? await tabs.register.isDisabled() : 'no tab bar on the phone',
+          sideSwitches: await sideSwitches().count(),
           otpBusy: await otpButton.isDisabled(),
           otpLabel: (await otpButton.innerText().catch(() => '')).trim(),
         }
         // DOM clicks (bypassing Playwright's actionability wait): disabled buttons must not react.
-        await domClick(tabs.login)
-        await domClick(tabs.register)
+        if (width >= 1024) { await domClick(tabs.login); await domClick(tabs.register) }
         await domClick(otpButton)
         await page.waitForTimeout(800)
         const afterClicks = {
           registerRequests: calls(from, '/api/' + provider + '-auth/register').length,
           loginRequests: calls(from, '/api/' + provider + '-auth/login').length,
+          sideSwitches: await sideSwitches().count(),
           otpInput: await dialog().getByLabel('Doğrulama kodu').count(),
           profileTitle: await dialog().getByText('Profili Tamamla').count(),
           loginForm: await dialog().locator('input[autocomplete="current-password"]').count(),
@@ -481,8 +497,14 @@ module.exports = async function run(browser, origin, width, state) {
         }
         const heldEvidence = { pending, afterClicks, held: registerGate.held }
         fs.writeFileSync(path.join(out, `social-registration-${width}-${provider}-A-register-pending.json`), JSON.stringify(heldEvidence, null, 2))
-        assert.equal(pending.loginTabDisabled, true, 'A: while the social registration is pending, the Giriş Yap tab must be disabled (evidence ' + JSON.stringify(heldEvidence) + ')')
-        assert.equal(pending.registerTabDisabled, true, 'A: while the social registration is pending, the Kayıt Ol tab must be disabled (evidence ' + JSON.stringify(heldEvidence) + ')')
+        if (width >= 1024) {
+          assert.equal(pending.loginTabDisabled, true, 'A: while the social registration is pending, the Giriş Yap tab must be disabled (evidence ' + JSON.stringify(heldEvidence) + ')')
+          assert.equal(pending.registerTabDisabled, true, 'A: while the social registration is pending, the Kayıt Ol tab must be disabled (evidence ' + JSON.stringify(heldEvidence) + ')')
+          assert.equal(pending.sideSwitches, 2, 'A: from lg the two tabs are the only controls named Giriş Yap / Kayıt Ol, both disabled')
+        } else {
+          // Phone: no tab bar and no grey button while the profile is completed, so nothing can change the side.
+          assert.deepEqual([pending.sideSwitches, afterClicks.sideSwitches], [0, 0], 'A: on the phone no control can switch to the sign-in or sign-up side while the social registration is pending (evidence ' + JSON.stringify(heldEvidence) + ')')
+        }
         assert.equal(pending.otpBusy, true, 'A: the OTP confirm button stays busy while the reply is held')
         assert.equal(afterClicks.registerRequests, 1, 'A: exactly one register request after DOM clicks (no re-submit)')
         assert.equal(afterClicks.loginRequests, 1, 'A: no extra login request after DOM clicks')

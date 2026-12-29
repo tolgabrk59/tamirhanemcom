@@ -5,11 +5,14 @@
 // In the panel ([data-panel]) the lift is off; the public site keeps it. The pointer stays on the card, so hover
 // must hold the whole time and the card's top must not change.
 // `node scripts/glass-hover.browser.cjs` boots itself (runLocal: 390, 820, 1366; PROBE_WIDTH=<n> runs one width).
+// The step card is the page's STEP_BOX (randevu/page.tsx): "glass-card lg:p-8" since 2026-12-28 (the padding is a
+// desktop value now, the phone card has none); before that it was "glass-card p-6".
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 const { runLocal } = require('./card-payment.browser.cjs')
 const out = 'output/playwright/glass-hover'
+const CARD = 'main .glass-card.lg\\:p-8'
 
 async function run(browser, origin, width, { USER, JWT, SHOP }) {
   fs.mkdirSync(out, { recursive: true })
@@ -30,7 +33,7 @@ async function run(browser, origin, width, { USER, JWT, SHOP }) {
     // Signed in as the fixture user (a guest meets the sign-in gate first); /api/vehicles answers the saved vehicle.
     localStorage.setItem('th_user', JSON.stringify(user))
   }, { ...USER, jwt: JWT })
-  const card = page.locator('main .glass-card.p-6').first()
+  const card = page.locator(CARD).first()
   const sample = () => card.evaluate(node => ({ top: Math.round(node.getBoundingClientRect().top * 100) / 100, hover: node.matches(':hover'), transform: getComputedStyle(node).transform }))
   try {
     // The vehicle step: its card is the first big glass card of the page.
@@ -38,7 +41,7 @@ async function run(browser, origin, width, { USER, JWT, SHOP }) {
     await card.waitFor()
     await page.getByRole('navigation', { name: 'Randevu adımları' }).waitFor()
     // The step's entrance animation (0.3 s) must be over before the card is measured.
-    await page.waitForFunction(() => { const node = document.querySelector('main .glass-card.p-6'); return node && getComputedStyle(node.parentElement).opacity === '1' })
+    await page.waitForFunction(selector => { const node = document.querySelector(selector); return node && getComputedStyle(node.parentElement).opacity === '1' }, CARD)
     await page.waitForTimeout(400)
     await card.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }))
     await page.waitForTimeout(200)

@@ -62,6 +62,9 @@ async function run(browser, origin, width, mock) {
   const step = card.locator('#social-link-password')
   const title = card.getByRole('heading', { name: 'Bu e-postayla bir hesabınız var' })
   const button = name => card.getByRole('button', { name, exact: true })
+  // The sign-in form's intro line. 5702afb draws the window's phone header and its desktop header both (LoginModal.tsx
+  // 924 and 940, each hidden at the other breakpoint), so the words are in the DOM twice: the visible copy is the form's.
+  const formIntro = () => card.getByText('Hesabınıza güvenle erişin').filter({ visible: true })
   const shot = name => page.screenshot({ path: path.join(out, `${width}-${name}.png`) })
   const open = async (tab = 'login') => {
     await page.evaluate(tab => window.dispatchEvent(new CustomEvent('open-login-modal', { detail: { tab } })), tab)
@@ -74,9 +77,33 @@ async function run(browser, origin, width, mock) {
     const stored = await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }, document.cookie]))
     for (const secret of ['g-tok', 'fb-tok', PASSWORD, 'yanlis']) assert.equal(stored.includes(secret), false, 'stored: ' + secret)
   }
+  // 5702afb: on a phone the card is the whole viewport and scrolls (LoginModal.tsx:844 max-md:h-full + overflow-y-auto); the
+  // app's yellow header and the logo take the room. The step still has to fit the window sideways, the card itself stays inside
+  // the viewport, its field and every button up to "Şifremi unuttum" are in view without scrolling, and a "Vazgeç" pushed
+  // below the fold is reachable by scrolling the card (never clipped).
   const fits = async () => {
-    const box = await card.evaluate(el => ({ over: el.scrollWidth - el.clientWidth, tall: el.scrollHeight - el.clientHeight, left: el.getBoundingClientRect().left, right: innerWidth - el.getBoundingClientRect().right }))
-    assert.ok(box.over <= 0 && box.tall <= 0 && box.left >= 0 && box.right >= 0, 'the step fits ' + JSON.stringify(box))
+    const box = await card.evaluate(el => {
+      const rect = el.getBoundingClientRect(), cs = getComputedStyle(el)
+      const inView = node => { const b = node.getBoundingClientRect(); return b.top >= -0.5 && b.bottom <= innerHeight + 0.5 }
+      return {
+        over: el.scrollWidth - el.clientWidth, tall: el.scrollHeight - el.clientHeight,
+        left: rect.left, right: innerWidth - rect.right, top: rect.top, bottom: innerHeight - rect.bottom,
+        scrolls: /auto|scroll/.test(cs.overflowY),
+        field: inView(document.getElementById('social-link-password')),
+        buttons: [...el.querySelectorAll('button')].map(b => [b.getAttribute('aria-label') || b.textContent.trim(), inView(b)]),
+      }
+    })
+    assert.ok(box.over <= 0 && box.left >= 0 && box.right >= 0 && box.top >= -0.5 && box.bottom >= -0.5, 'the card fits the window ' + JSON.stringify(box))
+    assert.ok(box.tall <= 0 || box.scrolls, 'content taller than the card only when the card scrolls ' + JSON.stringify(box))
+    assert.ok(box.field, 'the password field is in view ' + JSON.stringify(box))
+    const outOfView = box.buttons.filter(([, inView]) => !inView).map(([name]) => name)
+    assert.deepEqual(outOfView, box.tall > 0 ? ['Vazgeç'] : [], 'every button but a scrolled Vazgeç is in view ' + JSON.stringify(box))
+    if (box.tall > 0) {
+      await button('Vazgeç').scrollIntoViewIfNeeded()
+      assert.ok(await button('Vazgeç').evaluate(node => { const b = node.getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight }), 'Vazgeç is reachable by scrolling')
+      await card.evaluate(el => el.scrollTo(0, 0))
+    }
+    return box
   }
   /** WCAG contrast of the plain "Şifremi unuttum" text against the window. */
   const forgotContrast = async () => {
@@ -108,7 +135,7 @@ async function run(browser, origin, width, mock) {
       assert.ok(contrast.every(c => c >= 4.5), 'contrast ' + contrast)
       for (let i = 0; i < 12; i++) { await page.keyboard.press('Tab'); assert.ok(await card.evaluate(el => el.contains(document.activeElement)), 'Tab ' + i) }
       await button('Vazgeç').click()
-      await card.getByText('Hesabınıza güvenle erişin').waitFor()
+      await formIntro().waitFor()
       await step.waitFor({ state: 'detached' })
       assert.ok(await card.evaluate(el => el.contains(document.activeElement)), 'the focus is still in the window')
       await clean()
@@ -163,7 +190,7 @@ async function run(browser, origin, width, mock) {
       await page.waitForTimeout(400)
       assert.equal(await page.evaluate(() => localStorage.getItem('th_user')), null)
       await open()
-      await card.getByText('Hesabınıza güvenle erişin').waitFor()
+      await formIntro().waitFor()
       assert.equal(await step.count(), 0, 'the step is not back')
     })
 

@@ -4,11 +4,16 @@ import Link from 'next/link'
 import { IonClose, MciBellCheck, MciBellRingOutline, MciCalendarClockOutline, MciCarWash, MciMapMarkerPlus, MciShieldCheckOutline, MciTagHeartOutline } from '@/components/icons/mobil'
 import { api, login, mobileButton as btn, panel, field, token } from '@/lib/mobil'
 import { ILLER } from '@/lib/iller'
+import { ILCELER } from '@/lib/ilceler'
 import { regionInput } from '@/lib/serviceMode'
 import { useTutorialReady } from '@/components/SessionGates'
 import { Loader } from '@/components/shared/Loader'
 
 type Area={il:string;ilce:string}
+// 2026-12-29 (p24-c): the district is a list of the chosen city's districts (ilceler.ts) in Turkish alphabetical order; no free text.
+// Only what regionInput (the gateway's own check, serviceMode.ts) accepts is offered: a listed name the request would refuse must not be pickable.
+const ilceSirali:Record<string,string[]>=Object.fromEntries(Object.entries(ILCELER).map(([il,ilceler])=>[il,ilceler.filter(ilce=>regionInput(il,ilce)).sort((a,b)=>a.localeCompare(b,'tr'))]))
+const districts=(il:string)=>ilceSirali[il] ?? []
 const benefits=[
   {icon:MciShieldCheckOutline,text:'Özenle seçilmiş, onaylı işletmeler'},
   {icon:MciCalendarClockOutline,text:'Birkaç adımda randevu'},
@@ -38,9 +43,12 @@ export function RegionAlert({userId}:{userId?:number}){
       const row=JSON.parse(localStorage.getItem(key) || 'null')
       const area=regionInput(row?.il,row?.ilce)
       if(area && ILLER.includes(area.il)){
-        save(area)
+        // A district typed before the list is kept only when the city has it (any case); otherwise the list stays empty and the user is told.
+        const ilce=districts(area.il).find(name=>name.toLocaleLowerCase('tr')===area.ilce.toLocaleLowerCase('tr'))
+        save(ilce?{il:area.il,ilce}:area)
         select(area.il)
-        edit(area.ilce)
+        edit(ilce ?? '')
+        if(!ilce && area.ilce)notice('Kayıtlı ilçeniz ('+area.ilce+') bu ile ait değil; ilçeyi listeden yeniden seçin.')
       }
     } catch { /* Storage is optional. */ }
     setReady(true)
@@ -124,9 +132,12 @@ export function RegionAlert({userId}:{userId?:number}){
           onChange={e=>{select(e.target.value);edit('');setVisibility('loading');notice('');fail(false)}}>
           <option value="">İl seçin</option>{ILLER.map(il=><option key={il}>{il}</option>)}
         </select>
+        <select id="waitlist-district" aria-label="İlçe" className={field+' md:flex-1'} value={district} disabled={busy||!city}
+          onChange={e=>{edit(e.target.value);notice('');fail(false)}}>
+          {!city ? <option value="">Önce il seçin</option>
+            : <><option value="">İlçe seçin (isteğe bağlı)</option>{districts(city).map(ilce=><option key={ilce} value={ilce}>{ilce}</option>)}</>}
+        </select>
         {city && visibility==='open' && <>
-          <input id="waitlist-district" className={field+' md:flex-1'} aria-label="İlçe" placeholder="İlçe (isteğe bağlı)" disabled={busy} maxLength={60}
-            value={district} onChange={e=>{edit(e.target.value);notice('');fail(false)}}/>
           <button disabled={busy||joined} className={btn+' disabled:!opacity-100 gap-2 max-lg:!rounded-[14px] max-lg:!text-sm max-lg:!font-extrabold'} onClick={join}>{!joined && !busy && <MciBellRingOutline size={17} aria-hidden/>}{joined?'Listedesiniz ✓':busy?'Kaydediliyor…':userId?'Eklendiğinde Haber Ver':'Haber almak için giriş yapın'}</button>
         </>}
       </div>

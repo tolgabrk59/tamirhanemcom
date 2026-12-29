@@ -122,9 +122,13 @@ module.exports = async function run(browser, origin, width) {
         { text: 'İŞLEM BAŞLADI', title: 'İŞLEM BAŞLADI', box: 'rgba(14, 165, 165, 0.09)' },
       ], 'the make-good tone #059669 and the started tone #0EA5A5 as the tint')
       console.log(width, 'E25 more pills', JSON.stringify(more))
-      // 317-319, 547: the stand-in of the photo is the two-tone icon without a disc.
-      const disc = await page.locator('#appointment-51 [aria-hidden].grid').first().evaluate(node => ({ bg: getComputedStyle(node).backgroundColor, accent: node.querySelector('svg').classList.contains('icon-accent') }))
-      assert.deepEqual(disc, { bg: 'rgba(0, 0, 0, 0)', accent: true }, 'no disc, two tones')
+      // 317-319, 547: the stand-in of the photo is the app's one-colour car-wash icon (5702afb: MciCarWash of
+      // @/components/icons/mobil, FisKarti.tsx:68) without a disc: no accent layer, the mobile blue on the svg.
+      const disc = await page.locator('#appointment-51 [aria-hidden].grid').first().evaluate(node => {
+        const svg = node.querySelector('svg')
+        return { bg: getComputedStyle(node).backgroundColor, accent: svg.querySelector('.icon-accent') !== null, layers: svg.querySelectorAll('path').length, color: getComputedStyle(svg).color }
+      })
+      assert.deepEqual(disc, { bg: 'rgba(0, 0, 0, 0)', accent: false, layers: 1, color: 'rgb(59, 143, 217)' }, 'no disc, one tone')
       // One left edge for the date block, the price and the payment line (the panel's p-4).
       const lefts = await page.locator('#appointment-51').evaluate(card => ['.tarih-blok', 'strong.tabular-nums', '[data-payment-detail]']
         .map(selector => Math.round(card.querySelector(selector).getBoundingClientRect().left)))
@@ -210,8 +214,9 @@ module.exports = async function run(browser, origin, width) {
         const parse = s => (s.match(/[\d.]+/g) || []).map(Number).slice(0, 3)
         const ratio = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return +((hi + 0.05) / (lo + 0.05)).toFixed(2) }
         const stops = [...getComputedStyle(section).backgroundImage.matchAll(/rgb\((\d+), (\d+), (\d+)\)/g)].map(m => [+m[1], +m[2], +m[3]])
+        // The line under the title is the span right after it (text-xs on the phone, text-sm from lg since 5702afb).
         const title = getComputedStyle(section.querySelector('.font-bold')).color
-        const line = getComputedStyle(section.querySelector('.text-sm')).color
+        const line = getComputedStyle(section.querySelector('.font-bold').nextElementSibling).color
         const expected = section.className.includes('text-white') ? 'rgb(255, 255, 255)' : 'rgb(26, 26, 26)'
         return { stops: stops.map(s => 'rgb(' + s.join(', ') + ')'), title, line, expected, titleMin: Math.min(...stops.map(s => ratio(parse(title), s))), lineMin: Math.min(...stops.map(s => ratio(parse(line), s))) }
       })

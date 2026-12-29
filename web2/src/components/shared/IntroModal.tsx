@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef, type ComponentType } from 'react'
+import { useState, useEffect, useRef, type ComponentType, type PointerEvent as ReactPointerEvent } from 'react'
 import { usePathname } from 'next/navigation'
 import { motion, useReducedMotion } from 'framer-motion'
 import { X, type LucideIcon } from '@/components/icons'
@@ -367,6 +367,13 @@ const slidesFor = (enabled: ServiceMode[] | undefined) => introPlan(enabled).sli
 const seenKey='tamirhanem-intro-seen'
 const stepKey='tamirhanem-intro-step'
 
+// Where the pointer is against the dialog's own box. A touch keeps the dialog as its target while it moves (implicit
+// capture), so the target alone cannot tell the dimmed backdrop around the card from the card itself.
+const outsideDialog=(event:ReactPointerEvent<HTMLDialogElement>)=>{
+  const box=event.currentTarget.getBoundingClientRect()
+  return event.clientX<box.left || event.clientX>box.right || event.clientY<box.top || event.clientY>box.bottom
+}
+
 export default function IntroModal() {
   const [current,setCurrent]=useState<number|null>(null)
   const [direction,setDirection]=useState(1)
@@ -377,6 +384,9 @@ export default function IntroModal() {
   const resumed=useRef(false)
   const dialog=useRef<HTMLDialogElement>(null)
   const drag=useRef<{x:number;y:number;time:number;pointer:number;touch:boolean}|undefined>(undefined)
+  // The backdrop closes the intro only for a tap that both went down and came up outside the card; a press that
+  // starts on the backdrop and ends on the card (or the other way round) is a drag, not a tap.
+  const backdrop=useRef({down:false,up:false})
   const reduced=useReducedMotion()
   const open=current!==null
   const pathname=usePathname()
@@ -482,16 +492,26 @@ export default function IntroModal() {
 
   return (
     <dialog ref={dialog} aria-label="TamirHanem tanıtımı"
-      className="m-auto w-[calc(100%-1.5rem)] max-w-md max-h-[calc(100dvh-1.5rem)] rounded-2xl bg-th-bg text-th-fg border border-th-border/20 shadow-2xl overflow-hidden max-lg:m-0 max-lg:h-dvh max-lg:max-h-none max-lg:w-full max-lg:max-w-none max-lg:rounded-none max-lg:border-0 max-lg:bg-white dark:max-lg:bg-th-bg backdrop:bg-black/70 backdrop:backdrop-blur-sm"
+      className="m-auto w-[calc(100%-1.5rem)] max-w-md max-h-[calc(100dvh-1.5rem)] rounded-2xl bg-th-bg text-th-fg border border-th-border/20 shadow-2xl overflow-hidden max-lg:h-[calc(100dvh-8rem)] max-lg:max-h-[calc(100dvh-8rem)] max-lg:bg-white dark:max-lg:bg-th-bg backdrop:bg-black/70 backdrop:backdrop-blur-sm"
       onCancel={event=>{event.preventDefault();finish()}}
-      onClick={event=>{if(event.target===event.currentTarget)finish()}}
+      onPointerDown={event=>{backdrop.current={down:event.target===event.currentTarget && outsideDialog(event),up:false}}}
+      onPointerCancel={()=>{backdrop.current={down:false,up:false}}}
+      onPointerUp={event=>{
+        if(backdrop.current.down && outsideDialog(event))backdrop.current.up=true
+        backdrop.current.down=false
+      }}
+      onClick={event=>{
+        const tap=backdrop.current.up
+        backdrop.current.up=false
+        if(tap && event.target===event.currentTarget)finish()
+      }}
       onKeyDown={event=>{
         if(event.key!=='ArrowRight' && event.key!=='ArrowLeft')return
         event.preventDefault()
         if(!event.repeat)go(currentSlide+(event.key==='ArrowRight'?1:-1))
       }}>
       <div className="flex flex-col max-h-[calc(100dvh-1.75rem)] max-lg:h-full max-lg:max-h-none">
-        <header className="flex shrink-0 items-center justify-between px-4 pt-2 max-lg:justify-end max-lg:px-5 max-lg:pt-[max(1rem,env(safe-area-inset-top))]">
+        <header className="flex shrink-0 items-center justify-between px-4 pt-2 max-lg:justify-end max-lg:px-5 max-lg:pt-4">
           <div className="flex items-center gap-2 text-amber-800 dark:text-brand-500 max-lg:hidden">
             <IonCarSport size={17}/><span className="text-xs font-bold tracking-wider uppercase font-display">TamirHanem</span>
           </div>
@@ -522,7 +542,7 @@ export default function IntroModal() {
             <slide.Illustration {...illustrationProps}/>
           </motion.div>
         </div>
-        <div className="shrink-0 px-4 pb-3 max-lg:flex max-lg:flex-col max-lg:items-center max-lg:pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        <div className="shrink-0 px-4 pb-3 max-lg:flex max-lg:flex-col max-lg:items-center max-lg:pb-5">
           <div className="flex justify-center max-lg:order-3 max-lg:mt-1">
             {!pending && slides.map((_,idx)=><button type="button" key={idx} className="grid size-10 place-items-center max-lg:h-11 max-lg:w-6"
               aria-label={`${idx+1}. slayt`} aria-current={idx===currentSlide} onClick={()=>go(idx)}>

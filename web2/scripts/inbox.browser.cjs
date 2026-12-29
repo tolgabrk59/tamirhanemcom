@@ -120,6 +120,9 @@ async function exercise(browser, origin, width, state) {
   })
   const button = name => page.getByRole('button',{name,exact:true})
   const badge = page.locator('a[aria-label="Bildirimler"]:visible').first()
+  // 5702afb repeats the page's subtitle (the count, or "Bildirim yok") in a live region for a reader (bildirimler/page.tsx:40,
+  // sr-only: a 1px box, so not hidden for Playwright); the drawn one is the title row's own line (PanelPage [data-panel-title] p).
+  const subtitle = text => page.locator('[data-panel-title] p').filter({ hasText: new RegExp('^' + text.replace(/[.*+?^$ {}()|[\]\\]/g, '\\$&') + '$') })
   const inbox = '/api/user/notifications-full'
   const refresh = () => page.evaluate(()=>window.dispatchEvent(new Event('th-inbox-push')))
   const login = user => page.evaluate(user=>{
@@ -136,7 +139,7 @@ async function exercise(browser, origin, width, state) {
     await navigate('/profilim/bildirimler')
     // P16-7, P16-8: while nothing is read the page says it is loading, and its subtitle is the mobile "Bildirim yok".
     await page.getByText('Bildirimler yükleniyor...').waitFor()
-    assert.equal(await page.getByText('Bildirim yok',{exact:true}).innerText(), 'Bildirim yok', 'P16-8: the subtitle while loading is the mobile and panel one')
+    assert.equal(await subtitle('Bildirim yok').innerText(), 'Bildirim yok', 'P16-8: the subtitle while loading is the mobile and panel one')
     await page.screenshot({path:out+'/inbox-loading-'+width+'.png'})
     state.hold = null
     state.failure = 500
@@ -147,7 +150,7 @@ async function exercise(browser, origin, width, state) {
     await page.screenshot({path:out+'/inbox-empty-cache-500-'+width+'.png'})
     state.failure = 0
     await button('Yenile').click()
-    await page.getByText('3 bildirim • 3 okunmamış').waitFor()
+    await subtitle('3 bildirim • 3 okunmamış').waitFor()
     await badge.waitFor()
     await pause(300)
     assert.equal(await badge.innerText(),'3')
@@ -193,26 +196,26 @@ async function exercise(browser, origin, width, state) {
       assert.equal(await page.getByText('Henüz bildiriminiz yok').count(),0,'E47-07: an error is not an empty inbox')
       state.failure=0
       await button('Yenile').click()
-      await page.getByText('4 bildirim • 4 okunmamış').waitFor()
+      await subtitle('4 bildirim • 4 okunmamış').waitFor()
       const changed = () => page.evaluate(()=>window.dispatchEvent(new Event('th-inbox-updated')))
       state.seen.add(10)
       await changed()
-      await page.getByText('4 bildirim • 3 okunmamış').waitFor()
+      await subtitle('4 bildirim • 3 okunmamış').waitFor()
       assert.equal(await badge.innerText(),'3')
       await button('Seç').click()
       await button('Randevu 71').click()
       assert.ok(await button('Okundu').isDisabled(),'a read notice has nothing to mark')
       await button('Yeni kayıt').click()
       await button('Okundu').click()
-      await page.getByText('4 bildirim • 2 okunmamış').waitFor()
+      await subtitle('4 bildirim • 2 okunmamış').waitFor()
       assert.deepEqual(state.writes,[['PUT',71,14]])
       state.seen.clear()
       state.writes.length=0
       await changed()
-      await page.getByText('4 bildirim • 4 okunmamış').waitFor()
+      await subtitle('4 bildirim • 4 okunmamış').waitFor()
       await button('Tümü Okundu').click()
       await page.getByRole('alert').filter({hasText:'1 bildirim güncellenemedi'}).waitFor()
-      await page.getByText('4 bildirim • 1 okunmamış').waitFor()
+      await subtitle('4 bildirim • 1 okunmamış').waitFor()
       await page.waitForFunction(()=>[...document.querySelectorAll('a[aria-label="Bildirimler"]')].every(a=>a.textContent==='1'))
       assert.deepEqual(state.writes.map(w=>w[2]).sort(),[10,13,14,15])
       // E47-04: Tümü takes everything and turns into Hiçbiri.
@@ -229,7 +232,7 @@ async function exercise(browser, origin, width, state) {
       page.once('dialog', d=>{state.errors.push('browser dialog');d.dismiss()})
       await button('Sil').click()
       await button('Seç').waitFor()
-      await page.getByText('3 bildirim',{exact:true}).waitFor()
+      await subtitle('3 bildirim').waitFor()
       assert.equal(state.writes.length,writesBefore+1)
       assert.deepEqual(state.writes.at(-1),['DELETE',71,13])
       // E47-06: only the whole inbox asks, inside the page; nothing leaves before it is confirmed.
@@ -237,7 +240,7 @@ async function exercise(browser, origin, width, state) {
       const confirm=page.getByRole('dialog',{name:'Tüm Bildirimleri Sil'})
       await confirm.waitFor()
       await confirm.getByRole('button',{name:'Vazgeç'}).click()
-      await page.getByText('3 bildirim',{exact:true}).waitFor()
+      await subtitle('3 bildirim').waitFor()
       assert.equal(state.writes.length,writesBefore+1)
       await button('Tümünü Sil').click()
       await confirm.getByRole('button',{name:'Tümünü Sil'}).click()
@@ -255,7 +258,7 @@ async function exercise(browser, origin, width, state) {
       for(let n=0; n<100 && state.inbox===before; n++) await pause(20)
       assert.ok(state.inbox>before)
       await login({id:72,username:'TestB',jwt:'fixture-b'})
-      await page.getByText('2 bildirim • 2 okunmamış').waitFor()
+      await subtitle('2 bildirim • 2 okunmamış').waitFor()
       await button('Randevu 72').waitFor()
       release()
       state.hold = null
@@ -376,10 +379,14 @@ async function exerciseAssistant(browser, origin, width, state) {
       tickContrast: [...document.querySelectorAll('[data-status]')].map(contrast),
       nestedLive: !!list.querySelector('[aria-live],[role="status"]'),
       listStyle: {maxHeight:getComputedStyle(list).maxHeight, minHeight:getComputedStyle(list).minHeight},
-      // The sent bubble and the list it sits in.
-      bubble: (() => { const el = list.querySelector('.justify-end .whitespace-pre-wrap'); return el ? {width:el.getBoundingClientRect().width, list:list.clientWidth} : null })(),
+      // The sent bubble, the list it sits in and the screen: below lg the bubble is capped at 75vw (AssistantChat.tsx:359,
+      // max-lg:max-w-[min(100%,75vw)], the app's 75% of the screen), from lg at 75% of the list.
+      bubble: (() => { const el = list.querySelector('.justify-end .whitespace-pre-wrap'); return el ? {width:el.getBoundingClientRect().width, list:list.clientWidth, view:innerWidth} : null })(),
       avatars: document.querySelectorAll('main img[src="/testbott.webp"]').length, banner: !!document.querySelector('[aria-label="Misafir"]'),
       topLine: getComputedStyle(list).borderTopWidth,
+      // 5702afb: on the phone the yellow 4px line is the top of the input bar under the conversation (AssistantChat.tsx:426
+      // max-md:border-t-4), the list itself has no border there any more.
+      inputLine: getComputedStyle(send.parentElement).borderTopWidth, inputLineColor: getComputedStyle(send.parentElement).borderTopColor,
     }
   })
   try {
@@ -396,7 +403,7 @@ async function exerciseAssistant(browser, origin, width, state) {
     assert.equal(m.banner,false)
     assert.equal(m.avatars,2,'title and greeting')
     if (width < 768) {
-      assert.equal(m.topLine,'4px','E06-07: the yellow top line')
+      assert.deepEqual([m.topLine, m.inputLine, m.inputLineColor], ['0px', '4px', 'rgb(255, 197, 7)'], 'E06-07: the yellow 4px line above the input bar')
       assert.ok(m.send.bottom <= m.bar.top, 'E06-07: the input stays above the tab bar ('+m.send.bottom+' <= '+m.bar.top+')')
       assert.ok(m.send.top > 0, 'E06-07: the input is on the screen')
       // P15-A/P16-5: on the phone the assistant is the full screen without the legal footer, and the document does not move.
@@ -468,7 +475,8 @@ async function exerciseAssistant(browser, origin, width, state) {
     await compose(); await pause(200)
     assert.equal(posts, 0, 'P16-9: an IME Enter sends nothing')
     assert.equal(await page.getByLabel('Mesajınız').inputValue(), 'Randevularımı göster', 'P16-9: the text stays')
-    // P15-D-06: a long message takes at most 75% of the list, like the mobile bubble (Assistant.tsx maxWidth).
+    // P15-D-06: a long message takes at most 75% of the list, like the mobile bubble (Assistant.tsx maxWidth); below lg the
+    // cap is 75% of the screen (AssistantChat.tsx:359), the list being narrower than the screen there.
     await page.getByLabel('Mesajınız').fill('Randevularımı göster. '.repeat(40).trim())
     await page.getByRole('button',{name:'Gönder',exact:true}).click()
     const consent = page.getByRole('button',{name:'Kabul Ediyorum'})
@@ -478,8 +486,9 @@ async function exerciseAssistant(browser, origin, width, state) {
     m = await measure()
     assert.deepEqual(m.ticks.slice(0,2),['Gönderildi','Yanıt hazırlanıyor...'],'E06-06: sent while the request is out; E06-05: the typing bubble')
     assert.equal(m.avatars,3,'the typing bubble carries the bot')
-    assert.ok(m.bubble && m.bubble.width <= m.bubble.list * 0.75 + 1, 'P15-D-06: the bubble is at most 75% of the list ('+JSON.stringify(m.bubble)+')')
-    assert.ok(m.bubble && m.bubble.width > m.bubble.list * 0.6, 'P15-D-06: the long message fills its 75% ('+JSON.stringify(m.bubble)+')')
+    const room = m.bubble && (width < 1024 ? m.bubble.view : m.bubble.list)
+    assert.ok(m.bubble && m.bubble.width <= room * 0.75 + 1, 'P15-D-06: the bubble is at most 75% of ' + (width < 1024 ? 'the screen' : 'the list') + ' ('+JSON.stringify(m.bubble)+')')
+    assert.ok(m.bubble && m.bubble.width > room * 0.6, 'P15-D-06: the long message fills its 75% ('+JSON.stringify(m.bubble)+')')
     assert.equal(posts,1)
     await page.screenshot({path:out+'/assistant-typing-'+width+'.png'})
     release()

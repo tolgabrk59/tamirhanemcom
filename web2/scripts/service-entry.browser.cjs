@@ -1643,7 +1643,9 @@ async function runDetailAcceptance(browser, origin, width) {
     const photos = panelOf.getByRole('link')
     await photos.nth(3).waitFor()
     const columns = new Set(await photos.evaluateAll(links => links.map(link => Math.round(link.getBoundingClientRect().x)))).size
-    assert.equal(columns, lg ? 4 : width >= 768 ? 3 : 2, label + ': photo columns')
+  // The gallery is three columns up to xl and four from xl (servis-ara/[id] "grid-cols-3 … xl:grid-cols-4", since
+  // 5702afb; before, two on the phone and three from md).
+  assert.equal(columns, width >= 1280 ? 4 : 3, label + ': photo columns')
     assert.equal(await page.getByRole('tabpanel').count(), 1, label + ': still one tab panel')
     for (const name of ['Konum', 'Çalışma saatleri']) assert.equal(await heading(name).count(), lg ? 1 : 0, label + ': "' + name + '" on another tab')
     await noOverflow('photos')

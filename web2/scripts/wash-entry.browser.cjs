@@ -312,6 +312,9 @@ module.exports = async function runWashEntry(browser, origin, width) {
   const visible = locator => locator.locator('visible=true')
   const columns = async cards => new Set(await cards.evaluateAll(items => items.map(item => Math.round(item.getBoundingClientRect().left)))).size
   const wantedColumns = width < 768 ? 1 : width < 1280 ? 2 : 3
+// The discount list is the mobile app's two columns up to lg and three from xl (AllDiscounts, since 5702afb); the
+// campaign feed keeps one column on the phone.
+const discountColumns = width < 1280 ? 2 : 3
   // The body hides its overflow, so the blocks are measured too; what scrolls inside its own row does not count.
   const fits = async (state, label) => {
     const wide = await state.page.evaluate(() => {
@@ -320,7 +323,8 @@ module.exports = async function runWashEntry(browser, origin, width) {
       return { page: document.documentElement.scrollWidth - innerWidth, out: out.slice(0, 5).map(el => el.tagName + ' ' + el.className) }
     })
     assert.ok(wide.page <= 0 && !wide.out.length, label + ': no sideways scroll ' + JSON.stringify(wide))
-    // No narrow phone column: the page box fills the screen, on a desktop up to max-w-6xl beside the visible rail.
+  // No narrow phone column: the page box fills the screen; from lg it fills the room right of the visible rail (the
+  // list, grid and split pages are lg:max-w-none since 5702afb — before, capped at max-w-6xl = 1152).
     const box = await main(state.page).locator('[data-panel-page]').first().boundingBox()
     // Below lg the bar is on the tab roots only (panelTabs.ts isTabBarPath): a sub page such as the discounts list has none (null).
     const root = BAR_ROOTS.includes(pathname(state.page))
@@ -329,7 +333,7 @@ module.exports = async function runWashEntry(browser, origin, width) {
     else await home.waitFor() // the bar below lg, the rail from lg
     const tab = width < 1024 && !root ? null : await home.boundingBox()
     const rail = width < 1024 || !tab ? 0 : tab.x + tab.width
-    assert.ok(Math.abs(box.width - (width < 1024 ? width : Math.min(1152, width - rail))) <= 16, label + ': the page width ' + JSON.stringify([box, tab]))
+  assert.ok(Math.abs(box.width - (width < 1024 ? width : width - rail)) <= 16, label + ': the page width ' + JSON.stringify([box, tab]))
     // Below lg: the bar under the page on a tab root, none on a sub page; from lg: the rail beside the page.
     assert.ok(width < 1024 ? !tab || tab.y > 700 : rail < 120 && box.x >= rail, label + ': the bar below or the rail beside the page ' + JSON.stringify([box, tab]))
   }
@@ -758,7 +762,7 @@ module.exports = async function runWashEntry(browser, origin, width) {
     assert.equal(await chip.getAttribute('aria-pressed'), 'true', 'OFFERS ON: the chip is pressed')
     await campaignCard(onOffers.page).waitFor()
     const onWash = await assertDiscounts(onOffers, 'DISCOUNTS ON', await open(onOffers, DISCOUNT_PAGE))
-    assert.equal(await columns(discounts(onOffers.page).getByRole('article')), wantedColumns, 'DISCOUNTS ON: discount columns')
+assert.equal(await columns(discounts(onOffers.page).getByRole('article')), discountColumns, 'DISCOUNTS ON: discount columns')
     await fits(onOffers, 'DISCOUNTS ON')
     await shot(onOffers, 'DISCOUNTS-ON')
     // The card's sheet opens on the business's campaign and closes again.

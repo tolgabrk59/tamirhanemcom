@@ -252,12 +252,20 @@ module.exports = async function runAuthHost(browser, origin, width) {
       assert.equal(await state.page.evaluate(() => localStorage.getItem('th_user')), null, 'ERRORS: no session')
     }
     await attempt('musteri', 401, 'Kullanıcı adı veya şifre hatalı')
-    // The submit button drops the focus while it sends: Shift+Tab goes on from there, not from the end of the window.
-    // The titled error carries "Tekrar Dene" (SignIn.tsx:942-962) between the password options and the submit button: that is the first stop.
+  // The submit button drops the focus while it sends: Shift+Tab goes on from there, not from the end of the window.
+  // The titled error carries "Tekrar Dene" (SignIn.tsx:942-962) right above the submit button: that is the first stop.
+  // Since 242e9a4 "Şifremi Unuttum" stands under the social buttons, after the submit button (before: above the error
+  // window), and the show-password button is no tab stop: going back from "Tekrar Dene" reaches the password field, and
+  // the password options are reached forward from the submit button, past the social buttons.
     await state.page.keyboard.press('Shift+Tab')
     assert.equal(await state.page.evaluate(() => document.activeElement.textContent.trim()), 'Tekrar Dene', 'ERRORS: Shift+Tab goes on from the submit button')
     await state.page.keyboard.press('Shift+Tab')
-    assert.equal(await state.page.evaluate(() => document.activeElement.textContent.trim()), 'Şifremi Unuttum', 'ERRORS: then on to the password options')
+  assert.equal(await state.page.evaluate(() => document.activeElement.getAttribute('autocomplete')), 'current-password', 'ERRORS: then back to the password field')
+  await dialog(state.page).getByRole('button', { name: 'Tekrar Dene', exact: true }).focus()
+  await state.page.keyboard.press('Tab')
+  assert.equal(await state.page.evaluate(() => document.activeElement.type), 'submit', 'ERRORS: Tab from "Tekrar Dene" reaches the submit button')
+  for (let stops = 0; stops < 8 && await state.page.evaluate(() => document.activeElement.textContent.trim()) !== 'Şifremi Unuttum'; stops++) await state.page.keyboard.press('Tab')
+  assert.equal(await state.page.evaluate(() => document.activeElement.textContent.trim()), 'Şifremi Unuttum', 'ERRORS: the password options follow the social buttons')
     await attempt('kesinti', 503, 'Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin.')
     await state.page.route('**/api/auth/login', route => route.abort('failed'))
     await attempt('musteri', 0, 'İnternet bağlantınızı kontrol edip tekrar deneyin.')

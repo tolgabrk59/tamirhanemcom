@@ -150,9 +150,15 @@ module.exports=async function runDiscounts(browser,origin,width,state){
     await feed.evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}))
     await pause(270)
     await page.screenshot({path:out+'/list-'+width+'.png'})
-    assert.ok(await feed.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
-    assert.equal(await columns(),width===390?1:3)
-    // The driver runs 390 and 1366; the tablet width is looked at inside the 390 run.
+  // The chip row bleeds to the screen edges on the phone (AllDiscounts "max-md:-mx-4 … overflow-x-auto", since 5702afb)
+  // and scrolls on its own, so the feed's box is wider than its client width there by design; what must hold is that
+  // nothing of the feed reaches past the screen and the page itself does not scroll sideways.
+  const spill=await feed.evaluate(el=>({feed:el.scrollWidth-el.clientWidth,page:document.documentElement.scrollWidth-innerWidth,right:Math.round(el.getBoundingClientRect().left+el.scrollWidth)-innerWidth}))
+  assert.ok(spill.page<=1&&spill.right<=1,'feed overflow '+JSON.stringify(spill))
+  // The list is the mobile app's two columns up to lg and three from xl (AllDiscounts "grid-cols-2 … xl:grid-cols-3",
+  // since 5702afb); before it was one column on the phone.
+  assert.equal(await columns(),width===390?2:3)
+  // The driver runs 390 and 1366; the tablet width is looked at inside the 390 run.
     if(width===390){
       await page.setViewportSize({width:820,height:1100})
       await pause(270)
@@ -233,11 +239,18 @@ module.exports=async function runDiscounts(browser,origin,width,state){
     await date.fill(tomorrow)
     await page.getByRole('button',{name:'11:00',exact:true}).click()
     await btn('Devam Et').click()
-    const summary=page.getByText('Fiyat Detayı',{exact:true})
+  // The price summary of the last step: the desktop's sticky aside and, since 5702afb, the card inside the step (the
+  // phone's; from lg both are drawn, the step's card first in the document). "Fiyat Detayı" alone now matches two.
+  const summary=page.getByRole('region',{name:'Fiyat özeti'}).first()
     await summary.waitFor()
     // The confirm step writes the day as on mobile, dayjs "D MMMM dddd" with the time beside it (lib/wash.ts appointmentLabel).
     const dayLabel=new Date(tomorrow+'T12:00:00Z').toLocaleDateString('tr-TR',{day:'numeric',month:'long',weekday:'long',timeZone:'UTC'})
-    for(const value of ['300 ₺','-45 ₺','255 ₺',dayLabel+', 11:00'])await page.getByText(value,{exact:true}).first().waitFor()
+  for(const value of ['300 ₺','-45 ₺','255 ₺'])await summary.getByText(value,{exact:true}).waitFor()
+  // The day: from lg the summary card writes "D MMMM dddd, 11:00" (lib/wash.ts appointmentLabel). On the phone the
+  // summary card is folded away (max-lg:hidden since 5702afb) and the day is the preferences list's "D MMMM dddd"
+  // (Takvim gunAdi) with the time beside it.
+  if(width>=1024)await page.getByText(dayLabel+', 11:00',{exact:true}).first().waitFor()
+  else assert.match(await page.getByRole('listitem').filter({hasText:dayLabel}).first().innerText(),/11:00/,'the day with the time beside it')
     await summary.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
     await pause(330)
     await page.screenshot({path:out+'/summary-'+width+'.png'})
