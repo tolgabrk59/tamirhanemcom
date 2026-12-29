@@ -72,31 +72,52 @@ export function locationShared() { return locationEnabled() && (geolocationGrant
 export type PushResult = 'subscribed' | 'denied' | 'unsupported' | 'failed'
 /** The browser asks only inside this call. A guest (id null) subscribes under the guest session; the account that signs in
   * on the same device claims that subscription (PushSession) and the record stays the same. */
-export async function subscribeDevice(id: number | null, key: string, jwt = token()): Promise<PushResult> {
+/** `consent` is sent as campaignConsent only when given (undefined = the server keeps the stored one).
+  * An existing subscription is sent again as an update of the same record, not a new one. */
+export async function subscribeDevice(id: number | null, key: string, jwt = token(), consent?: boolean): Promise<PushResult> {
   if (!pushSupported()) return 'unsupported'
-  if (await Notification.requestPermission() !== 'granted') return 'denied'
-  if (id === null && !jwt) {
-    try { await ensureGuest() } catch { return 'failed' }
-  }
   try {
     await navigator.serviceWorker.register('/th-push.js', { scope: '/' })
     const reg = await navigator.serviceWorker.ready
     const old = await reg.pushManager.getSubscription()
     const owner = read(ownerKey)
-    if (old && (id === null ? owner !== '' : owner !== String(id))) await old.unsubscribe()
-    const sub = await reg.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(key.length / 4) * 4, '=')), c => c.charCodeAt(0)),
-    })
+    // The record of another account on this device is replaced; this device's own record is updated in place.
+    const sub = old && (id === null ? owner === '' : owner === String(id))
+      ? old
+      : await (async () => {
+          if (old) await old.unsubscribe()
+          if (Notification.permission !== 'granted') {
+            if (await Notification.requestPermission() !== 'granted') return null
+            if (id === null && !jwt) { try { await ensureGuest() } catch { return null } }
+          }
+          return reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(key.length / 4) * 4, '=')), c => c.charCodeAt(0)),
+          })
+        })()
+    if (!sub) return 'denied'
     try {
       if (id !== null ? (!jwt || jwt !== token()) : token() !== '') throw Error('Oturum değişti.')
-      const result = await api('browser-push/subscribe', 'POST', sub.toJSON(), jwt)
+      const result = await api('browser-push/subscribe', 'POST', { ...sub.toJSON(), ...(consent === undefined ? {} : { campaignConsent: consent }) }, jwt)
       if (!result.ok) throw Error('Abonelik doğrulanamadı.')
       if (id !== null ? jwt !== token() : token() !== '') throw Error('Oturum değişti.')
       if (id !== null) write(ownerKey, String(id))
       return 'subscribed'
-    } catch (e) { await sub.unsubscribe(); throw e }
+    } catch (e) {
+      // Only a subscription made here is undone; an existing record (an update) stays.
+      if (sub !== old) await sub.unsubscribe().catch(() => {})
+      throw e
+    }
   } catch { return 'failed' }
+}
+/** The stored campaign consent of this device's subscription; the server keeps the date, the device only the flag. */
+const consentKey = 'th-push-campaign-consent'
+export function campaignConsent(): boolean { return read(consentKey) === 'on' }
+export function setCampaignConsent(on: boolean) { write(consentKey, on ? 'on' : 'off') }
+/** Updates the existing subscription with the new consent (the browser is not asked again). */
+export async function updateCampaignConsent(consent: boolean, key: string, id: number | null, jwt = token()): Promise<PushResult> {
+  if (!pushSupported() || Notification.permission !== 'granted') return 'denied'
+  return subscribeDevice(id, key, jwt, consent)
 }
 export async function unsubscribeDevice(jwt = token()) {
   const sub = await currentSubscription()

@@ -3,9 +3,9 @@ import { useCallback, useEffect, useState } from 'react'
 import { MciBellOff, MciBellRing, MciCheckCircle, MciMapMarkerRadius } from '@/components/icons/mobil'
 import { api, ensureGuest, mobileButton, token } from '@/lib/mobil'
 import {
-  BROWSER_SETTINGS, LOCATION_EVENT, currentSubscription, iosNeedsHomeScreen, locationShared, notificationsEnabled,
-  ownerKey, pushSupported, requestLocation, setLocationEnabled, setNotificationsEnabled, setStoredPoint, subscribeDevice, unsubscribeDevice,
-  setGeolocationGranted,
+  BROWSER_SETTINGS, LOCATION_EVENT, campaignConsent, currentSubscription, iosNeedsHomeScreen, locationShared, notificationsEnabled,
+  ownerKey, pushSupported, requestLocation, setCampaignConsent, setLocationEnabled, setNotificationsEnabled, setStoredPoint, subscribeDevice, unsubscribeDevice,
+  setGeolocationGranted, updateCampaignConsent,
 } from '@/lib/devicePermissions'
 
 // Below lg the checkbox is drawn as the app's switch; from lg it stays the browser's checkbox.
@@ -34,12 +34,16 @@ export function PermissionRows({ id, jwt = token(), mode = 'settings' }: { id: n
   const [locationNote, setLocationNote] = useState('')
   const [busy, setBusy] = useState<'' | 'push' | 'location'>('')
   const [version, setVersion] = useState(0)
+  // Campaign consent is a separate, off-by-default box; it exists only once the browser allows notifications.
+  const [campaign, setCampaign] = useState(false)
+  const [campaignNote, setCampaignNote] = useState('')
 
   useEffect(() => {
     let active = true
     // On as long as the preference is on and the point was shared (kept across pages) or the browser grants the location.
     const sync = () => { if (active) setLocationOn(locationShared()) }
     sync()
+    setCampaign(campaignConsent())
     if (iosNeedsHomeScreen()) { setPushBlocked(true); setPushNote(IOS_MESSAGE) }
     else if (!pushSupported()) { setPushBlocked(true); setPushNote('Bu tarayıcıda web bildirimi kullanılamıyor.') }
     else {
@@ -82,7 +86,7 @@ export function PermissionRows({ id, jwt = token(), mode = 'settings' }: { id: n
         if (!publicKey) { setPushNote(PUSH_UNREACHABLE); return }
         setKey(publicKey)
       }
-      const result = await subscribeDevice(id, publicKey, jwt)
+      const result = await subscribeDevice(id, publicKey, jwt, campaign)
       if (result === 'denied') { setPushBlocked(true); setPushNote(PUSH_DENIED); return }
       if (result === 'unsupported') { setPushBlocked(true); setPushNote('Bu tarayıcıda web bildirimi kullanılamıyor.'); return }
       if (result !== 'subscribed') { setPushNote(result === 'failed' && !key ? PUSH_UNREACHABLE : PUSH_FAILED); return }
@@ -94,6 +98,25 @@ export function PermissionRows({ id, jwt = token(), mode = 'settings' }: { id: n
       setBusy('')
       window.dispatchEvent(new Event('th-push-change'))
     }
+  }, [busy, pushOn, key, id, jwt, campaign])
+
+  const toggleCampaign = useCallback(async (checked: boolean) => {
+    if (busy) return
+    if (!pushOn) return
+    setBusy('push')
+    setCampaignNote('')
+    try {
+      let publicKey = key
+      if (!publicKey) {
+        try { publicKey = (await api('browser-push/key')).publicKey } catch { publicKey = '' }
+      }
+      const result = publicKey ? await updateCampaignConsent(checked, publicKey, id, jwt) : 'failed'
+      if (result !== 'subscribed') { setCampaignNote('Değiştirilemedi. Tekrar deneyin.'); return }
+      setCampaignConsent(checked)
+      setCampaign(checked)
+      setCampaignNote(checked ? 'Kampanya bildirimleri açık' : 'Kampanya bildirimleri kapalı')
+    } catch { setCampaignNote('Değiştirilemedi. Tekrar deneyin.') }
+    finally { setBusy('') }
   }, [busy, pushOn, key, id, jwt])
 
   const toggleLocation = useCallback(async () => {
@@ -123,6 +146,14 @@ export function PermissionRows({ id, jwt = token(), mode = 'settings' }: { id: n
         <strong>Bildirimler</strong>
         <p className="text-sm text-th-fg-sub">{pushOn ? 'Bu cihazda açık' : 'Randevu ve kampanya haberleri bu cihaza gelsin'}</p>
         {pushNote && <p role="status" className="text-sm">{pushNote}</p>}
+        {pushOn && <label className="mt-2 flex items-start gap-3 text-sm">
+          <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-[#FFC507]" checked={campaign} disabled={!!busy} onChange={e => toggleCampaign(e.target.checked)} />
+          <span>
+            <span className="block font-medium">Kampanya ve indirim bildirimleri gelsin</span>
+            <span className="block text-xs text-th-fg-sub">Ticari elektronik ileti için onayım; istediğim zaman kapatabilirim.</span>
+            {campaignNote && <span role="status" className="mt-1 block font-medium">{campaignNote}</span>}
+          </span>
+        </label>}
       </div>
       {intro && !pushOn
         ? !pushBlocked && <button type="button" disabled={!!busy} className={mobileButton + ' shrink-0'} onClick={togglePush}>Bildirimlere izin ver</button>
