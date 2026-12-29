@@ -3,10 +3,14 @@ import {useEffect,useState} from 'react'
 import { MciBellRing, MciCheckCircle } from '@/components/icons/mobil'
 import {api,mobileButton,panel,token} from '@/lib/mobil'
 import {currentSubscription as current,ownerKey,pushSupported as supported,subscribeDevice,unsubscribeDevice} from '@/lib/devicePermissions'
+import {markPushArrived} from '@/lib/notification-badge'
 export function PushSession(){
   useEffect(()=>{
+    // The service worker's message reaches every open tab; the tab badge is drawn here so it works on any page
+    // and for a guest, then the window event lets the inbox (signed in, where a bell is mounted) read the new count.
     const receive = (event: MessageEvent) => {
-      if (event.data?.type !== 'th-inbox-push' || !token()) return
+      if (event.data?.type !== 'th-inbox-push') return
+      markPushArrived()
       window.dispatchEvent(new Event('th-inbox-push'))
     }
     navigator.serviceWorker?.addEventListener('message', receive)

@@ -2,7 +2,8 @@
 
 // Mobile reference: components/homePage/modal/NotificationModal.tsx — one list of every type (no filter), the
 // shared cards, toolbar texts and the single confirmation of "Tümünü Sil".
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { clearPushMarks } from '@/lib/notification-badge'
 import { useAccount } from '@/lib/mobil'
 import { useInbox } from '@/lib/useInbox'
 import { IonRefresh } from '@/components/icons/mobil'
@@ -20,6 +21,8 @@ export default function BildirimlerPage() {
 function Inbox({owner}: {owner:boolean}) {
   const back = useGoBack()
   const [confirmation, setConfirmation] = useState<number[] | null>(null)
+  // On the notifications page the tab badge goes; the push message draws it again when something new arrives.
+  useEffect(() => { clearPushMarks() }, [])
   // While the confirmation is open the list stays as it is: pushes are deferred, not drawn behind the dialog.
   const list = useInbox(owner, undefined, undefined, !!confirmation)
   const { notifications, loading, busy, unreadCount, selecting, reload } = list

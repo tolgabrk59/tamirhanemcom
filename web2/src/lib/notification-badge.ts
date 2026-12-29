@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { api, token } from './mobil'
 import { cachedPrefs } from './prefsRules'
 import { visibleNotification } from './notification-actions'
+import { setTabBadge, watchTabTitle } from './tabBadge'
 
 type InboxRow = {id:number;type:string;title:string;read:boolean;description:string;date:string;relatedId?:string | number}
 type InboxResult = {data:InboxRow[]; userId:number; preferencesUnavailable?:boolean}
@@ -19,8 +20,16 @@ const listeners = new Set<(counts: Counts) => void>()
 let request: {jwt: string; result: Promise<InboxRow[]>; until: number} | undefined
 let current = '', lastCount = empty
 let nextRead = 0, committedPanelRead = 0
+// A push the service worker reported but the inbox read cannot count (a guest, a refused or failed read, a
+// notification that makes no inbox row): at least one per unread push, so the tab always marks an arrival.
+let pushes = 0
+// The tab badge is the larger of the inbox's unread count and the reported pushes; the bell keeps the inbox count.
+function tabCount(value: Counts) {
+  return Math.max(value.filtered, pushes)
+}
 function publish(value: Counts) {
   lastCount = value
+  setTabBadge(tabCount(value))
   for (const listener of listeners) listener(value)
 }
 
@@ -73,12 +82,33 @@ function refresh() {
   if (jwt !== current) {
     current = jwt
     if (request?.jwt !== jwt) request = undefined
+    pushes = 0
     publish(empty)
   }
   if (jwt) void readNotifications(jwt).catch(() => { /* Keep the last confirmed count for this session. */ })
 }
 
-// Either the page or the dynamically loaded navigation can mount first.
+// The badge clears when the visitor is on the notifications page or comes back to the tab; the push message
+// (th-inbox-push) redraws it, so the clearing never hides a new arrival.
+function onVisibility() {
+  if (document.hidden) return
+  if (location.pathname.includes('/profilim/bildirimler')) clearPushMarks()
+}
+// On the notifications page the marks are gone (a guest's page too); a push that arrives meanwhile counts again.
+export function clearPushMarks() {
+  pushes = 0
+  setTabBadge(lastCount.filtered)
+}
+
+/** A push the service worker reported, counted once: marks the tab on every page, signed in or not, with or
+  * without a bell. The inbox read that follows is skipped for a guest (no session to read with). */
+export function markPushArrived() {
+  watchTabTitle()
+  pushes += 1
+  setTabBadge(tabCount(lastCount))
+}
+// Either the page or the dynamically loaded navigation can mount first; the service worker's message is
+// already counted by markPushArrived (PushSession), so the window event only re-reads the inbox.
 const handled = new WeakSet<Event>()
 export function refreshFromPush(event: Event) {
   if (handled.has(event)) return
@@ -95,6 +125,7 @@ let timer: ReturnType<typeof setInterval> | undefined
 export function useUnreadCount(panel = false) {
   const [counts, setCount] = useState(empty)
   useEffect(() => {
+    watchTabTitle()
     listeners.add(setCount)
     if (listeners.size === 1) {
       refresh()
@@ -104,6 +135,7 @@ export function useUnreadCount(panel = false) {
       window.addEventListener('th-notifications', refresh)
       window.addEventListener('th-auth', refresh)
       window.addEventListener('storage', storage)
+    window.addEventListener('visibilitychange', onVisibility)
     }
     setCount(lastCount)
     return () => {
@@ -115,6 +147,7 @@ export function useUnreadCount(panel = false) {
       window.removeEventListener('th-notifications', refresh)
       window.removeEventListener('th-auth', refresh)
       window.removeEventListener('storage', storage)
+      window.removeEventListener('visibilitychange', onVisibility)
       request = undefined
       current = ''
       lastCount = empty
