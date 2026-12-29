@@ -107,7 +107,9 @@ async function openList({ rows = [], owner = false, view = 'history', url = 'htt
     useEffect(fn, deps) { if (inside) { const slot = own(() => ({})); if (changed(slot.deps, deps)) effects.push([slot, fn]); slot.deps = deps } },
   }
   const buttons = new Map(), api = [], state = { fail, failRatings, rows }
-  const capture = make => (type, props, key) => { if (type === 'button') buttons.set([props.children].flat(9).filter(part => typeof part !== 'object').join('').trim(), props); return make(type, props, key) }
+  // A button's text with the text of its elements (a chip keeps its "(n)" in a span); an icon and a missing part add none.
+  const words = part => [part].flat(9).map(piece => piece?.props ? words(piece.props.children) : typeof piece === 'string' || typeof piece === 'number' ? piece : '').join('')
+  const capture = make => (type, props, key) => { if (type === 'button') buttons.set(words(props.children).trim(), props); return make(type, props, key) }
   const location = new URL(url)
   const events = new EventTarget()
   const win = { addEventListener: events.addEventListener.bind(events), removeEventListener: events.removeEventListener.bind(events), dispatchEvent: events.dispatchEvent.bind(events) }
@@ -217,8 +219,9 @@ test('history: ?appointmentId= of a visit outside the history only loses the que
 })
 
 // A chip carries the icon of the mobile filter (CarWashMyAppointments.tsx 6575) before its word: the svg is skipped.
-const chips = html => [...html.match(/role="group" aria-label="Randevu durumu"[\s\S]*?<\/div>/)[0].matchAll(/aria-pressed="(true|false)"[^>]*>(?:<svg[\s\S]*?<\/svg>)?([^<]+)</g)]
-  .map(match => [match[1], match[2]])
+// Its text is the word and "(n)"; the phone badge is drawn from data-n and adds no text.
+const chips = html => [...html.match(/role="group" aria-label="Randevu durumu"[\s\S]*?<\/div>/)[0].matchAll(/aria-pressed="(true|false)"[^>]*>([\s\S]*?)<\/button>/g)]
+  .map(match => [match[1], match[2].replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]*>/g, '')])
 
 test('the normal list: one chip row in the mobile order, default Tümü, no tabs, title and empty state', async () => {
   const { html } = await openList({ view: null, url: 'https://example.org/profilim/randevular' })
@@ -227,7 +230,7 @@ test('the normal list: one chip row in the mobile order, default Tümü, no tabs
   assert.deepEqual(chips(html), [['true', 'Tümü (0)'], ['false', 'Yaklaşan (0)'], ['false', 'Onaylı (0)'], ['false', 'Red/İptal (0)'], ['false', 'Geçmiş (0)']])
   // B24 (UI-NOTLARI): mobile CarWashMyAppointments.tsx:7942-7967 — an empty list is the icon state, not a plain line.
   assert.match(html, /Henüz Randevunuz Yok/)
-  assert.doesNotMatch(html, /Geçmiş Randevu Yok|Geçmiş filtresi|>Aktif<|>Geçmiş<|Tamamlanan \(/)
+  assert.doesNotMatch(html, /Geçmiş Randevu Yok|Geçmiş filtresi|>Aktif<|>Geçmiş<\/|Tamamlanan \(/)
   // Business: Tümü first, then the eight mobile chips; no history tab (that is the /gecmis page).
   const owner = await openList({ view: null, owner: true, url: 'https://example.org/profilim/randevular' })
   assert.match(owner.html, /data-back="false"><h1>Randevular<\/h1>İşletmenizin randevuları/)

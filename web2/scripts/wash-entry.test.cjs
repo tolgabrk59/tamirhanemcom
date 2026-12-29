@@ -73,7 +73,7 @@ test('wash page: no flag gate; the home mounts after the account check, business
   const linkAt = page.indexOf('href="/hizmet-sec">Hizmet seç')
   assert.ok(!page.slice(page.lastIndexOf('<Link ', linkAt), linkAt).includes('underline'), 'phone: the small link is plain, no underline')
   // Madde 3: below lg the field is the whole row under the header and the link is small (the app has no "Hizmet seç" button).
-  assert.ok(page.includes('<div className="w-full min-w-0 lg:flex-1 lg:basis-60">') && page.includes('<div className="flex items-center justify-end gap-1 lg:contents">'),
+  assert.ok(page.includes('<div className="w-full min-w-0 lg:flex-1 lg:basis-60">') && page.includes('<div className="hidden lg:contents">'),
     'phone: the search alone in its row; from lg the buttons sit beside it as before')
   // Q1: the page box and the section each add 16px; the section and the band take the section padding back, so the field is 16px from the screen edge.
   assert.ok(page.includes('<PanelPage variant="grid" className="relative pt-0 lg:pt-6">') && page.includes('lg:hidden absolute inset-x-0 top-0 h-[26px] bg-[#FFC507]'),

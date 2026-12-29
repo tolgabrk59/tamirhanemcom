@@ -1946,6 +1946,7 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
     <div className="flex gap-2 overflow-x-auto pb-1 lg:flex-wrap lg:overflow-x-visible [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Randevu durumu">
       {filters.map(label => {
         const [ChipIcon, tone, filled] = FILTER_LOOK[label] || FILTER_LOOK.Tümü, on = tab === label
+        const count = label === 'Tümü' ? current.length : current.filter(row => matchesVisitFilter(row, label, instant)).length
         return (
         <button key={label} type="button" aria-pressed={tab === label} style={{ '--ton': tone, '--dolu': filled } as React.CSSProperties}
           className={'shrink-0 whitespace-nowrap rounded-full border px-3 py-2 text-sm lg:text-base ' + (tab === label ? 'border-brand-500 bg-brand-500/15 font-semibold' : 'border-th-border/40')
@@ -1953,7 +1954,11 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
             + (on ? ' max-lg:border-[color:var(--dolu)] max-lg:bg-[color:var(--dolu)] max-lg:text-white' : ' max-lg:border-[#FEF3C7] max-lg:bg-th-bg-alt max-lg:text-th-fg-sub dark:max-lg:border-white/15')}
           onClick={() => select(label)}>
           <ChipIcon size={14} className={'shrink-0 lg:hidden' + (on ? '' : ' text-[color:var(--ton)]')} aria-hidden />
-          {label} ({label === 'Tümü' ? current.length : current.filter(row => matchesVisitFilter(row, label, instant)).length})
+          {/* Mobile 2.3.0: the count is a badge after the word and a chip without visits has none. The "(n)" stays the
+              button's text (read aloud, and the layout from lg); on the phone it has no size and the badge draws it. */}
+          <span>{label}<span className="max-lg:text-[0px]"> ({count})</span></span>
+          {count > 0 && <span aria-hidden data-n={count} className={'rounded-full px-1.5 py-px text-[11px] font-bold leading-4 before:content-[attr(data-n)] lg:hidden '
+            + (on ? 'bg-white/25 text-white' : 'bg-black/[0.06] text-th-fg-sub dark:bg-white/10')} />}
         </button>
         )
       })}

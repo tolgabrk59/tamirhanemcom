@@ -14,7 +14,9 @@ const page = read(appPath('randevu/page.tsx'))
 const controls = read(appPath('randevu/BookingControls.tsx'))
 function load(file) {
   const out = {}
-  new Function('exports', ts.transpileModule(read(file), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText)(out)
+  // wash.ts reads the package contents (coversSelection) from washCatalog; the module loader answers that one import.
+  new Function('exports', 'require', ts.transpileModule(read(file), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText)(out,
+    name => name === '@/lib/washCatalog' ? load(srcFile('src/lib/washCatalog')) : require(name))
   return out
 }
 const wash = load(srcFile('src/lib/wash'))
@@ -122,9 +124,14 @@ test('B8 the discount is chosen once (mobile modal at step 3→4 :3316-3325, "Ka
 
 test('B10 the hours come as a grid of chips, closed ones dimmed (mobile :5610-5703); no 26-option select', () => {
   assert.match(page, /<div role="group" aria-label="Saat" className="grid grid-cols-3 gap-2 sm:grid-cols-4">/)
-  assert.match(page, /aria-pressed=\{on\} aria-label=\{off \? `\$\{t\}, kapalı` : t\} disabled=\{off\}/)
+// p25 (deliberate web difference): a slot the chosen campaign is valid for is announced as "indirimli saat" and wears
+// the app's campaign look (amber ground, the clock icon of "Fırsat Saati" with the short rate); closed chips keep
+// "kapalı", the rest stay bare. A chosen slot stays green (with the amber ground under it when the slot is a campaign one).
+assert.match(page, /aria-pressed=\{on\} aria-label=\{off \? `\$\{t\}, kapalı` : deal \? `\$\{t\}, indirimli saat` : t\} disabled=\{off\}/)
+assert.match(page, /: deal \? 'border-\[#FBC300\] bg-\[#FFF3C4\] text-\[#5A4500\][^']*dark:bg-brand-500\/15 dark:text-amber-200'/)
+assert.match(page, /\{deal && !on && <span aria-hidden className="absolute right-1 top-1[^"]*bg-\[#FFC507\][^"]*"><IonTimeOutline size=\{9\} \/>\{shortRate\}<\/span>\}/)
   assert.ok(!page.includes('<option value="" className="bg-th-bg-alt">Saat seçin</option>'), 'no hour select')
-  assert.match(page, /'border-green-600 bg-green-500\/15 text-green-800 dark:text-green-300'/)
+assert.match(page, /\? cn\('border-green-600 text-green-800 dark:text-green-300', deal \? 'bg-\[#FFF3C4\] dark:bg-brand-500\/15' : 'bg-green-500\/15'\)/)
 })
 
 test('B5 wash services are priced multi-select cards (mobile :4654-4700, HizmetKarti.tsx); the types without a mobile screen keep the drop-down', () => {

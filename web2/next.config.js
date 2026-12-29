@@ -18,6 +18,10 @@ const nextConfig = {
   experimental: {
     optimizePackageImports: ['lucide-react', 'framer-motion'],
   },
+  // Mobile opens the favourites in one tap; the short address is a permanent (308) redirect to the page that holds them.
+  async redirects() {
+    return [{ source: '/favoriler', destination: '/profilim/favoriler', permanent: true }]
+  },
 }
 
 module.exports = nextConfig

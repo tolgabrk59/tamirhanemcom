@@ -116,7 +116,7 @@ test('service review cursor advances over ratings without comments',async()=>{
   assert.ok(body.data.every(x=>x.comment===null))
 })
 
-test('browser subscriptions and waitlists require auth and forward only expected input',async()=>{
+test('browser push subscribe/remove and waitlists require auth, the push key is open to guests, only expected input is forwarded',async()=>{
   const calls=[]
   const routes=load(appPath('api/mobil/route.ts'),async(url,o)=>{
     if(new URL(url).pathname==='/api/remote-configs')return Response.json({data:[{attributes:{feature_flags:{service_types:{}}}}]})
@@ -130,7 +130,10 @@ test('browser subscriptions and waitlists require auth and forward only expected
     if(url.endsWith('/hizmet-bekleme')&&!o.body)return Response.json({data:[]})
     return Response.json({ok:true})
   })
-  for(const [method,path] of [['POST','browser-push/subscribe'],['POST','browser-push/remove'],['GET','browser-push/key'],['POST','bolge-bekleme'],['GET','hizmet-bekleme'],['POST','hizmet-bekleme'],['GET','referrals/my-code']]){
+// browser-push/key carries the public VAPID key only: a guest device subscribes without a session (p25, approved).
+const key=routes.GET({method:'GET',nextUrl:new URL('https://example.org?path=browser-push/key'),headers:new Headers(),json:async()=>({})})
+assert.equal((await key).status,200)
+for(const [method,path] of [['POST','browser-push/subscribe'],['POST','browser-push/remove'],['POST','bolge-bekleme'],['GET','hizmet-bekleme'],['POST','hizmet-bekleme'],['GET','referrals/my-code']]){
     const data=path==='bolge-bekleme'?{il:'İzmir',ilce:'Konak'}:path==='hizmet-bekleme'?{hizmetTuru:'roadside'}:{test:true}
     const req={method,nextUrl:new URL('https://example.org?path='+path),headers:new Headers(),json:async()=>data}
     assert.equal((await routes[method](req)).status,401)
@@ -164,13 +167,20 @@ test('referral validation normalizes and passes the referrer name like mobile',a
 test('worker opens only same-origin destinations and avoids lock screen details',async()=>{
   const handlers={}
   let shown,opened,pending
-  const worker={location:{origin:'https://tamirhanem.com'},addEventListener:(n,f)=>handlers[n]=f,
-    registration:{showNotification:async(t,d)=>{shown=d}},clients:{matchAll:async()=>[],openWindow:async url=>{opened=url}}}
+let shownTitle
+const worker={location:{origin:'https://tamirhanem.com'},addEventListener:(n,f)=>handlers[n]=f,
+registration:{showNotification:async(t,d)=>{shown=d;shownTitle=t}},clients:{matchAll:async()=>[],openWindow:async url=>{opened=url}}}
   new Function('self',require('fs').readFileSync('public/th-push.js','utf8'))(worker)
-  handlers.push({data:{json:()=>({target:'appointments',body:'private'})},waitUntil:p=>pending=p})
+// A campaign push carries its own words (p25 contract {target,title?,body?,url?}); without them the fixed text is used.
+handlers.push({data:{json:()=>({target:'appointments'})},waitUntil:p=>pending=p})
   await pending
   assert.equal(shown.data.url,'/profilim/randevular')
-  assert.ok(!shown.body.includes('private'))
+assert.equal(shown.body,'Randevunuzla ilgili yeni bir bildirim var.')
+handlers.push({data:{json:()=>({target:'notifications',title:'Kampanya',body:'%20 indirim',url:'https://example.org/evil'})},waitUntil:p=>pending=p})
+await pending
+assert.equal(shownTitle,'Kampanya')
+assert.equal(shown.body,'%20 indirim')
+assert.equal(shown.data.url,'/profilim/bildirimler','a foreign url falls back to the site path')
   handlers.notificationclick({notification:{close(){},data:{url:'https://example.org'}},waitUntil:p=>pending=p})
   await pending
   assert.equal(opened,'https://tamirhanem.com/profilim/bildirimler')

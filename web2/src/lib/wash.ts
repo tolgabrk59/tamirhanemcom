@@ -1,3 +1,5 @@
+import { PACKAGE_CONTENTS } from '@/lib/washCatalog'
+
 export const MAX_PENDING_APPOINTMENTS = 3
 export const PENDING_LIMIT_MESSAGE = `Aynı anda en fazla ${MAX_PENDING_APPOINTMENTS} bekleyen randevunuz olabilir. Lütfen mevcut randevularınızın yanıtlanmasını bekleyin veya birini iptal edin.`
 
@@ -124,16 +126,66 @@ const DAY_LABELS: Record<string, string> = {
 }
 const WEEKDAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday']
 const sameDays = (a: string[], b: string[]) => a.length === b.length && a.every(day => b.includes(day))
+/** The clock is written as the mobile app shows it: 16.30, not 16:30. */
+const shownClock = (time: string) => time.slice(0, 5).replace(':', '.')
+/** True only when the Strapi record defines a whole, consistent hour window: at least one day, a start and an end
+  * the clock can read. A record without them keeps the current behaviour everywhere (no guiding, no marking). */
+export function hasHappyHours(c: Campaign | undefined) {
+  if (c?.campaign_type !== 'happy_hours') return false
+  return !!c.happy_hours_days?.length && Number.isFinite(clock(c.happy_hours_start, NaN)) && Number.isFinite(clock(c.happy_hours_end, NaN))
+}
+/** "Her gün 16.30 - 19.00 arası geçerli" / "Hafta içi 16.30 - 19.00 arası geçerli" / "Pazartesi, Çarşamba 10.00 - 12.00 arası geçerli".
+  * Only an hour campaign with a full window has it; "tüm gün" or a record without hours gives an empty string
+  * (deliberate web difference, MOBIL-FARKLAR). */
+export function happyLabel(c: Campaign | undefined) {
+  if (!hasHappyHours(c)) return ''
+  const { days, hours } = happyWindow(c)
+  if (!hours || hours === 'tüm gün') return ''
+  const [start, end] = hours.split(' - ')
+  return `${days.charAt(0).toLocaleUpperCase('tr-TR')}${days.slice(1)} ${shownClock(start)} - ${shownClock(end)} arası geçerli`
+}
+/** "Her gün geçerli": an hour campaign without a real clock limit (the record has no window, or the whole day). */
+export function happyAllDay(c: Campaign | undefined) {
+  if (c?.campaign_type !== 'happy_hours') return ''
+  if (hasHappyHours(c)) return happyWindow(c).hours === 'tüm gün' ? 'Her gün geçerli' : ''
+  return 'Her gün geçerli'
+}
+/** The one question of the hour guidance: is this slot inside the campaign's window? False without a full window. */
+export function inHappyWindow(c: Campaign | undefined, date: string, time: string) {
+  return hasHappyHours(c) && !!date && happy(c, date, time)
+}
+/** The slot mark: a chosen campaign marks every slot it is valid for. With a real hour window only the slots inside
+  * it; a whole-day campaign (no window, or 00:00-23:59) marks every slot the date offers. Nothing without a campaign. */
+export function discountedSlot(c: Campaign | undefined, date: string, time: string) {
+  if (!c || !date) return false
+  if (c.campaign_type !== 'happy_hours') return true
+  return !!date && happy(c, date, time)
+}
+/** The line under the slot grid that explains the yellow dots: "Kampanyalı saat — 16.30 - 19.00 arası %15 indirim uygulanır"
+  * with a real hour window, "— %15 indirim uygulanır (tüm saatler)" for a whole-day campaign. A fixed amount reads
+  * "X TL". Empty without a chosen campaign. */
+export function slotMarkNote(c: Campaign | undefined) {
+  if (!c) return ''
+  const value = c.discount_type === 'fixed_amount'
+    ? `${Number(c.discount_value).toLocaleString('tr-TR')} TL`
+    : `%${Math.min(100, Number(c.discount_value))}`
+  if (c.campaign_type !== 'happy_hours') return `Kampanyalı saat: ${value} indirim uygulanır`
+  if (!hasHappyHours(c)) return `Kampanyalı saat: ${value} indirim uygulanır (tüm saatler)`
+  const { hours } = happyWindow(c)
+  if (hours === 'tüm gün') return `Kampanyalı saat: ${value} indirim uygulanır (tüm saatler)`
+  const [start, end] = hours.split(' - ')
+  return `Kampanyalı saat: ${shownClock(start)} - ${shownClock(end)} arası ${value} indirim uygulanır`
+}
 /** Mobile formatHappyHoursWindow (CarWashAppointment.tsx:6227-6247): a full week or the whole day is said in one word. */
-export function happyWindow(c: Campaign) {
-  const list = c.happy_hours_days ?? []
+export function happyWindow(c: Campaign | undefined) {
+  const list = c?.happy_hours_days ?? []
   const days = !list.length ? 'kampanya günlerinde'
     : list.length === 7 ? 'her gün'
     : sameDays(list, WEEKDAYS) ? 'hafta içi her gün'
     : sameDays(list, ['saturday', 'sunday']) ? 'hafta sonu'
     : list.map(day => DAY_LABELS[day] || day).join(', ')
-  const start = c.happy_hours_start?.slice(0, 5)
-  const end = c.happy_hours_end?.slice(0, 5)
+  const start = c?.happy_hours_start?.slice(0, 5)
+  const end = c?.happy_hours_end?.slice(0, 5)
   if (!start || !end) return { days, hours: '' }
   return { days, hours: start === '00:00' && (end === '23:59' || end === '24:00') ? 'tüm gün' : `${start} - ${end}` }
 }
@@ -152,20 +204,6 @@ export function appointmentLabel(date: string, time?: string) {
 }
 const cents = (value: number) => Number(value.toFixed(2))
 
-// Mobile assigns rounding differences to the final line. Keep tiny lines within their price.
-function distribute(amount: number, weights: number[]) {
-  const total = weights.reduce((sum, weight) => sum + weight, 0)
-  let remaining = cents(amount)
-  let capacity = total
-  return weights.map((weight, index) => {
-    capacity = cents(capacity - weight)
-    const share = index === weights.length - 1 ? remaining : cents((weight / total) * amount)
-    const part = Math.min(weight, remaining, Math.max(share, cents(remaining - capacity)))
-    remaining = cents(remaining - part)
-    return part
-  })
-}
-
 export function campaignPricing(
   c: Campaign | undefined,
   items: Item[],
@@ -179,29 +217,53 @@ export function campaignPricing(
   return priceOffer(c, items, type)
 }
 
+/** The one scope question, shared by the price and the selector (measured on the store app 2.3.0: İç + Dış 600 ₺
+  * with the scope [Dış Yıkama, İç Temizlik] is selected and costs 480 ₺). A key is covered when the scope is empty,
+  * names it, or it is a package whose every content service is in the scope; one content outside leaves it out.
+  * A package is one price line, so the discount formula runs on the package price. */
+function keyCovered(keys: string[], key: string) {
+  if (!keys.length || keys.includes(key)) return true
+  const contents = PACKAGE_CONTENTS[key]
+  return !!contents?.length && contents.every(part => keys.includes(part))
+}
+
+// Mobile CarWashAppointment.tsx:1298-1318 (service by service) and :1366-1370 (the limit): only the services the
+// campaign covers are discounted, the others keep their price. Percentage: price × value/100 per covered service
+// (2 decimals). Fixed amount: min(value, covered total), shared by price and the remainder to the last covered
+// service. Then max_discount_amount caps the total discount; the service lines keep their own discount
+// (:1366-1370). The same keys as the payment quote (cardBookingQuote.js:100-105) reads, so the web never sends
+// more than the server allows.
 function priceOffer(c: Campaign, items: Item[], type: string) {
   const unchanged = { services: items, savings: 0 }
   if (c.campaign_type === 'platform_loyalty' && !items.some(item => item.serviceKey === 'dis_yikama')) return unchanged
   if (c.applicable_vehicle_types?.length && !c.applicable_vehicle_types.includes(type)) return unchanged
   if (items.reduce((n, i) => n + i.price, 0) < Number(c.min_order_amount || 0)) return unchanged
-  if (!coversSelection(c.applicable_car_wash_services || [], items.map(item => item.serviceKey))) return unchanged
   const value = Number(c.discount_value)
   if (!Number.isFinite(value) || value <= 0) return unchanged
-  const gross = items.reduce((sum, item) => sum + item.price, 0)
-  if (gross <= 0) return unchanged
-  const amounts = c.discount_type === 'fixed_amount'
-    ? distribute(Math.min(value, gross), items.map(item => item.price))
-    : items.map(item => cents(item.price * (Math.min(value, 100) / 100)))
-  const savings = cents(amounts.reduce((sum, amount) => sum + amount, 0))
+  const keys = c.applicable_car_wash_services || []
+  // An empty scope covers every service, as on mobile (:767) and in the payment quote (:101).
+  const covered = items.filter(item => keyCovered(keys, item.serviceKey) && item.price > 0)
+  // No covered service: nothing is discounted (the selector shows the campaign as not valid for this selection).
+  if (!covered.length) return unchanged
+  const coveredTotal = covered.reduce((sum, item) => sum + item.price, 0)
+  const amounts = items.map(() => 0)
   const limit = Number(c.max_discount_amount)
-  if (limit > 0 && savings > limit) {
-    const excess = distribute(savings - limit, amounts)
-    amounts.forEach((amount, i) => { amounts[i] = cents(amount - excess[i]) })
+  if (c.discount_type === 'fixed_amount') {
+    let pool = Math.min(value, coveredTotal)
+    let given = 0
+    covered.forEach((item, index) => {
+      const part = index === covered.length - 1 ? cents(pool - given) : cents((item.price / coveredTotal) * pool)
+      given = cents(given + part)
+      amounts[items.indexOf(item)] = part
+    })
+  } else {
+    covered.forEach(item => { amounts[items.indexOf(item)] = cents(item.price * (Math.min(value, 100) / 100)) })
   }
   const services = items.map((item, i) => amounts[i] > 0
     ? { ...item, originalPrice: item.price, discount: amounts[i], price: cents(item.price - amounts[i]) }
     : item)
-  return { services, savings: cents(amounts.reduce((sum, amount) => sum + amount, 0)) }
+  const savings = cents(amounts.reduce((sum, amount) => sum + amount, 0))
+  return { services, savings: limit > 0 ? Math.min(savings, cents(limit)) : savings }
 }
 
 export function discount(...args: Parameters<typeof campaignPricing>) {
@@ -326,8 +388,11 @@ export function campaignEntry(offers: Campaign[], id: number, business: number) 
   return {offer, keys, single: keys.length === 1 ? keys[0] : null}
 }
 
+/** Mobile :772, :826: a campaign is valid for a selection when every selected service is in its scope
+  * (an empty scope covers all); one service outside makes the card disabled. A package counts as in the scope
+  * when all its content services are (keyCovered). */
 export function coversSelection(keys: string[], selected: string[]) {
-  return selected.length > 0 && (!keys.length || selected.every(key => keys.includes(key)))
+  return selected.length > 0 && selected.every(key => keyCovered(keys, key))
 }
 
 

@@ -187,9 +187,10 @@ function WashHome({ account, signedIn }: {
           <div className="w-full min-w-0 lg:flex-1 lg:basis-60">
             <HomeSearch query={query} onChange={setQuery} signedIn={signedIn === true} categories={view?.categories}/>
           </div>
-          <div className="flex items-center justify-end gap-1 lg:contents">
+          {/* The app has neither button in this row: below lg the row is not drawn. The heart moves to the header
+              (HomeHeader.tsx presses this hidden trigger) and /hizmet-sec stays behind the header's home link. */}
+          <div className="hidden lg:contents">
             {account && <FavoritesTrigger userId={account.id}/>}
-            {/* The app has no such button; below lg it is a small link, the only way from this page to /hizmet-sec. */}
           <Link className="inline-flex min-h-11 items-center rounded-xl px-4 text-[13px] font-medium text-th-fg-muted hover:text-th-fg lg:border lg:border-th-border/25 lg:text-sm lg:font-semibold lg:text-th-fg" href="/hizmet-sec">Hizmet seç</Link>
           </div>
         </div>

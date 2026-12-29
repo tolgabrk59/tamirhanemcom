@@ -8,6 +8,7 @@ import { useTheme } from '@/components/providers/ThemeProvider'
 import { useAccount, login } from '@/lib/mobil'
 import { isTabRoot, roleHome } from '@/lib/panelTabs'
 import { useTitleBell } from '../../app/(panel)/isletmem/titleBell'
+import { HomeAvatar, HomeFavoriteButton, HomeIdentity } from '../../app/(panel)/oto-yikama/HomeHeader'
 import { cn } from '@/lib/utils'
 import { usePanelNav } from './PanelNav'
 import { useGoBack } from './useGoBack'
@@ -42,6 +43,8 @@ export default function PanelHeader() {
   // Sub pages (no tab root of their own) get a back button; tab roots show the brand. Independent of the
   // role, so the SSR and the session check show the same control.
   const tabRoot = isTabRoot(path)
+  // The wash home of a signed-in customer draws the app's header: avatar, name and location for the brand, and the heart.
+  const home = path === '/oto-yikama' && !!account && !account.service
   const brand = <span className="font-display font-extrabold text-[#5A5A5A] text-sm">TamirHanem</span>
   const iconButton = cn('flex items-center justify-center w-10 h-10 rounded-full border border-white/30 bg-white/25 text-[#5A5A5A] hover:bg-white/40 transition-colors', TOUCH_44)
   const slot = 'flex w-10 h-10 shrink-0 items-center justify-center'
@@ -61,12 +64,16 @@ export default function PanelHeader() {
           // The role is not known: the same brand without a link.
           <span className={cn(iconButton, 'px-3 w-auto')}>{brand}</span>
         ) : (
-          <Link href={roleHome(role)} prefetch={false} className={cn(iconButton, 'px-3 w-auto')} aria-label="TamirHanem ana sayfa">{brand}</Link>
+          <>
+            <Link href={roleHome(role)} prefetch={false} className={home ? cn(iconButton, 'shrink-0 overflow-hidden border-2 border-white bg-[#FFF4D1]') : cn(iconButton, 'px-3 w-auto')} aria-label="TamirHanem ana sayfa">{home ? <HomeAvatar accountId={account.id} /> : brand}</Link>
+            {home && <HomeIdentity accountId={account.id} />}
+          </>
         )}
       </div>
       {/* Right: bell, theme, login. One button under a titled row (the row's 44px); otherwise only what is drawn. */}
       <div className={cn(LAYER, 'right-0 h-14 gap-1.5 pr-3', TITLED_BAR, TITLED_NARROW)}>
           {account && !titleBell && <span data-tour="notification" className={cn(slot, 'rounded-full border border-white/30 bg-white/25', TITLED_BELL)}><NotificationBell account={account} compact /></span>}
+          {home && <HomeFavoriteButton className={iconButton} />}
           <button type="button" className={cn(iconButton, TITLED_HIDDEN)} onClick={toggleTheme} aria-label={theme === 'dark' ? 'Aydınlık mod' : 'Karanlık mod'}>
             {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
           </button>

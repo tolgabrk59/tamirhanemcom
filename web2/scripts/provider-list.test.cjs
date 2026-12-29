@@ -53,7 +53,8 @@ test('a tied card uses the larger raw offer value and ignores unavailable servic
   const flat=campaign(2,61,'fixed_amount')
   assert.equal(price(campaign(1,20),flat).best.id,2)
   assert.equal(price(flat,campaign(1,20)).best.id,2)
-  assert.equal(price({...flat,applicable_car_wash_services:['dis_yikama']}).displayed,303)
+  // Store app 2.3.0: the discount is per service; scope [dış] with dış 203 + motor 100 discounts the exterior only (303 - 61).
+  assert.equal(price({...flat,applicable_car_wash_services:['dis_yikama']}).displayed,242)
   assert.equal(price({...flat,applicable_vehicle_types:['suv']}).displayed,303)
   assert.equal(price({...flat,min_order_amount:400}).displayed,303)
   assert.equal(price({...campaign(3,50),max_discount_amount:40}).displayed,263)

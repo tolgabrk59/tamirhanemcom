@@ -469,9 +469,16 @@ test('incoming campaign validates the pair and only preselects a single service'
  assert.equal(coversSelection(offer.applicable_car_wash_services,['ic_temizlik']),true)
 })
 
-test('booking route rejects a partially covered campaign before payment',async()=>{
- const result=await book({keys:['ic_dis_yikama','motor_yikama'],campaign:52,total_price:600})
- assert.match(result.error,/kampanya/)
+test('booking route discounts only the covered services of a partly covered selection (mobile rule)',async()=>{
+ // Mobile :1298: the package (500) is in the scope, the motor wash (200) is not; 20 % of 500 = 100, net 700 - 100.
+ const result=await book({keys:['ic_dis_yikama','motor_yikama'],campaign:52,total_price:600,method:'wallet'})
+ assert.equal(result.success,true)
+ assert.equal(sent.body.data.total_price,600)
+ assert.equal(sent.body.data.campaign_type_applied,'happy_hours')
+ // A total that leaves the covered service undiscounted is refused.
+ sent = null
+ const refused=await book({keys:['ic_dis_yikama','motor_yikama'],campaign:52,total_price:700,method:'wallet'})
+ assert.equal(refused.error,'Fiyat veya kampanya değişti. Lütfen tekrar kontrol edin.')
  assert.equal(sent,null)
 })
 test('booking route preserves the campaign discount on a covered selection',async()=>{
@@ -581,14 +588,16 @@ test('mobile percentage discounts round each service before summing', () => {
   assert.deepEqual(quote.services.map(i => i.price), [9.04, 9.04])
   assert.equal(items[0].price, 10.05)
 })
-test('mobile fixed amount and ceiling distribute the remainder to the last service', () => {
+test('mobile fixed amount shares by price with the remainder to the last service; the ceiling caps the total only', () => {
   const { campaignPricing } = read('src/lib/wash.ts')
   const quote = extra => campaignPricing({discount_type:'fixed_amount', discount_value:10, ...extra},
     [100,100,100].map(price => ({price})), 'otomobil', '2099-03-10', '11:00')
   assert.deepEqual(quote({}).services.map(i => i.discount), [3.33,3.33,3.34])
+  // Mobile :1366-1370: the limit lowers the total discount; the service lines keep their own discount.
   const capped = quote({discount_type:'percentage', max_discount_amount:10})
   assert.equal(capped.savings, 10)
-  assert.deepEqual(capped.services.map(i => i.price), [96.67,96.67,96.66])
+  assert.equal(capped.services.reduce((n,i)=>n+i.discount,0), 30)
+  assert.deepEqual(capped.services.map(i => i.price), [90,90,90])
 })
 test('card and wallet forward net service lines with original prices and discounts', async () => {
   await book({campaign:-1,keys:['dis_yikama','motor_yikama'],total_price:200})

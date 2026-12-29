@@ -7,7 +7,7 @@ import { bookingSteps, type FlowStep } from '@/lib/bookingSteps'
 import { BookingConfirm, BookingGate, PriceOptions, RightOption } from './BookingControls'
 import { useServiceMode } from '@/components/ServiceMode'
 import { Loader } from '@/components/shared/Loader'
-import {bestWashOffer, listOfferEligible, type ServiceStats, MAX_PENDING_APPOINTMENTS, PENDING_LIMIT_MESSAGE, pendingSummary, eligibleCampaign, type WashStatus, campaignEntry, coversSelection, giftCampaign,discount,grid,isClosureList,type ClosedPeriod,overlapsClosure,happy,happyNotice,type Campaign,type Preference} from '@/lib/wash'
+import {bestWashOffer, listOfferEligible, type ServiceStats, MAX_PENDING_APPOINTMENTS, PENDING_LIMIT_MESSAGE, pendingSummary, eligibleCampaign, type WashStatus, campaignEntry, coversSelection, giftCampaign,discount,grid,isClosureList,type ClosedPeriod,overlapsClosure,happy,happyNotice,happyLabel,happyWindow,inHappyWindow,hasHappyHours,discountedSlot,slotMarkNote,type Campaign,type Preference} from '@/lib/wash'
 import {appointmentLabel} from '@/lib/wash'
 import { providerOffer, sortProviders, type ProviderSort } from '@/lib/providerList'
 import { useBookingLocation } from '@/lib/useBookingLocation'
@@ -32,7 +32,7 @@ import {
   IonLockClosed, IonPersonOutline, IonPricetag, IonReceiptOutline, IonSparkles, IonSparklesOutline, IonStar, IonTimeOutline,
   IonWalletOutline, MciAutoFix, MciBacteriaOutline, MciBrightnessPercent, MciCarCog, MciCarEstate, MciCarHatchback,
   MciCarLightHigh, MciCarMultiple, MciCarPickup, MciCarSeat, MciCarSide, MciCarWash, MciCoffee, MciCreditCardOutline,
-  MciEngineOutline, MciGift, MciParking, MciSeatReclineNormal, MciShieldCar, MciShieldCheckOutline, MciShimmer, MciSpray,
+  MciEngineOutline, MciGift, MciParking, MciSale, MciSeatReclineNormal, MciShieldCar, MciShieldCheckOutline, MciShimmer, MciSpray,
   MciTire, MciTrashCanOutline, MciVacuumOutline, MciVanPassenger, MciWifi, MciWindowShutter,
 } from '@/components/icons/mobil'
 import Takvim, { gunAdi } from './Takvim'
@@ -644,8 +644,14 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
     return () => { live = false }
   }, [readSignal, jwt, selectedService, wash])
   const atBusiness = offers.filter(c => c.service?.id === Number(selectedService))
+  // Mobile :772/:826: with a selection, a campaign is disabled when at least one selected service is outside its
+  // scope (an empty scope covers all; a package is in the scope when all its content services are, as on the store
+  // app 2.3.0); with nothing selected every card is active. One already chosen that became disabled is dropped.
+  const scopeKeys = selectedCategorySlugs.map(slugToPricingKey)
+  // The gift and the platform loyalty have their own rule (exterior wash) in priceOffer; the rest follow the scope.
+  const inScope = (c: Campaign) => c.campaign_type === 'platform_loyalty' || !scopeKeys.length || coversSelection(c.applicable_car_wash_services || [], scopeKeys)
   const applicable = atBusiness.map(c => eligibleCampaign(c, washStatus, firstWashPending))
-    .filter((c): c is Campaign => !!c)
+    .filter((c): c is Campaign => !!c && inScope(c))
   const firstWashBlocked=firstWashPending&&atBusiness.some(c=>c.campaign_type==='first_wash')
   const checked = rewardCheck?.key === rewardKey
   const canUseGift = checked && rewardCheck.allowed && (!hediye || eligible?.includes(Number(selectedService)))
@@ -657,10 +663,11 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
   const automatic = wash && campaignsAllowed && !hediye && !incoming && selectedServicePricing
     ? bestWashOffer(applicable, offerItems(selectedServicePricing), vehicleBodyType).best : undefined
   const chosen = !campaignsAllowed ? undefined : campaign === null ? automatic : applicable.find(c => c.id === campaign)
-  const campaignPicker = campaignsAllowed && !incoming && (applicable.length > 0 || atBusiness.length > 0) && (
-    <PriceOptions offers={atBusiness} applicable={applicable} status={washStatus} selected={chosen?.id || 0}
-      automatic={automatic?.id} choose={choose} pending={!!firstWashPending} rewards={rewardCheck?.count} />
-  )
+  // The chosen campaign became disabled for the selection: back to the automatic one.
+  const applicableIds = applicable.map(c => c.id).join()
+  useEffect(() => {
+    if (campaignsAllowed && !incoming && campaign !== null && !applicableIds.split(',').includes(String(campaign))) choose(null)
+  }, [campaign, applicableIds, campaignsAllowed, incoming])
   // Gift-wash entry (CarWashAppointment fromGiftWash): only eligible businesses are listed and the gift is auto-applied.
   useEffect(() => {
     if (!hediye) choose(current => current === -1 ? 0 : current)
@@ -679,6 +686,30 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
     const disc = applyDiscount(total, selectedServiceDiscount.percent)
     return { ...disc, duration, breakdown, discountPercent: selectedServiceDiscount.percent, campaignTitle: selectedServiceDiscount.campaignTitle }
   }, [selectedServicePricing, selectedServiceDiscount,wash,chosen,vehicleBodyType,appointmentDate,appointmentTime])
+  // Store app 2.3.0 discount sheet (Adım 3/5): the business picture with its name, "Seçtiğin hizmet / Normal fiyat",
+  // then the cards; the chosen card carries "Ödeyeceğin" from the same finalPricing the price bar shows.
+  const campaignPicker = campaignsAllowed && !incoming && (applicable.length > 0 || atBusiness.length > 0) && (
+    <PriceOptions offers={atBusiness} applicable={applicable} status={washStatus} selected={chosen?.id || 0}
+      automatic={automatic?.id} choose={choose} pending={!!firstWashPending} rewards={rewardCheck?.count}
+      labels={SERVICE_LABELS} included={activeCategories}
+      pay={finalPricing ? { original: finalPricing.original, payable: finalPricing.discounted,
+        note: chosen && !finalPricing.savings && (!appointmentDate || !appointmentTime) ? 'Seçili indirim tarih ve saat seçilince uygulanır.' : '' } : undefined}
+      head={selectedServiceData && finalPricing ? <>
+        <div className="relative h-28 overflow-hidden rounded-[20px] bg-slate-700 lg:h-32">
+          {selectedServiceData.pic && <Image src={selectedServiceData.pic} alt="" fill unoptimized className="object-cover" />}
+          <span aria-hidden className="absolute inset-0 bg-gradient-to-r from-black/70 to-black/10" />
+          <span className="absolute inset-x-4 bottom-3 text-white">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFC507] px-2.5 py-1 text-xs font-bold text-[#353535]"><MciSale size={13} aria-hidden />İndirimler</span>
+            <strong className="mt-1.5 block truncate text-xl font-extrabold">{selectedServiceData.name}</strong>
+          </span>
+        </div>
+        <div className="flex items-center justify-between gap-3 rounded-2xl bg-th-bg-alt px-4 py-3">
+          <span className="min-w-0"><span className="block text-xs text-th-fg-sub">Seçtiğin hizmet</span><strong className="block break-words">{activeCategories}</strong></span>
+          <span className="shrink-0 text-right"><span className="block text-xs text-th-fg-sub">Normal fiyat</span><strong>{finalPricing.original.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺</strong></span>
+        </div>
+      </> : undefined}
+      validFor={c => 'Bu indirim şu hizmetler için geçerlidir: ' + ((c.applicable_car_wash_services?.length ? c.applicable_car_wash_services : Object.keys(SERVICE_LABELS)).map(k => SERVICE_LABELS[k] || k).join(', '))} />
+  )
 
   const localToday = Date.now() + (wash ? 3 * 3600000 : 0)
   const today = new Date(localToday).toISOString().slice(0, 10)
@@ -832,7 +863,21 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
       .catch(() => { /* Mobile keeps the grid available. Checkout verifies closures again. */ })
     return () => { active = false }
   }, [readSignal, selectedService, jwt, wash])
-  const times = (date: string) => grid(selectedServiceData, date, finalPricing?.duration || 0, Date.now(), chosen)
+// Every open slot is listed, campaign or not (deliberate web difference, MOBIL-FARKLAR): the slots inside the hour
+// campaign's window are marked, the others keep the normal price. `happy` is the one clock rule the price uses.
+const times = (date: string) => grid(selectedServiceData, date, finalPricing?.duration || 0, Date.now())
+const inWindow = (date: string, time: string) => inHappyWindow(chosen, date, time)
+// The slot mark: every slot the chosen campaign is valid for (an hour window: only inside it; whole day: all slots).
+const dealSlot = (date: string, time: string) => discountedSlot(chosen, date, time)
+// An hour campaign with a full window, chosen, but the selected time is outside it: the price is the normal one and
+// the booking is sent without the campaign (the server keeps refusing a discount it cannot confirm). The note shows
+// what the same selection would save inside the window: the first slot of the window on that day, through the same rule.
+const hourCampaign = hasHappyHours(chosen)
+const outsideWindow = !!hourCampaign && !!appointmentDate && !inWindow(appointmentDate, appointmentTime)
+const requestCampaign = outsideWindow ? undefined : chosen?.id
+const missedSavings = outsideWindow && selectedServicePricing
+  ? (firstSlot => firstSlot ? discount(chosen, offerItems(selectedServicePricing), vehicleBodyType, appointmentDate, firstSlot) : 0)(grid(selectedServiceData, appointmentDate, finalPricing?.duration || 0, 0, chosen)[0])
+  : 0
   function unavailable(t: string, date = appointmentDate) {
     if (!date || !wash) return false
     return !times(date).includes(t) || Date.parse(date + 'T' + t + ':00+03:00') <= Date.now() ||
@@ -858,7 +903,8 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
     if(extras.length>=2)return setAltError('En fazla 3 farklı tarih/saat seçebilirsiniz.')
     if([{date:appointmentDate,time:appointmentTime},...extras].some(p=>p.date===altDate&&p.time===altTime))return setAltError('Bu tarih ve saat zaten seçili.')
     if(unavailable(altTime,altDate))return setAltError('Bu saat kapalı. Başka bir saat seçin.')
-    if(chosen&&!happy(chosen,altDate,altTime))return setAltError(happyNotice(chosen))
+// Alternatives keep the campaign: with a real hour window they must lie inside it (the server checks every slot).
+if(chosen&&hourCampaign&&!happy(chosen,altDate,altTime))return setAltError(happyNotice(chosen))
     setExtras([...extras,{date:altDate,time:altTime}]);setAltTime('');setAltError('')
   }
   // Fetch categories
@@ -1341,10 +1387,8 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
     // CarWashAppointment validates the discounted total before non-replacement requests.
     if (!rebook && due <= 0) return 'Seçilen hizmetlerin fiyat bilgisi bulunamadı. Lütfen farklı bir servis seçin.'
     if(extras.some(p=>p.date===appointmentDate&&p.time===appointmentTime))return 'Bu tarih ve saat zaten seçili.'
-    if (chosen?.campaign_type === 'happy_hours' && !times(appointmentDate).includes(appointmentTime)) return happyNotice(chosen)
     if (unavailable(appointmentTime)) return 'Bu saat kapalı. Başka bir saat seçin.'
     if(extras.some(p=>unavailable(p.time,p.date)))return 'Bu saat kapalı. Başka bir saat seçin.'
-    if(chosen&&extras.some(p=>!happy(chosen,p.date,p.time)))return happyNotice(chosen)
     return ''
   }
   function leaveRebooking() {
@@ -1381,7 +1425,7 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
           vehicle_body_type: vehicleBodyType,
           ...(refundConfirmed && refundAction ? { priceDiffAction: refundAction } : {}),
           total_price: finalPricing?.discounted, vehicle_id:selectedVehicleId==='new'?null:selectedVehicleId,
-          wash,method,mode,contract,ack,rebook,campaign:chosen?.id,keys:selectedCategorySlugs.map(slugToPricingKey),
+wash,method,mode,contract,ack,rebook,campaign:requestCampaign,keys:selectedCategorySlugs.map(slugToPricingKey),
           original_price: finalPricing?.original || undefined,
           discount_percent: selectedServiceDiscount.percent || undefined,
           notes: notes || undefined,
@@ -1613,13 +1657,17 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
     <RightOption right={availableRight} free={!!rightHere?.free} amount={finalPricing.original} business={selectedService}/> : null
   // On the phone the price stands in the action bar of every step and the breakdown inside the last one, as on mobile.
   const payable = finalPricing ? confirmedPayable ?? finalPricing.discounted : 0
-  const barInfo = <>
+// The explanation of the marked slots: under the price on the phone (after the "kazanç" chip) and under the discount
+// line of the price card on the desktop; only with a chosen campaign and a slot it marks.
+const markNote = wash && chosen && !!appointmentDate && times(appointmentDate).some(t=>dealSlot(appointmentDate,t)) ? slotMarkNote(chosen) : ''
+const barInfo = <>
     <span aria-hidden className="order-1 mb-2 flex basis-full gap-[5px] lg:hidden">
       {visibleSteps.map((step, position) => <i key={step.key} className={cn('h-1 flex-1 rounded-sm', position <= index ? 'bg-[#FFC507]' : 'bg-[#EEF0F3] dark:bg-white/10')} />)}
     </span>
     <span className="order-3 min-w-0 flex-1 lg:hidden">
       <span className="block text-[11px] font-bold uppercase tracking-[0.6px] text-th-fg-sub">Adım {index + 1}/{visibleSteps.length}</span>
       {priced && finalPricing ? <>
+        {wash && payable < finalPricing.original && !!finalPricing.campaignTitle && <span className="block truncate text-[11.5px] font-semibold text-th-fg-sub">{finalPricing.campaignTitle}</span>}
         <span className="flex flex-wrap items-center gap-x-1.5">
           <strong className={cn('font-extrabold', currentStep === 'form-confirm' ? 'text-[22px] leading-7 tracking-tight' : 'text-sm', payable < finalPricing.original && 'text-[#047857] dark:text-emerald-400')}>{formatPrice(payable)}</strong>
           {payable < finalPricing.original && <s className="text-xs text-th-fg-sub">{formatPrice(finalPricing.original)}</s>}
@@ -1627,6 +1675,8 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
         {payable < finalPricing.original
           ? <span className="inline-flex items-center gap-[3px] whitespace-nowrap rounded-full bg-[#ECFDF5] px-[7px] py-0.5 text-[10px] font-bold text-[#047857] dark:bg-emerald-500/10 dark:text-emerald-300"><IonSparkles size={10} aria-hidden/>{formatPrice(finalPricing.original - payable)} kazanç</span>
           : <span className="block truncate text-[11.5px] font-medium text-th-fg-sub">{selectedCategories.length} hizmet • {finalPricing.duration} dk</span>}
+        {wash && chosen && !finalPricing.savings && (!appointmentDate || !appointmentTime) && <span className="block text-[11px] text-th-fg-sub">Seçili indirim tarih ve saat seçilince uygulanır.</span>}
+{markNote && <span className="flex items-start gap-1 text-[11px] text-th-fg-sub"><IonTimeOutline size={11} className="mt-0.5 shrink-0" aria-hidden />{markNote}</span>}
       </> : <span className="block text-[11.5px] font-medium text-th-fg-sub">{selectedCategories.length ? 'Toplam, servis seçiminde görünecek' : 'Toplam, hizmet seçiminde görünecek'}</span>}
     </span>
   </>
@@ -1650,6 +1700,7 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
             <span className="text-green-800 dark:text-green-300">-{formatPrice(finalPricing.savings)}</span>
           </div>
         )}
+{markNote && <p className="flex items-start gap-1 text-xs text-th-fg-sub"><IonTimeOutline size={12} className="mt-0.5 shrink-0" aria-hidden />{markNote}</p>}
         {confirmedPayable != null && confirmedPayable < finalPricing.discounted && (
           <div className="flex justify-between text-xs text-green-800 dark:text-green-300">
             <span>{serviceCancel ? 'Önceki ödeme' : quote?.free ? 'Ücretsiz hakkın' : 'Telafi kredin'}</span>
@@ -2361,7 +2412,7 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
                       </>}
                     </div>
                   )}
-                  {!incoming && chosen?.campaign_type === 'happy_hours' && <p role="status">{happyNotice(chosen)}</p>}
+{!incoming && chosen && hourCampaign && <p role="status">{happyNotice(chosen)}</p>}
                   {currentStep === 'form-date' && <>
                   <Takvim value={appointmentDate} min={today} max={maxDate} closed={day => wash && !times(day).length}
                     onPick={day => { setAppointmentDate(day); if (wash) setAppointmentTime('') }} />
@@ -2392,12 +2443,17 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
                           {(wash?Array.from(new Set([...(appointmentTime?[appointmentTime]:[]),...times(appointmentDate)])).sort():timeSlots).map((t) => {
                             const off = wash ? unavailable(t) : false
                             const on = appointmentTime === t
-                            return <button key={t} type="button" aria-pressed={on} aria-label={off ? `${t}, kapalı` : t} disabled={off}
+                            const deal = wash && !off && dealSlot(appointmentDate, t)
+                            // The campaign look of the app: amber ground with the clock icon of "Fırsat Saati" and the
+                            // campaign's short rate; a chosen slot keeps its green check on top of it.
+                            const shortRate = chosen?.discount_type === 'fixed_amount' ? `${Number(chosen.discount_value).toLocaleString('tr-TR')} ₺` : `%${Math.min(100, Number(chosen?.discount_value))}`
+                            return <button key={t} type="button" aria-pressed={on} aria-label={off ? `${t}, kapalı` : deal ? `${t}, indirimli saat` : t} disabled={off}
                               onClick={() => setAppointmentTime(t)}
-                              className={cn('min-h-11 rounded-xl border px-2 py-2 text-sm font-bold transition-all duration-200', on
-                                ? 'border-green-600 bg-green-500/15 text-green-800 dark:text-green-300'
+                              className={cn('relative min-h-11 rounded-xl border px-2 py-2 text-sm font-bold transition-all duration-200', on
+                                ? cn('border-green-600 text-green-800 dark:text-green-300', deal ? 'bg-[#FFF3C4] dark:bg-brand-500/15' : 'bg-green-500/15')
                                 : off ? 'border-th-border/20 text-th-fg-muted opacity-40'
-                                : 'border-slate-400/30 bg-th-bg text-th-fg hover:border-brand-500/50 max-lg:bg-th-bg-alt', 'max-lg:text-xs')}>{t}{on && <IonCheckmarkCircle size={12} className="ml-1 inline lg:hidden" aria-hidden />}</button>
+                                : deal ? 'border-[#FBC300] bg-[#FFF3C4] text-[#5A4500] pb-1 pt-[19px] leading-4 hover:border-brand-500 dark:border-brand-500/40 dark:bg-brand-500/15 dark:text-amber-200'
+: 'border-slate-400/30 bg-th-bg text-th-fg hover:border-brand-500/50 max-lg:bg-th-bg-alt', 'max-lg:text-xs')}>{t}{deal && !on && <span aria-hidden className="absolute right-1 top-1 inline-flex items-center gap-0.5 rounded-full bg-[#FFC507] px-1 text-[9px] font-extrabold leading-3.5 text-[#353535]"><IonTimeOutline size={9} />{shortRate}</span>}{on && <IonCheckmarkCircle size={12} className="ml-1 inline lg:hidden" aria-hidden />}</button>
                           })}
                         </div>
                         {wash&&!!appointmentDate&&!times(appointmentDate).length&&<p className="text-sm mt-2">Bu tarihte müsait saat bulunmuyor</p>}
@@ -2419,7 +2475,8 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
                     disabled={!next?.reachable}
                     className={BAR_NEXT}
                   >
-                    Devam Et
+                    {/* Store app 2.3.0 discount sheet: with a discount applied, the step's action names it. */}
+                    {wash && currentStep === 'form-provider' && !!chosen && !!finalPricing?.savings ? 'Bu indirimle devam et' : 'Devam Et'}
                     <IonChevronForward className="w-4 h-4 max-lg:hidden" />
                     <span aria-hidden className={BAR_DOT}><IonArrowForward size={16} /></span>
                   </button>
@@ -2642,8 +2699,8 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
                   </div>}{!pending&&!rebook&&firstWashBlocked&&<p>Bu serviste bekleyen veya onaylanmış bir ilk yıkama randevunuz var. İlk yıkama indirimi yalnız bir kez kullanılabilir.</p>}
                   {incoming && <div><strong>{incoming.offer.title}</strong> <a className="underline" href={'/randevu?serviceId=' + businessParam}>Kampanyasız devam et</a></div>}
                   {campaignError && <p role="alert">{campaignError}</p>}
-                  {!incoming&&chosen&&!finalPricing?.savings&&<p>Bu seçim için kampanya uygulanamıyor.</p>}
-                  {chosen?.campaign_type === 'happy_hours' && [{date:appointmentDate,time:appointmentTime},...extras].some(p=>!times(p.date).includes(p.time))&&<p role="alert">{happyNotice(chosen)}</p>}
+{!incoming&&chosen&&!finalPricing?.savings&&!outsideWindow&&<p>Bu seçim için kampanya uygulanamıyor.</p>}
+{chosen&&outsideWindow&&<p role="status" className="text-sm text-th-fg-sub">{happyLabel(chosen)}. {missedSavings>0?`${happyWindow(chosen).hours.replace(':','.')} arası bir saat seçersen ${formatPrice(missedSavings)} indirim uygulanır.`:''}</p>}
                   {!pending&&!rebook&&mode==='enabled'&&finalPricing&&<div className="flex gap-4 max-lg:block max-lg:space-y-[7px] max-lg:rounded-2xl max-lg:border max-lg:border-slate-400/15 max-lg:bg-th-bg-alt max-lg:p-[13px]">
                     {/* Mobile summaryPaymentSection (7498-7614). */}
                     <div className="lg:hidden"><SectionTitle icon={IonCardOutline}>Ödeme Yöntemi</SectionTitle></div>

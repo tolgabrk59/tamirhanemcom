@@ -10,7 +10,8 @@ function load(file,fetch){
     compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
   }).outputText)
   const out={}
-  const resolve=name=>name.startsWith('.')?load(path.join(path.dirname(file), name),fetch):require(name)
+  // wash.ts reads the package contents from '@/lib/washCatalog'; the alias resolves like a relative import.
+  const resolve=name=>name.startsWith('.')?load(path.join(path.dirname(file), name),fetch):name.startsWith('@/')?load('src/'+name.slice(2),fetch):require(name)
   new Function('exports','require','fetch','process',cache.get(file))(out,resolve,fetch,{env:{STRAPI_API_URL:'https://mock.invalid/api'}})
   return out
 }
