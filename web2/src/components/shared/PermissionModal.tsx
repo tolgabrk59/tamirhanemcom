@@ -32,7 +32,8 @@ export default function PermissionModal() {
       if (!active || seen() || isLegalPage(location.pathname)) return
       // Never on top of the intro, the login window or another dialog: look again shortly.
       if (document.querySelector('[data-modal-card],dialog[open],[aria-modal="true"]')) { timer = setTimeout(open, 800); return }
-      if (dialog.current && !dialog.current.open) { dialog.current.showModal(); setOpen(true) }
+      // The dialog mounts with this state; the effect below opens it once it is in the DOM.
+      setOpen(true)
     }
     function schedule(ms: number) {
       clearTimeout(timer)
@@ -59,13 +60,29 @@ export default function PermissionModal() {
   }, [pathname])
 
   useEffect(() => {
-    if (!open || !dialog.current) return
-    const node = dialog.current
-    const previous = document.documentElement.style.overflow
-    node.showModal()
-    document.documentElement.style.overflow = 'hidden'
+    if (!open) return
+    let tries = 0
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let node: HTMLDialogElement | null = null
+    let previous = ''
+    function show() {
+      node = dialog.current
+      if (!node) { again(); return }
+      try {
+        previous = document.documentElement.style.overflow
+        node.showModal()
+        document.documentElement.style.overflow = 'hidden'
+      } catch { again() }
+    }
+    // Not in the DOM yet, or the browser refused: a short wait, at most ten times, then give up for this visit.
+    function again() {
+      if (++tries > 10) { setOpen(false); return }
+      timer = setTimeout(show, 300)
+    }
+    show()
     return () => {
-      node.close()
+      clearTimeout(timer)
+      if (node?.open) node.close()
       document.documentElement.style.overflow = previous
     }
   }, [open])
