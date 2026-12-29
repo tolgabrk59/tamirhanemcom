@@ -11,6 +11,7 @@ const nextConfig = {
     ],
     formats: ['image/avif', 'image/webp'],
   },
+  serverExternalPackages: ['sharp'],
   env: {
     STRAPI_URL: process.env.STRAPI_URL || 'https://api.tamirhanem.net',
     SITE_URL: process.env.SITE_URL || 'https://tamirhanem.com',
