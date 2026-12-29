@@ -169,7 +169,7 @@ async function handle(req: NextRequest) {
   if (!(req.method==='DELETE' && path==='users/delete-account') && !rules[req.method]?.test(path)) return reply({ message: 'İşlem bulunamadı' }, 404)
   if (
     !/^Bearer \S+$/.test(auth) &&
-    !['guest-auth/login','service-flags','bolge-bekleme/durum','app-config', 'service-discounts/active', 'wash-home-campaigns/grouped', 'ratings/car-wash'].includes(path) && !/^service-discounts\/service\/[1-9]\d{0,14}$/.test(path)
+    !['guest-auth/login','service-flags','bolge-bekleme/durum','app-config', 'service-discounts/active', 'wash-home-campaigns/grouped', 'ratings/car-wash','browser-push/key'].includes(path) && !/^service-discounts\/service\/[1-9]\d{0,14}$/.test(path)
   )
     return reply({ message: 'Giriş yapın' }, 401)
   try {

@@ -1,10 +1,11 @@
 'use client'
 import { useCallback, useEffect, useState } from 'react'
 import { MciBellOff, MciBellRing, MciCheckCircle, MciMapMarkerRadius } from '@/components/icons/mobil'
-import { api, mobileButton, token } from '@/lib/mobil'
+import { api, ensureGuest, mobileButton, token } from '@/lib/mobil'
 import {
-  BROWSER_SETTINGS, LOCATION_EVENT, currentSubscription, getStoredPoint, iosNeedsHomeScreen, locationEnabled, notificationsEnabled,
+  BROWSER_SETTINGS, LOCATION_EVENT, currentSubscription, iosNeedsHomeScreen, locationShared, notificationsEnabled,
   ownerKey, pushSupported, requestLocation, setLocationEnabled, setNotificationsEnabled, setStoredPoint, subscribeDevice, unsubscribeDevice,
+  setGeolocationGranted,
 } from '@/lib/devicePermissions'
 
 // Below lg the checkbox is drawn as the app's switch; from lg it stays the browser's checkbox.
@@ -17,6 +18,8 @@ const IOS_MESSAGE = 'Safari’de Paylaş → Ana Ekrana Ekle seçeneğini kullan
 const PUSH_DENIED = 'Bildirim izni verilmedi. ' + BROWSER_SETTINGS
 const LOCATION_DENIED = 'Konum izni verilmedi. ' + BROWSER_SETTINGS
 const PUSH_FAILED = 'Bildirim ayarı değiştirilemedi. Tekrar deneyin.'
+const PUSH_UNREACHABLE = 'Bildirim servisine ulaşılamadı.'
+const GRANTED_EVENT = 'th-permission-granted'
 
 /** The two device permissions: "Bildirimler" is this browser's push subscription, "Konum" the point the lists sort by.
   * mode "intro": one button per row asks the browser (first visit); mode "settings": a switch (Profilim → Tercihler).
@@ -34,7 +37,8 @@ export function PermissionRows({ id, jwt = token(), mode = 'settings' }: { id: n
 
   useEffect(() => {
     let active = true
-    const sync = () => { if (active) setLocationOn(locationEnabled() && !!getStoredPoint()) }
+    // On as long as the preference is on and the point was shared (kept across pages) or the browser grants the location.
+    const sync = () => { if (active) setLocationOn(locationShared()) }
     sync()
     if (iosNeedsHomeScreen()) { setPushBlocked(true); setPushNote(IOS_MESSAGE) }
     else if (!pushSupported()) { setPushBlocked(true); setPushNote('Bu tarayıcıda web bildirimi kullanılamıyor.') }
@@ -46,7 +50,11 @@ export function PermissionRows({ id, jwt = token(), mode = 'settings' }: { id: n
       api('browser-push/key').then(result => { if (active) setKey(result.publicKey) }).catch(() => {})
     }
     navigator.permissions?.query({ name: 'geolocation' })
-      .then(access => { if (active && access.state === 'denied') { setLocationBlocked(true); setLocationNote(LOCATION_DENIED) } })
+      .then(access => {
+        if (!active) return
+        if (access.state === 'denied') { setLocationBlocked(true); setLocationNote(LOCATION_DENIED) }
+        else if (access.state === 'granted') { setGeolocationGranted(); sync() }
+      })
       .catch(() => {})
     const changed = () => setVersion(v => v + 1)
     window.addEventListener(LOCATION_EVENT, sync)
@@ -66,13 +74,21 @@ export function PermissionRows({ id, jwt = token(), mode = 'settings' }: { id: n
         return
       }
       if (Notification.permission === 'denied') { setPushBlocked(true); setPushNote(PUSH_DENIED); return }
-      if (!key) { setPushNote('Bildirim servisine ulaşılamadı.'); return }
-      const result = await subscribeDevice(id, key, jwt)
+      // The public key is read on the click: a guest gets the guest session first, so the request carries it.
+      let publicKey = key
+      if (!publicKey) {
+        if (id === null) { try { await ensureGuest() } catch { setPushNote(PUSH_UNREACHABLE); return } }
+        try { publicKey = (await api('browser-push/key')).publicKey } catch { setPushNote(PUSH_UNREACHABLE); return }
+        if (!publicKey) { setPushNote(PUSH_UNREACHABLE); return }
+        setKey(publicKey)
+      }
+      const result = await subscribeDevice(id, publicKey, jwt)
       if (result === 'denied') { setPushBlocked(true); setPushNote(PUSH_DENIED); return }
       if (result === 'unsupported') { setPushBlocked(true); setPushNote('Bu tarayıcıda web bildirimi kullanılamıyor.'); return }
-      if (result !== 'subscribed') { setPushNote(PUSH_FAILED); return }
+      if (result !== 'subscribed') { setPushNote(result === 'failed' && !key ? PUSH_UNREACHABLE : PUSH_FAILED); return }
       setNotificationsEnabled(true)
       setPushOn(true)
+      window.dispatchEvent(new CustomEvent(GRANTED_EVENT, { detail: 'notifications' }))
     } catch { setPushNote(PUSH_FAILED) }
     finally {
       setBusy('')
@@ -86,7 +102,12 @@ export function PermissionRows({ id, jwt = token(), mode = 'settings' }: { id: n
     setLocationNote('')
     if (locationOn) { setLocationEnabled(false); setStoredPoint(null); setLocationOn(false); setBusy(''); return }
     const result = await requestLocation()
-    if (result === 'granted') { setLocationEnabled(true); setLocationOn(true); setLocationBlocked(false) }
+    if (result === 'granted') {
+      setLocationEnabled(true)
+      setLocationOn(true)
+      setLocationBlocked(false)
+      window.dispatchEvent(new CustomEvent(GRANTED_EVENT, { detail: 'location' }))
+    }
     else if (result === 'denied') { setLocationBlocked(true); setLocationNote(LOCATION_DENIED) }
     else setLocationNote(result === 'unsupported' ? 'Bu tarayıcıda konum kullanılamıyor.' : 'Konum alınamadı. Tekrar deneyin.')
     setBusy('')
@@ -104,8 +125,8 @@ export function PermissionRows({ id, jwt = token(), mode = 'settings' }: { id: n
         {pushNote && <p role="status" className="text-sm">{pushNote}</p>}
       </div>
       {intro && !pushOn
-        ? !pushBlocked && key && <button type="button" disabled={!!busy} className={mobileButton + ' shrink-0'} onClick={togglePush}>Bildirimlere izin ver</button>
-        : <input type="checkbox" role="switch" aria-label="Bildirimler" className={switchCls} checked={pushOn} disabled={!!busy || (!pushOn && (pushBlocked || !key))} onChange={togglePush} />}
+        ? !pushBlocked && <button type="button" disabled={!!busy} className={mobileButton + ' shrink-0'} onClick={togglePush}>Bildirimlere izin ver</button>
+        : <input type="checkbox" role="switch" aria-label="Bildirimler" className={switchCls} checked={pushOn} disabled={!!busy || (!pushOn && pushBlocked)} onChange={togglePush} />}
     </section>
     <section data-permission="location" className={row}>
       <span aria-hidden className={disc + ' ' + (locationOn ? 'text-emerald-600 dark:text-emerald-400' : 'text-th-fg')}>

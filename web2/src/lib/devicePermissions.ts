@@ -8,6 +8,7 @@ export const promptKey = 'th-permission-prompt-seen'
 export const LOCATION_EVENT = 'th-location'
 const notifPrefKey = 'th-pref-notifications'
 const locationPrefKey = 'th-pref-location'
+const pointKey = 'th-location-point'
 
 function read(key: string): string {
   try { return localStorage.getItem(key) || '' } catch { return '' }
@@ -44,13 +45,29 @@ export function setNotificationsEnabled(on: boolean) { write(notifPrefKey, on ? 
 export function locationEnabled() { return read(locationPrefKey) !== 'off' }
 export function setLocationEnabled(on: boolean) { write(locationPrefKey, on ? 'on' : 'off') }
 
-// The point the visitor shared once, for every list that sorts by distance.
-let sharedPoint: LatLng | null = null
-export function getStoredPoint() { return sharedPoint }
+// The point the visitor shared once, for every list that sorts by distance; kept across pages in localStorage.
+let sharedPoint: LatLng | null | undefined
+let geolocationGranted = false
+export function getStoredPoint() {
+  if (sharedPoint === undefined) {
+    let saved: LatLng | null = null
+    try {
+      const point = JSON.parse(read(pointKey))
+      if (point && Number.isFinite(point.latitude) && Number.isFinite(point.longitude)) saved = point
+    } catch { /* Nothing shared yet. */ }
+    sharedPoint = saved
+  }
+  return sharedPoint
+}
 export function setStoredPoint(point: LatLng | null) {
   sharedPoint = point
+  if (point) write(pointKey, JSON.stringify(point))
+  else remove(pointKey)
   window.dispatchEvent(new Event(LOCATION_EVENT))
 }
+export function setGeolocationGranted() { geolocationGranted = true }
+/** True while the lists may sort by the visitor's point: the preference is on and the location is shared or granted. */
+export function locationShared() { return locationEnabled() && (geolocationGranted || !!getStoredPoint()) }
 
 export type PushResult = 'subscribed' | 'denied' | 'unsupported' | 'failed'
 /** The browser asks only inside this call. A guest (id null) subscribes under the guest session; the account that signs in
@@ -102,6 +119,7 @@ export async function requestLocation(): Promise<LocationResult> {
   return new Promise(resolve => {
     navigator.geolocation.getCurrentPosition(({ coords }) => {
       if (!validPoint(coords)) return resolve('failed')
+      setGeolocationGranted()
       setStoredPoint({ latitude: coords.latitude, longitude: coords.longitude })
       resolve('granted')
     }, error => resolve(error.code === 1 ? 'denied' : 'failed'), { timeout: 10000, maximumAge: 60000 })

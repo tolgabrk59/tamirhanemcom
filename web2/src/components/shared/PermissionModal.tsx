@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { X } from '@/components/icons'
 import { mobileButton, token } from '@/lib/mobil'
-import { markPromptSeen, promptSeen } from '@/lib/devicePermissions'
+import { locationEnabled, locationShared, markPromptSeen, promptSeen } from '@/lib/devicePermissions'
 import { isLegalPage } from '@/components/layout/legal'
 import { PermissionRows } from '@/components/shared/PermissionRows'
 
@@ -27,11 +27,20 @@ export default function PermissionModal() {
       try { user = JSON.parse(localStorage.getItem('th_user') || '{}') } catch { /* No session. */ }
       setId(token() && user?.id ? Number(user.id) : null)
     }
-    function open() {
+    // A permission already given on this device counts as seen: the window never comes back for it.
+    async function alreadyGiven() {
+      if (locationShared()) return true
+      try {
+        return (await navigator.permissions.query({ name: 'geolocation' })).state === 'granted' && locationEnabled()
+      } catch { return false }
+    }
+    async function open() {
       timer = undefined
       if (!active || seen() || isLegalPage(location.pathname)) return
       // Never on top of the intro, the login window or another dialog: look again shortly.
       if (document.querySelector('[data-modal-card],dialog[open],[aria-modal="true"]')) { timer = setTimeout(open, 800); return }
+      if (await alreadyGiven()) { if (active) markPromptSeen(); return }
+      if (!active) return
       // The dialog mounts with this state; the effect below opens it once it is in the DOM.
       setOpen(true)
     }
@@ -42,6 +51,8 @@ export default function PermissionModal() {
     const finished = () => schedule(500)
     const login = () => clearTimeout(timer)
     const auth = () => { session(); schedule(1200) }
+    // A permission given and saved closes the window for good.
+    const granted = () => { markPromptSeen(); setOpen(false) }
     session()
     const introSeen = (() => { try { return !!localStorage.getItem('tamirhanem-intro-seen') } catch { return true } })()
     if (introSeen || token()) schedule(1200)
@@ -50,12 +61,14 @@ export default function PermissionModal() {
     window.addEventListener('th-intro-finished', finished)
     window.addEventListener('open-login-modal', login)
     window.addEventListener('th-auth', auth)
+    window.addEventListener('th-permission-granted', granted)
     return () => {
       active = false
       clearTimeout(timer)
       window.removeEventListener('th-intro-finished', finished)
       window.removeEventListener('open-login-modal', login)
       window.removeEventListener('th-auth', auth)
+      window.removeEventListener('th-permission-granted', granted)
     }
   }, [pathname])
 
