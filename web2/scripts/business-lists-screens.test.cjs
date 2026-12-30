@@ -142,7 +142,7 @@ test('body: a campaign with a background, with a new image and with the saved im
   assert.deepEqual(w.writes[0].slice(0, 2), ['POST', 'wash-home-campaigns/my-service'])
   subset(w.writes[0][2].data, { ...FIRST, title: 'YILBAŞI', story_background_key: 'bg_1', story_overlay_color: '#5A5A5A', story_font_color: 'white', story_images: undefined })
   assert.deepEqual([w.moves, w.status()], [[['replace', '/isletmem/indirimler']], ''])
-  assert.deepEqual(alert(w), ['Başarılı!', 'İndirim başarıyla oluşturuldu!'])
+  assert.deepEqual(alert(w), ['Başarılı!', 'Kampanyanız onaya gönderildi. Onaylandıktan sonra yayınlanır.'])
 
   const image = await open('/isletmem/indirimler/5', { campaigns: [campaign()] })
   const file = new image.File('s.webp')
@@ -184,6 +184,34 @@ test('campaign list: stop, start and delete; a missing campaign and a failed lis
   await w.go('/isletmem/fiyatlar')
   await w.go('/isletmem/indirimler')
   assert.match(w.r.text(), /İndirimler alınamadı\. Yeniden dene/)
+})
+
+test('campaign approval: a draft waits for approval, a published one is shown, a stopped one is closed; the forms say so', async () => {
+  const w = await open('/isletmem/indirimler', { campaigns: [
+    campaign({ publishedAt: null }),
+    campaign({ id: 6, title: 'YAYINDAKİ', publishedAt: '2026-12-02T00:00:00.000Z' }),
+    campaign({ id: 7, title: 'DURAN', is_active: false, publishedAt: null }),
+    campaign({ id: 8, title: 'BİTEN', end_date: '2020-01-01T00:00:00.000Z', publishedAt: '2019-12-01T00:00:00.000Z' }),
+    campaign({ id: 9, title: 'ESKİ KAYIT' }),
+  ] })
+  const cards = w.r.find(node => node.type === 'article')
+  const state = card => ['Onay bekliyor', 'Yayında', 'Kapalı', 'Süresi Doldu'].filter(text => w.r.text(card).includes(text))
+  assert.deepEqual(cards.map(card => [card.props['aria-label'], state(card)]),
+    [['ESKİ KAMPANYA', ['Onay bekliyor']], ['YAYINDAKİ', ['Yayında']], ['DURAN', ['Kapalı']], ['BİTEN', ['Süresi Doldu']], ['ESKİ KAYIT', ['Yayında']]])
+  const note = /Onaylandıktan sonra yayınlanır\. Düzenlerseniz yeniden onaya gönderilir\./
+  assert.deepEqual(cards.map(card => note.test(w.r.text(card))), [true, false, true, false, false], 'only a draft carries the note')
+  for (const card of cards) assert.match(w.r.text(card), /Düzenle/)
+  // Starting a draft does not promise that customers see it.
+  await w.do(() => w.r.find(node => node.type === 'button' && w.r.text(node).includes('Başlat'))[0].props.onClick())
+  assert.deepEqual(alert(w), ['Aktif Edildi', 'İndirim başarıyla aktifleştirildi. Onaylandıktan sonra müşterileriniz görebilir.'])
+
+  const fresh = await open('/isletmem/indirimler/yeni')
+  assert.match(fresh.r.text(), /Kampanyanız onaya gönderilir; onaylandıktan sonra müşterilerinize görünür\./)
+  const draft = await open('/isletmem/indirimler/5', { campaigns: [campaign({ publishedAt: null })] })
+  assert.match(draft.r.text(), /Bu kampanya onay bekliyor\. Değişiklikleriniz kaydedildiğinde kampanya yeniden onaya gönderilir; onaylandıktan sonra yayınlanır\./)
+  const live = await open('/isletmem/indirimler/5', { campaigns: [campaign({ publishedAt: '2026-12-02T00:00:00.000Z' })] })
+  assert.match(live.r.text(), /Değişiklikleriniz kaydedildiğinde kampanya yeniden onaya gönderilir/)
+  assert.doesNotMatch(live.r.text(), /Bu kampanya onay bekliyor/)
 })
 
 test('a campaign save leads to the list only while its form is still open', async () => {

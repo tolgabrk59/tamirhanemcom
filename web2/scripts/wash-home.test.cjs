@@ -311,7 +311,10 @@ test('ev-chargers: an outage is an error; an unknown place or no place asks noth
   assert.doesNotMatch(read(srcPath('src/app/api/ev-chargers/route.ts')), /serper|MOCK|'POST'|process\.env/i, 'no paid search, write, sample row or secret left')
 })
 
-async function region({ saved = null, post, welcome = false, ready = true } = {}) {
+// 2026-12-30: the city and district list is a sheet. Without `place` the visitor keeps the location off and the card's
+// button opens that sheet at once (opened here, so the older tests read the list as before); with `place`
+// ({ result, point, address }) the location is on and the button asks for it, as on the app.
+async function region({ saved = null, post, welcome = false, ready = true, place = null, asked = [] } = {}) {
   const gate = { ready }
   const store = new Map(saved ? [['th-region-wait-7', JSON.stringify(saved)]] : [])
   if (welcome) store.set('th-home-tour-7', 'done')
@@ -319,16 +322,89 @@ async function region({ saved = null, post, welcome = false, ready = true } = {}
   const r = createRenderer({
     stubs: {
       'next/link': link, '@/components/icons': icons,
-      '@/lib/mobil': { api: async (path, method) => method === 'POST' ? post() : { goster: true }, token: () => 't', login() {}, mobileButton: '', panel: '', field: '' },
+      '@/lib/mobil': { api: async (path, method, payload) => { asked.push([method, path, payload]); if (path.startsWith('/api/geocode')) { if (place.address === null) throw Error('no address'); return { address: place.address } } return method === 'POST' ? post() : { goster: !(place && place.closed && path.includes(place.closed)) } }, token: () => 't', login() {}, mobileButton: '', panel: '', field: '' },
       '@/components/SessionGates': { useTutorialReady: () => gate.ready },
+      '@/lib/devicePermissions': { locationEnabled: () => !!place, requestLocation: async () => place.result, getStoredPoint: () => place.point },
     },
     globals: { localStorage: { getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, value) }, document: { hidden: false, body, activeElement: body, querySelector: () => null }, setTimeout: (run, ms) => setTimeout(run, ms > 1000 ? 5 : ms) },
   })
   r.set(h(r.load(appPath('oto-yikama/MobileExtras.tsx')).RegionAlert, { userId: 7 }))
   await r.settle()
+  if (!place && !welcome) { r.press('Eklendiğinde Haber Ver'); await r.settle() }
   r.gate = gate
   return r
 }
+test('region card (store app 2.3.0): one button and no list; the place gives the region and the record is made', async () => {
+  const asked = []
+  const r = await region({ asked, post: () => ({ ok: true }), place: { result: 'granted', point: { latitude: 41.16, longitude: 27.8 }, address: 'Kazımiye, Çorlu, Tekirdağ' } })
+  assert.equal(r.find(n => n.type === 'select').length, 0, 'no city or district on the card')
+  assert.equal(r.find(n => n.type === 'dialog').length, 0)
+  r.press('Eklendiğinde Haber Ver'); await r.settle()
+  assert.deepEqual(asked.filter(([method]) => method === 'POST'), [['POST', 'bolge-bekleme', { il: 'Tekirdağ', ilce: 'Çorlu' }]], 'the same request as the list')
+  assert.ok(asked.some(([, path]) => path === '/api/geocode?lat=41.16&lon=27.8&format=short'), 'the address route the page already has')
+  assert.match(r.text(), /Çorlu \/ Tekirdağ için listedesiniz\./)
+  assert.match(r.text(), /Bölgeniz kaydedildi\. Eklendiğinde haber vereceğiz\./)
+  assert.match(r.text(), /Listedesiniz ✓/)
+  assert.equal(r.find(n => n.type === 'dialog').length, 0, 'no window on the way')
+  // The saved region can be changed: its button opens the list with the stored place.
+  r.press('Bölgeyi değiştir'); await r.settle()
+  assert.equal(r.input('İl').props.value, 'Tekirdağ')
+  assert.equal(r.input('İlçe').props.value, 'Çorlu')
+  r.type('İlçe', 'Çerkezköy'); await r.settle()
+  assert.match(r.text(), /Yeni seçim önceki bölge kaydınızın yerini alır\./)
+})
+test('region card: a refused or missing place opens the app\'s "Konum gerekli" window; "İl/ilçe seç" opens the list', async () => {
+  for (const result of ['denied', 'failed', 'unsupported']) {
+    const asked = []
+    const r = await region({ asked, post: () => ({ ok: true }), place: { result, point: null, address: '' } })
+    r.press('Eklendiğinde Haber Ver'); await r.settle()
+    const dialog = r.find(n => n.type === 'dialog')
+    assert.equal(dialog.length, 1, result)
+    assert.equal(r.text(dialog[0]), 'Konum gerekliBölgenizi belirleyebilmemiz için konum izni vermeniz gerekir. Konum iznini açtıktan sonra tekrar deneyin.Tamamİl/ilçe seç')
+    assert.equal(dialog[0].props['aria-labelledby'], 'region-need-title')
+    assert.equal(typeof dialog[0].props.onCancel, 'function', 'Escape closes it')
+    assert.deepEqual(asked.filter(([method]) => method === 'POST'), [], 'nothing is recorded')
+    r.press('Tamam'); await r.settle()
+    assert.equal(r.find(n => n.type === 'dialog').length, 0)
+    r.press('Eklendiğinde Haber Ver'); await r.settle()
+    r.press('İl/ilçe seç'); await r.settle()
+    const sheet = r.find(n => n.type === 'dialog')
+    assert.equal(sheet.length, 1)
+    assert.equal(sheet[0].props['aria-labelledby'], 'region-form-title')
+    r.type('İl', 'Ankara'); await r.settle()
+    r.type('İlçe', 'Çankaya'); await r.settle()
+    r.press('Eklendiğinde Haber Ver'); await r.settle()
+    assert.deepEqual(asked.filter(([method]) => method === 'POST').map(([, , payload]) => payload), [{ il: 'Ankara', ilce: 'Çankaya' }])
+    assert.equal(r.find(n => n.type === 'dialog').length, 0, 'the sheet closes once the region is saved')
+  }
+})
+test('region card: an address without a known city opens the list; a closed city is said and nothing is sent; closing the list restores the card', async () => {
+  for (const address of ['Somewhere, Elsewhere', null]) {
+    const asked = []
+    const r = await region({ asked, post: () => ({ ok: true }), place: { result: 'granted', point: { latitude: 1, longitude: 2 }, address } })
+    r.press('Eklendiğinde Haber Ver'); await r.settle()
+    assert.match(r.text(r.find(n => n.type === 'dialog')[0]), /Bölgenizi seçin[\s\S]*Konumunuzdan il belirlenemedi; il ve ilçeyi listeden seçin\./)
+    assert.deepEqual(asked.filter(([method]) => method === 'POST'), [])
+    r.type('İl', 'Ankara'); await r.settle()
+    r.find(n => n.type === 'button' && n.props['aria-label'] === 'Kapat')[0].props.onClick(); await r.settle()
+    assert.equal(r.find(n => n.type === 'dialog').length, 0)
+    assert.equal(r.button('Eklendiğinde Haber Ver').props.disabled, false, 'the unsaved choice is dropped and the button is back')
+    assert.match(r.text(), /çok yakında bölgenizde\./)
+  }
+  const asked = []
+  const closed = await region({ asked, post: () => ({ ok: true }), place: { result: 'granted', point: { latitude: 1, longitude: 2 }, address: 'Kızılay, Çankaya, Ankara', closed: 'Ankara' } })
+  closed.press('Eklendiğinde Haber Ver'); await closed.settle()
+  assert.match(closed.text(), /Bu il için bekleme listesi kapalı\./)
+  assert.deepEqual(asked.filter(([method]) => method === 'POST'), [])
+  const { areaOfAddress } = closed.load(appPath('oto-yikama/MobileExtras.tsx'))
+  assert.deepEqual(areaOfAddress('Atatürk Cd. 5, Kazımiye, çorlu, TEKİRDAĞ'), { il: 'Tekirdağ', ilce: 'Çorlu' })
+  assert.deepEqual(areaOfAddress('Bir Sokak, İstanbul'), { il: 'İstanbul', ilce: '' })
+  assert.equal(areaOfAddress(''), null)
+  // Only the last part is the city and only the part before it the district: a neighbourhood's name decides nothing.
+  assert.deepEqual(areaOfAddress('Merkez, Pazar, Rize'), { il: 'Rize', ilce: 'Pazar' })
+  assert.equal(areaOfAddress('Aksaray, Fatih'), null)
+  assert.equal(areaOfAddress('Karaman, Yüksekova, Hakkâri')?.il, 'Hakkari')
+})
 test('region card: the mobile texts before and after joining, and on a failure', async () => {
   let fail = true
   const r = await region({ post: () => { if (fail) throw Error('Sunucu ayrıntısı'); return { ok: true, mesaj: 'Tamam' } } })

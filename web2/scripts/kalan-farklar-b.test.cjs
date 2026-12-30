@@ -56,7 +56,7 @@ test('slides: nothing is drawn without a usable row, so the page keeps its look'
   }
 })
 
-test('slides: one page a picture in a 7:4 box, a link only where the row has one, a dot for each, moving on every 5 s', async () => {
+test('slides: one page a whole picture in a fixed 800:419 room, its own link or Fırsatlar, a dot for each, moving on every 5 s', async () => {
   const timers = []
   const r = slides([
     { id: 1, title: 'Yaz', image: 'https://fixture.invalid/a.png', url: '/firsatlar' },
@@ -69,16 +69,22 @@ test('slides: one page a picture in a 7:4 box, a link only where the row has one
   assert.equal(section.props['aria-roledescription'], 'carousel')
   const pages = r.find(n => n.props['aria-roledescription'] === 'slide')
   assert.deepEqual(pages.map(n => n.props['aria-label']), ['1 / 3', '2 / 3', '3 / 3'])
-  // The box has its size before the picture arrives: nothing below moves when it loads.
-  for (const page of pages) assert.match(page.children[0].props.className, /\baspect-\[7\/4\]/)
+  // Every page has the same room before and after its picture arrives (nothing below moves) and its own round
+  // corners; the picture is never cropped (the app shows all of it).
+  for (const page of pages) {
+    assert.equal(page.children[0].props.style.aspectRatio, '800 / 419')
+    assert.match(page.children[0].props.className, /\boverflow-hidden rounded-2xl\b/)
+  }
+  for (const img of r.find(n => n.type === 'img')) assert.match(img.props.className, /\bh-full w-full object-contain\b/)
   const scroller = r.find(n => n.props['data-slides'] !== undefined)[0]
   assert.match(scroller.props.className, /\bsnap-x\b[\s\S]*\boverflow-x-auto\b/)
+  assert.doesNotMatch(scroller.props.className, /rounded/)
   const anchors = r.find(n => n.type === 'a')
   assert.deepEqual(anchors.map(a => [a.props.href, a.props['aria-label'], a.props.target, a.props.rel]),
-    [['/firsatlar', 'Yaz', undefined, undefined], ['https://fixture.invalid/k', 'Dış (yeni sekmede açılır)', '_blank', 'noopener noreferrer']])
-  // A picture inside a named link is decorative; one without a link carries the name itself.
+    [['/firsatlar', 'Yaz', undefined, undefined], ['/firsatlar', 'Kampanya 2', undefined, undefined], ['https://fixture.invalid/k', 'Dış (yeni sekmede açılır)', '_blank', 'noopener noreferrer']])
+  // Every picture stands in a named link (a row without one opens Fırsatlar, as in the app), so it is decorative.
   assert.deepEqual(r.find(n => n.type === 'img').map(n => [n.props.src, n.props.alt, n.props.loading]),
-    [['https://fixture.invalid/a.png', '', 'eager'], ['https://fixture.invalid/b.png', 'Kampanya görseli', 'lazy'], ['https://fixture.invalid/c.png', '', 'lazy']])
+    [['https://fixture.invalid/a.png', '', 'eager'], ['https://fixture.invalid/b.png', '', 'eager'], ['https://fixture.invalid/c.png', '', 'eager']])
   const dots = r.find(n => n.type === 'button')
   assert.deepEqual(dots.map(n => [n.props['aria-label'], n.props['aria-current']]), [['1. kampanya', 'true'], ['2. kampanya', undefined], ['3. kampanya', undefined]])
   for (const dot of dots) assert.match(dot.props.className, /\bh-6 min-w-6\b/, 'a 24px target')
@@ -88,16 +94,33 @@ test('slides: one page a picture in a 7:4 box, a link only where the row has one
   r.find(n => n.props['data-slides'] !== undefined)[0].props.onScroll({ currentTarget: { clientWidth: 300, scrollLeft: 590 } })
   await r.settle()
   assert.deepEqual(r.find(n => n.type === 'button').map(n => n.props['aria-current']), [undefined, undefined, 'true'])
-  // Hover and focus stop it.
-  const before = timers.length
-  r.find(n => n.type === 'section')[0].props.onMouseEnter()
+  // A pointer on the pictures and the keyboard focus hold it only while they last; as in the app nothing ends it.
+  const box = () => r.find(n => n.type === 'section')[0].props
+  let before = timers.length
+  box().onMouseEnter()
   await r.settle()
   assert.equal(timers.length, before, 'no new timer while the pointer is on the pictures')
-  // A touch, the focus or a dot ends the movement for good (WCAG 2.2.2): leaving with the pointer does not restart it.
-  r.find(n => n.type === 'section')[0].props.onTouchStart()
-  r.find(n => n.type === 'section')[0].props.onMouseLeave()
+  box().onMouseLeave()
   await r.settle()
-  assert.equal(timers.length, before, 'stopped after a touch')
+  assert.equal(timers.length, before + 1, 'it goes on when the pointer leaves')
+  assert.equal(box().onTouchStart, undefined, 'a touch stops nothing')
+  before = timers.length
+  box().onFocus({ target: { matches: () => true } })
+  await r.settle()
+  assert.equal(timers.length, before, 'held while the keyboard focus is inside')
+  box().onBlur()
+  await r.settle()
+  assert.equal(timers.length, before + 1)
+  before = timers.length
+  box().onFocus({ target: { matches: () => false } })
+  await r.settle()
+  assert.equal(timers.length, before, 'a focus left by a tap or a click holds nothing (no change, the timer runs)')
+  // A dot starts the 5 seconds again, also on the page already shown.
+  r.find(n => n.type === 'button')[2].props.onClick()
+  await r.settle()
+  assert.equal(timers.length, before + 1)
+  assert.deepEqual([...new Set(timers.map(([, ms]) => ms))], [5000])
+  assert.equal(r.find(n => n.type === 'img')[0].props.onLoad, undefined, 'a loaded picture changes no size')
 })
 
 test('slides: a picture that fails to load takes its page and its dot with it', async () => {
@@ -105,7 +128,7 @@ test('slides: a picture that fails to load takes its page and its dot with it', 
   await r.settle()
   r.find(n => n.type === 'img')[0].props.onError()
   await r.settle()
-  assert.deepEqual(r.find(n => n.type === 'img').map(n => n.props.alt), ['b'])
+  assert.deepEqual(r.find(n => n.type === 'a').map(n => n.props['aria-label']), ['b'])
   assert.equal(r.find(n => n.type === 'button').length, 0, 'one picture: no dots')
   r.find(n => n.type === 'img')[0].props.onError()
   await r.settle()
@@ -114,19 +137,22 @@ test('slides: a picture that fails to load takes its page and its dot with it', 
 
 test('slides answer: the link of a record is passed on, a record without one keeps its old shape', async () => {
   const { NextRequest } = require('next/server')
+  const asked = []
   const r = createRenderer({ globals: {
     process: { env: { STRAPI_API_URL: 'https://mock.invalid/api' } },
-    fetch: async () => Response.json({ data: [
+    fetch: async url => (asked.push(String(url)), Response.json({ data: [
       { id: 1, attributes: { Title: 'Yaz', SubTitle: 'Hazırlık', SlideImage: { data: { attributes: { url: '/uploads/a.png' } } } } },
       { id: 2, attributes: { Title: 'Kış', url: ' /firsatlar ', SlideImage: { url: '/uploads/b.png' } } },
       { id: 3, attributes: { Title: 'Dış', link: 'https://fixture.invalid/k', url: 7 } },
-    ] }),
+    ] })),
   } })
   const { GET } = r.load(appPath('api/home/route.ts'))
   const data = (await (await GET(new NextRequest('https://web.invalid/api/home?kind=slides'))).json()).data
   assert.deepEqual(data[0], { id: 1, title: 'Yaz', subtitle: 'Hazırlık', description: 'Hazırlık', badge: 'Özel Kampanya', image: 'https://mock.invalid/uploads/a.png' })
   assert.deepEqual(data.map(row => row.url), [undefined, '/firsatlar', 'https://fixture.invalid/k'])
   assert.equal('url' in data[0], false)
+  // The records carry no order field: they are asked for in the order they were made (the app's order).
+  assert.deepEqual(asked, ['https://mock.invalid/api/home-page-sliders?populate=*&sort=id:asc'])
 })
 
 test('wash home: the pictures are read with the feed and stand after the weather card, before the shortcuts', () => {

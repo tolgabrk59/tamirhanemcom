@@ -27,6 +27,8 @@ export type Promo = {
   id: number
   title: string
   is_active: boolean
+  /** null: a draft waiting for approval; customers see a campaign only after the administrator publishes it. */
+  publishedAt?: string | null
   description?: string
   terms_conditions?: string
   views?: number
@@ -50,6 +52,12 @@ export type Promo = {
 }
 export const CAMPAIGNS = 'wash-home-campaigns/my-service'
 /** Campaigns exist for car washes only; other businesses use ServiceDiscounts. */
+/** What the owner is told about a campaign: closed by the owner, waiting for approval, ended or shown to customers. */
+export function approvalState(c: Pick<Promo, 'is_active' | 'publishedAt' | 'end_date'>, now = Date.now()) {
+  if (!c.is_active) return 'Kapalı'
+  if (c.publishedAt === null) return 'Onay bekliyor'
+  return Date.parse(c.end_date || '') < now ? 'Süresi Doldu' : 'Yayında'
+}
 export const washOnly = (service: BusinessService) => !service.service_type || service.service_type === 'car_wash'
 
 export async function readCampaigns(id: number): Promise<Promo[]> {
@@ -249,7 +257,7 @@ function CampaignForm({ page, campaign, service }: { page: { title: string; subt
       // saved: no story field is sent and the saved image stays. none: validateCampaign already refused.
       return { data }
     }, {
-      done: { title: 'Başarılı!', message: isNew ? 'İndirim başarıyla oluşturuldu!' : 'İndirim başarıyla güncellendi!', tone: 'success' },
+      done: { title: 'Başarılı!', message: isNew ? 'Kampanyanız onaya gönderildi. Onaylandıktan sonra yayınlanır.' : 'İndirim başarıyla güncellendi!', tone: 'success' },
       errorTitle: 'Hata Oluştu',
       leave: DISCOUNTS,
     })
@@ -466,6 +474,9 @@ function CampaignForm({ page, campaign, service }: { page: { title: string; subt
           <h2 id="campaign-terms" className="font-bold">Şartlar ve Koşullar</h2>
           <textarea aria-labelledby="campaign-terms" className={field + ' lg:min-h-12 lg:text-base'} name="terms_conditions" defaultValue={campaign.terms_conditions} placeholder="İndirim şartları (opsiyonel)" />
         </section>
+        <p className="text-xs lg:text-sm text-th-fg-sub">{isNew
+          ? 'Kampanyanız onaya gönderilir; onaylandıktan sonra müşterilerinize görünür.'
+          : (campaign.publishedAt === null ? 'Bu kampanya onay bekliyor. ' : '') + 'Değişiklikleriniz kaydedildiğinde kampanya yeniden onaya gönderilir; onaylandıktan sonra yayınlanır.'}</p>
         <button className={btn + ' w-full max-lg:min-h-14 max-lg:rounded-2xl max-lg:text-base max-lg:font-bold'} disabled={busy}>
           <MciCheckCircle aria-hidden className="mr-1 inline size-5" />
           {isNew ? 'İndirimi Oluştur' : 'İndirimi Güncelle'}

@@ -727,14 +727,15 @@ test('owner campaigns use the mobile filter, reject foreign services and omit po
  const {GET}=load(appPath('api/mobil/route.ts'),async url=>{
   if(url.includes('/users/me'))return Response.json({services:[{id:12}]})
   calls.push(url)
-  return Response.json({data:[{id:1,attributes:{service:{data:{id:12}},views:7,story_images:{data:[{id:2,attributes:{url:'/test.png',private:true}}]},private:true}},{id:2,service:{id:13}}]})
+  return Response.json({data:[{id:1,attributes:{service:{data:{id:12}},publishedAt:null,views:7,story_images:{data:[{id:2,attributes:{url:'/test.png',private:true}}]},private:true}},{id:2,service:{id:13}}]})
  })
  const get=id=>GET({method:'GET',headers:new Headers({authorization:'Bearer mock'}),nextUrl:new URL('https://example.org?path=business-campaigns/'+id)})
  assert.equal((await get(13)).status,403)
  assert.equal(calls.length,0)
  const {data}=await (await get(12)).json()
- assert.ok(calls[0].endsWith('/wash-home-campaigns?filters[service][id][$eq]=12&populate=*'))
- assert.deepEqual(data,[{id:1,service:{id:12},views:7,story_images:[{id:2,url:'/test.png'}],thumbnail_image:null}])
+ // The owner's list has the drafts too (they wait for approval) and says which they are.
+ assert.ok(calls[0].endsWith('/wash-home-campaigns?filters[service][id][$eq]=12&populate=*&publicationState=preview'))
+ assert.deepEqual(data,[{id:1,service:{id:12},publishedAt:null,views:7,story_images:[{id:2,url:'/test.png'}],thumbnail_image:null}])
 })
 
 test('legacy scores without user relations are limited to verified completed visits',async()=>{

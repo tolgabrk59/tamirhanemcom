@@ -83,7 +83,8 @@ const isCarWash = (service: Row | null) =>
 function target(kind: string, params: URLSearchParams): string | null {
   switch (kind) {
     case 'slides':
-      return 'home-page-sliders?populate=*'
+      // No order field in the schema: the records were made in the app's order, so the id is the order.
+      return 'home-page-sliders?populate=*&sort=id:asc'
     case 'directory': {
       const query=params.get('q')?.trim()
       return query && query.length<=100 ? 'services?populate=*&filters[name][$containsi]='+encodeURIComponent(query) : null

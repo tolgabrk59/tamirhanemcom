@@ -3,12 +3,17 @@
 // The campaign pictures of the wash home (mobile CarWashHome: the carousel under the weather card). The rows are the
 // ones /api/home?kind=slides returns; with none, or with no usable picture, nothing is drawn and the page keeps its
 // look. One picture a page, swiped or scrolled sideways, moving on by itself every 5 seconds, with a dot for each.
+// A picture without a link of its own opens Fırsatlar, as a tap on it does in the app.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 
 export type HomeSlide = { id: number; title: string; image: string; url: string }
 
 const PERIOD = 5000
+const OFFERS = '/firsatlar'
+// The room of every page: the proportions of the tallest picture in the records (800x419). The API gives no sizes, so
+// this is the one place to change when the pictures do; with it nothing below the pictures moves while they load.
+const RATIO = '800 / 419'
 const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '')
 // A page of this site or an https address; anything else (javascript:, //host, http:) is no link.
 const INSIDE = /^\/(?![/\\])/
@@ -44,47 +49,50 @@ export default function HomeSlides({ slides }: { slides: unknown }) {
   const count = shown.length
   const scroller = useRef<HTMLDivElement>(null)
   const [index, setIndex] = useState(0)
-  const [paused, pause] = useState(false)
+  const [hovered, hover] = useState(false)
+  const [focused, focus] = useState(false)
   const current = Math.min(index, Math.max(count - 1, 0))
 
-  // Starts again after every change of page. A visitor who asked for less motion, a hidden tab and a pointer on the
-  // pictures hold it; a touch, the keyboard focus or a dot stops it for good, so everyone can end the movement
-  // (WCAG 2.2.2) without a control the app does not have.
-  const [stopped, stop] = useState(false)
+  // As in the app the movement never ends: it starts again after every change of page (a swipe, a dot, the timer).
+  // A pointer on the pictures and the keyboard focus inside hold it while they last (WCAG 2.2.2: a way to pause); a
+  // visitor who asked for less motion and a hidden tab hold it too.
   const [tick, again] = useState(0)
+  const paused = hovered || focused
   useEffect(() => {
-    if (paused || stopped || count < 2 || still()) return
+    if (paused || count < 2 || still()) return
     const timer = setTimeout(() => {
       if (document.hidden) again(n => n + 1)
       else show(scroller.current, (current + 1) % count)
     }, PERIOD)
     return () => clearTimeout(timer)
-  }, [paused, stopped, count, current, tick])
+  }, [paused, count, current, tick])
 
   if (!count) return null
-  const picture = (slide: HomeSlide, first: boolean, named: boolean) => (
-    <img src={slide.image} alt={named ? '' : slide.title || 'Kampanya görseli'} loading={first ? 'eager' : 'lazy'} decoding="async" draggable={false}
-      onError={() => fail(old => (old.includes(slide.id) ? old : [...old, slide.id]))} className="absolute inset-0 size-full object-cover" />
+  // The link around it carries the name, so the picture itself is decorative. The whole picture is shown, in the
+  // middle of its page (the app does not crop it). All are read at once: a page never arrives empty.
+  const picture = (slide: HomeSlide) => (
+    <img src={slide.image} alt="" loading="eager" decoding="async" draggable={false}
+      onError={() => fail(old => (old.includes(slide.id) ? old : [...old, slide.id]))} className="block h-full w-full object-contain" />
   )
   return (
     <section aria-label="Kampanyalar" aria-roledescription="carousel" className="section-container mb-6"
-      onMouseEnter={() => pause(true)} onMouseLeave={() => pause(false)}
-      onFocus={() => stop(true)} onTouchStart={() => stop(true)}>
-      {/* The width is held from lg; the 7:4 box keeps its room while a picture loads, so nothing below it moves. */}
+      onMouseEnter={() => hover(true)} onMouseLeave={() => hover(false)}
+      // Only the focus of the keyboard: a tap or a click on a dot leaves the focus there and must not hold the pictures.
+      onFocus={event => { if (event.target.matches?.(':focus-visible') !== false) focus(true) }} onBlur={() => focus(false)}>
+      {/* The width is held from lg. Every page has the same fixed room and its own round corners (not the row's). */}
       <div className="mx-auto w-full max-w-2xl">
-        <div ref={scroller} data-slides className="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain rounded-2xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        <div ref={scroller} data-slides className="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           onScroll={event => {
             const box = event.currentTarget
             if (box.clientWidth) setIndex(Math.round(box.scrollLeft / box.clientWidth))
           }}>
           {shown.map((slide, i) => {
             const name = slide.title || 'Kampanya ' + (i + 1)
-            const frame = 'relative block aspect-[7/4] w-full overflow-hidden bg-th-overlay/5 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-amber-500'
+            const frame = 'block w-full overflow-hidden rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-amber-500'
             return (
               <div key={slide.id} role="group" aria-roledescription="slide" aria-label={i + 1 + ' / ' + count} className="w-full shrink-0 snap-center">
-                {INSIDE.test(slide.url) ? <Link href={slide.url} aria-label={name} className={frame}>{picture(slide, i === 0, true)}</Link>
-                  : slide.url ? <a href={slide.url} target="_blank" rel="noopener noreferrer" aria-label={name + ' (yeni sekmede açılır)'} className={frame}>{picture(slide, i === 0, true)}</a>
-                  : <div className={frame}>{picture(slide, i === 0, false)}</div>}
+                {OUTSIDE.test(slide.url) ? <a href={slide.url} target="_blank" rel="noopener noreferrer" aria-label={name + ' (yeni sekmede açılır)'} className={frame} style={{ aspectRatio: RATIO }}>{picture(slide)}</a>
+                  : <Link href={slide.url || OFFERS} aria-label={name} className={frame} style={{ aspectRatio: RATIO }}>{picture(slide)}</Link>}
               </div>
             )
           })}
@@ -92,7 +100,7 @@ export default function HomeSlides({ slides }: { slides: unknown }) {
         {count > 1 && (
           <div className="mt-1 flex items-center justify-center">
             {shown.map((slide, i) => (
-              <button key={slide.id} type="button" aria-label={i + 1 + '. kampanya'} aria-current={current === i ? 'true' : undefined} onClick={() => { stop(true); show(scroller.current, i) }}
+              <button key={slide.id} type="button" aria-label={i + 1 + '. kampanya'} aria-current={current === i ? 'true' : undefined} onClick={() => { again(n => n + 1); show(scroller.current, i) }}
                 className="grid h-6 min-w-6 place-items-center px-0.5">
                 <span aria-hidden className={current === i ? 'h-1.5 w-4 rounded-full bg-[#FFC507]' : 'size-1.5 rounded-full bg-th-fg-muted/40'} />
               </button>

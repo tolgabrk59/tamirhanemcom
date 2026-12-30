@@ -399,7 +399,7 @@ async function handle(req: NextRequest) {
       }
       if (path.startsWith('business-campaigns/')) {
         const id = Number(path.split('/')[1])
-        const res = await fetch(base + '/wash-home-campaigns?filters[service][id][$eq]=' + id + '&populate=*', {
+        const res = await fetch(base + '/wash-home-campaigns?filters[service][id][$eq]=' + id + '&populate=*&publicationState=preview', {
           headers: { Authorization: auth }, cache: 'no-store', redirect: 'error',
         })
         if (!res.ok) return reply({message: 'İndirimler alınamadı.'}, res.status)
@@ -416,6 +416,8 @@ async function handle(req: NextRequest) {
           const images = c.story_images?.data ?? c.story_images
           data.push({
             id: row.id, service: {id}, title: c.title, description: c.description, terms_conditions: c.terms_conditions,
+            // null: a draft that waits for the administrator's approval (the owner sees it, customers do not).
+            publishedAt: c.publishedAt,
             campaign_type: c.campaign_type, is_active: c.is_active, discount_type: c.discount_type, discount_value: c.discount_value,
             start_date: c.start_date, end_date: c.end_date, applicable_car_wash_services: c.applicable_car_wash_services,
             loyalty_wash_count: c.loyalty_wash_count, happy_hours_days: c.happy_hours_days,

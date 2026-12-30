@@ -7,14 +7,14 @@ import {
   IonCheckmarkDoneOutline, IonEyeOutline, IonHandLeftOutline, MciClockOutline, MciCrown, MciDeleteOutline, MciPause, MciPencil, MciPercent, MciPlayCircle, MciPlus, MciRefresh, MciTagMultiple,
   MciTagOffOutline,
 } from '@/components/icons/mobil'
-import { CAMPAIGN_TYPE_INFO, campaignStatus, mediaUrl } from '@/lib/businessRules'
+import { CAMPAIGN_TYPE_INFO, mediaUrl } from '@/lib/businessRules'
 import { formatMoney } from '@/lib/homeRules'
 import { mobileButton as btn } from '@/lib/mobil'
 import { cn } from '@/lib/utils'
 import { Loader as LoadingSpinner } from '@/components/shared/Loader'
 import { BusinessPage, DISCOUNTS, ServiceGate, useBusiness, useRouteData, type Loader } from '../BusinessProvider'
 import ServiceDiscounts from '../ServiceDiscounts'
-import { CAMPAIGNS, readCampaigns, washOnly, type Promo } from './CampaignEditor'
+import { CAMPAIGNS, approvalState, readCampaigns, washOnly, type Promo } from './CampaignEditor'
 
 export default function Discounts() {
   const { s, service, busy, say, refresh } = useBusiness()
@@ -80,8 +80,10 @@ function Campaigns({ promos, failed }: { promos: Promo[] | null; failed: boolean
       <div className="grid gap-4 pb-24 md:grid-cols-2 lg:pb-0 xl:grid-cols-3 xl:items-start">
         {promos.map(c => {
           const image = c.thumbnail_image || c.story_images?.[0]
-          const status = campaignStatus(c)
-          const badge = status === 'Aktif' ? { dot: '#10B981', bg: '#D1FAE5' }
+          const status = approvalState(c)
+          const draft = c.publishedAt === null
+          const badge = status === 'Yayında' ? { dot: '#10B981', bg: '#D1FAE5' }
+            : status === 'Onay bekliyor' ? { dot: '#B45309', bg: '#FEF3C7' }
             : status === 'Süresi Doldu' ? { dot: '#EF4444', bg: '#FEE2E2' } : { dot: '#9CA3AF', bg: '#F3F4F6' }
           const info = CAMPAIGN_TYPE_INFO[c.campaign_type ?? '']
           const [from, to] = info?.gradientColors ?? (['#F093FB', '#F5576C'] as [string, string])
@@ -98,13 +100,14 @@ function Campaigns({ promos, failed }: { promos: Promo[] | null; failed: boolean
                       <Icon aria-hidden className="size-3.5 max-lg:size-3" /> {info.subtitle}
                     </span>
                   ) : <span className="text-xs lg:text-sm font-bold text-th-fg-sub">Eski indirim</span>}
-                  <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs lg:text-sm font-bold max-lg:rounded-lg max-lg:text-[11px] max-lg:font-semibold', status === 'Aktif' ? 'max-lg:!text-emerald-800' : status === 'Süresi Doldu' ? 'max-lg:!text-red-700' : 'max-lg:!text-gray-600')} style={{ backgroundColor: badge.bg, color: badge.dot }}>
+                  <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs lg:text-sm font-bold max-lg:rounded-lg max-lg:text-[11px] max-lg:font-semibold', status === 'Yayında' ? 'max-lg:!text-emerald-800' : status === 'Onay bekliyor' ? 'max-lg:!text-amber-800' : status === 'Süresi Doldu' ? 'max-lg:!text-red-700' : 'max-lg:!text-gray-600')} style={{ backgroundColor: badge.bg, color: badge.dot }}>
                     <span aria-hidden className="size-1.5 rounded-full" style={{ backgroundColor: badge.dot }} /> {status}
                   </span>
                 </div>
                 <h2 className="mt-2 truncate font-bold max-lg:mt-1.5 max-lg:!text-[15px]">{c.title}</h2>
                 <p className="truncate text-sm lg:text-base text-th-fg-sub max-lg:!text-xs max-lg:!text-th-fg-sub">{c.description || 'Açıklama yok'}</p>
                 {!info && <span className="block text-xs lg:text-sm text-th-fg-sub">Türü değiştirmediğiniz sürece eski indirim türü korunur.</span>}
+                {draft && <span className="mt-1 block text-xs lg:text-sm text-th-fg-sub">Onaylandıktan sonra yayınlanır. Düzenlerseniz yeniden onaya gönderilir.</span>}
                 </div>
                 <div className="mt-3 flex items-center gap-3 max-lg:mt-0 max-lg:p-3.5">
                   <span className="flex flex-col items-center rounded-xl px-3 py-1.5 text-white max-lg:min-w-20 max-lg:rounded-[14px] max-lg:px-3.5 max-lg:py-2.5 [text-shadow:0_1px_2px_rgba(0,0,0,.6)]" style={{ background: `linear-gradient(135deg, ${from}, ${to})` }}>
@@ -131,7 +134,7 @@ function Campaigns({ promos, failed }: { promos: Promo[] | null; failed: boolean
                     onClick={() => save(CAMPAIGNS + '/' + c.id + '/toggle-active', 'PATCH', {}, {
                       done: c.is_active
                         ? { title: 'Durduruldu', message: 'İndirim geçici olarak durduruldu. Dilediğiniz zaman tekrar başlatabilirsiniz.', tone: 'warning' }
-                        : { title: 'Aktif Edildi', message: 'İndirim başarıyla aktifleştirildi. Müşterileriniz artık bu indirimi görebilir.', tone: 'success' },
+                        : { title: 'Aktif Edildi', message: draft ? 'İndirim başarıyla aktifleştirildi. Onaylandıktan sonra müşterileriniz görebilir.' : 'İndirim başarıyla aktifleştirildi. Müşterileriniz artık bu indirimi görebilir.', tone: 'success' },
                       errorTitle: 'Hata',
                     })}>
                     {c.is_active ? <MciPause aria-hidden size={14} className="lg:hidden" /> : <MciPlayCircle aria-hidden size={14} className="lg:hidden" />}

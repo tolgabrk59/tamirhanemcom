@@ -23,10 +23,15 @@ async function region({ saved = null, closed = '' } = {}) {
       'next/link': link, '@/components/icons': icons,
       '@/lib/mobil': { api: async (path, method, payload) => { if (method === 'POST') { posts.push(payload); return { ok: true, mesaj: 'Tamam' } } return { goster: !(closed && path.includes(closed)) } }, token: () => 't', login() {}, mobileButton: '', panel: '', field: '' },
       '@/components/SessionGates': { useTutorialReady: () => true },
+      // The visitor of these tests keeps the location off: the card's button opens the list at once (no question).
+      '@/lib/devicePermissions': { locationEnabled: () => false, requestLocation: async () => 'denied', getStoredPoint: () => null },
     },
     globals: { localStorage: { getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, value) }, document: { hidden: false, body, activeElement: body, querySelector: () => null }, setTimeout: (run, ms) => setTimeout(run, ms > 1000 ? 5 : ms) },
   })
   r.set(h(r.load(appPath('oto-yikama/MobileExtras.tsx')).RegionAlert, { userId: 7 }))
+  await r.settle()
+  // 2026-12-30: the list is a sheet now, opened by the card's button ("Bölgeyi değiştir" with a saved region).
+  r.find(n => n.type === 'button' && ['Eklendiğinde Haber Ver', 'Bölgeyi değiştir'].includes(textOf(n)))[0].props.onClick()
   await r.settle()
   return { r, posts, store }
 }
