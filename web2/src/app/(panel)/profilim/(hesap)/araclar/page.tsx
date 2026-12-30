@@ -850,13 +850,18 @@ function Garage({ user }: { user: ThUser }) {
   return (
     <div className="bg-th-bg">
       {/* The windows and the toast stay outside the animated box: its kept opacity makes a stacking context under the panel bars. */}
-      <PanelPage variant="list" className="animate-fade-in" title="Araçlarım" subtitle="Garajını yönet" back onBack={back}
+      {/* Phone: no fade-in on the box. Its animation makes a stacking context, so the titled bar (z 40 inside it) fell
+          under the fixed ground of PanelHeader and the title, subtitle and Geri were not seen. The action stands in the
+          title row, at the right end of the title column (the app's Vehicles header), not in a second row. */}
+      <PanelPage variant="list" className="animate-fade-in max-lg:animate-none max-lg:[&_[data-panel-actions]]:col-span-1 max-lg:[&_[data-panel-actions]]:col-start-2 max-lg:[&_[data-panel-actions]]:row-start-1 max-lg:[&_[data-panel-actions]]:mt-0 max-lg:[&_[data-panel-actions]]:self-center max-lg:[&_[data-panel-actions]]:justify-self-end" title="Araçlarım" subtitle="Garajını yönet" back onBack={back}
         actions={
           <button
             onClick={openAddModal}
-            className="flex min-h-11 items-center gap-2 px-4 py-2.5 rounded-full bg-brand-500 hover:bg-brand-600 text-surface-900 font-bold text-sm lg:text-base transition-all duration-200 shadow-glow-sm hover:-translate-y-0.5 max-lg:bg-white/25 max-lg:text-[#4A4A4A] max-lg:shadow-none"
+            className="flex min-h-11 items-center gap-2 px-4 py-2.5 rounded-full bg-brand-500 hover:bg-brand-600 text-surface-900 font-bold text-sm lg:text-base transition-all duration-200 shadow-glow-sm hover:-translate-y-0.5 max-lg:min-w-11 max-lg:flex-col max-lg:justify-center max-lg:gap-0.5 max-lg:whitespace-nowrap max-lg:rounded-none max-lg:bg-transparent max-lg:p-0 max-lg:text-[10px] max-lg:leading-3 max-lg:text-[#4A4A4A] max-lg:shadow-none max-lg:hover:translate-y-0 max-lg:hover:bg-transparent"
           >
-            <IonAddCircle aria-hidden className="size-6 lg:size-5" />
+            <span className="contents max-lg:grid max-lg:size-9 max-lg:place-items-center max-lg:rounded-full max-lg:border max-lg:border-white/30 max-lg:bg-white/25">
+              <IonAddCircle aria-hidden className="size-6 lg:size-5" />
+            </span>
             Araç Ekle
           </button>
         }>
@@ -887,7 +892,10 @@ function Garage({ user }: { user: ThUser }) {
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={v.image} alt={`${v.make} ${v.model}`} className="w-full h-full object-cover" />
                   ) : (
-                    <MciCarSide className="size-8 text-th-fg-muted/60 lg:size-10 lg:text-th-fg-muted/40" />
+                    // Phone: the app's pale disc behind the car of a vehicle without a photo.
+                    <span className="grid place-items-center max-lg:size-[62px] max-lg:rounded-full max-lg:bg-white/60 dark:max-lg:bg-white/10">
+                      <MciCarSide className="size-8 text-th-fg-muted/60 lg:size-10 lg:text-th-fg-muted/40" />
+                    </span>
                   )}
                   <span className="absolute bottom-2.5 left-2.5 lg:bottom-2 lg:left-2 bg-white text-surface-900 border border-black/10 px-3 py-1 rounded-lg font-extrabold text-[13px] text-[#5A5A5A] tracking-[1.5px] shadow lg:font-mono lg:text-sm lg:font-bold lg:text-surface-900 lg:tracking-widest">
                     {v.plate}

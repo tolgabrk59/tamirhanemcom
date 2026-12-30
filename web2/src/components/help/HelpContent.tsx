@@ -37,8 +37,16 @@ const quickActions = [
 const STATS = [[HELP_QUESTION_COUNT, 'Soru'], [HELP_FAQ.length, 'Kategori'], ['Yazılı', 'Destek']]
 const HEADING = 'Oto Yıkama Yardım Merkezi'
 const INTRO = 'Randevu, ödeme, hizmetler ve daha fazlası hakkında sıkça sorulan sorular'
-// Mobile HelpCenter.tsx FAQ_DATA icons; one colour for all of them and no tinted box per category.
+// Mobile HelpCenter.tsx FAQ_DATA icons.
 const CATEGORY_ICONS: Record<string, LucideIcon> = { randevu: IonCalendarOutline, odeme: IonWalletOutline, hizmet: MciCarWash, hesap: IonPersonOutline, genel: IonHelpCircleOutline }
+// Phone: the app's pale box per category with the icon in its colour. From lg one colour and no box, as before.
+const CATEGORY_TINTS: Record<string, string> = {
+  randevu: 'max-lg:bg-[#EFF6FF] max-lg:text-[#3B82F6] dark:max-lg:bg-blue-500/15',
+  odeme: 'max-lg:bg-[#ECFDF5] max-lg:text-[#10B981] dark:max-lg:bg-emerald-500/15',
+  hizmet: 'max-lg:bg-[#FFF7ED] max-lg:text-[#F59E0B] dark:max-lg:bg-amber-500/15',
+  hesap: 'max-lg:bg-[#F5F3FF] max-lg:text-[#8B5CF6] dark:max-lg:bg-violet-500/15',
+  genel: 'max-lg:bg-[#FDF2F8] max-lg:text-[#EC4899] dark:max-lg:bg-pink-500/15',
+}
 const MORE = 'Aradığınızı bulamadınız mı?'
 const MORE_TEXT = 'Bize Ulaşın sayfasından destek ekibimize mesaj gönderebilirsiniz.'
 
@@ -208,14 +216,15 @@ function Questions({ query, icons = false }: { query: string; icons?: boolean })
               type="button"
               aria-expanded={open}
               onClick={() => setOpenCategories((ids) => (ids.includes(category.id) ? ids.filter((id) => id !== category.id) : [...ids, category.id]))}
-              className={'flex w-full items-center gap-3 p-4 text-left' + (icons ? ' max-lg:py-3.5' : '')}
+              className={'flex w-full items-center gap-3 p-4 text-left' + (icons ? ' max-lg:gap-2.5 max-lg:px-3.5 max-lg:py-3.5' : '')}
             >
               {icons && Icon && (
-                <span aria-hidden className="grid size-10 shrink-0 place-items-center text-th-fg">
+                <span aria-hidden className={'grid size-10 shrink-0 place-items-center text-th-fg max-lg:rounded-xl ' + (CATEGORY_TINTS[category.id] ?? '')}>
                   <Icon className="size-[22px] lg:size-7" />
                 </span>
               )}
-              <span className={'flex-1 text-lg font-display font-bold text-th-fg' + (icons ? ' max-lg:text-[15px] max-lg:font-semibold' : '')}>{category.title}</span>
+              {/* Phone: 14px and tight, so the longest title ("Hizmetler ve Fiyatlandırma") keeps one line at 390 as in the app. */}
+              <span className={'flex-1 text-lg font-display font-bold text-th-fg' + (icons ? ' max-lg:text-sm max-lg:font-semibold max-lg:tracking-tight' : '')}>{category.title}</span>
               <span className="rounded-full bg-brand-500/10 px-2.5 py-0.5 text-xs font-bold text-brand-500">{category.items.length}</span>
               {icons ? <IonChevronDown aria-hidden className={`w-5 h-5 text-th-fg-muted transition-transform ${open ? 'rotate-180' : ''}`} />
                 : <ChevronRight className={`w-5 h-5 text-th-fg-muted transition-transform ${open ? 'rotate-90' : ''}`} />}

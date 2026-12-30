@@ -28,7 +28,9 @@ const chipBase = 'relative inline-flex shrink-0 items-center gap-[5px] lg:gap-1.
 const chipOn = chipBase + 'bg-mobile-brand/20 border-mobile-brand font-semibold text-[#7A5D00] lg:text-amber-900 dark:text-amber-200'
 const chipOff = chipBase + 'border-[#E8ECF0] bg-[#F8F9FB] font-medium text-th-fg-sub dark:border-th-border/40 dark:bg-transparent lg:border-th-border/40 lg:bg-transparent'
 // Phone EmptyState of Campaigns.tsx: no box, centred in the tab. From lg the panel box of the web as before.
-const emptyBox = 'flex min-h-[calc(100dvh-19rem)] flex-col items-center justify-center px-10 py-8 text-center lg:min-h-0 lg:block lg:p-5 '
+// 12rem: the titled bar, the chips and the page's bottom padding. The box fills the screen, so the state stands in the
+// middle of the tab as in the app and the site's legal footer starts under the fold, not behind the bottom bar.
+const emptyBox = 'flex min-h-[calc(100dvh-12rem)] flex-col items-center justify-center px-10 py-8 text-center lg:min-h-0 lg:block lg:p-5 '
   + 'lg:rounded-2xl lg:border lg:border-mobile-line lg:bg-white lg:shadow-[0_8px_24px_rgba(90,90,90,0.06)] dark:lg:border-th-border/30 dark:lg:bg-th-bg'
 
 /** Mobile Fırsatlar tab (Campaigns.tsx). */
@@ -46,8 +48,10 @@ function CampaignFeed({type}:{type:ServiceMode}) {
   const empty = !campaigns.length ? CAMPAIGN_EMPTY.none : !shown.length ? CAMPAIGN_EMPTY.filtered : null
   return (
     <section className="space-y-3" aria-label="Tamirhanem Fırsatları">
-      <div className="flex items-center gap-2 max-md:-mx-4 max-md:border-b max-md:border-[#F1F5F9] max-md:bg-white max-md:px-4 max-md:py-1.5 dark:max-md:border-th-border/20 dark:max-md:bg-th-bg">
-        <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto py-1 [scrollbar-width:none]">
+      {/* Below lg the whole row scrolls sideways and Yenile is its last item, so it no longer cuts the third chip (the
+          app's row has the chips alone). From lg the chips scroll and Yenile stays at the right, as before. */}
+      <div className="flex items-center gap-2 max-lg:overflow-x-auto max-lg:[scrollbar-width:none] max-md:-mx-4 max-md:border-b max-md:border-[#F1F5F9] max-md:bg-white max-md:px-4 max-md:py-1.5 dark:max-md:border-th-border/20 dark:max-md:bg-th-bg">
+        <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto py-1 [scrollbar-width:none] max-lg:min-w-max max-lg:flex-none max-lg:overflow-visible">
           {CAMPAIGN_CHIPS.map((c) => {
             const Icon = CHIP_ICONS[c.id]
             return (

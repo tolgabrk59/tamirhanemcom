@@ -81,7 +81,7 @@ export function WashPhoto({ service, sizes, iconSize = 52 }: { service: WashServ
     : <span className="absolute inset-0 grid place-items-center bg-gradient-to-br from-[#FFE27A] to-[#FFC507]"><MciCarWash size={iconSize} className="text-[#5A5A5A]/30" aria-hidden/></span>
 }
 
-export const SampleBadge = ({ className = '' }: { className?: string }) => <span className={'inline-flex w-fit items-center gap-1 rounded-full border border-th-border/20 bg-th-bg px-2 py-0.5 text-[10px] font-semibold text-th-fg-sub max-lg:border-[#8A6A00]/35 max-lg:bg-[#FFF8E1] max-lg:px-[7px] max-lg:py-[3px] max-lg:text-[#8A6A00] ' + className}><MciInformationOutline size={11} className="lg:hidden" aria-hidden/>Örnek</span>
+export const SampleBadge = ({ className = '', full }: { className?: string; full?: boolean }) => <span className={'inline-flex w-fit items-center gap-1 rounded-full border border-th-border/20 bg-th-bg px-2 py-0.5 text-[10px] font-semibold text-th-fg-sub max-lg:border-[#8A6A00]/35 max-lg:bg-[#FFF8E1] max-lg:px-[7px] max-lg:py-[3px] max-lg:text-[#8A6A00] ' + className}><MciInformationOutline size={11} className="lg:hidden" aria-hidden/>Örnek{full && <span className="lg:hidden">&nbsp;İşletme</span>}</span>
 
 /** Icons of nearbyservices.tsx OLANAKLAR, by the label the search API sends. */
 const AMENITY_ICONS: Record<string, LucideIcon> = {
@@ -112,6 +112,8 @@ function ListCard({ service, bookingTip, washKey, favorite }: Props) {
   const saved = favorite.favorites.has(service.id)
   const Heart = saved ? IonHeart : IonHeartOutline
   const Insurance = service.is_insured ? IonShieldCheckmark : IonAlertCircle
+  // A service-filtered list is the app's CarWashServiceList below lg: no price, no booking button, the sample reads "Örnek İşletme" and 0,0 (0).
+  const lean = !!washKey, zero = lean && !!service.ornek_isletme && rating === 'Yeni'
   return <article className="relative flex h-full flex-col overflow-hidden rounded-2xl border border-th-border/20 bg-th-bg shadow-sm max-lg:border-slate-400/15 max-lg:bg-white max-lg:p-3.5 max-lg:shadow-[0_4px_12px_rgba(90,90,90,0.08)] dark:max-lg:border-th-border/20 dark:max-lg:bg-th-bg">
     <div className="max-lg:mb-3 max-lg:mt-5 lg:relative lg:h-40">
       <Link href={links.detail} tabIndex={-1} aria-hidden className="relative mx-auto block size-[72px] overflow-hidden rounded-full border-[3px] border-[#00BCD4] lg:absolute lg:inset-0 lg:mx-0 lg:size-auto lg:rounded-none lg:border-0"><WashPhoto service={service} sizes="(max-width: 1023px) 72px, 33vw" iconSize={32}/></Link>
@@ -121,18 +123,18 @@ function ListCard({ service, bookingTip, washKey, favorite }: Props) {
         <Heart size={20} className="lg:size-[18px]" aria-hidden/></button>}
     </div>
     <div className="flex flex-1 flex-col gap-1.5 p-3 text-xs text-th-fg-sub max-lg:items-center max-lg:p-0 max-lg:text-center">
-      {service.ornek_isletme && <SampleBadge className="max-lg:-order-1"/>}
+      {service.ornek_isletme && <SampleBadge full={lean} className="max-lg:-order-1"/>}
       <h2 className="line-clamp-2 text-sm font-bold text-th-fg max-lg:-order-2 max-lg:line-clamp-1 max-lg:tracking-tight"><Link href={links.detail}>{service.name}</Link></h2>
       <p className="flex items-center gap-1 max-lg:flex-wrap max-lg:justify-center max-lg:text-[10px] max-lg:font-medium"><IonStar size={14} className="shrink-0 text-amber-500 max-lg:text-[#FFB800]" aria-hidden/>
-        <strong className="text-th-fg max-lg:text-xs max-lg:font-semibold">{rating}</strong>{rating !== 'Yeni' && <span>({service.rating_count})</span>}
+        <strong className="text-th-fg max-lg:text-xs max-lg:font-semibold">{zero ? <><span className="max-lg:hidden">{rating}</span><span className="lg:hidden">0,0</span></> : rating}</strong>{rating !== 'Yeni' ? <span>({service.rating_count})</span> : zero && <span className="lg:hidden">(0)</span>}
         {distance && <span className="ml-1 inline-flex items-center gap-1 whitespace-nowrap min-[380px]:ml-2.5 text-xs font-semibold text-th-fg lg:hidden"><IonLocation size={14} className="shrink-0 text-[#00BCD4]" aria-hidden/>{distance}</span>}</p>
       {place && <p className="flex min-w-0 items-center gap-1 max-lg:-order-1 max-lg:mb-1 max-lg:text-[11px] max-lg:font-medium max-lg:leading-[15px]"><IonLocation size={14} className="shrink-0 max-lg:hidden" aria-hidden/><span className="max-lg:line-clamp-2 lg:truncate">{place}</span></p>}
       {distance && <p className="hidden items-center gap-1 lg:flex"><MciNavigationVariant size={14} className="shrink-0" aria-hidden/>{distance}</p>}
       {!service.ornek_isletme && <span className={'inline-flex w-fit items-center gap-[3px] rounded-md px-1.5 py-0.5 text-[11px] font-semibold max-lg:rounded-full max-lg:border max-lg:px-[7px] max-lg:py-[3px] max-lg:text-[10px] max-lg:font-bold max-lg:leading-3 ' + (service.is_insured ? 'bg-emerald-600/10 text-emerald-700 dark:text-emerald-400 max-lg:border-emerald-500/30' : 'bg-th-overlay/5 max-lg:border-amber-500/35 max-lg:bg-amber-400/10 max-lg:text-amber-700 dark:max-lg:text-amber-400')}><Insurance size={10} className="lg:hidden" aria-hidden/>{service.is_insured ? 'Sigortalı' : 'Sigortasız'}</span>}
-      <p className="mt-auto pt-1 font-bold text-emerald-700 dark:text-emerald-400">{price != null ? <><span className="block text-[10px] font-semibold text-th-fg-sub">Başlangıç</span><span className="text-sm">{formatMoney(price)}</span></> : 'Fiyat serviste belirlenir'}</p>
-      <div className="grid gap-2 pt-1 max-lg:w-full xl:grid-cols-2">
+      <p className={'mt-auto pt-1 font-bold text-emerald-700 dark:text-emerald-400' + (lean ? ' max-lg:hidden' : '')}>{price != null ? <><span className="block text-[10px] font-semibold text-th-fg-sub">Başlangıç</span><span className="text-sm">{formatMoney(price)}</span></> : 'Fiyat serviste belirlenir'}</p>
+      <div className={'grid gap-2 pt-1 max-lg:w-full xl:grid-cols-2' + (lean ? ' max-lg:mt-auto' : '')}>
         <Link href={links.detail} className="flex min-h-11 items-center justify-center rounded-xl border border-th-border/20 px-2 text-center text-sm font-semibold text-th-fg max-lg:gap-1 max-lg:border-0 max-lg:bg-gradient-to-br max-lg:from-[#FFD32E] max-lg:to-[#FFC507] max-lg:text-[13px] max-lg:font-bold max-lg:text-[#4A4A4A]">Detayları Gör<IonChevronForward size={16} className="shrink-0 lg:hidden" aria-hidden/></Link>
-        <WashBooking service={service} href={links.booking} className="max-lg:border-[1.5px] max-lg:border-mobile-brand max-lg:!bg-none max-lg:!bg-transparent max-lg:text-[13px] max-lg:!text-th-fg max-lg:disabled:border-0 max-lg:disabled:!bg-th-overlay/5 max-lg:disabled:!text-th-fg-sub"/>
+        <WashBooking service={service} href={links.booking} className={(lean ? 'max-lg:hidden ' : '') + 'max-lg:border-[1.5px] max-lg:border-mobile-brand max-lg:!bg-none max-lg:!bg-transparent max-lg:text-[13px] max-lg:!text-th-fg max-lg:disabled:border-0 max-lg:disabled:!bg-th-overlay/5 max-lg:disabled:!text-th-fg-sub'}/>
       </div>
     </div>
   </article>

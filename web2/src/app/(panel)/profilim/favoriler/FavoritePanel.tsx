@@ -71,7 +71,9 @@ export function FavoritePanel({ userId, dismiss }: { userId: number; dismiss?: (
   const goBack = useGoBack()
   const [jwt] = useState(token)
   const mode = useStoredServiceType(userId)
-  const wash = mode === 'car_wash'
+  // Wording only (the list is filtered by favoritesForMode): the app says "yıkama" with no type chosen too ('all' is
+  // what nothing stored reads as); a chosen other type keeps "servis".
+  const wash = mode === 'car_wash' || mode === 'all'
   const [rows, setRows] = useState<Favorite[]>([])
   const [loading, setLoading] = useState(true)
   const [failed, fail] = useState(false)
@@ -86,7 +88,8 @@ export function FavoritePanel({ userId, dismiss }: { userId: number; dismiss?: (
   const visible = useMemo(() => favoritesForMode(rows, mode), [rows, mode])
   const { origin, roads, permission, locate } = useFavoriteDistance(visible,jwt)
   const {items,nearest,average,total} = useMemo(() => favoriteView(visible,query,sort,origin,roads),[visible,query,sort,origin,roads])
-  const title = dismiss ? (wash ? 'Favori Yıkamalarım' : 'Favori Servislerim') : (wash ? 'Favori Oto Yıkama Servisleri' : 'Favori Servisler')
+  // The app's Favorites header, on the page as in the window: the title and the number of rows under it.
+  const title = wash ? 'Favori Yıkamalarım' : 'Favori Servislerim'
   const Heading = dismiss ? 'h2' : 'h1'
   const go = (url:string) => { if (dismiss) dismiss(url); else router.push(url) }
   const reload = () => { notify(''); refresh(n=>n+1) }
@@ -144,11 +147,13 @@ export function FavoritePanel({ userId, dismiss }: { userId: number; dismiss?: (
       <button aria-label="Geri" className={'size-11 shrink-0 place-items-center rounded-full hover:bg-black/5 ' + (dismiss ? 'grid' : 'hidden lg:grid')}
         onClick={()=>dismiss ? dismiss() : goBack()}><MciArrowLeft size={dismiss ? 24 : 20} aria-hidden/></button>
       <div className={cn('min-w-0 flex-1', !dismiss && PHONE_TITLE_BLOCK)}>
-        <Heading id="favorite-title" className={dismiss ? 'text-lg font-extrabold tracking-tight sm:text-xl' : cn('tracking-tight lg:font-display lg:text-3xl lg:font-extrabold', PHONE_H1, PHONE_TITLE)}>{title}</Heading>
-        <p className={dismiss ? 'text-xs lg:text-sm' : cn('text-sm lg:text-base lg:text-th-fg-sub', PHONE_SUB, PHONE_TITLE)}>{loading || mode === undefined ? <Loader size="small" label="Yükleniyor..." /> : dismiss ? items.length+(wash?' oto yıkama':' servis') :
-          wash ? 'Beğendiğiniz oto yıkama servisleri' : 'Beğendiğiniz servisler'}</p>
+        {/* Phone: one line as in the app, centred on the screen. 18px (16px under 380) leaves the right end of the title
+            column to Yenile: the title is about 176px of the 270px column at 390, 157px of 240px at 360. */}
+        <Heading id="favorite-title" className={dismiss ? 'text-lg font-extrabold tracking-tight sm:text-xl' : cn('tracking-tight lg:font-display lg:text-3xl lg:font-extrabold', PHONE_H1, PHONE_TITLE, 'max-lg:whitespace-nowrap max-lg:!text-lg max-[379px]:!text-base')}>{title}</Heading>
+        <p className={dismiss ? 'text-xs lg:text-sm' : cn('text-sm lg:text-base lg:text-th-fg-sub', PHONE_SUB, PHONE_TITLE)}>{loading || mode === undefined ? <Loader size="small" label="Yükleniyor..." /> : items.length+(wash?' oto yıkama':' servis')}</p>
       </div>
-      <button className={'grid size-11 place-items-center rounded-full hover:bg-black/5' + (dismiss ? '' : ' max-lg:col-span-3 max-lg:col-start-1 max-lg:row-start-2 max-lg:justify-self-center max-lg:text-[#4A4A4A]')} disabled={busy || loading} aria-label="Favorileri yenile" onClick={reload}>
+      {/* Phone: in the title row, at the right end of the title column (the bell keeps the bar's last 44px); a 36px disc with a 44px touch. */}
+      <button className={'grid size-11 place-items-center rounded-full hover:bg-black/5' + (dismiss ? '' : ' max-lg:relative max-lg:col-start-2 max-lg:row-start-1 max-lg:size-9 max-lg:self-center max-lg:justify-self-end max-lg:border max-lg:border-white/30 max-lg:bg-white/25 max-lg:text-[#4A4A4A] max-lg:before:absolute max-lg:before:-inset-1 max-lg:before:content-[""]')} disabled={busy || loading} aria-label="Favorileri yenile" onClick={reload}>
         <MciRefresh size={22} className={loading?'motion-safe:animate-spin':''}/>
       </button>
     </div>
@@ -168,22 +173,26 @@ export function FavoritePanel({ userId, dismiss }: { userId: number; dismiss?: (
             <span aria-hidden className="absolute left-1.5 grid size-[34px] place-items-center rounded-[10px] text-[#FFC507] max-lg:bg-[#FFF3CD] dark:max-lg:bg-brand-500/10 lg:left-1 lg:text-th-fg-sub"><MciMagnify className="size-5 lg:size-[18px]"/></span>
             <input type="search" value={query} onChange={e=>search(e.target.value)} aria-label="Favorilerde ara"
               placeholder={wash ? 'Favori oto yıkama servislerinizde arayın...' : 'Favori servislerinizde arayın...'}
-              className="h-12 w-full rounded-xl bg-transparent pl-12 pr-11 text-sm lg:px-10 lg:text-base focus:ring-2 focus:ring-amber-400 [&::-webkit-search-cancel-button]:hidden"/>
+              // Phone: the placeholder is 13px and tight, and the right padding is the clear button's only while there is
+              // one, so the longest placeholder is read whole at 360 as in the app.
+              className={'h-12 w-full rounded-xl bg-transparent pl-12 text-sm lg:px-10 lg:text-base focus:ring-2 focus:ring-amber-400 max-lg:placeholder:text-[13px] max-lg:placeholder:tracking-tight [&::-webkit-search-cancel-button]:hidden ' + (query ? 'pr-11' : 'pr-11 max-lg:pr-3')}/>
             {query && <button aria-label="Aramayı temizle" className="absolute right-0 grid size-11 place-items-center" onClick={()=>search('')}><MciCloseCircle className="size-5 text-th-fg-sub lg:size-4"/></button>}
           </div>
           <div className="flex items-center rounded-2xl bg-[#FFF3CD] max-lg:border max-lg:border-[#FFC507]/35 max-lg:bg-gradient-to-br max-lg:from-[#FFF8DC] max-lg:to-[#FFEDB0]">
-          <MciHeart aria-hidden size={24} className="ml-3.5 shrink-0 text-rose-600 lg:hidden"/>
+          {/* The app's heart box: white on a flat deep pink (one colour, no gradient). */}
+          <span aria-hidden className="ml-3 grid size-9 shrink-0 place-items-center rounded-[10px] bg-[#F43F5E] text-white lg:hidden"><MciHeart size={20}/></span>
           <dl className="grid flex-1 grid-cols-3 divide-x divide-amber-300/50 py-2.5 text-center text-slate-800 lg:py-3">
-            {[[wash?'favori yıkama':'favori servis',total],['ortalama puan',average === null?'—':rating(average)],['en yakını',nearest?distance(nearest):'—']].map(([name,value])=>
-              <div key={name} className="flex flex-col-reverse px-1"><dt className="text-[10px] font-semibold lg:text-[11px] lg:font-normal">{name}</dt><dd className="font-bold max-lg:text-[15px] max-lg:font-extrabold">{value}</dd></div>)}
+            {[[wash?'favori yıkama':'favori servis',total],['ortalama puan',average === null?'—':rating(average)],['en yakını',nearest?distance(nearest):'—']].map(([name,value],index)=>
+              <div key={name} className="flex flex-col-reverse px-1"><dt className="text-[10px] font-semibold lg:text-[11px] lg:font-normal">{name}</dt><dd className="flex items-center justify-center gap-1 font-bold max-lg:text-[15px] max-lg:font-extrabold">{index === 1 && average !== null && <MciStar aria-hidden size={13} className="text-[#E08A00] lg:hidden"/>}{value}</dd></div>)}
           </dl>
           </div>
           {permission !== 'ready' && permission !== 'checking' && <button className="flex min-h-11 lg:min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-th-overlay/5 p-2 text-xs font-semibold text-th-fg max-lg:justify-start max-lg:border max-lg:border-[#FFC507]/40 max-lg:bg-mobile-icon max-lg:px-3 max-lg:text-[13px] dark:max-lg:bg-brand-500/10 lg:text-sm"
             disabled={permission==='waiting'} onClick={()=>void locate(true)}><MciCrosshairsGps aria-hidden size={16} className="shrink-0 text-[#B78900] lg:text-th-fg"/>
             {permission==='waiting'?'Konum alınıyor…':permission==='failed'?'Konum alınamadı. Tekrar dene':'Mesafeleri görmek için konumu aç'}<MciChevronRight aria-hidden size={18} className="ml-auto text-[#B78900] lg:hidden"/></button>}
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Sıralama">
+          {/* Phone: one row that scrolls sideways, as the app's; a narrow screen no longer drops the last chip to a second row. */}
+          <div className="flex flex-wrap gap-1.5 max-lg:flex-nowrap max-lg:overflow-x-auto max-lg:[scrollbar-width:none]" role="group" aria-label="Sıralama">
             {sorts.map(([key,label,Icon])=><button key={key} aria-pressed={sort===key} onClick={()=>order(key)}
-              className={'flex min-h-11 lg:min-h-12 items-center gap-1 rounded-full border px-3 text-[11.5px] lg:text-sm font-semibold '+(sort===key?'border-amber-400 bg-[#FFC507] text-slate-900 max-lg:border-transparent max-lg:bg-gradient-to-br max-lg:from-[#FFD32E] max-lg:to-[#FFC507] max-lg:font-bold':'border-th-border/20 max-lg:bg-white dark:max-lg:bg-th-bg')}>
+              className={'flex min-h-11 lg:min-h-12 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-3 text-[11.5px] lg:text-sm font-semibold '+(sort===key?'border-amber-400 bg-[#FFC507] text-slate-900 max-lg:border-transparent max-lg:bg-gradient-to-br max-lg:from-[#FFD32E] max-lg:to-[#FFC507] max-lg:font-bold':'border-th-border/20 max-lg:bg-white dark:max-lg:bg-th-bg')}>
               <Icon aria-hidden size={13} className={'shrink-0 '+(sort===key?'':'text-th-fg-muted lg:hidden')}/>{label}</button>)}
           </div>
           {!items.length && <div className="py-8 text-center"><MciMagnifyClose aria-hidden size={64} className="mx-auto mb-3 text-th-fg-muted lg:hidden"/><h3 className="font-bold">Arama Sonucu Bulunamadı</h3>
@@ -209,14 +218,16 @@ export function FavoritePanel({ userId, dismiss }: { userId: number; dismiss?: (
                   </span>
                 </button>
                 <button className="grid size-11 shrink-0 place-items-center rounded-full text-rose-600 disabled:opacity-40"
-                  aria-label={row.serviceName+' favorilerden çıkar'} disabled={busy} onClick={()=>ask(row)}><span className="grid size-7 place-items-center rounded-full max-lg:bg-[#FFF1F3] dark:max-lg:bg-rose-500/15"><MciHeart className="size-4 lg:size-[18px]"/></span></button>
+                  aria-label={row.serviceName+' favorilerden çıkar'} disabled={busy} onClick={()=>ask(row)}><span className="grid size-7 place-items-center rounded-full max-lg:size-9 max-lg:bg-[#FFF1F3] dark:max-lg:bg-rose-500/15"><MciHeart className="size-4 max-lg:size-5 lg:size-[18px]"/></span></button>
               </div>
-              <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-[#F5F0E0] pt-2 dark:border-th-border/10 lg:mt-3 lg:border-th-border/10">
-                <p className="mr-auto text-xs lg:text-sm text-th-fg-sub">{row.startingPrice === null ? 'Fiyat serviste belirlenir' :
-                  <><strong className="text-base max-lg:font-extrabold text-emerald-700 dark:text-emerald-400">{formatMoney(row.startingPrice)}</strong><span>{"'den başlayan"}</span></>}</p>
-                {route ? <a href={route} target="_blank" rel="noreferrer" aria-label="Yol tarifi al" className="grid size-11 place-items-center rounded-xl bg-th-overlay/5 text-th-fg max-lg:border max-lg:border-[#FFC507]/45 max-lg:bg-[#FFF8E1] dark:max-lg:bg-brand-500/10"><MciNavigationVariant className="size-4 lg:size-[18px]"/></a>
-                  : <button disabled aria-label="Yol tarifi al" className="grid size-11 place-items-center opacity-30"><MciNavigationVariant size={18}/></button>}
-                <button aria-label={row.serviceName+' için randevu al'} className={mobileButton+' text-sm max-lg:bg-gradient-to-br max-lg:from-[#FFD32E] max-lg:to-[#FFC507] max-lg:px-3.5 max-lg:text-[13px] max-lg:font-extrabold lg:text-base lg:min-h-12 lg:px-5'} onClick={()=>go(favoriteBookingLink(row))}><MciCalendarCheck aria-hidden size={14} className="mr-1.5 lg:hidden"/>Randevu Al</button>
+              {/* Phone: price, Yol and Randevu Al on one line as in the app. The price and its "'den başlayan" keep one
+                  line (15px and 10.5px, a tighter gap and button); only the text without a price may break. */}
+              <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-[#F5F0E0] pt-2 dark:border-th-border/10 max-lg:flex-nowrap max-lg:gap-1.5 lg:mt-3 lg:border-th-border/10">
+                <p className="mr-auto min-w-0 text-xs lg:text-sm text-th-fg-sub">{row.startingPrice === null ? 'Fiyat serviste belirlenir' :
+                  <span className="max-lg:whitespace-nowrap"><strong className="whitespace-nowrap text-base max-lg:text-[15px] max-lg:font-extrabold text-emerald-700 dark:text-emerald-400">{formatMoney(row.startingPrice)}</strong><span className="max-lg:text-[10.5px]">{"'den başlayan"}</span></span>}</p>
+                {route ? <a href={route} target="_blank" rel="noreferrer" aria-label="Yol tarifi al" className="grid size-11 shrink-0 place-items-center rounded-xl bg-th-overlay/5 text-th-fg max-lg:border max-lg:border-[#FFC507]/45 max-lg:bg-[#FFF8E1] dark:max-lg:bg-brand-500/10"><MciNavigationVariant className="size-4 lg:size-[18px]"/></a>
+                  : <button disabled aria-label="Yol tarifi al" className="grid size-11 shrink-0 place-items-center opacity-30"><MciNavigationVariant size={18}/></button>}
+                <button aria-label={row.serviceName+' için randevu al'} className={mobileButton+' shrink-0 whitespace-nowrap text-sm max-lg:bg-gradient-to-br max-lg:from-[#FFD32E] max-lg:to-[#FFC507] max-lg:px-2.5 max-lg:text-[13px] max-lg:font-extrabold lg:text-base lg:min-h-12 lg:px-5'} onClick={()=>go(favoriteBookingLink(row))}><MciCalendarCheck aria-hidden size={14} className="mr-1 lg:hidden"/>Randevu Al</button>
               </div>
             </article>
           })}</div>

@@ -212,7 +212,8 @@ export default function WalletView({historyOnly=false}:{historyOnly?:boolean}){
   const title=closed?closedTitle:historyOnly?'Ödeme Geçmişi':'Cüzdan'
   const subtitle=closed?'Online ödeme kapalı':historyOnly?'Tüm ödeme işlemleriniz':'Kredi ve işlemleriniz'
   const list=<section className="space-y-3 max-lg:pt-1">
-    <h2 className="font-semibold">İşlem Geçmişi</h2>
+    {/* Wallet.tsx sectionTitle: the brand yellow on the phone; the payment history keeps its own. */}
+    <h2 className={cn('font-semibold', !historyOnly && 'max-lg:text-lg max-lg:font-bold max-lg:text-[#FFC507]')}>İşlem Geçmişi</h2>
     {loaded&&!rows.length&&<div className="py-10 text-center">
       {historyOnly?<MciCreditCardOffOutline aria-hidden size={64} className="mx-auto mb-4 text-th-fg-muted"/>:<MciReceipt aria-hidden size={64} className="mx-auto mb-4 text-th-fg-muted"/>}
       <p className="font-bold">{historyOnly?'Henüz Ödeme Yok':'Henüz İşlem Yok'}</p>
@@ -222,8 +223,9 @@ export default function WalletView({historyOnly=false}:{historyOnly?:boolean}){
       {rows.map(tx=><Row key={tx.id} tx={tx} historyOnly={historyOnly}/>)}
     </div>}
   </section>
-  return <PanelPage variant="list" className="space-y-5" title={title} subtitle={subtitle} back onBack={back}
-    actions={!closed&&<button disabled={busy} aria-label="Yenile" onClick={reload} className="grid size-11 shrink-0 place-items-center rounded-full text-[#4A4A4A] hover:bg-th-overlay/5 disabled:opacity-50 lg:text-th-fg"><IonRefresh className={busy?'animate-spin':''}/></button>}>
+  // Phone: Yenile stands in the title row, at the right end of the title column, not in a second row of the bar.
+  return <PanelPage variant="list" className="space-y-5 max-lg:[&_[data-panel-actions]]:col-span-1 max-lg:[&_[data-panel-actions]]:col-start-2 max-lg:[&_[data-panel-actions]]:row-start-1 max-lg:[&_[data-panel-actions]]:mt-0 max-lg:[&_[data-panel-actions]]:self-center max-lg:[&_[data-panel-actions]]:justify-self-end" title={title} subtitle={subtitle} back onBack={back}
+    actions={!closed&&<button disabled={busy} aria-label="Yenile" onClick={reload} className="grid size-11 shrink-0 place-items-center rounded-full text-[#4A4A4A] hover:bg-th-overlay/5 disabled:opacity-50 max-lg:relative max-lg:size-9 max-lg:border max-lg:border-white/30 max-lg:bg-white/25 max-lg:before:absolute max-lg:before:-inset-1 max-lg:before:content-[''] lg:text-th-fg"><IonRefresh className={busy?'animate-spin':''}/></button>}>
     {closed?<PaymentsClosed title={closedTitle} back={back}
       text={historyOnly?'Ödeme geçmişi şu anda kapalı. Eski kayıtlarınız korunuyor — ödeme sistemi yeniden açıldığında erişebileceksiniz.':'Cüzdan özelliği şu anda kapalı. Mevcut krediniz korunuyor — ödeme sistemi yeniden açıldığında erişebileceksiniz.'}/>
     :!ready&&error&&!busy?<div role="alert" className="flex flex-col items-center gap-3 py-16 text-center">

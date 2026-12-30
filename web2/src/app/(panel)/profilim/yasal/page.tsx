@@ -75,7 +75,8 @@ export default function LegalPolicies() {
           ))}
         </section>
       </div>
-      <IconCredit className="text-xs" />
+      {/* "!": the [data-account-panel] p rule of globals.css outranks a plain size class, so the credit was body-sized. */}
+      <IconCredit className="!text-[11px] !leading-4 max-lg:text-center lg:!text-xs" />
     </AccountPage>
   )
 }
