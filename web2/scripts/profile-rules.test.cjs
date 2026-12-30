@@ -264,7 +264,7 @@ test('E16-04/05/08/09 edit form: heading, order, limits, age, gender chips and t
   assert.ok(!details[0].props.open, 'closed at first')
 })
 
-test('E16-06 save: missing name opens "Eksik Bilgi" without a PUT; success closes with "Harika!" and goes back', async () => {
+test('E16-06 save: missing name opens "Eksik Bilgi" without a PUT; success closes with "Tamam" and goes back', async () => {
   const s = await site({ answer: ({ method }) => method === 'PUT' ? json({ success: true, user: { id: 7 } }) : undefined }).open(EDIT)
   const save = async () => { await s.r.submit(s.r.find(node => node.type === 'form')[0]); await s.r.settle() }
   await s.fill('pf-ad', ' '); await save()
@@ -281,9 +281,9 @@ test('E16-06 save: missing name opens "Eksik Bilgi" without a PUT; success close
   assert.equal(s.sent('PUT').length, 1)
   assert.equal(s.sent('PUT')[0].body.name, 'Fatma')
   assert.equal(s.sent('PUT')[0].body.phone, '5321234567')
-  assert.match(s.alert(), /^Başarılı!Profil bilgileriniz başarıyla güncellendi\./)
+  assert.match(s.alert(), /^Profiliniz güncellendi\./)
   assert.deepEqual(s.nav, [])
-  await s.press('Harika!')
+  await s.press('Tamam')
   assert.deepEqual(s.nav, ['back'])
   const refused = await site({ answer: ({ method }) => method === 'PUT' ? json({ success: false, error: 'olmadı' }, 400) : undefined }).open(EDIT)
   await refused.r.submit(refused.r.find(node => node.type === 'form')[0]); await refused.r.settle()
@@ -339,7 +339,7 @@ test('E16-10 a new e-mail is verified by code while saving, then the rest is sav
   assert.equal(s.sent('PUT').length, 0)
   await s.fill('pf-otp', '123456'); await s.press('Doğrula ve Kaydet')
   assert.equal(s.sent('PUT', '/api/auth/profile').length, 1)
-  assert.match(s.alert(), /^Başarılı!/)
+  assert.match(s.alert(), /^Profiliniz güncellendi\./)
 })
 
 test('E16-02 deletion from the edit page: Vazgeç sends nothing; the session ends after "Tamam"; a failure keeps it', async () => {

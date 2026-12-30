@@ -129,7 +129,7 @@ export function InboxToolbar({ list, onClearAll, className = '' }: { list: Notic
         onClick={() => { list.pick([]); list.selectMode(false) }}><span className="grid place-items-center max-lg:size-7 max-lg:rounded-full max-lg:bg-slate-100 max-lg:text-slate-600"><IonClose size={18}/></span></button>
     </> : <>
       <button type="button" className={secondary} disabled={locked} onClick={() => list.selectMode(true)}><IonCheckboxOutline size={16}/>Seç</button>
-      {unreadCount > 0 && <button type="button" className={inboxMark} disabled={locked} onClick={() => void list.markAllRead()}><IonCheckmarkDone size={16}/>Tümü Okundu</button>}
+      <button type="button" className={inboxMark} disabled={locked || !unreadCount} onClick={() => void list.markAllRead()}><IonCheckmarkDone size={16}/>Tümü Okundu</button>
       <button type="button" className={inboxRemove + ' lg:ml-auto'} disabled={locked} onClick={onClearAll}><IonTrashOutline size={16}/>Tümünü Sil</button>
     </>}
   </div>

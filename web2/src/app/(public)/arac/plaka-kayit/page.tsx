@@ -105,11 +105,10 @@ export default function PlakaKayitPage() {
                   <CheckCircle className="w-10 h-10 text-green-700 dark:text-green-400" />
                 </div>
                 <h3 className="text-xl font-display font-bold text-th-fg mb-2">
-                  Kayıt Başarılı!
+                  Plaka kaydedildi.
                 </h3>
                 <p className="text-th-fg-sub text-sm mb-6">
-                  <span className="text-brand-500 font-semibold">{plaka}</span> plakalı aracınız başarıyla kaydedildi.
-                  Artık hatalı park durumlarında SMS bildirim alabilirsiniz.
+                  <span className="text-brand-500 font-semibold">{plaka}</span> plakalı aracınız için hatalı park SMS’leri alabilirsiniz.
                 </p>
                 <button
                   onClick={() => {

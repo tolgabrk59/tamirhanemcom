@@ -65,7 +65,7 @@ export type ResultView = { kind: 'success' | 'recovery' | 'failed'; title: strin
 export function resultView(status: string, check: PaidCheck, error?: string | null): ResultView {
   if (status === 'success') {
     if (check === 'paid')
-      return { kind: 'success', title: 'Ödeme Başarılı!', message: 'Ödemeniz alındı. Randevu talebinizi Randevularım bölümünden takip edebilirsiniz.' }
+      return { kind: 'success', title: 'Ödemeniz alındı.', message: 'Randevu talebinizi Randevularım bölümünden takip edebilirsiniz.' }
     if (check === 'checking')
       return { kind: 'recovery', title: 'Ödeme Doğrulanıyor', message: 'Ödeme durumunuz kontrol ediliyor, lütfen bekleyin.' }
     return { kind: 'recovery', title: 'Ödeme Doğrulanamadı', message: 'Ödeme durumu doğrulanamadı. Yeniden ödeme yapmadan önce Randevularım bölümünü kontrol edin.' }

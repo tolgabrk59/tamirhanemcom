@@ -12,12 +12,12 @@ const link = { default: ({ children, prefetch, ...props }) => h('a', props, chil
 const icons = new Proxy({}, { get: (_, name) => name === '__esModule' ? true : props => h('svg', { 'data-icon': name, 'aria-hidden': props['aria-hidden'] }) })
 const SLIDES = appPath('oto-yikama/HomeSlides.tsx')
 
-function slides(rows, timers = []) {
+function slides(rows, timers = [], desktop = false) {
   const r = createRenderer({
     stubs: { 'next/link': link },
-    globals: { window: { matchMedia: () => ({ matches: false }) }, document: { hidden: false }, setTimeout: (run, ms) => { timers.push([run, ms]); return timers.length }, clearTimeout() {} },
+    globals: { window: { matchMedia: query => ({ matches: desktop && query.includes("min-width") }) }, document: { hidden: false }, setTimeout: (run, ms) => { timers.push([run, ms]); return timers.length }, clearTimeout() {} },
   })
-  r.set(h(r.load(SLIDES).default, { slides: rows }))
+  r.set(h(r.load(SLIDES).default, { slides: rows, fallback: h("div", {}, "Tanıtımlar") }))
   return r
 }
 
@@ -44,6 +44,20 @@ test('slides: only rows with a positive id and a picture are kept, once; an unsa
     { id: 8, title: '', image: 'https://fixture.invalid/f.png', url: '' },
     { id: 9, title: '', image: 'https://fixture.invalid/g.png', url: '' },
   ])
+})
+
+test('desktop: only overflowing slides rotate, one card per step', async () => {
+  for (const count of [0, 1, 2, 3, 4, 5]) {
+    const timers = []
+    const r = slides(Array.from({ length: count }, (_, i) => ({ id: i + 1, image: '/a.jpg' })), timers, true)
+    await r.settle()
+    if (!count) assert.equal(r.text(), 'Tanıtımlar')
+    const cards = r.find(n => n.props['aria-roledescription'] === 'slide')
+    assert.equal(cards.length, count)
+    for (const card of cards) assert.ok(card.props.className.includes(count >= 3 ? 'lg:w-1/3' : count === 2 ? 'lg:w-1/2' : 'w-full'))
+    assert.equal(r.find(n => n.type === 'button').length, count > 3 ? count - 2 : 0)
+    assert.equal(timers.length, count > 3 ? 1 : 0)
+  }
 })
 
 test('slides: nothing is drawn without a usable row, so the page keeps its look', async () => {

@@ -30,19 +30,18 @@ function Inbox({owner}: {owner:boolean}) {
   const locked = loading || busy
 
   return (
-    <div className="bg-th-bg animate-fade-in">
+    <div className="bg-th-bg lg:animate-fade-in">
       {/* The count of the unread ones stands in the subtitle; the bell of the app's header is the panel bar's own. */}
-      <PanelPage variant="list" title="Bildirimler" subtitle={inboxSubtitle(total, unreadCount)} back onBack={back}
+      <PanelPage variant="list" className="max-lg:[&_[data-panel-actions]]:contents max-lg:[&_h1]:text-base" title="Bildirimler" subtitle={inboxSubtitle(total, unreadCount)} back onBack={back}
         actions={
-          <button type="button" disabled={locked || selecting} onClick={reload}
-            className="flex items-center gap-1.5 min-h-11 px-3 py-2 rounded-full border border-th-border/10 text-th-fg-sub hover:text-th-fg hover:border-th-border/20 text-xs font-semibold transition-all duration-200 max-lg:border-transparent max-lg:bg-white/25 max-lg:text-[#4A4A4A]">
+          <button type="button" aria-label="Yenile" title="Yenile" disabled={locked || selecting} onClick={reload}
+            className="flex items-center gap-1.5 min-h-11 px-3 py-2 rounded-full border border-th-border/10 text-th-fg-sub hover:text-th-fg hover:border-th-border/20 text-xs font-semibold transition-all duration-200 max-lg:absolute max-lg:right-[52px] max-lg:top-[22px] max-lg:w-11 max-lg:justify-center max-lg:px-0 max-lg:border-transparent max-lg:bg-white/25 max-lg:text-[#4A4A4A]">
             <IonRefresh aria-hidden className="w-3.5 h-3.5" />
-            Yenile
+            <span className="max-lg:sr-only">Yenile</span>
           </button>
         }>
         <p aria-live="polite" className="sr-only">{inboxSubtitle(total, unreadCount)}</p>
 
-        {notifications.length>=100&&<p className="mb-3 text-sm">Son 100 bildirim gösteriliyor. Toplu işlemler bu listeye uygulanır.</p>}
         <InboxError list={list} className="mb-3"/>
         <InboxToolbar list={list} onClearAll={() => setConfirmation(notifications.map(n=>n.id))}
           className="mb-4 flex flex-wrap items-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-3 py-2 dark:border-th-border/30 dark:bg-th-bg"/>

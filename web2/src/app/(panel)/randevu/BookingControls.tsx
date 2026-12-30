@@ -23,7 +23,7 @@ export function BookingGate({ login, cancel, payment }: { login: () => void; can
   </section>
   return <dialog ref={dialog} onCancel={cancel} aria-labelledby="booking-login" className="m-auto w-[min(400px,90vw)] rounded-3xl bg-th-bg p-6 text-th-fg shadow-xl backdrop:bg-slate-900/50">
     <h1 id="booking-login" className="text-xl font-bold">Giriş Gerekli</h1>
-    <p className="my-5 text-sm text-th-fg-sub">Randevu oluşturmak için giriş yapmanız gerekiyor. Şimdi giriş yapmak ister misiniz?</p>
+    <p className="my-5 text-sm text-th-fg-sub">Randevu almak için giriş yapın.</p>
     <div className="flex justify-between">
       <button className="btn-ghost px-4 py-3" onClick={cancel}>Vazgeç</button>
       <button className="btn-gold px-5 py-3" onClick={() => { dialog.current?.close(); login() }}>Giriş Yap</button>

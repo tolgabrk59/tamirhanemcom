@@ -2037,13 +2037,13 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
       actions={<>
         {refreshIcon}
         {!owner && <>
-          <Link className={btn + ' max-lg:hidden'} href="/randevu">Randevu Al</Link>
+          <Link className={btn + ' max-lg:!hidden'} href="/randevu">Randevu Al</Link>
           <Link href="/randevu" aria-label="Randevu Oluştur" title="Randevu Oluştur"
-            className="flex flex-col items-center gap-1 text-[#5A5A5A] min-[360px]:absolute min-[360px]:right-14 min-[360px]:top-[22px] min-[360px]:w-11 lg:hidden">
+            className="flex flex-col items-center gap-1 text-[#5A5A5A] absolute right-[48px] top-3 w-12 lg:hidden">
             <span className="grid size-11 place-items-center rounded-full bg-[#FFEDAA]">
               <IonAddCircle aria-hidden className="size-6" />
             </span>
-            <span className="whitespace-nowrap text-[10px] font-semibold leading-3">Randevu Oluştur</span>
+            <span className="text-center text-[10px] font-semibold leading-3">Randevu Oluştur</span>
           </Link>
         </>}
       </>}>

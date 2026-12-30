@@ -410,7 +410,7 @@ function ProfileEditor({ session }: { session: Session }) {
         const merged = updateStoredUser(session, updated)
         if (!merged) return
         setUser(merged)
-        show({ title: 'Başarılı!', message: 'Profil bilgileriniz başarıyla güncellendi.', buttons: [{ text: 'Harika!', onPress: back }] })
+        show({ title: 'Profiliniz güncellendi.', message: '', buttons: [{ text: 'Tamam', onPress: back }] })
       }
     } catch {
       if (!active()) return

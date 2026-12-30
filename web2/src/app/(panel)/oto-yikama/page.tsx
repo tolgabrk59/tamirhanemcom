@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { MciMapMarkerRadius, MciStarCircle } from '@/components/icons/mobil'
+import { MciGift, MciMapMarkerPlus, MciTagHeartOutline, MciMapMarkerRadius, MciStarCircle } from '@/components/icons/mobil'
 import { api, useAccount, mobileButton as btn } from '@/lib/mobil'
 import HomeTutorial from './HomeTutorial'
 import {
@@ -136,32 +136,63 @@ function WashHome({ account, signedIn }: {
 
   // Location is read silently only when the browser already allows it; otherwise the visitor asks for it.
   // With the location preference off (Profilim → Tercihler) nothing is read; the point is shared with the other lists.
+  const fix = useRef(0)
   const locate = useCallback((asked: boolean) => {
-    if (!locationEnabled()) return
+    const id = ++fix.current
+    if (!locationEnabled()) {
+      if (asked) setLocationNote('Konumu Profilim → Tercihler bölümünden açın.')
+      return
+    }
     if (!navigator.geolocation) {
       if (asked) setLocationNote('Tarayıcınız konum paylaşımını desteklemiyor.')
       return
     }
     navigator.geolocation.getCurrentPosition(
       (p) => {
+        if (id !== fix.current || !locationEnabled()) return
         const next = { latitude: p.coords.latitude, longitude: p.coords.longitude }
         setLocation(next)
         setStoredPoint(next)
         setLocationNote('')
       },
       () => {
+        if (id !== fix.current) return
+        setLocation(null)
+        setStoredPoint(null)
         if (asked) setLocationNote('Konum alınamadı. Tarayıcınızın konum iznini kontrol edin.')
       },
-      { timeout: 10000, maximumAge: 300000 },
+      { timeout: 10000, maximumAge: 0 },
     )
   }, [])
   useEffect(() => {
-    navigator.permissions
-      ?.query({ name: 'geolocation' })
-      .then((status) => {
-        if (status.state === 'granted') locate(false)
-      })
-      .catch(() => {})
+    let status: PermissionStatus | undefined
+    let active = true
+    const ask = () => locate(true)
+    const cancelFix = () => { ++fix.current }
+    function refresh() {
+      if (document.hidden) return
+      if (status?.state === 'granted' && locationEnabled()) locate(false)
+      else {
+        cancelFix()
+        setLocation(null)
+        setStoredPoint(null)
+      }
+    }
+    window.addEventListener('th-home-locate', ask)
+    navigator.permissions?.query({ name: 'geolocation' }).then(result => {
+      if (!active) return
+      status = result
+      status.addEventListener('change', refresh)
+      document.addEventListener('visibilitychange', refresh)
+      refresh()
+    }).catch(() => {})
+    return () => {
+      active = false
+      cancelFix()
+      status?.removeEventListener('change', refresh)
+      document.removeEventListener('visibilitychange', refresh)
+      window.removeEventListener('th-home-locate', ask)
+    }
   }, [locate])
 
   const targets = useMemo(()=>feed ? [...feed.services,...feed.favorites] : [],[feed])
@@ -181,8 +212,8 @@ function WashHome({ account, signedIn }: {
   return (
     <PanelPage variant="grid" className="relative pt-0 lg:pt-6">
       {/* Phone (CarWashHome search bar): the yellow bar goes on under the header and the search field lies over its lower edge. */}
-      <div aria-hidden className="lg:hidden absolute inset-x-0 top-0 h-[26px] bg-[#FFC507]" />
-      <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
+      <div aria-hidden className="lg:hidden absolute inset-x-0 top-0 h-[26px] bg-mobile-brand" />
+      <div className="hidden lg:block glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
 
       <h1 className="sr-only">Profesyonel Oto Yıkama</h1>
       <section className="section-container mb-6 relative z-20 pt-[2px] -mx-4 lg:mx-0">
@@ -215,9 +246,22 @@ function WashHome({ account, signedIn }: {
           <HomeTutorial accountId={customerId}/>
           {account && <LiveAppointment key={account.id} userId={account.id} />}
           {signedIn && <WeatherCard />}
-          <HomeSlides slides={feed.slides} />
+          <HomeSlides slides={feed.slides} fallback={
+            <section aria-label="Oto yıkama" className="section-container mb-6 hidden lg:grid lg:grid-cols-3 lg:gap-4">
+              <Link href={loyalty?.hasReward ? '/randevu?hediye=1' : '/randevu'} className="flex items-center gap-3 rounded-2xl bg-amber-100 p-5 font-bold text-amber-950 hover:bg-amber-200">
+                <MciGift size={28} aria-hidden />{loyalty?.hasReward ? loyalty.availableRewards + ' hediye yıkama' : 'Hediye yıkama'}
+              </Link>
+              <Link href="/firsatlar" className="flex items-center gap-3 rounded-2xl bg-orange-100 p-5 font-bold text-orange-950 hover:bg-orange-200">
+                <MciTagHeartOutline size={28} aria-hidden />Fırsatlar
+              </Link>
+              <a href="#bolge" className="flex items-center gap-3 rounded-2xl bg-sky-100 p-5 font-bold text-sky-950 hover:bg-sky-200">
+                <MciMapMarkerPlus size={28} aria-hidden />
+                <span>Bölgenizdeki işletmeler<span className="block text-sm font-normal">Eklendiğinde haber ver</span></span>
+              </a>
+            </section>
+          } />
           <HomeOffers />
-          <RegionAlert userId={customerId}/>
+          <div id="bolge"><RegionAlert userId={customerId}/></div>
           <FlashStories rounds={feed.rounds} ctx={ctx} />
           <Categories categories={view.categories} />
           <DiscountedWashes items={view.discounted} ctx={ctx} signedIn={signedIn === true} />

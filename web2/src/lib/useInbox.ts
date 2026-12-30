@@ -95,7 +95,12 @@ export function useInbox(owner: boolean, panelUser?: number, navigate?: (url: st
       const done = await changeNotifications(ids, async id => {
         if (!active.current || token() !== jwt) return false
         const result = await api('/api/user/notifications-full', remove ? 'DELETE' : 'PUT', {id}, jwt, AbortSignal.timeout(7000))
-        return result.success === true && result.id === id
+        if (result.success !== true || result.id !== id || token() !== jwt) return false
+        // Show each confirmed change while the remaining requests are still in flight.
+        if (active.current) setNotifications(old => remove
+          ? old.filter(n => n.id !== id)
+          : old.map(n => n.id === id ? { ...n, read: true } : n))
+        return true
       })
       if (token() !== jwt) return false
       if (done.size) {
@@ -103,7 +108,6 @@ export function useInbox(owner: boolean, panelUser?: number, navigate?: (url: st
         else window.dispatchEvent(new Event('th-inbox-updated'))
       }
       if (!active.current) return false
-      setNotifications(old => remove ? old.filter(n => !done.has(n.id)) : old.map(n => done.has(n.id) ? {...n, read:true} : n))
       const failed = ids.filter(id => !done.has(id))
       if (selecting) { pick(failed); selectMode(failed.length > 0) }
       if (failed.length) notice(failed.length + ' bildirim güncellenemedi. Tekrar deneyin.')

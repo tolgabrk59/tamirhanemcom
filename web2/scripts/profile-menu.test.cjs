@@ -41,7 +41,7 @@ test('E31-05/06: only the customer has the web-only section; the owner has one p
 test('labels inside a menu are unique',()=>{for(const owner of [true,false]){const l=r.profileMenu(owner,true).flatMap(labels);assert.equal(new Set(l).size,l.length)}})
 test('guests may open only help, support and legal',()=>{const open=r.profileMenu(false,true).flatMap(s=>s.items).filter(i=>r.guestCanOpen(i.href)).map(i=>i.href);assert.deepEqual(open,['/profilim/yardim','/profilim/destek','/profilim/yasal']);assert.equal(r.guestCanOpen('/profilim/duzenle'),false)})
 test('legal list is the mobile seven in order',()=>{assert.deepEqual(r.LEGAL_DOCUMENTS.map(d=>d.slug),['kullanici-sozlesmesi','kvkk','gizlilik-politikasi','acik-riza','mesafeli-hizmet','iptal-iade','etk']);assert.deepEqual(r.LEGAL_DOCUMENTS.map(d=>d.href),['/kullanim-sartlari','/kvkk','/gizlilik','/acik-riza','/mesafeli-satis-sozlesmesi','/iptal-iade','/etk'])})
-test('dialog texts',()=>{assert.equal(r.LOGIN_REQUIRED.title,'Giri\u015f Gerekli');assert.equal(r.LOGIN_REQUIRED.message,'Bu \u00f6zelli\u011fi kullanmak i\u00e7in giri\u015f yapman\u0131z gerekiyor. \u015eimdi giri\u015f yapmak ister misiniz?');assert.equal(r.LOGOUT_CONFIRM.message,'Hesab\u0131n\u0131zdan \u00e7\u0131k\u0131\u015f yapmak istedi\u011finize emin misiniz?')})
+test('dialog texts',()=>{assert.equal(r.LOGIN_REQUIRED.title,'Giri\u015f Gerekli');assert.equal(r.LOGIN_REQUIRED.message,'Devam etmek için giriş yapın.');assert.equal(r.LOGOUT_CONFIRM.message,'Hesab\u0131n\u0131zdan \u00e7\u0131k\u0131\u015f yapmak istedi\u011finize emin misiniz?')})
 
 test('all eight business actions have their own page',()=>{
   const links = r.profileMenu(true,true).flatMap(section=>section.items.map(item=>item.href))

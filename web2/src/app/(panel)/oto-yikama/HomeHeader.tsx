@@ -42,7 +42,7 @@ export function HomeAvatar({ accountId }: { accountId: number }) {
 // One lookup per point (about 100 m) and tab: the address service is a shared, rate-limited one.
 function neighbourhood(address: string) {
   const parts = address.split(',').map(part => part.trim()).filter(Boolean)
-  return parts.find(part => /mahalle|mah\.?$/i.test(part)) || (parts.length >= 3 ? parts[parts.length - 3] : parts[0]) || ''
+  return parts.find(part => /mahalle|mah\.?$/i.test(part)) || (parts.length >= 2 ? parts[parts.length - 2] : parts[0]) || ''
 }
 function usePlace() {
   const [place, setPlace] = useState('')
@@ -51,7 +51,8 @@ function usePlace() {
     function read() {
       controller?.abort()
       const point = locationEnabled() ? getStoredPoint() : null
-      if (!point) return setPlace('')
+      setPlace('')
+      if (!point) return
       const key = 'th-home-place:' + point.latitude.toFixed(3) + ',' + point.longitude.toFixed(3)
       try {
         const saved = sessionStorage.getItem(key)
@@ -67,7 +68,7 @@ function usePlace() {
         })
         .catch(() => {})
     }
-    read()
+    // Only a fresh fix published by the page may populate this line.
     window.addEventListener(LOCATION_EVENT, read)
     return () => {
       controller?.abort()
@@ -79,16 +80,18 @@ function usePlace() {
 
 /** Name tag and the location line; without a shared point only "Konum". */
 export function HomeIdentity({ accountId }: { accountId: number }) {
-  const name = useStoredUser(accountId)?.name
+  const user = useStoredUser(accountId)
+  const name = accountId ? user?.name : undefined
   const place = usePlace()
   return (
     <div className="ml-2 flex min-w-0 max-w-[calc(100vw-13.5rem)] flex-col items-start gap-0.5 text-[#5A5A5A]">
       {name && <span className="max-w-full truncate rounded-md bg-white px-2 text-[13px] font-bold leading-5">{name}</span>}
-      <span className="flex max-w-full items-center gap-0.5 text-[11px] leading-4">
+      <button type="button" onClick={() => window.dispatchEvent(new Event('th-home-locate'))}
+        className="flex max-w-full items-center gap-0.5 text-[11px] leading-4">
         <MciMapMarker size={12} className="shrink-0" aria-hidden />
         <span className="shrink-0 font-bold">Konum</span>
         {place && <span className="truncate font-semibold text-[#6B5200]">· {place}</span>}
-      </span>
+      </button>
     </div>
   )
 }

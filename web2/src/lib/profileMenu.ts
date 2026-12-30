@@ -31,7 +31,7 @@ export const guestCanOpen = (href: string) => GUEST_OPEN.includes(href)
 
 export const LOGIN_REQUIRED = {
   title: 'Giriş Gerekli',
-  message: 'Bu özelliği kullanmak için giriş yapmanız gerekiyor. Şimdi giriş yapmak ister misiniz?',
+  message: 'Devam etmek için giriş yapın.',
   cancel: 'Vazgeç',
   confirm: 'Giriş Yap',
 }

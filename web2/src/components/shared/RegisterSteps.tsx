@@ -12,10 +12,10 @@ import { digitsOnly, modelYears, plateMaxLength, platePlaceholder, plateUpper, p
 /** Onboarding.tsx:4006-4007 (sign-up) and CompleteGoogleProfile.tsx:393-394 (social sign-up). */
 export const WELCOME = {
   register: { title: 'Kayıt tamamlandı!', message: 'Bir sonraki adıma yönlendiriliyorsun.' },
-  social: { title: 'Kayıt Başarılı!', message: 'Hesabınız oluşturuldu, yönlendiriliyorsunuz...' },
+  social: { title: 'Kayıt tamamlandı.', message: 'Hesabınız oluşturuldu, yönlendiriliyorsunuz...' },
 } as const
 /** SignIn.tsx:389-394: the window before the business check and the redirect. */
-export const LOGIN_SUCCESS = { title: 'Giriş Başarılı!', message: 'Hoş geldiniz, yönlendiriliyorsunuz...' }
+export const LOGIN_SUCCESS = { title: 'Giriş yapıldı.', message: 'Hoş geldiniz, yönlendiriliyorsunuz...' }
 /** Window titles of a refused sign-in (SignIn.tsx:425) and a dropped connection (SignIn.tsx:435). */
 export const LOGIN_FAILED = 'Giriş Başarısız'
 export const LOGIN_OFFLINE = 'Bağlantı Hatası'

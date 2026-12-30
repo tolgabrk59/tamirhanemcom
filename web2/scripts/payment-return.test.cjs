@@ -37,7 +37,7 @@ test('paid check',()=>{
   for(const s of ['pending','failed','refunded',undefined,null])assert.equal(r.isPaid(s),false)
 })
 test('result views',()=>{
-  assert.deepEqual(r.resultView('success','paid'),{kind:'success',title:'Ödeme Başarılı!',message:'Ödemeniz alındı. Randevu talebinizi Randevularım bölümünden takip edebilirsiniz.'})
+  assert.deepEqual(r.resultView('success','paid'),{kind:'success',title:'Ödemeniz alındı.',message:'Randevu talebinizi Randevularım bölümünden takip edebilirsiniz.'})
   assert.equal(r.resultView('success','checking').title,'Ödeme Doğrulanıyor')
   const no=r.resultView('success','unpaid');assert.equal(no.title,'Ödeme Doğrulanamadı');assert.equal(no.kind,'recovery')
   assert.equal(no.message,'Ödeme durumu doğrulanamadı. Yeniden ödeme yapmadan önce Randevularım bölümünü kontrol edin.')

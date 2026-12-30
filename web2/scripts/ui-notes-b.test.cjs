@@ -47,14 +47,14 @@ test('B15 every select on /randevu carries appearance-none, so the chevron rule 
 })
 
 // ---- B20 / B21 ----
-test('B20/B21 home rows: the phone scroller shows no scrollbar; from sm the services are a five-column grid and the other rows share the width', async () => {
+test('B20/B21 home rows: the phone scroller shows no scrollbar; services use five tablet columns and four to six desktop pills and the other rows share the width', async () => {
   const feed = read(appPath('oto-yikama/HomeFeed.tsx'))
   assert.match(feed, /const row = 'flex gap-3 overflow-x-auto snap-x pb-3 -mx-4 px-4 sm:mx-0 sm:px-0 \[scrollbar-width:none\] \[&::-webkit-scrollbar\]:hidden'/)
-  assert.match(feed, /const tiles = ' sm:grid sm:grid-cols-5 sm:snap-none sm:overflow-visible sm:pb-0'/)
+  assert.match(feed, /const tiles = ' sm:grid sm:grid-cols-5 sm:snap-none sm:overflow-visible sm:pb-0 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 lg:gap-y-4'/)
   assert.match(feed, /const spread = ' sm:grid sm:grid-cols-\[repeat\(auto-fit,minmax\(11rem,1fr\)\)\] sm:snap-none sm:overflow-visible sm:pb-0'/)
   // Madde 4: on the phone the tile is a pill sized by its content (name and icon), no fixed width; from sm the grid cell.
   assert.match(feed, /shrink-0 snap-start sm:w-auto text-center group/, 'a service tile gives up its phone width')
-  assert.match(feed, /mx-auto flex items-center rounded-full border border-mobile-line bg-th-bg py-2 pl-2 pr-3[^"]*sm:block/, 'phone: the round-edged pill')
+  assert.match(feed, /mx-auto flex items-center rounded-full border border-mobile-line bg-th-bg py-2 pl-2 pr-3[^"]*sm:max-lg:block[^"]*lg:bg-white/, 'phone and desktop pills, stacked on tablet')
   assert.match(feed, /grid size-8 shrink-0 place-items-center rounded-full border border-mobile-brand bg-mobile-brand\/10/, 'phone: the outlined round icon (32px)')
   assert.match(feed, /ml-2 block max-w-\[90px\] text-left text-xs font-semibold[^"']*text-th-fg truncate/, 'phone: the name beside the icon')
   assert.match(feed, /mt-1 block text-\[9px\] leading-tight text-th-fg-muted[^"']*sm:text-th-fg-sub/, 'phone: the price in a line under the pill')
@@ -62,7 +62,10 @@ test('B20/B21 home rows: the phone scroller shows no scrollbar; from sm the serv
   assert.match(feed, /bg-mobile-brand py-1 text-white sm:bg-brand-500\/15 sm:py-0\.5 sm:text-brand-500/, 'phone: filled yellow badge with white number; from sm the pale pill')
   assert.match(feed, /const card = 'shrink-0 snap-start sm:w-auto rounded-2xl/, 'a card gives up its phone width')
   assert.equal((feed.match(/className=\{row \+ tiles\}/g) || []).length, 1, 'Hizmetler')
-  assert.equal((feed.match(/className=\{row \+ spread\}/g) || []).length, 5, 'İndirimli, En Beğenilenler, En Yakın, Favoriler, Son Yorumlar, Hızlı İpuçları')
+  assert.equal((feed.match(/className=\{row \+ spread\}/g) || []).length, 3, 'Favoriler, Son Yorumlar, Hızlı İpuçları')
+  assert.match(feed, /const serviceGrid = spread \+ ' lg:grid-cols-3 xl:grid-cols-4 /)
+  assert.match(feed, /className=\{row \+ serviceGrid\}>\s*\{items\.map/)
+  assert.match(feed, /className=\{row \+ \(nearby \? spread : serviceGrid\)\}>\s*\{services\.map/)
   const icons = new Proxy({}, { get: (_, name) => name === '__esModule' ? true : props => h('svg', { 'data-icon': name, 'aria-hidden': props['aria-hidden'] }) })
   const view = createRenderer({
     stubs: { 'next/link': { default: ({ children, ...props }) => h('a', props, children) }, '@/components/icons': icons,
@@ -137,8 +140,8 @@ test('B24/B25 randevular: the mobile empty state after a good read; Yenile is an
   assert.match(list, /const listEmpty = !busy && !refreshing && !loadFailed && loadedScope === scope && !current\.length && !showingOffers/)
   assert.match(list, /current\.length && !visible\.length \? 'Bu bölümde randevu yok\.' : ''/, 'a filter without rows keeps the plain line')
   // B25: Wallet.tsx:168 — the refresh icon sits in the title row, beside "Randevu Al".
-  assert.match(list, /actions=\{<>\{refreshIcon\}\{!owner \? <Link className=\{btn\} href="\/randevu">Randevu Al<\/Link> : undefined\}<\/>/)
-  assert.match(list, /<button type="button" aria-label="Yenile" title="Yenile" className="inline-flex size-11 items-center justify-center rounded-xl border border-th-border\/40 text-th-fg hover:bg-th-fg\/5 disabled:opacity-60"/)
+  assert.match(list, /actions=\{<>\s*\{refreshIcon\}\s*\{!owner && <>\s*<Link className=\{btn \+ ' max-lg:!hidden'\} href="\/randevu">Randevu Al<\/Link>\s*<Link href="\/randevu" aria-label="Randevu Oluştur" title="Randevu Oluştur"\s+className="[^"]*lg:hidden"/)
+  assert.match(list, /<button type="button" aria-label="Yenile" title="Yenile" className="hidden lg:inline-flex size-11 items-center justify-center rounded-xl border border-th-border\/40 text-th-fg hover:bg-th-fg\/5 disabled:opacity-60"/)
   assert.match(list, /\{hasOffers && <button type="button" aria-pressed=\{showingOffers\}[\s\S]*?\n\s+<\/button>\}\n\s+<\/div>/, 'the row under the title holds the offers switch only')
 })
 

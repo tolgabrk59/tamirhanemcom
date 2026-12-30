@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { api, token } from '@/lib/mobil'
-import { IonCheckmark, IonChevronForward, IonCloseCircle, IonPause, MciCashFast, MciCreditCardCheckOutline, MciCreditCardOutline, MciTicketPercentOutline, MciTimerSand } from '@/components/icons/mobil'
+import { IonCheckmark, IonChevronForward, MciReceipt, IonCloseCircle, IonPause, MciCashFast, MciCreditCardCheckOutline, MciCreditCardOutline, MciTicketPercentOutline, MciTimerSand } from '@/components/icons/mobil'
 import {
   CANCEL_BANDS, CARD_REFUND_TEXT, COMPLETION_STATES, appointmentSteps, completionDeadline, completionRules, isLeadGen, money, rate,
   refundState, remainingText, stepState, stepTime, stripBadge, stripText, stripTone, stripVisible, matchesPaymentRole, ownerHasNoPayment,
@@ -156,7 +156,12 @@ export function PaymentStrip({ a, band }: { a: PaymentCard; band: string }) {
           )}
         </button>
       )}
-      <button type="button" className="text-sm underline max-lg:min-h-11 max-lg:text-xs max-lg:font-semibold" data-payment-detail onClick={event => openPayment(event.currentTarget)}>Ödeme ve iade detayı</button>
+      <button type="button" data-payment-detail aria-haspopup="dialog" aria-expanded={open} onClick={event => openPayment(event.currentTarget)}
+        className="flex min-h-11 w-full items-center gap-2 border-t border-th-border/20 px-2 text-left text-sm font-semibold transition-colors hover:bg-th-fg/5 active:bg-th-fg/10">
+        <MciReceipt size={16} aria-hidden />
+        Ödeme ve iade detayı
+        <IonChevronForward size={16} aria-hidden className={open ? 'ml-auto rotate-90' : 'ml-auto -rotate-90'} />
+      </button>
       {open && <PaymentDialog a={a} band={band} role="musteri" onClose={() => setOpen(false)} />}
     </>
   )

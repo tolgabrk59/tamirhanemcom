@@ -44,7 +44,8 @@ export default function PanelHeader() {
   // role, so the SSR and the session check show the same control.
   const tabRoot = isTabRoot(path)
   // The wash home of a signed-in customer draws the app's header: avatar, name and location for the brand, and the heart.
-  const home = path === '/oto-yikama' && !!account && !account.service
+  const washHome = path === '/oto-yikama' && !account?.service
+  const home = washHome && !!account
   const brand = <span className="font-display font-extrabold text-[#5A5A5A] text-sm">TamirHanem</span>
   const iconButton = cn('flex items-center justify-center w-10 h-10 rounded-full border border-white/30 bg-white/25 text-[#5A5A5A] hover:bg-white/40 transition-colors', TOUCH_44)
   const slot = 'flex w-10 h-10 shrink-0 items-center justify-center'
@@ -53,7 +54,7 @@ export default function PanelHeader() {
   return (
     <header data-panel-header className="lg:hidden">
       {/* The ground: 56px, 88px under a titled row. The strip under a fixed box of a page (z-30) stays below it. */}
-      <div aria-hidden className={cn('fixed top-0 inset-x-0 z-40 h-14 bg-gradient-to-b from-[#FFD32E] to-[#FFC507]', shadow, TITLED_BAR)} />
+      <div aria-hidden className={cn('fixed top-0 inset-x-0 z-40 h-14', washHome ? 'bg-mobile-brand' : 'bg-gradient-to-b from-[#FFD32E] to-[#FFC507]', !washHome && shadow, TITLED_BAR)} />
       {/* Left: the brand, or Geri on a sub page. Under a titled row the row draws Geri itself. */}
       <div className={cn(LAYER, 'left-0 h-14 pl-3', TITLED_HIDDEN)}>
         {!tabRoot ? (
@@ -66,7 +67,7 @@ export default function PanelHeader() {
         ) : (
           <>
             <Link href={roleHome(role)} prefetch={false} className={home ? cn(iconButton, 'shrink-0 overflow-hidden border-2 border-white bg-[#FFF4D1]') : cn(iconButton, 'px-3 w-auto')} aria-label="TamirHanem ana sayfa">{home ? <HomeAvatar accountId={account.id} /> : brand}</Link>
-            {home && <HomeIdentity accountId={account.id} />}
+            {washHome && <HomeIdentity key={account?.id} accountId={account?.id ?? 0} />}
           </>
         )}
       </div>

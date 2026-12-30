@@ -76,7 +76,7 @@ test('wash page: no flag gate; the home mounts after the account check, business
   assert.ok(page.includes('<div className="w-full min-w-0 lg:flex-1 lg:basis-60">') && page.includes('<div className="hidden lg:contents">'),
     'phone: the search alone in its row; from lg the buttons sit beside it as before')
   // Q1: the page box and the section each add 16px; the section and the band take the section padding back, so the field is 16px from the screen edge.
-  assert.ok(page.includes('<PanelPage variant="grid" className="relative pt-0 lg:pt-6">') && page.includes('lg:hidden absolute inset-x-0 top-0 h-[26px] bg-[#FFC507]'),
+  assert.ok(page.includes('<PanelPage variant="grid" className="relative pt-0 lg:pt-6">') && page.includes('lg:hidden absolute inset-x-0 top-0 h-[26px] bg-mobile-brand'),
     'phone: the yellow band continues under the header; from lg the page keeps its 24px top padding and no band')
   assert.ok(page.includes('<section className="section-container mb-6 relative z-20 pt-[2px] -mx-4 lg:mx-0">'), 'the field starts 16px from the screen edge; from lg no negative margin')
   const gate = page.match(/function OtoYikamaPage\(\) \{[\s\S]*?\n\}\n/)[0]

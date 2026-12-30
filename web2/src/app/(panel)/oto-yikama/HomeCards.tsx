@@ -592,7 +592,7 @@ export function LoyaltyBubble({ loyalty, userId }: { loyalty: Loyalty; userId: n
             aria-label={`${bubble.title}. ${bubble.subtitle}`}
             className="flex cursor-grab touch-none select-none items-center gap-[9px] pl-1.5 pr-3.5 py-1.5 text-left lg:gap-2 lg:pr-1">
             <span className="w-9 h-9 flex items-center justify-center shrink-0"><MciGift size={28} className="text-[#FFB800]" aria-hidden /></span>
-            <span>
+            <span className="lg:flex lg:items-baseline lg:gap-2 lg:whitespace-nowrap">
               <span className="block text-[12.5px] font-extrabold lg:text-sm lg:font-bold leading-tight">{bubble.title}</span>
               {/* Phone: a thin progress bar while a gift is on its way; the words stay for the screen reader. */}
               <span className={'block text-[10px] font-semibold lg:text-[11px] lg:font-normal text-[#737373] leading-tight' + (loyalty.hasReward ? '' : ' max-lg:sr-only')}>{bubble.subtitle}</span>

@@ -2,7 +2,7 @@
 // from the mobile source first: Onboarding.tsx:1794-1834 (profile photo after the account), 3271-3283
 // ("Fotoğraf Ekle"), 3784-3807 ("Kaydet ve Bitir" / "Daha sonra ekleyeceğim"), 3879-3915 ("Hesap Gerekli"),
 // 3995-4010 ("Kayıt tamamlandı!"); SignIn.tsx:371-440 (sign-in feedback windows); CompleteGoogleProfile.tsx:
-// 389-395 ("Kayıt Başarılı!"). The window is run for real with the hook runtime of social-error.test.cjs (no
+// 389-395 ("Kayıt tamamlandı."). The window is run for real with the hook runtime of social-error.test.cjs (no
 // DOM): only fetch, storage, location and the child components are stand-ins; RegisterSteps runs for real.
 // Run from web2 with node --test scripts/p19-auth-parity.test.cjs
 const test = require('node:test')
@@ -109,7 +109,7 @@ function runModal({ props = {}, url = '/', stored = {}, account, fetch = async (
   }
   const code = ts.transpileModule(modalSource(), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText
   const out = {}
-  // The "Giriş Başarılı!" wait is held until the test lets it pass (elapse): on a busy machine a real 40 ms could end
+  // The "Giriş yapıldı." wait is held until the test lets it pass (elapse): on a busy machine a real 40 ms could end
   // before the assertions about the open window ran. Every other timer is the real one.
   const held = []
   const timeout = (fn, ms) => ms > 0 && ms === current.feedbackMs ? held.push(fn) : setTimeout(fn, ms)
@@ -308,7 +308,7 @@ test('3 "Hesap Gerekli" window: without a session the vehicle step offers "Şimd
   assert.deepEqual([n.nav, n.props.isOpen], [[], false])
 })
 
-test('3 social sign-up: "Kayıt Başarılı!" (CompleteGoogleProfile.tsx:389-395) over the same vehicle step', async () => {
+test('3 social sign-up: "Kayıt tamamlandı." (CompleteGoogleProfile.tsx:389-395) over the same vehicle step', async () => {
   const social = async (path, init) => String(path) === '/api/auth/social'
     ? (JSON.parse(init.body).action === 'register' ? json({ success: true, jwt: 'j', user }) : json({ success: true, isNewUser: true, profile: { fullName: 'Ayşe Yılmaz', email: 'g@x.co', picture: '' } }))
     : registerApi(path, init)
@@ -318,11 +318,11 @@ test('3 social sign-up: "Kayıt Başarılı!" (CompleteGoogleProfile.tsx:389-395
   m.one(m.all('social-registration'), 'form').props.onSubmit({ action: 'register', username: 'ayse_y', phone: '5321234567', otpCode: '123456', agreements: { service: true } })
   await flush()
   const html = m.html()
-  for (const part of ['Kayıt Başarılı!', 'Hesabınız oluşturuldu, yönlendiriliyorsunuz...', 'Hoş Geldin, Ayşe!', 'Kaydet ve Bitir', 'Daha sonra ekleyeceğim']) assert.ok(html.includes(part), part)
+  for (const part of ['Kayıt tamamlandı.', 'Hesabınız oluşturuldu, yönlendiriliyorsunuz...', 'Hoş Geldin, Ayşe!', 'Kaydet ve Bitir', 'Daha sonra ekleyeceğim']) assert.ok(html.includes(part), part)
   assert.doesNotMatch(html, /Kayıt tamamlandı!/)
 })
 
-test('4 sign-in windows: "Giriş Başarılı!" before the redirect (SignIn.tsx:389-394, 1200 ms), then the hub; a refused answer is "Giriş Başarısız" (422-427), a dropped connection "Bağlantı Hatası" (432-439)', async () => {
+test('4 sign-in windows: "Giriş yapıldı." before the redirect (SignIn.tsx:389-394, 1200 ms), then the hub; a refused answer is "Giriş Başarısız" (422-427), a dropped connection "Bağlantı Hatası" (432-439)', async () => {
   const enter = async (options) => {
     const m = runModal({ fetch: async () => json({ success: true, jwt: 'j', user }), account: { id: 8, services: [] }, ...options })
     m.type('autoComplete', 'username', 'ayse_y')
@@ -332,9 +332,9 @@ test('4 sign-in windows: "Giriş Başarılı!" before the redirect (SignIn.tsx:3
   }
   const m = await enter({ props: { feedbackMs: 40 } })
   const shown = m.html()
-  for (const part of ['Giriş Başarılı!', 'Hoş geldiniz, yönlendiriliyorsunuz...']) assert.ok(shown.includes(part), part)
+  for (const part of ['Giriş yapıldı.', 'Hoş geldiniz, yönlendiriliyorsunuz...']) assert.ok(shown.includes(part), part)
   assert.deepEqual([m.nav, m.props.isOpen], [[], true], 'nothing happens while the window is up')
-  assert.deepEqual(m.status(), ['Giriş Başarılı!Hoş geldiniz, yönlendiriliyorsunuz...'])
+  assert.deepEqual(m.status(), ['Giriş yapıldı.Hoş geldiniz, yönlendiriliyorsunuz...'])
   await m.elapse()
   assert.deepEqual([m.nav, m.props.isOpen], [[['replace', '/hizmet-sec']], false], 'then the landing page moves on')
   // A refused answer and a dropped connection carry the app's window titles over the same Turkish texts.
@@ -393,7 +393,7 @@ test('4c "Tekrar Dene" (SignIn.tsx:942-962) sits under a titled sign-in error on
   assert.equal(retries(signUp).length, 0, 'no button under a sign-up error')
 })
 
-test('4 a close during "Giriş Başarılı!" (Escape, X, backdrop) or while the business check is in flight no longer loses the session: the business check, the session write, onLogin and the redirect each run once, whenever the close comes (SignIn.tsx:401-404: the app\'s timer runs on regardless); a session another tab wrote meanwhile still wins; a close before the answer still cancels', async () => {
+test('4 a close during "Giriş yapıldı." (Escape, X, backdrop) or while the business check is in flight no longer loses the session: the business check, the session write, onLogin and the redirect each run once, whenever the close comes (SignIn.tsx:401-404: the app\'s timer runs on regardless); a session another tab wrote meanwhile still wins; a close before the answer still cancels', async () => {
   const enter = async (options) => {
     const m = runModal({ fetch: async () => json({ success: true, jwt: 'j', user }), account: { id: 8, services: [] }, ...options })
     m.type('autoComplete', 'username', 'ayse_y')
@@ -466,8 +466,8 @@ test('4 a close during "Giriş Başarılı!" (Escape, X, backdrop) or while the 
 
 test('4 the windows are declared once, with the mobile words; the vehicle step no longer leaves to the garage page', () => {
   const s = load(STEPS, { '@/components/icons': new Proxy({}, { get: (_, name) => 'svg-' + String(name) }), '@/components/icons/mobil': new Proxy({}, { get: (_, name) => 'svg-' + String(name) }), '@/lib/profileRules': load('src/lib/profileRules.ts', {}), '@/lib/vehicleRules': load('src/lib/vehicleRules.ts', {}) })
-  assert.deepEqual(s.WELCOME, { register: { title: 'Kayıt tamamlandı!', message: 'Bir sonraki adıma yönlendiriliyorsun.' }, social: { title: 'Kayıt Başarılı!', message: 'Hesabınız oluşturuldu, yönlendiriliyorsunuz...' } })
-  assert.deepEqual(s.LOGIN_SUCCESS, { title: 'Giriş Başarılı!', message: 'Hoş geldiniz, yönlendiriliyorsunuz...' })
+  assert.deepEqual(s.WELCOME, { register: { title: 'Kayıt tamamlandı!', message: 'Bir sonraki adıma yönlendiriliyorsun.' }, social: { title: 'Kayıt tamamlandı.', message: 'Hesabınız oluşturuldu, yönlendiriliyorsunuz...' } })
+  assert.deepEqual(s.LOGIN_SUCCESS, { title: 'Giriş yapıldı.', message: 'Hoş geldiniz, yönlendiriliyorsunuz...' })
   assert.equal(s.LOGIN_FAILED, 'Giriş Başarısız')
   assert.equal(s.LOGIN_OFFLINE, 'Bağlantı Hatası')
   const source = modalSource()
@@ -475,7 +475,7 @@ test('4 the windows are declared once, with the mobile words; the vehicle step n
   assert.doesNotMatch(source, /profilim\/araclar\?ekle=1/)
 })
 
-test('4b a close during "Giriş Başarılı!" while the account has several businesses: the window is gone when the business check answers, so no picker is left behind; the reopened window shows the form and that token signs nothing in', async () => {
+test('4b a close during "Giriş yapıldı." while the account has several businesses: the window is gone when the business check answers, so no picker is left behind; the reopened window shows the form and that token signs nothing in', async () => {
   const closes = {
     Escape: m => m.key('Escape'),
     X: m => m.button('Kapat').props.onClick(),

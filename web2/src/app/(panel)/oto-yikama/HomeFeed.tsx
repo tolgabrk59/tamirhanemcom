@@ -21,9 +21,10 @@ import { ghostButton } from './HomeCards'
 // Mobile lists their rows without a scrollbar (CarWashHome.tsx:5191 showsHorizontalScrollIndicator={false}); UI-NOTLARI
 // B.20/B.23: the web scroller hides it too. From sm the rows open into grids: B.21, two cards share the whole width.
 const row = 'flex gap-3 overflow-x-auto snap-x pb-3 -mx-4 px-4 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
-// B.20: the 15 services fit a five-column grid on the tablet and the desktop; names are no longer cut by a scroller.
-const tiles = ' sm:grid sm:grid-cols-5 sm:snap-none sm:overflow-visible sm:pb-0'
+// B.20: five tablet columns, then four to six desktop pills per row.
+const tiles = ' sm:grid sm:grid-cols-5 sm:snap-none sm:overflow-visible sm:pb-0 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 lg:gap-y-4'
 const spread = ' sm:grid sm:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] sm:snap-none sm:overflow-visible sm:pb-0'
+const serviceGrid = spread + ' lg:grid-cols-3 xl:grid-cols-4 lg:[&>*]:w-full lg:[overflow-wrap:anywhere] lg:[&_.truncate]:whitespace-normal'
 // Phone: the white, shadowed card of the app without a drawn border; dark and desktop keep the outline.
 const card = 'shrink-0 snap-start sm:w-auto rounded-2xl border border-th-border/30 bg-th-bg overflow-hidden max-sm:scroll-ml-4 max-lg:border-[#5A5A5A]/[0.08] max-lg:bg-white max-lg:shadow-[0_4px_10px_rgba(90,90,90,0.1)] dark:max-lg:border-th-border/30 dark:max-lg:bg-th-bg'
 // Phone text links stay small as in the app; the touch area around them is 44px high.
@@ -83,14 +84,14 @@ export function Categories({ categories }: { categories: HomeCategory[] }) {
       <div className={row + tiles}>
         {categories.map((c, index) => (
           <Link key={c.id} style={tint(CATEGORY_COLOURS[index % CATEGORY_COLOURS.length])} href={`/servis-ara?tip=car_wash&hizmet=${c.key}`} className="shrink-0 snap-start sm:w-auto text-center group max-sm:scroll-ml-4">
-            {/* Phone categoryChip: a round-edged pill (round icon outline + name), the price in a line under it. */}
-            <span className="mx-auto flex items-center rounded-full border border-mobile-line bg-th-bg py-2 pl-2 pr-3 shadow-[0_2px_8px_rgba(90,90,90,0.06)] dark:border-th-border/40 max-sm:border-[color:var(--c-soft)] max-sm:bg-white dark:max-sm:bg-th-bg sm:block sm:w-auto sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none">
-            <span className="grid size-8 shrink-0 place-items-center rounded-full border border-mobile-brand bg-mobile-brand/10 max-sm:border-[color:var(--c)] max-sm:bg-[color:var(--c-pale)] sm:mx-auto sm:size-14 sm:border-0 sm:bg-transparent">
-              {c.icon ? <img src={c.icon} alt="" loading="lazy" className="size-[22px] object-contain max-sm:opacity-65 max-sm:brightness-0 dark:max-sm:invert sm:size-10" /> : <MciCarWash className="size-[18px] text-th-fg sm:size-9" aria-hidden />}
+            {/* Only tablets stack the icon above the name. */}
+            <span className="mx-auto flex items-center rounded-full border border-mobile-line bg-th-bg py-2 pl-2 pr-3 shadow-[0_2px_8px_rgba(90,90,90,0.06)] dark:border-th-border/40 max-sm:border-[color:var(--c-soft)] max-sm:bg-white dark:max-sm:bg-th-bg sm:max-lg:block sm:max-lg:rounded-none sm:max-lg:border-0 sm:max-lg:bg-transparent sm:max-lg:p-0 sm:max-lg:shadow-none lg:bg-white dark:lg:bg-th-bg">
+            <span className="grid size-8 shrink-0 place-items-center rounded-full border border-mobile-brand bg-mobile-brand/10 max-sm:border-[color:var(--c)] max-sm:bg-[color:var(--c-pale)] sm:max-lg:mx-auto sm:max-lg:size-14 sm:max-lg:border-0 sm:max-lg:bg-transparent lg:border-[color:var(--c)] lg:bg-white">
+              {c.icon ? <img src={c.icon} alt="" loading="lazy" className="size-[22px] object-contain max-sm:opacity-65 max-sm:brightness-0 dark:max-sm:invert sm:max-lg:size-10 lg:opacity-65 lg:brightness-0" /> : <MciCarWash className="size-[18px] text-th-fg sm:max-lg:size-9 lg:text-[#5A5A5A]" aria-hidden />}
             </span>
-            <span className="ml-2 block max-w-[90px] text-left text-xs font-semibold leading-4 text-th-fg truncate group-hover:underline sm:ml-0 sm:mt-1.5 sm:max-w-none sm:text-center">{c.name}</span>
+            <span className="ml-2 block max-w-[90px] text-left text-xs font-semibold leading-4 text-th-fg truncate group-hover:underline sm:max-lg:ml-0 sm:max-lg:mt-1.5 sm:max-w-none sm:max-lg:text-center lg:whitespace-normal">{c.name}</span>
             </span>
-            {c.startingPrice !== null && <span className="mt-1 block text-[9px] leading-tight text-th-fg-muted max-sm:font-medium max-sm:text-th-fg-sub sm:mt-0 sm:text-[11px] sm:text-th-fg-sub">{formatMoney(c.startingPrice)}&apos;den başlayan fiyatlar</span>}
+            {c.startingPrice !== null && <span className="mt-1 block text-[9px] leading-tight text-th-fg-muted max-sm:font-medium max-sm:text-th-fg-sub sm:max-lg:mt-0 sm:text-[11px] sm:text-th-fg-sub">{formatMoney(c.startingPrice)}&apos;den başlayan fiyatlar</span>}
           </Link>
         ))}
       </div>
@@ -109,7 +110,7 @@ export function DiscountedWashes({ items, ctx, signedIn }: { items: Discounted[]
   return (
     <section className="section-container mb-6 lg:mb-10">
       <Header icon={<MciSale size={20} className="text-[#D93A3A]" aria-hidden />} title="İndirimli Yıkamalar" href="/firsatlar/indirimler" />
-      <div className={row + spread}>
+      <div className={row + serviceGrid}>
         {items.map((item) => (
           <div key={item.id} className={card + ' w-[180px] flex flex-col'}>
             <Link href={`/servis-ara/${item.id}`} className="block flex-1">
@@ -137,7 +138,7 @@ export function DiscountedWashes({ items, ctx, signedIn }: { items: Discounted[]
                 ) : null}
               </div>
             </Link>
-            <button type="button" aria-haspopup="dialog" onClick={() => show(item)} className="mx-2 mb-2 mt-1 min-h-11 rounded-xl bg-[#FFC107] py-1.5 text-xs font-extrabold text-[#5A5A5A] hover:brightness-95 sm:mx-2.5 sm:mb-0 sm:mt-0 sm:rounded-lg sm:border sm:border-th-border/40 sm:bg-transparent sm:text-th-fg sm:hover:bg-th-fg/5 sm:hover:brightness-100">Detaylar</button>
+            <button type="button" aria-haspopup="dialog" onClick={() => show(item)} className="mx-2 mb-2 mt-1 min-h-11 rounded-xl bg-[#FFC107] py-1.5 text-xs font-extrabold text-[#5A5A5A] hover:brightness-95 sm:mx-2.5 sm:mb-0 sm:mt-0 sm:rounded-lg sm:border sm:border-th-border/40 sm:bg-transparent sm:text-th-fg sm:hover:bg-th-fg/5 sm:hover:brightness-100 lg:mx-0 lg:w-full lg:border-0 lg:bg-mobile-brand lg:text-mobile-ink lg:hover:bg-mobile-brand-light">Detaylar</button>
           </div>
         ))}
       </div>
@@ -172,7 +173,7 @@ function ServiceCard({ service, nearby }: { service: HomeService; nearby?: boole
         <span className={'block font-semibold sm:text-sm text-th-fg truncate ' + (nearby ? 'text-[13px]' : 'text-xs')}>{service.name}</span>
         <SampleBadge show={service.ornekIsletme} />
         <span className={'flex items-center gap-1 sm:text-xs text-th-fg-sub min-w-0 ' + (nearby ? 'text-[11px]' : 'text-[10px]')}><MciMapMarker className={(nearby ? 'size-3' : 'size-2.5') + ' shrink-0 text-[#8A8A8A] sm:size-3'} aria-hidden /><span className="truncate">{service.district || '—'}</span></span>
-        <span className="flex items-center justify-between gap-2">
+        <span className={'flex items-center justify-between gap-2' + (nearby ? '' : ' lg:flex-wrap')}>
           <Rating service={service} count={nearby} className={instead ? 'sm:hidden' : undefined} />
           {service.distance != null && <span className={'inline-flex shrink-0 items-center gap-0.5 sm:rounded-full sm:bg-[#FFC507]/15 sm:px-2 sm:py-0.5 sm:text-[11px] sm:font-semibold sm:text-th-fg ' + (nearby ? 'rounded-full bg-[#FFC507]/[0.16] px-2 py-0.5 text-[11px] font-bold text-[#8A6A00] dark:text-brand-500' : 'text-[10px] font-medium text-th-fg-sub')}>{nearby && <MciNavigationVariant size={11} className="sm:hidden" aria-hidden />}{distanceText(service.distance, service.byRoad)}</span>}
         </span>
@@ -193,7 +194,7 @@ export function ServiceRow({ title, icon, href, services, nearby, children }: { 
   return (
     <section className={'section-container lg:mb-10 ' + (nearby ? 'mb-4' : 'mb-6')}>
       <Header icon={icon} title={title} href={href}>{children}</Header>
-      <div className={row + spread}>
+      <div className={row + (nearby ? spread : serviceGrid)}>
         {services.map((s) => <ServiceCard key={s.id} service={s} nearby={nearby} />)}
       </div>
     </section>

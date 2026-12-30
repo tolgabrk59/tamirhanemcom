@@ -205,7 +205,7 @@ test('PanelHeader: no h1, no repeated brand in the middle, a back button on sub 
   // The bar is three fixed layers under one lg:hidden header (the titled row of a page paints over the ground, the
   // buttons stay above it): the ground, the left side (brand or Geri), the right side (bell, theme, login).
   assert.match(header, /<header data-panel-header className="lg:hidden">/, 'phone only')
-  assert.match(header, /<div aria-hidden className=\{cn\('fixed top-0 inset-x-0 z-40 h-14 bg-gradient-to-b from-\[#FFD32E\] to-\[#FFC507\]', shadow, TITLED_BAR\)\} \/>/, 'the ground: 56px, 80px under a titled row')
+  assert.match(header, /<div aria-hidden className=\{cn\('fixed top-0 inset-x-0 z-40 h-14', washHome \? 'bg-mobile-brand' : 'bg-gradient-to-b from-\[#FFD32E\] to-\[#FFC507\]', !washHome && shadow, TITLED_BAR\)\} \/>/, 'the wash ground is flat, the other gradients stay')
   // Each class is written out in full: Tailwind only makes the classes it can read in the source, never a joined one.
   for (const [name, end] of [['TITLED_BAR', ':h-\\[88px\\]'], ['TITLED_HIDDEN', ':hidden']])
     assert.match(header, new RegExp("const " + name + " = 'max-lg:\\[body:has\\(\\[data-panel-title\\]\\)_&\\]" + end + "'"), name + ': the titled-row rule, below lg only')
