@@ -15,63 +15,52 @@ export default function YolYardimPage() {
   const [waiting, show] = useState(false)
 
   return (
-    <div className="min-h-screen pt-24 pb-16">
+    // The bottom padding clears the tab bar of the site and what floats above it on the phone.
+    <div className="min-h-screen pt-20 pb-32 lg:pt-28 lg:pb-16">
       {/* Background glow */}
       <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
 
-      {/* Hero Section */}
-      <section className="section-container mb-16">
+      {/* The app's "Yakında Aktif" window as the page: the tile, the name, the pill, its sentence and the action, in
+          that order, so the action is on the first screen of a phone. */}
+      <section className="section-container">
         <AnimatedSection>
-          <div className="text-center mb-12">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-500/10 border border-brand-500/20 mb-6">
-              <MciTowTruck aria-hidden className="w-4 h-4 text-th-fg icon-accent" />
-              <span className="text-sm font-semibold text-brand-500">Yol Yardım</span>
-            </div>
-            <h1 className="text-4xl md:text-5xl font-display font-extrabold mb-4">
-              Yol <span className="text-gold">Yardım</span>
-            </h1>
-            <p className="text-th-fg-sub text-lg max-w-2xl mx-auto">
-              Aracınız yolda kaldığında çekici ve yol yardım hizmeti veren işletmelere Tamirhanem üzerinden ulaşabilmeniz için hazırlanan hizmet.
-            </p>
-          </div>
-        </AnimatedSection>
-
-        {/* Coming soon */}
-        <AnimatedSection delay={0.1}>
-          <div className="glass-card p-8 md:p-12 text-center">
+          <div className="glass-card mx-auto max-w-md px-6 py-7 text-center md:p-10">
             <div className="mx-auto mb-4 grid size-16 place-items-center rounded-[20px] bg-[#EF4444]/10 text-[#EF4444]">
               <MciTowTruck aria-hidden size={32} />
             </div>
-            <p className="inline-flex items-center gap-1.5 rounded-full bg-[#FFC507]/10 px-3 py-1 text-xs font-bold tracking-wide text-th-fg mb-4">
+            <h1 className="mb-3 text-2xl font-display font-extrabold text-th-fg md:text-3xl">Yol Yardım</h1>
+            <p className="mb-4 inline-flex items-center gap-1.5 rounded-full bg-[#FFC507]/10 px-3 py-1 text-xs font-bold tracking-wide text-th-fg">
               <MciClockOutline aria-hidden size={12} />
               Yakında Aktif
             </p>
-            <h2 className="text-2xl md:text-3xl font-display font-extrabold text-th-fg mb-4">
-              Bu hizmet çok yakında <span className="text-gold">aktif olacak</span>
-            </h2>
-            <p className="text-th-fg-sub text-sm max-w-lg mx-auto mb-8">
-              Açıldığında size haber vermemizi ister misiniz? Bekleme listesine katılın, hizmet açıldığında bildirim gönderelim.
+            <p className="mx-auto mb-6 max-w-xs text-sm text-th-fg-sub">
+              Bu hizmet çok yakında aktif olacak. Açıldığında size haber vermemizi ister misiniz?
             </p>
-            <div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <button
-                type="button"
-                aria-haspopup="dialog"
-                disabled={checking}
-                onClick={() => show(true)}
-                className="btn-gold px-10 py-4 text-sm inline-flex items-center gap-2 disabled:opacity-60"
-              >
-                <MciBellRingOutline aria-hidden className="w-4 h-4" />
-                Açılınca Bana Haber Ver
-              </button>
-              <Link
-                href="/hizmet-sec"
-                className="inline-flex min-h-11 items-center gap-1 px-4 text-sm font-semibold text-th-fg-sub hover:text-th-fg"
-              >
-                Açık hizmetleri gör
-                <MciChevronRight aria-hidden className="w-4 h-4" />
-              </Link>
-            </div>
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              disabled={checking}
+              onClick={() => show(true)}
+              className="btn-gold inline-flex w-full items-center justify-center gap-2 px-6 py-4 text-sm disabled:opacity-60"
+            >
+              <MciBellRingOutline aria-hidden className="w-4 h-4" />
+              Açılınca Bana Haber Ver
+            </button>
+            <Link
+              href="/hizmet-sec"
+              className="mt-2 inline-flex min-h-11 items-center gap-1 px-4 text-sm font-semibold text-th-fg-sub hover:text-th-fg"
+            >
+              Açık hizmetleri gör
+              <MciChevronRight aria-hidden className="w-4 h-4" />
+            </Link>
           </div>
+        </AnimatedSection>
+
+        {/* What the service is, in general words; under the action. */}
+        <AnimatedSection delay={0.1}>
+          <p className="mx-auto mt-6 max-w-md text-center text-sm text-th-fg-sub">
+            Aracınız yolda kaldığında çekici ve yol yardım hizmeti veren işletmelere Tamirhanem üzerinden ulaşabilmeniz için hazırlanan hizmet.
+          </p>
         </AnimatedSection>
       </section>
 

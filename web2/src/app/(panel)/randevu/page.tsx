@@ -1674,12 +1674,24 @@ wash,method,mode,contract,ack,rebook,campaign:requestCampaign,keys:selectedCateg
 // line of the price card on the desktop; only with a chosen campaign and a slot it marks.
 const markNote = wash && chosen && !!appointmentDate && times(appointmentDate).some(t=>dealSlot(appointmentDate,t)) ? slotMarkNote(chosen) : ''
 const barInfo = <>
-    <span aria-hidden className="order-1 mb-2 flex basis-full gap-[5px] lg:hidden">
+    {!discountAction && <span aria-hidden className="order-1 mb-2 flex basis-full gap-[5px] lg:hidden">
       {visibleSteps.map((step, position) => <i key={step.key} className={cn('h-1 flex-1 rounded-sm', position <= index ? 'bg-[#FFC507]' : 'bg-[#EEF0F3] dark:bg-white/10')} />)}
-    </span>
-    <span className={cn('min-w-0 lg:hidden', discountAction ? 'order-2 mb-2 basis-full' : 'order-3 flex-1')}>
-      <span className="block text-[11px] font-bold uppercase tracking-[0.6px] text-th-fg-sub">Adım {index + 1}/{visibleSteps.length}</span>
+    </span>}
+    <span className={cn('min-w-0 lg:hidden', discountAction ? 'order-2 mb-2.5 basis-full' : 'order-3 flex-1')}>
+      {!discountAction && <span className="block text-[11px] font-bold uppercase tracking-[0.6px] text-th-fg-sub">Adım {index + 1}/{visibleSteps.length}</span>}
       {priced && finalPricing ? <>
+        {/* Store app 2.3.0, the bar of the discount sheet: the campaign type as the label, the amount and the struck
+            list price on one line with the saving at its right, the action under it. The app writes the kuruş here. */}
+        {discountAction ? <>
+          <span className="block truncate text-[11.5px] font-medium text-th-fg-sub">{chosen?.campaign_type === 'happy_hours' ? 'Fırsat Saati' : chosen?.campaign_type === 'first_wash' ? 'İlk Yıkama' : chosen?.campaign_type === 'loyalty' || chosen?.campaign_type === 'platform_loyalty' ? 'Müdavim İndirimi' : finalPricing.campaignTitle || chosen?.title}</span>
+          <span className="flex items-center justify-between gap-2">
+            <span className="flex min-w-0 items-baseline gap-x-1.5 whitespace-nowrap">
+              <strong className="text-[19px] font-extrabold leading-6 tracking-tight">{lira(barPayable)}</strong>
+              {barPayable < finalPricing.original && <s className="text-xs text-th-fg-sub">{lira(finalPricing.original)}</s>}
+            </span>
+            {barPayable < finalPricing.original && <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-[#ECFDF5] px-2.5 py-1 text-[11px] font-bold text-[#047857] dark:bg-emerald-500/10 dark:text-emerald-300"><IonSparkles size={11} aria-hidden/>{lira(finalPricing.original - barPayable)} kazanç</span>}
+          </span>
+        </> : <>
         {wash && barPayable < finalPricing.original && !!finalPricing.campaignTitle && <span className="block truncate text-[11.5px] font-semibold text-th-fg-sub">{finalPricing.campaignTitle}</span>}
         <span className="flex flex-wrap items-center gap-x-1.5">
           <strong className={cn('font-extrabold', currentStep === 'form-confirm' ? 'text-[22px] leading-7 tracking-tight' : 'text-sm', barPayable < finalPricing.original && 'text-[#047857] dark:text-emerald-400')}>{formatPrice(barPayable)}</strong>
@@ -1688,7 +1700,9 @@ const barInfo = <>
         {barPayable < finalPricing.original
           ? <span className="inline-flex items-center gap-[3px] whitespace-nowrap rounded-full bg-[#ECFDF5] px-[7px] py-0.5 text-[10px] font-bold text-[#047857] dark:bg-emerald-500/10 dark:text-emerald-300"><IonSparkles size={10} aria-hidden/>{formatPrice(finalPricing.original - barPayable)} kazanç</span>
           : <span className="block truncate text-[11.5px] font-medium text-th-fg-sub">{selectedCategories.length} hizmet • {finalPricing.duration} dk</span>}
-        {wash && chosen && !finalPricing.savings && (!appointmentDate || !appointmentTime) && <span className="block text-[11px] text-th-fg-sub">{barExpected > 0 ? 'Seçilen saate göre uygulanır.' : 'Seçili indirim tarih ve saat seçilince uygulanır.'}</span>}
+        </>}
+        {/* An expected discount (step 3) has no line here: the chosen card says which hours it needs, as on the app. */}
+        {wash && chosen && !finalPricing.savings && !barExpected && (!appointmentDate || !appointmentTime) && <span className="block text-[11px] text-th-fg-sub">Seçili indirim tarih ve saat seçilince uygulanır.</span>}
 {markNote && <span className="flex items-start gap-1 text-[11px] text-th-fg-sub"><IonTimeOutline size={11} className="mt-0.5 shrink-0" aria-hidden />{markNote}</span>}
       </> : <span className="block text-[11.5px] font-medium text-th-fg-sub">{selectedCategories.length ? 'Toplam, servis seçiminde görünecek' : 'Toplam, hizmet seçiminde görünecek'}</span>}
     </span>

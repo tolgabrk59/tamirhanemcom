@@ -464,6 +464,9 @@ const BUBBLE_EDGE = 12
 const BUBBLE_WIDTH = 168
 const BUBBLE_HEIGHT = 48
 const BUBBLE_TOP = 64
+// The default corner, from the bottom of the window. Phone: 51 px above the tab bar (65 px), where the store app
+// (2.3.0) shows the pill, so it stands beside a section title and not on the row under it; from lg the former 96 px.
+const bubbleBottom = () => (window.innerWidth < 1024 ? 116 : 96)
 const ARROW_STEP = 24
 type Side = 'left' | 'right'
 /** x is from the left edge of the window; side is set once the pill sticks to an edge. */
@@ -478,7 +481,7 @@ const bubbleAt = (box: Box, x: number, y: number, side?: Side): BubblePlace => {
   const { width, height } = bubbleSize(box)
   return { x: side ? edgeX(side, width) : clampX(x, width), y: clampY(y, height), ...(side ? { side } : {}) }
 }
-const corner = (box: Box) => bubbleAt(box, window.innerWidth - bubbleSize(box).width - BUBBLE_EDGE, window.innerHeight - bubbleSize(box).height - 96)
+const corner = (box: Box) => bubbleAt(box, window.innerWidth - bubbleSize(box).width - BUBBLE_EDGE, window.innerHeight - bubbleSize(box).height - bubbleBottom())
 const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
 
 /** Floating gift-wash bubble (customers only). Closing it hides it until the numbers change. */
@@ -488,7 +491,7 @@ export function LoyaltyBubble({ loyalty, userId }: { loyalty: Loyalty; userId: n
   const bubble = loyaltyBubble(loyalty)
   const [hidden, setHidden] = useState(true)
   const [open, setOpen] = useState(false)
-  // null: the default corner (right-3 bottom-24); once moved, the pixel place.
+  // null: the default corner (right-3; bottom 116 px on the phone, 96 px from lg); once moved, the pixel place.
   const [place, setPlace] = useState<BubblePlace | null>(null)
   const box = useRef<HTMLDivElement>(null)
   const press = useRef({ id: -1, x: 0, y: 0, from: null as BubblePlace | null, last: null as BubblePlace | null, moved: false })
@@ -582,7 +585,7 @@ export function LoyaltyBubble({ loyalty, userId }: { loyalty: Loyalty; userId: n
     <>
       {!hidden && (
         <div ref={box} data-loyalty-bubble
-          className={'fixed z-40 flex items-center rounded-full border-2 border-[#FFB800] bg-white shadow-lg text-[#5A5A5A]' + (place ? '' : ' right-3 bottom-24')}
+          className={'fixed z-40 flex items-center rounded-full border-2 border-[#FFB800] bg-white shadow-lg text-[#5A5A5A]' + (place ? '' : ' right-3 bottom-[116px] lg:bottom-24')}
           style={place ? { left: place.x, top: place.y } : undefined}>
           <button type="button" onClick={() => { if (!swallowed.current) setOpen(true) }} onKeyDown={onKeyDown}
             onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd}

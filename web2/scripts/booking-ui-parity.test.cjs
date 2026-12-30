@@ -77,7 +77,12 @@ test('M-01 the chosen discount card shows the expected price before a day is cho
   // The bar of the discount step alone shows the same expectation, says so, and its action names the discount; the
   // other steps, the summary and the request keep the real amount.
   assert.match(page, /const barExpected = currentStep === 'form-provider' \? expectedSavings : 0\n\s+const barPayable = Math\.round\(\(payable - barExpected\) \* 100\) \/ 100/)
-  assert.match(page, /\{barExpected > 0 \? 'Seçilen saate göre uygulanır\.' : 'Seçili indirim tarih ve saat seçilince uygulanır\.'\}/)
+  // As on the app that bar is one price line: the campaign type, the amount with the kuruş and the saving. The hours
+  // an expected discount needs are said by the chosen card, so the bar has no line for it.
+  assert.match(page, /\{discountAction \? <>\s*<span[^>]*>\{chosen\?\.campaign_type === 'happy_hours' \? 'Fırsat Saati' : chosen\?\.campaign_type === 'first_wash' \? 'İlk Yıkama' : [^\n]*'Müdavim İndirimi' : [^\n]*\}<\/span>/)
+  assert.match(page, /\{lira\(barPayable\)\}<\/strong>[\s\S]{0,160}\{lira\(finalPricing\.original\)\}<\/s>[\s\S]{0,420}\{lira\(finalPricing\.original - barPayable\)\} kazanç<\/span>/)
+  assert.match(page, /&& !barExpected && \(!appointmentDate \|\| !appointmentTime\) && <span className="block text-\[11px\] text-th-fg-sub">Seçili indirim tarih ve saat seçilince uygulanır\.<\/span>\}/)
+  assert.ok(!page.includes('Seçilen saate göre uygulanır'))
   assert.match(page, /const discountAction = wash && currentStep === 'form-provider' && !!chosen && \(!!finalPricing\?\.savings \|\| expectedSavings > 0\)/)
   assert.match(page, /\{discountAction \? 'Bu indirimle devam et' : 'Devam Et'\}/)
   assert.equal(page.split(/\bexpectedSavings\b/).length - 1, 6, 'the definition, the card (amount, note), the step 3 bar (comment, amount) and its action; not the summary or the request')
