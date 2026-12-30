@@ -156,7 +156,7 @@ module.exports=async function runProviders(browser,origin,width,state){
   // bar's is the last visible one, and it is told by its bar before it is pressed.
   const back=async()=>{
     const target=page.getByRole('main').getByRole('button',{name:'Geri',exact:true}).filter({visible:true}).last()
-    assert.ok(await target.evaluate(el=>/Devam Et|Randevu Oluştur/.test(el.parentElement.textContent)), 'the Geri of the action bar, not the one of the title row')
+    assert.ok(await target.evaluate(el=>/Devam Et|Bu indirimle devam et|Randevu Oluştur/.test(el.parentElement.textContent)), 'the Geri of the action bar, not the one of the title row')
     await target.click()
   }
   const start=async (mode,url='?hizmet=dis_yikama%2Cmotor_yikama')=>{
@@ -173,7 +173,7 @@ module.exports=async function runProviders(browser,origin,width,state){
         await btn('Devam Et').click()
         const date=page.locator('input[type="date"]').first()
         await date.fill(new Date(Date.parse(await date.getAttribute('min'))+86400000).toISOString().slice(0,10))
-        await page.getByRole('button',{name:'11:00',exact:true}).click()
+        await page.getByRole('button',{name:/^11:00(, indirimli saat)?$/}).click()
         await btn('Devam Et').click()
         await page.getByText('Telafi randevusu',{exact:true}).waitFor()
       }
@@ -260,11 +260,12 @@ module.exports=async function runProviders(browser,origin,width,state){
     await pause(380)
     await page.screenshot({path:out+'/prices-'+width+'.png'})
     assert.ok(await providers.evaluate(el=>el.scrollWidth<=el.clientWidth+1))
-    await btn('Devam Et').click()
+    // A discount is chosen (33): the step's action names it, before a day too (randevu/page.tsx BAR_NEXT).
+    await btn('Bu indirimle devam et').click()
     const date=page.locator('input[type="date"]').first()
     const tomorrow=new Date(Date.parse(await date.getAttribute('min'))+86400000).toISOString().slice(0,10)
     await date.fill(tomorrow)
-    await page.getByRole('button',{name:'11:00',exact:true}).click()
+    await page.getByRole('button',{name:/^11:00(, indirimli saat)?$/}).click()
     await btn('Devam Et').click()
     await page.getByRole('heading',{name:'Randevu Onayı'}).waitFor()
     const detail=page.getByText('Fiyat Detayı',{exact:true}).filter({visible:true}).first()
@@ -382,8 +383,10 @@ module.exports=async function runProviders(browser,origin,width,state){
     assert.equal(await providers.count(),0)
     assert.equal(await btn('Devam Et').isDisabled(),true)
     assert.doesNotMatch(await page.getByRole('main').innerText(),/303 ₺|203 ₺/)
-    await start('timeout')
+    // The point shared once is kept across pages (lib/devicePermissions th-location-point, useBookingLocation "used at
+    // once"; given above on "En Yakın"), so the list asks for the roads as it opens, before "En Yakın" is pressed here.
     const before=routeCalls
+    await start('timeout')
     await btn('En Yakın').click()
     await waitFirst('Kıyı')
     await card('Kıyı').getByText('≈ 111 m',{exact:true}).waitFor()

@@ -29,6 +29,7 @@ const PAGES: Array<[string, Freq, number]> = [
   ['/oto-yikama', 'weekly', 0.6],
   ['/oto-kiralama', 'weekly', 0.6],
   ['/oto-sigorta', 'weekly', 0.6],
+  ['/yol-yardim', 'weekly', 0.6],
   ['/ai/ariza-tespit', 'monthly', 0.6],
   ['/ai/sohbet', 'monthly', 0.6],
   ['/arac', 'weekly', 0.6],

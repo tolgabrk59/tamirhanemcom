@@ -224,7 +224,8 @@ test('CampaignList: no feed until the type is read; the feed lists every campaig
   assert.ok(feedStart > feed && list.indexOf('useCampaigns(') > feedStart, 'no campaign request is mounted before the gates')
   assert.ok(list.includes("useCampaigns('/api/campaigns?tip='+type)"), 'the feed still asks for its own type')
   assert.ok(!/\bwashOpen=\{/.test(list), 'the feed gets no wash flag prop')
-  assert.ok(!/\bvisible\b/.test(list), 'no gated list exists')
+  // (?<!-): the phone chip row's "overflow-visible" class is not a gated list.
+  assert.ok(!/(?<!-)\bvisible\b/.test(list), 'no gated list exists')
   const shownExpr = list.match(/const shown = ([^\n]+)/)[1]
   const shown = (campaigns, chip) => evalTS('return ' + shownExpr, ['campaigns', 'chip', 'sortCampaigns'])(campaigns, chip, rules.sortCampaigns)
   const washShop = { id: 9, name: 'Deniz Oto', categories: [3142] }

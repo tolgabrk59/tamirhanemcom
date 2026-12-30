@@ -25,6 +25,10 @@ const imageUrl = (image: any): string | null => {
   const url = typeof image === 'string' ? image : image?.url || image?.data?.attributes?.url
   return typeof url === 'string' && url ? (url.startsWith('http') ? url : host + url) : null
 }
+const slideLink = (row: Row): string => {
+  const link = [row.url, row.link, row.Url, row.Link].find(v => typeof v === 'string' && v.trim())
+  return link ? link.trim() : ''
+}
 const num = (v: unknown) => (v != null && Number.isFinite(Number(v)) ? Number(v) : undefined)
 
 function serviceOut(s: Row) {
@@ -116,7 +120,9 @@ function shape(kind: string, raw: any): unknown {
     case 'slides':
       return list(raw).map(flat).filter((row):row is Row=>!!row && Number.isSafeInteger(row.id) && row.id>0)
         .map(row=>({id:row.id,title:String(row.Title||''),subtitle:String(row.SubTitle||''),description:String(row.Description||row.SubTitle||''),
-          badge:String(row.Badge||'Özel Kampanya'),image:imageUrl(row.SlideImage)}))
+          badge:String(row.Badge||'Özel Kampanya'),image:imageUrl(row.SlideImage),
+          // The slide's own link, only when the record carries one (the home carousel checks it before use).
+          ...(slideLink(row) ? {url:slideLink(row)} : {})}))
     case 'services':
       return list(raw).map((s) => serviceOut(flat(s) as Row))
     case 'directory':

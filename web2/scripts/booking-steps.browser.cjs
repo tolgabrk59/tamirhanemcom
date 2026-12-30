@@ -63,8 +63,11 @@ async function run(browser, origin, width, {USER, JWT, SHOP, DATE, CATEGORIES}) 
   const namesBusiness = name=>width>=1024?summary().getByText(name,{exact:true}):page.getByText(new RegExp('^'+escape(name)+' · '))
   const shot = name=>page.screenshot({path:`${out}/${width}-${name}.png`})
   const heading = label=>page.getByRole('heading',{name:({'Tarih/Saat':'Tarih ve Saat',Onay:'Randevu Onayı'})[label]||label,exact:true})
+  // The provider step's action names an applied discount ("Bu indirimle devam et", randevu/page.tsx BAR_NEXT); every
+  // other step, and the provider step without a discount, says "Devam Et".
+  const proceed = ()=>page.getByRole('main').getByRole('button',{name:/^(Devam Et|Bu indirimle devam et)$/})
   const advance = async label=>{
-    await button('Devam Et').click()
+    await proceed().click()
     await heading(label).waitFor()
   }
   const check = async (labels, index)=>{
@@ -92,16 +95,17 @@ async function run(browser, origin, width, {USER, JWT, SHOP, DATE, CATEGORIES}) 
   // instead: the bar's is the last visible one, and it is told by its bar before it is pressed.
   const back = async ()=>{
     const target=page.getByRole('main').getByRole('button',{name:'Geri',exact:true}).filter({visible:true}).last()
-    assert.ok(await target.evaluate(node=>/Devam Et|Randevu Oluştur/.test(node.parentElement.textContent)),'the Geri of the action bar, not the one of the title row')
+    assert.ok(await target.evaluate(node=>/Devam Et|Bu indirimle devam et|Randevu Oluştur/.test(node.parentElement.textContent)),'the Geri of the action bar, not the one of the title row')
     await target.click()
   }
   const guestUrl = `${origin}/randevu?serviceId=${SHOP.id}&tip=car_wash&hizmet=dis_yikama&campaign=31&date=${DATE}&time=11:00`
   // F3/F4: the service page's slot link with a new vehicle. Returns at the provider step with the linked business listed.
   const link = (query='')=>`${origin}/randevu?serviceId=${SHOP.id}&tip=car_wash${query}`
-  // B10: the hours are chips (buttons named by their time, "11:00, kapalı" when closed); the chosen one is pressed.
-  const chip = time=>page.getByRole('button',{name:time,exact:true})
-  const timeChips = ()=>page.getByRole('button',{name:/^\d\d:\d\d$/})
-  const chosenChip = ()=>page.locator('button[aria-pressed="true"]').filter({hasText:/^\d\d:\d\d$/})
+  // B10: the hours are chips (buttons named by their time, "11:00, kapalı" when closed, "11:00, indirimli saat" when the
+  // chosen campaign is valid for the slot); the chosen one is pressed.
+  const chip = time=>page.getByRole('button',{name:new RegExp('^'+time+'(, indirimli saat)?$')})
+  const timeChips = ()=>page.getByRole('button',{name:/^\d\d:\d\d(, indirimli saat)?$/})
+  const chosenChip = ()=>page.getByRole('button',{name:/^\d\d:\d\d(, indirimli saat)?$/,pressed:true})
   // B5: a wash service is a card inside the "Hizmetler" group; B6: a linked business shows as a summary until "Değiştir".
   const serviceCard = name=>page.getByRole('group',{name:'Hizmetler',exact:true}).getByRole('button',{name:new RegExp('^'+name)})
   const openProviders = async()=>{ const change=button('Değiştir'); if(await change.count())await change.click() }

@@ -488,6 +488,14 @@ module.exports.runLocal = async function runLocal(probe) {
       const origin = await listen(web)
       // The bank's 303 leads an https frame to the loopback: Chrome's local network check is off for the fixture only.
       browser = await chromium.launch({ channel: 'chrome', args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1', '--disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests'] })
+      // The first-visit "Bildirim ve konum izinleri" window (PermissionModal, lib/devicePermissions promptKey) covers the
+      // page and takes the clicks; no probe of this driver measures it, so every context starts with it already seen.
+      const newContext = browser.newContext.bind(browser)
+      browser.newContext = async options => {
+        const context = await newContext(options)
+        await context.addInitScript(() => { try { localStorage.setItem('th-permission-prompt-seen', '1') } catch { /* about:blank */ } })
+        return context
+      }
       for (const width of process.env.PROBE_WIDTH ? [Number(process.env.PROBE_WIDTH)] : [390, 820, 1366]) await probe(browser, origin, width, {USER,JWT,SHOP,DATE,CATEGORIES})
       assert.deepEqual(remote, [], 'no server request left the loopback')
     } finally {

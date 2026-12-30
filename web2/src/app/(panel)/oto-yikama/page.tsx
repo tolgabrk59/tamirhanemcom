@@ -19,6 +19,7 @@ import { ConnectionError, GuestBanner, HomeSearch, LiveAppointment, LoyaltyBubbl
 import { Categories, DiscountedWashes, Favorites, Reviews, ServiceRow, Tips } from './HomeFeed'
 import FlashStories from './FlashStories'
 import HomeOffers from './HomeOffers'
+import HomeSlides from './HomeSlides'
 import ChargingStations from './ChargingStations'
 import PanelPage from '@/components/panel/PanelPage'
 import { Loader } from '@/components/shared/Loader'
@@ -29,6 +30,7 @@ type Feed = {
   categories: { id: number; name: string; icon: string | null }[]
   rounds: RoundData[]
   favorites: HomeService[]
+  slides: unknown[]
 }
 
 export default function OtoYikamaPage() {
@@ -68,15 +70,17 @@ function WashHome({ account, signedIn }: {
     const soft = <T,>(path: string, fallback: T): Promise<T> => api(path).then((r) => (r.data ?? fallback) as T).catch(() => fallback)
     setRetrying(true)
     try {
-      const [services, discounted, categories, rounds, favorites] = await Promise.all([
+      const [services, discounted, categories, rounds, favorites, slides] = await Promise.all([
         api('/api/home?kind=services').then((r) => (r.data || []) as HomeService[]),
         soft<Discounted[]>('/api/home?kind=discounted', []),
         soft<Feed['categories']>('/api/home?kind=categories', []),
         soft<RoundData[]>('/api/home?kind=rounds', []),
         account ? soft<HomeService[]>('/api/home?kind=favorites', []) : Promise.resolve([] as HomeService[]),
+        // Read with the feed, so the pictures are in the first paint of the sections and push nothing down later.
+        soft<unknown[]>('/api/home?kind=slides', []),
       ])
       if (mine !== generation.current) return
-      setFeed({ services, discounted, categories, rounds, favorites })
+      setFeed({ services, discounted, categories, rounds, favorites, slides })
       setError(null)
       setFailures(0)
     } catch (e) {
@@ -211,6 +215,7 @@ function WashHome({ account, signedIn }: {
           <HomeTutorial accountId={customerId}/>
           {account && <LiveAppointment key={account.id} userId={account.id} />}
           {signedIn && <WeatherCard />}
+          <HomeSlides slides={feed.slides} />
           <HomeOffers />
           <RegionAlert userId={customerId}/>
           <FlashStories rounds={feed.rounds} ctx={ctx} />

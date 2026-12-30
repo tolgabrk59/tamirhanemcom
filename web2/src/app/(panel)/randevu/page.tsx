@@ -663,10 +663,11 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
   const automatic = wash && campaignsAllowed && !hediye && !incoming && selectedServicePricing
     ? bestWashOffer(applicable, offerItems(selectedServicePricing), vehicleBodyType).best : undefined
   const chosen = !campaignsAllowed ? undefined : campaign === null ? automatic : applicable.find(c => c.id === campaign)
-  // The chosen campaign became disabled for the selection: back to the automatic one.
+  // The chosen campaign became disabled for the selection: back to the automatic one. "İndirimsiz" (0) is a choice of
+  // its own, not a campaign of the list: it stays.
   const applicableIds = applicable.map(c => c.id).join()
   useEffect(() => {
-    if (campaignsAllowed && !incoming && campaign !== null && !applicableIds.split(',').includes(String(campaign))) choose(null)
+    if (campaignsAllowed && !incoming && campaign !== null && campaign !== 0 && !applicableIds.split(',').includes(String(campaign))) choose(null)
   }, [campaign, applicableIds, campaignsAllowed, incoming])
   // Gift-wash entry (CarWashAppointment fromGiftWash): only eligible businesses are listed and the gift is auto-applied.
   useEffect(() => {
@@ -688,12 +689,17 @@ const [confirmAction, askConfirm] = useState<'clear' | 'exit' | null>(null)
   }, [selectedServicePricing, selectedServiceDiscount,wash,chosen,vehicleBodyType,appointmentDate,appointmentTime])
   // Store app 2.3.0 discount sheet (Adım 3/5): the business picture with its name, "Seçtiğin hizmet / Normal fiyat",
   // then the cards; the chosen card carries "Ödeyeceğin" from the same finalPricing the price bar shows.
+  // Before a day and a time are chosen the card shows what the chosen discount brings for this selection, as the app
+  // does (510,00 ₺ / 600,00 ₺ / −90,00 ₺), through the same rule that picks the suggested discount. View only: the
+  // price bar, the summary and the request keep finalPricing, which needs the day and the time.
+  const expectedSavings = wash && chosen && selectedServicePricing && finalPricing && !finalPricing.savings && (!appointmentDate || !appointmentTime)
+    ? bestWashOffer([chosen], offerItems(selectedServicePricing), vehicleBodyType).savings : 0
   const campaignPicker = campaignsAllowed && !incoming && (applicable.length > 0 || atBusiness.length > 0) && (
     <PriceOptions offers={atBusiness} applicable={applicable} status={washStatus} selected={chosen?.id || 0}
       automatic={automatic?.id} choose={choose} pending={!!firstWashPending} rewards={rewardCheck?.count}
       labels={SERVICE_LABELS} included={activeCategories}
-      pay={finalPricing ? { original: finalPricing.original, payable: finalPricing.discounted,
-        note: chosen && !finalPricing.savings && (!appointmentDate || !appointmentTime) ? 'Seçili indirim tarih ve saat seçilince uygulanır.' : '' } : undefined}
+      pay={finalPricing ? { original: finalPricing.original, payable: Math.round((finalPricing.discounted - expectedSavings) * 100) / 100,
+        note: chosen && !expectedSavings && !finalPricing.savings && (!appointmentDate || !appointmentTime) ? 'Seçili indirim tarih ve saat seçilince uygulanır.' : '' } : undefined}
       head={selectedServiceData && finalPricing ? <>
         <div className="relative h-28 overflow-hidden rounded-[20px] bg-slate-700 lg:h-32">
           {selectedServiceData.pic && <Image src={selectedServiceData.pic} alt="" fill unoptimized className="object-cover" />}
@@ -1657,6 +1663,13 @@ wash,method,mode,contract,ack,rebook,campaign:requestCampaign,keys:selectedCateg
     <RightOption right={availableRight} free={!!rightHere?.free} amount={finalPricing.original} business={selectedService}/> : null
   // On the phone the price stands in the action bar of every step and the breakdown inside the last one, as on mobile.
   const payable = finalPricing ? confirmedPayable ?? finalPricing.discounted : 0
+  // The discount step (Adım 3/5) before a day is chosen: the bar shows what the chosen card shows (expectedSavings), as
+  // on the app; every other step keeps the real amount, which needs the day and the time.
+  const barExpected = currentStep === 'form-provider' ? expectedSavings : 0
+  const barPayable = Math.round((payable - barExpected) * 100) / 100
+  // Store app 2.3.0 discount sheet: with a discount applied the step's action names it. The long name takes the row
+  // on the phone, so the price stands on its own line above it, as on the app.
+  const discountAction = wash && currentStep === 'form-provider' && !!chosen && (!!finalPricing?.savings || expectedSavings > 0)
 // The explanation of the marked slots: under the price on the phone (after the "kazanç" chip) and under the discount
 // line of the price card on the desktop; only with a chosen campaign and a slot it marks.
 const markNote = wash && chosen && !!appointmentDate && times(appointmentDate).some(t=>dealSlot(appointmentDate,t)) ? slotMarkNote(chosen) : ''
@@ -1664,18 +1677,18 @@ const barInfo = <>
     <span aria-hidden className="order-1 mb-2 flex basis-full gap-[5px] lg:hidden">
       {visibleSteps.map((step, position) => <i key={step.key} className={cn('h-1 flex-1 rounded-sm', position <= index ? 'bg-[#FFC507]' : 'bg-[#EEF0F3] dark:bg-white/10')} />)}
     </span>
-    <span className="order-3 min-w-0 flex-1 lg:hidden">
+    <span className={cn('min-w-0 lg:hidden', discountAction ? 'order-2 mb-2 basis-full' : 'order-3 flex-1')}>
       <span className="block text-[11px] font-bold uppercase tracking-[0.6px] text-th-fg-sub">Adım {index + 1}/{visibleSteps.length}</span>
       {priced && finalPricing ? <>
-        {wash && payable < finalPricing.original && !!finalPricing.campaignTitle && <span className="block truncate text-[11.5px] font-semibold text-th-fg-sub">{finalPricing.campaignTitle}</span>}
+        {wash && barPayable < finalPricing.original && !!finalPricing.campaignTitle && <span className="block truncate text-[11.5px] font-semibold text-th-fg-sub">{finalPricing.campaignTitle}</span>}
         <span className="flex flex-wrap items-center gap-x-1.5">
-          <strong className={cn('font-extrabold', currentStep === 'form-confirm' ? 'text-[22px] leading-7 tracking-tight' : 'text-sm', payable < finalPricing.original && 'text-[#047857] dark:text-emerald-400')}>{formatPrice(payable)}</strong>
-          {payable < finalPricing.original && <s className="text-xs text-th-fg-sub">{formatPrice(finalPricing.original)}</s>}
+          <strong className={cn('font-extrabold', currentStep === 'form-confirm' ? 'text-[22px] leading-7 tracking-tight' : 'text-sm', barPayable < finalPricing.original && 'text-[#047857] dark:text-emerald-400')}>{formatPrice(barPayable)}</strong>
+          {barPayable < finalPricing.original && <s className="text-xs text-th-fg-sub">{formatPrice(finalPricing.original)}</s>}
         </span>
-        {payable < finalPricing.original
-          ? <span className="inline-flex items-center gap-[3px] whitespace-nowrap rounded-full bg-[#ECFDF5] px-[7px] py-0.5 text-[10px] font-bold text-[#047857] dark:bg-emerald-500/10 dark:text-emerald-300"><IonSparkles size={10} aria-hidden/>{formatPrice(finalPricing.original - payable)} kazanç</span>
+        {barPayable < finalPricing.original
+          ? <span className="inline-flex items-center gap-[3px] whitespace-nowrap rounded-full bg-[#ECFDF5] px-[7px] py-0.5 text-[10px] font-bold text-[#047857] dark:bg-emerald-500/10 dark:text-emerald-300"><IonSparkles size={10} aria-hidden/>{formatPrice(finalPricing.original - barPayable)} kazanç</span>
           : <span className="block truncate text-[11.5px] font-medium text-th-fg-sub">{selectedCategories.length} hizmet • {finalPricing.duration} dk</span>}
-        {wash && chosen && !finalPricing.savings && (!appointmentDate || !appointmentTime) && <span className="block text-[11px] text-th-fg-sub">Seçili indirim tarih ve saat seçilince uygulanır.</span>}
+        {wash && chosen && !finalPricing.savings && (!appointmentDate || !appointmentTime) && <span className="block text-[11px] text-th-fg-sub">{barExpected > 0 ? 'Seçilen saate göre uygulanır.' : 'Seçili indirim tarih ve saat seçilince uygulanır.'}</span>}
 {markNote && <span className="flex items-start gap-1 text-[11px] text-th-fg-sub"><IonTimeOutline size={11} className="mt-0.5 shrink-0" aria-hidden />{markNote}</span>}
       </> : <span className="block text-[11.5px] font-medium text-th-fg-sub">{selectedCategories.length ? 'Toplam, servis seçiminde görünecek' : 'Toplam, hizmet seçiminde görünecek'}</span>}
     </span>
@@ -2473,10 +2486,9 @@ const barInfo = <>
                   <button
                     onClick={() => goToStep(index + 1)}
                     disabled={!next?.reachable}
-                    className={BAR_NEXT}
+                    className={cn(BAR_NEXT, discountAction && 'max-lg:flex-1 max-lg:justify-between')}
                   >
-                    {/* Store app 2.3.0 discount sheet: with a discount applied, the step's action names it. */}
-                    {wash && currentStep === 'form-provider' && !!chosen && !!finalPricing?.savings ? 'Bu indirimle devam et' : 'Devam Et'}
+                    {discountAction ? 'Bu indirimle devam et' : 'Devam Et'}
                     <IonChevronForward className="w-4 h-4 max-lg:hidden" />
                     <span aria-hidden className={BAR_DOT}><IonArrowForward size={16} /></span>
                   </button>

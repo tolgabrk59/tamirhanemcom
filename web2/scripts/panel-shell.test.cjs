@@ -627,7 +627,7 @@ test('gorsel 4: from lg every sub page has the PanelPage title row (44px arrow, 
   }
   for (const file of ['araclar', 'bildirimler', 'teklifler']) assert.match(read(path.join(profile, '(hesap)', file, 'page.tsx')), /<PanelPage variant="list"[^>]*\btitle=/, file + ': one h1, drawn by PanelPage')
   const favorites = read(path.join(profile, 'favoriler', 'FavoritePanel.tsx'))
-  assert.match(favorites, /<Heading id="favorite-title" className=\{dismiss \? 'text-lg font-extrabold tracking-tight sm:text-xl' : cn\('tracking-tight lg:font-display lg:text-3xl lg:font-extrabold', PHONE_H1, PHONE_TITLE\)\}>/, 'favourites: the page title is the phone bar title (20px, #4A4A4A), the window keeps its own')
+  assert.match(favorites, /<Heading id="favorite-title" className=\{dismiss \? 'text-lg font-extrabold tracking-tight sm:text-xl' : cn\('tracking-tight lg:font-display lg:text-3xl lg:font-extrabold', PHONE_H1, PHONE_TITLE, 'max-lg:whitespace-nowrap max-lg:!text-lg max-\[379px\]:!text-\[15px\]'\)\}>/, 'favourites: the page title is the phone bar title (#4A4A4A; one line: 18px, 15px under 380), the window keeps its own')
   assert.match(favorites, /<MciArrowLeft size=\{dismiss \? 24 : 20\} aria-hidden\/>/, 'favourites: the window keeps its arrow')
   const legal = read(srcPath('src/components/legal/LegalDocument.tsx'))
   assert.match(legal, /panel \? 'text-center mt-4 mb-6 lg:mt-0 lg:flex lg:items-center lg:gap-3 lg:text-left' : 'text-center mb-10'/, 'legal text: one row from lg, the public page unchanged')

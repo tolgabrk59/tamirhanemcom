@@ -147,13 +147,15 @@ export function FavoritePanel({ userId, dismiss }: { userId: number; dismiss?: (
       <button aria-label="Geri" className={'size-11 shrink-0 place-items-center rounded-full hover:bg-black/5 ' + (dismiss ? 'grid' : 'hidden lg:grid')}
         onClick={()=>dismiss ? dismiss() : goBack()}><MciArrowLeft size={dismiss ? 24 : 20} aria-hidden/></button>
       <div className={cn('min-w-0 flex-1', !dismiss && PHONE_TITLE_BLOCK)}>
-        {/* Phone: one line as in the app, centred on the screen. 18px (16px under 380) leaves the right end of the title
-            column to Yenile: the title is about 176px of the 270px column at 390, 157px of 240px at 360. */}
-        <Heading id="favorite-title" className={dismiss ? 'text-lg font-extrabold tracking-tight sm:text-xl' : cn('tracking-tight lg:font-display lg:text-3xl lg:font-extrabold', PHONE_H1, PHONE_TITLE, 'max-lg:whitespace-nowrap max-lg:!text-lg max-[379px]:!text-base')}>{title}</Heading>
+        {/* Phone: one line as in the app, centred on the screen. 18px (15px under 380) leaves the right end of the title
+            column to Yenile: the title is about 176px of the 270px column at 390, 145px of 240px at 360, where the
+            32px disc then stands 15px from it (16px and a 36px disc left 7px: the two read as one). */}
+        <Heading id="favorite-title" className={dismiss ? 'text-lg font-extrabold tracking-tight sm:text-xl' : cn('tracking-tight lg:font-display lg:text-3xl lg:font-extrabold', PHONE_H1, PHONE_TITLE, 'max-lg:whitespace-nowrap max-lg:!text-lg max-[379px]:!text-[15px]')}>{title}</Heading>
         <p className={dismiss ? 'text-xs lg:text-sm' : cn('text-sm lg:text-base lg:text-th-fg-sub', PHONE_SUB, PHONE_TITLE)}>{loading || mode === undefined ? <Loader size="small" label="Yükleniyor..." /> : items.length+(wash?' oto yıkama':' servis')}</p>
       </div>
-      {/* Phone: in the title row, at the right end of the title column (the bell keeps the bar's last 44px); a 36px disc with a 44px touch. */}
-      <button className={'grid size-11 place-items-center rounded-full hover:bg-black/5' + (dismiss ? '' : ' max-lg:relative max-lg:col-start-2 max-lg:row-start-1 max-lg:size-9 max-lg:self-center max-lg:justify-self-end max-lg:border max-lg:border-white/30 max-lg:bg-white/25 max-lg:text-[#4A4A4A] max-lg:before:absolute max-lg:before:-inset-1 max-lg:before:content-[""]')} disabled={busy || loading} aria-label="Favorileri yenile" onClick={reload}>
+      {/* Phone: in the title row, at the right end of the title column (the bell keeps the bar's last 44px); a 36px disc
+          (32px under 380, so it stands clear of the title) with a 44px touch. */}
+      <button className={'grid size-11 place-items-center rounded-full hover:bg-black/5' + (dismiss ? '' : ' max-lg:relative max-lg:col-start-2 max-lg:row-start-1 max-lg:size-9 max-[379px]:size-8 max-lg:self-center max-lg:justify-self-end max-lg:border max-lg:border-white/30 max-lg:bg-white/25 max-lg:text-[#4A4A4A] max-lg:before:absolute max-lg:before:-inset-1 max-[379px]:before:-inset-1.5 max-lg:before:content-[""]')} disabled={busy || loading} aria-label="Favorileri yenile" onClick={reload}>
         <MciRefresh size={22} className={loading?'motion-safe:animate-spin':''}/>
       </button>
     </div>
@@ -189,10 +191,12 @@ export function FavoritePanel({ userId, dismiss }: { userId: number; dismiss?: (
           {permission !== 'ready' && permission !== 'checking' && <button className="flex min-h-11 lg:min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-th-overlay/5 p-2 text-xs font-semibold text-th-fg max-lg:justify-start max-lg:border max-lg:border-[#FFC507]/40 max-lg:bg-mobile-icon max-lg:px-3 max-lg:text-[13px] dark:max-lg:bg-brand-500/10 lg:text-sm"
             disabled={permission==='waiting'} onClick={()=>void locate(true)}><MciCrosshairsGps aria-hidden size={16} className="shrink-0 text-[#B78900] lg:text-th-fg"/>
             {permission==='waiting'?'Konum alınıyor…':permission==='failed'?'Konum alınamadı. Tekrar dene':'Mesafeleri görmek için konumu aç'}<MciChevronRight aria-hidden size={18} className="ml-auto text-[#B78900] lg:hidden"/></button>}
-          {/* Phone: one row that scrolls sideways, as the app's; a narrow screen no longer drops the last chip to a second row. */}
-          <div className="flex flex-wrap gap-1.5 max-lg:flex-nowrap max-lg:overflow-x-auto max-lg:[scrollbar-width:none]" role="group" aria-label="Sıralama">
+          {/* Phone: one row that scrolls sideways, as the app's; a narrow screen no longer drops the last chip to a second row.
+              Under 380 the chips are 4px narrower each and 2px closer: the three take about 319px of the 328px row at 360,
+              as in the app, where 12px sides and 6px gaps (335px) cut "En uygun" at the right edge. */}
+          <div className="flex flex-wrap gap-1.5 max-[379px]:gap-1 max-lg:flex-nowrap max-lg:overflow-x-auto max-lg:[scrollbar-width:none]" role="group" aria-label="Sıralama">
             {sorts.map(([key,label,Icon])=><button key={key} aria-pressed={sort===key} onClick={()=>order(key)}
-              className={'flex min-h-11 lg:min-h-12 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-3 text-[11.5px] lg:text-sm font-semibold '+(sort===key?'border-amber-400 bg-[#FFC507] text-slate-900 max-lg:border-transparent max-lg:bg-gradient-to-br max-lg:from-[#FFD32E] max-lg:to-[#FFC507] max-lg:font-bold':'border-th-border/20 max-lg:bg-white dark:max-lg:bg-th-bg')}>
+              className={'flex min-h-11 lg:min-h-12 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-3 max-[379px]:px-2.5 text-[11.5px] lg:text-sm font-semibold '+(sort===key?'border-amber-400 bg-[#FFC507] text-slate-900 max-lg:border-transparent max-lg:bg-gradient-to-br max-lg:from-[#FFD32E] max-lg:to-[#FFC507] max-lg:font-bold':'border-th-border/20 max-lg:bg-white dark:max-lg:bg-th-bg')}>
               <Icon aria-hidden size={13} className={'shrink-0 '+(sort===key?'':'text-th-fg-muted lg:hidden')}/>{label}</button>)}
           </div>
           {!items.length && <div className="py-8 text-center"><MciMagnifyClose aria-hidden size={64} className="mx-auto mb-3 text-th-fg-muted lg:hidden"/><h3 className="font-bold">Arama Sonucu Bulunamadı</h3>

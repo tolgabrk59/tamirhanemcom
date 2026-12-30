@@ -237,7 +237,7 @@ module.exports=async function runDiscounts(browser,origin,width,state){
     await date.waitFor()
     const tomorrow=new Date(Date.parse(await date.getAttribute('min'))+86400000).toISOString().slice(0,10)
     await date.fill(tomorrow)
-    await page.getByRole('button',{name:'11:00',exact:true}).click()
+    await page.getByRole('button',{name:/^11:00(, indirimli saat)?$/}).click()
     await btn('Devam Et').click()
   // The price summary of the last step: the desktop's sticky aside and, since 5702afb, the card inside the step (the
   // phone's; from lg both are drawn, the step's card first in the document). "Fiyat Detayı" alone now matches two.

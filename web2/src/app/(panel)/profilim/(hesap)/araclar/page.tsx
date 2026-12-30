@@ -37,6 +37,8 @@ interface Vehicle {
   fuelType: string
   package: string
   lastMaintenanceMileage: number
+  /** A value is saved, 0 too: the app shows that as "0 km" and an empty field as "-". */
+  lastMaintenanceKnown: boolean
   inspectionDate: string
   countryCode: string
   isForeign: boolean
@@ -449,6 +451,7 @@ function Garage({ user }: { user: ThUser }) {
           fuelType: normalizeFuelType(String(v.fuelType || '')),
           package: String(v.package || ''),
           lastMaintenanceMileage: Number(v.lastMaintenanceMileage) || 0,
+          lastMaintenanceKnown: v.lastMaintenanceKnown === true || Number(v.lastMaintenanceMileage) > 0,
           inspectionDate: String(v.inspectionDate || ''),
           countryCode: String(v.countryCode || 'TR'),
           isForeign: v.isForeign === true,
@@ -559,7 +562,8 @@ function Garage({ user }: { user: ThUser }) {
       mileage: v.mileage || v.mileage === 0 ? String(v.mileage) : '',
       fuelType: v.fuelType,
       package: v.package,
-      lastMaintenanceMileage: v.lastMaintenanceMileage ? String(v.lastMaintenanceMileage) : '',
+      // A saved 0 stays in the field, so saving another change does not empty it.
+      lastMaintenanceMileage: v.lastMaintenanceKnown ? String(v.lastMaintenanceMileage) : '',
       inspectionDate: v.inspectionDate || today(),
       chassisNumber: v.chassisNumber,
       isForeign: v.countryCode !== 'TR',
@@ -937,7 +941,7 @@ function Garage({ user }: { user: ThUser }) {
                     <div><dt className="sr-only">Kilometre</dt><dd className="flex items-center gap-1.5"><MciSpeedometer aria-hidden className={detailIcon} />{v.mileage ? v.mileage.toLocaleString('tr-TR') : '0'} km</dd></div>
                     <div><dt className="sr-only">Yakıt türü</dt><dd className="flex items-center gap-1.5"><MciGasStation aria-hidden className={detailIcon} />{v.fuelType || '-'}</dd></div>
                     <div><dt className="sr-only">Muayene tarihi</dt><dd className="flex items-center gap-1.5"><MciCalendarCheck aria-hidden className={detailIcon} />{trDate(v.inspectionDate)}</dd></div>
-                    <div><dt className="sr-only">Son bakım km</dt><dd className="flex items-center gap-1.5"><MciWrench aria-hidden className={detailIcon} />{v.lastMaintenanceMileage ? `${v.lastMaintenanceMileage.toLocaleString('tr-TR')} km` : '-'}</dd></div>
+                    <div><dt className="sr-only">Son bakım km</dt><dd className="flex items-center gap-1.5"><MciWrench aria-hidden className={detailIcon} />{v.lastMaintenanceKnown ? `${v.lastMaintenanceMileage.toLocaleString('tr-TR')} km` : '-'}</dd></div>
                     {v.chassisNumber && <div className="col-span-2"><dt className="sr-only">Şase no</dt><dd className="flex items-center gap-1.5 font-mono"><MciBarcode aria-hidden className={detailIcon} />{v.chassisNumber}</dd></div>}
                   </dl>
                   {verification && !v.isVerified && (

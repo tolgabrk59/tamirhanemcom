@@ -61,6 +61,54 @@ test('B7 the price summary says the chosen discount waits for the date (mobile s
   assert.match(summary, /\{wash && chosen && !finalPricing\.savings && \(!appointmentDate \|\| !appointmentTime\) && <p className="text-xs text-th-fg-sub">Seçili indirim tarih ve saat seçilince uygulanır\.<\/p>\}/)
 })
 
+test('M-01 the chosen discount card shows the expected price before a day is chosen (store app 2.3.0: 510,00 ₺ / 600,00 ₺ / −90,00 ₺)', async () => {
+  const hour = { id: 9, title: 'Fırsat Saati', campaign_type: 'happy_hours', discount_type: 'percentage', discount_value: 15,
+    happy_hours_days: WEEK, happy_hours_start: '16:30:00', happy_hours_end: '19:00:00' }
+  const items = [{ serviceKey: 'ic_dis_yikama', serviceName: 'ic-dis-yikama', price: 600, duration: 30 }]
+  // The rule: without a day the price rule gives nothing (the bar, the summary and the request keep that), the
+  // expectation is the selection's own discount; inside the window both agree, outside it the price stays the list price.
+  assert.equal(wash.discount(hour, items, 'otomobil', '', ''), 0)
+  assert.equal(wash.bestWashOffer([hour], items, 'otomobil').savings, 90)
+  assert.equal(wash.discount(hour, items, 'otomobil', '2030-01-15', '17:00'), 90)
+  assert.equal(wash.discount(hour, items, 'otomobil', '2030-01-15', '11:00'), 0)
+  // The page: the expectation exists only while the day or the time is missing, and only the card reads it.
+  assert.match(page, /const expectedSavings = wash && chosen && selectedServicePricing && finalPricing && !finalPricing\.savings && \(!appointmentDate \|\| !appointmentTime\)\n\s+\? bestWashOffer\(\[chosen\], offerItems\(selectedServicePricing\), vehicleBodyType\)\.savings : 0/)
+  assert.match(page, /pay=\{finalPricing \? \{ original: finalPricing\.original, payable: Math\.round\(\(finalPricing\.discounted - expectedSavings\) \* 100\) \/ 100,/)
+  // The bar of the discount step alone shows the same expectation, says so, and its action names the discount; the
+  // other steps, the summary and the request keep the real amount.
+  assert.match(page, /const barExpected = currentStep === 'form-provider' \? expectedSavings : 0\n\s+const barPayable = Math\.round\(\(payable - barExpected\) \* 100\) \/ 100/)
+  assert.match(page, /\{barExpected > 0 \? 'Seçilen saate göre uygulanır\.' : 'Seçili indirim tarih ve saat seçilince uygulanır\.'\}/)
+  assert.match(page, /const discountAction = wash && currentStep === 'form-provider' && !!chosen && \(!!finalPricing\?\.savings \|\| expectedSavings > 0\)/)
+  assert.match(page, /\{discountAction \? 'Bu indirimle devam et' : 'Devam Et'\}/)
+  assert.equal(page.split(/\bexpectedSavings\b/).length - 1, 6, 'the definition, the card (amount, note), the step 3 bar (comment, amount) and its action; not the summary or the request')
+  const request = page.slice(page.indexOf('const requestCampaign'), page.indexOf('function unavailable'))
+  assert.ok(request.length > 0 && !/expectedSavings|barPayable|barExpected/.test(request), 'the request rule does not read the expectation')
+  // The card: the amount to pay, the struck list price, the saving, and the amber line of an hour campaign.
+  const element = tag => ({ children, ...props }) => jsx(tag, { ...props, children })
+  const r = createRenderer({ stubs: {
+    'next/link': { default: element('a') },
+    '@/components/icons': new Proxy({}, { get: (_, name) => name === '__esModule' ? true : () => null }),
+  } })
+  const { PriceOptions } = r.load(appPath('randevu/BookingControls.tsx'))
+  const show = async pay => {
+    r.set(jsx(PriceOptions, { offers: [hour], applicable: [hour], selected: 9, automatic: 9, pending: false, choose() {}, pay }))
+    await r.settle()
+    return r.text(r.find(node => node.type === 'label')[0])
+  }
+  const expected = await show({ original: 600, payable: 510, note: '' })
+  for (const words of ['Randevu tarihini bu aralıktan seçmelisin', 'Ödeyeceğin', '510,00 ₺', '600,00 ₺', '−90,00 ₺']) assert.ok(expected.includes(words), words + ' in: ' + expected)
+  assert.ok(!expected.includes('tarih ve saat seçilince'), 'no waiting note beside a shown discount')
+  // Nothing to expect (the selection is outside the campaign): the list price with the note, no struck price, no saving.
+  const plain = await show({ original: 600, payable: 600, note: 'Seçili indirim tarih ve saat seçilince uygulanır.' })
+  assert.ok(plain.includes('600,00 ₺') && plain.includes('Seçili indirim tarih ve saat seçilince uygulanır.') && !plain.includes('−'), plain)
+})
+
+test('"İndirimsiz" stays chosen: only a campaign that left the usable list goes back to the suggested one', () => {
+  // 0 is never an id of the usable list; without its own exception the choice was undone at once and the request
+  // carried the suggested campaign (booking-steps.browser.cjs "normal": body.campaign must be undefined).
+  assert.match(page, /if \(campaignsAllowed && !incoming && campaign !== null && campaign !== 0 && !applicableIds\.split\(','\)\.includes\(String\(campaign\)\)\) choose\(null\)/)
+})
+
 test('B4 the plate field is labelled like the other fields (mobile AddVehiclePostRegister.tsx:481 "Plaka *" above the input)', () => {
   assert.match(page, /<label className="block text-sm text-th-fg mb-2 font-medium">Plaka \*<input required className="input-dark mt-2 font-normal" value=\{plate\}/)
   assert.ok(!page.includes('<label>Plaka<input'), 'no bare label')

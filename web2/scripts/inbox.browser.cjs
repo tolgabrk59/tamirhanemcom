@@ -531,6 +531,14 @@ async function run(){
     await app.prepare()
     const origin=await listen(server)
     browser=await chromium.launch({channel:'chrome',args:['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']})
+    // The first-visit "Bildirim ve konum izinleri" window (PermissionModal, lib/devicePermissions promptKey) covers the
+    // page and takes the clicks; no probe of this driver measures it, so every context starts with it already seen.
+    const newContext = browser.newContext.bind(browser)
+    browser.newContext = async options => {
+      const context = await newContext(options)
+      await context.addInitScript(() => { try { localStorage.setItem('th-permission-prompt-seen', '1') } catch { /* about:blank */ } })
+      return context
+    }
     console.log('Build',fs.readFileSync('.next/BUILD_ID','utf8'),'Chrome',browser.version(),observe?'baseline':'verify')
     if (process.argv.includes('--compare-cars')) {
       for(const width of [390,1366]) await require('./compare-cars.browser.cjs')(browser,origin,width)

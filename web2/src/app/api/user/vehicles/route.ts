@@ -60,6 +60,8 @@ export async function GET(request: NextRequest) {
         mileage: a.mileage || 0,
         chassisNumber: a.chassisNumber || '',
         lastMaintenanceMileage: a.last_maintenance_mileage || 0,
+        // The number above reads 0 for an empty field too; the app shows a saved 0 as "0 km" and an empty one as "-".
+        lastMaintenanceKnown: a.last_maintenance_mileage != null && a.last_maintenance_mileage !== '',
         inspectionDate: a.inspection_date || '',
         countryCode: a.countryCode || 'TR',
         isForeign: a.isForeign === true,
