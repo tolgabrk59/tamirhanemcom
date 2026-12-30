@@ -142,7 +142,7 @@ test('body: a campaign with a background, with a new image and with the saved im
   assert.deepEqual(w.writes[0].slice(0, 2), ['POST', 'wash-home-campaigns/my-service'])
   subset(w.writes[0][2].data, { ...FIRST, title: 'YILBAŞI', story_background_key: 'bg_1', story_overlay_color: '#5A5A5A', story_font_color: 'white', story_images: undefined })
   assert.deepEqual([w.moves, w.status()], [[['replace', '/isletmem/indirimler']], ''])
-  assert.deepEqual(alert(w), ['Başarılı!', 'Kampanyanız onaya gönderildi. Onaylandıktan sonra yayınlanır.'])
+  assert.deepEqual(alert(w), ['Kampanyanız onaya gönderildi.', 'Onaylandıktan sonra yayınlanır.'])
 
   const image = await open('/isletmem/indirimler/5', { campaigns: [campaign()] })
   const file = new image.File('s.webp')
@@ -178,7 +178,7 @@ test('campaign list: stop, start and delete; a missing campaign and a failed lis
   await w.do(() => w.r.press('Sil'))
   await inAlert(w, 'Sil')
   assert.deepEqual([w.writes[1], w.status()], [['DELETE', 'wash-home-campaigns/my-service/5', undefined], ''])
-  assert.deepEqual(alert(w), ['Başarılı', 'İndirim başarıyla silindi.'])
+  assert.deepEqual(alert(w), ['İndirimler', 'İndirim silindi.'])
   assert.match((await open('/isletmem/indirimler/77', { campaigns: [campaign()] })).r.text(), /İndirim bulunamadı/)
   w.db.fail = /business-campaigns/
   await w.go('/isletmem/fiyatlar')
@@ -203,14 +203,14 @@ test('campaign approval: a draft waits for approval, a published one is shown, a
   for (const card of cards) assert.match(w.r.text(card), /Düzenle/)
   // Starting a draft does not promise that customers see it.
   await w.do(() => w.r.find(node => node.type === 'button' && w.r.text(node).includes('Başlat'))[0].props.onClick())
-  assert.deepEqual(alert(w), ['Aktif Edildi', 'İndirim başarıyla aktifleştirildi. Onaylandıktan sonra müşterileriniz görebilir.'])
+  assert.deepEqual(alert(w), ['Aktif Edildi', 'İndirim onaylandıktan sonra yayınlanır.'])
 
   const fresh = await open('/isletmem/indirimler/yeni')
-  assert.match(fresh.r.text(), /Kampanyanız onaya gönderilir; onaylandıktan sonra müşterilerinize görünür\./)
+  assert.match(fresh.r.text(), /Kampanyanız onaylandıktan sonra yayınlanır\./)
   const draft = await open('/isletmem/indirimler/5', { campaigns: [campaign({ publishedAt: null })] })
-  assert.match(draft.r.text(), /Bu kampanya onay bekliyor\. Değişiklikleriniz kaydedildiğinde kampanya yeniden onaya gönderilir; onaylandıktan sonra yayınlanır\./)
+  assert.match(draft.r.text(), /Bu kampanya onay bekliyor\. Kaydettiğinizde kampanya yeniden onaya gönderilir\./)
   const live = await open('/isletmem/indirimler/5', { campaigns: [campaign({ publishedAt: '2026-12-02T00:00:00.000Z' })] })
-  assert.match(live.r.text(), /Değişiklikleriniz kaydedildiğinde kampanya yeniden onaya gönderilir/)
+  assert.match(live.r.text(), /Kaydettiğinizde kampanya yeniden onaya gönderilir/)
   assert.doesNotMatch(live.r.text(), /Bu kampanya onay bekliyor/)
 })
 
@@ -226,14 +226,14 @@ test('a campaign save leads to the list only while its form is still open', asyn
     const stay = await start()
     await stay.free()
     assert.deepEqual([stay.w.moves, stay.w.address, stay.w.status()], [[['replace', '/isletmem/indirimler']], '/isletmem/indirimler', ''])
-    assert.deepEqual(alert(stay.w), ['Başarılı!', 'İndirim başarıyla güncellendi!'])
+    assert.deepEqual(alert(stay.w), ['İndirim güncellendi.', 'Değişiklikler onaya gönderildi.'])
     assert.match(stay.w.r.text(), /ESKİ KAMPANYA/, 'the list is read')
 
     const inside = await start()
     await inside.w.go('/isletmem/personel')
     await inside.free()
     assert.deepEqual([inside.w.moves, inside.w.status()], [[['push', '/isletmem/personel']], ''])
-    assert.deepEqual(alert(inside.w), ['Başarılı!', 'İndirim başarıyla güncellendi!'])
+    assert.deepEqual(alert(inside.w), ['İndirim güncellendi.', 'Değişiklikler onaya gönderildi.'])
     const sil = inside.w.r.find(node => node.props['aria-label'] === 'Ali sil')[0]
     assert.equal(sil && sil.props.disabled, false, 'the page is read and unlocked')
 
@@ -279,7 +279,7 @@ test('Geri leaves the editor: the closed form does not open again', async () => 
 })
 
 test('a failed read after a save keeps the success message beside the error', async () => {
-  for (const [label, title, done] of [['Durdur', 'Durduruldu', 'İndirim geçici olarak durduruldu.'], ['Sil', 'Başarılı', 'İndirim başarıyla silindi.']]) {
+  for (const [label, title, done] of [['Durdur', 'Durduruldu', 'İndirim geçici olarak durduruldu.'], ['Sil', 'İndirimler', 'İndirim silindi.']]) {
     const w = await open('/isletmem/indirimler', { campaigns: [campaign()] })
     w.db.fail = /^GET business-campaigns/
     if (label === 'Sil') {
@@ -299,7 +299,7 @@ test('a failed read after a save keeps the success message beside the error', as
   const start = await open('/isletmem/indirimler', { campaigns: [campaign({ is_active: false })] })
   start.db.fail = /^GET business-campaigns/
   await start.do(() => start.r.press('Başlat'))
-  assert.deepEqual(alert(start), ['Aktif Edildi', 'İndirim başarıyla aktifleştirildi. Müşterileriniz artık bu indirimi görebilir. Sunucu hatası'])
+  assert.deepEqual(alert(start), ['Aktif Edildi', 'İndirim yayında. Sunucu hatası'])
   const staff = await open('/isletmem/personel')
   staff.db.fail = /^GET technicians/
   await staff.do(() => staff.r.find(node => node.props['aria-label'] === 'Ali sil')[0].props.onClick({ preventDefault() {} }))
@@ -310,7 +310,7 @@ test('a failed read after a save keeps the success message beside the error', as
   saved.db.fail = /^GET business-campaigns/
   await saved.do(() => saved.r.submit())
   assert.deepEqual([saved.address, saved.status()], ['/isletmem/indirimler', ''])
-  assert.deepEqual(alert(saved), ['Başarılı!', 'İndirim başarıyla güncellendi!. Sunucu hatası'])
+  assert.deepEqual(alert(saved), ['İndirim güncellendi.', 'Değişiklikler onaya gönderildi. Sunucu hatası'])
   // Without a save the error stands alone.
   await saved.go('/isletmem/imkanlar')
   await saved.go('/isletmem/indirimler')

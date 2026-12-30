@@ -73,23 +73,23 @@ const stats = [
 const benefits = [
   {
     icon: Shield,
-    title: 'Güvenilir Ustalar',
-    description: 'Tüm kayıtlı ustalar doğrulanmış ve deneyimli profesyonellerdir.',
+    title: 'Servis Bilgileri',
+    description: 'Servisin hangi araçlara baktığını kontrol edin.',
   },
   {
     icon: Star,
     title: 'Kullanıcı Yorumları',
-    description: 'Gerçek müşteri yorumları ve puanlamalarıyla en iyi servisi bulun.',
+    description: 'Servis puanına ve müşteri yorumlarına bakın.',
   },
   {
     icon: Clock,
-    title: 'Hızlı Randevu',
-    description: 'Online randevu sistemiyle bekleme süresini minimuma indirin.',
+    title: 'Randevu',
+    description: 'Uygun gün ve saati servise sorun.',
   },
   {
     icon: Award,
     title: 'Fiyat Karşılaştırma',
-    description: 'Farklı servislerin fiyatlarını karşılaştırarak en uygununu seçin.',
+    description: 'Aynı işlem için farklı servislerden fiyat alın.',
   },
 ]
 
@@ -97,7 +97,7 @@ const steps = [
   { step: '01', title: 'Hizmeti Seçin', description: 'Aracınız için gereken hizmeti belirleyin' },
   { step: '02', title: 'Konum Belirleyin', description: 'Size en yakın oto sanayi noktalarını görün' },
   { step: '03', title: 'Karşılaştırın', description: 'Fiyat, puan ve yorumları inceleyerek karar verin' },
-  { step: '04', title: 'Randevu Alın', description: 'Online randevu oluşturup aracınızı teslim edin' },
+  { step: '04', title: 'Randevu Alın', description: 'Servisle gün ve saati netleştirin' },
 ]
 
 const popularCities = [
@@ -122,10 +122,10 @@ export default function OtoSanayiPage() {
               <span className="text-sm font-semibold text-brand-500">Oto Sanayi</span>
             </div>
             <h1 className="text-4xl md:text-5xl font-display font-extrabold mb-4">
-              Oto Sanayi <span className="text-gold">Rehberi</span>
+              Oto Sanayi
             </h1>
             <p className="text-th-fg-sub text-lg max-w-2xl mx-auto">
-              Türkiye genelindeki binlerce oto sanayi ve bağımsız servis arasından aracınıza en uygun olanı bulun.
+              Şehir ve hizmet seçerek servis arayın.
             </p>
           </div>
         </AnimatedSection>
@@ -195,7 +195,7 @@ export default function OtoSanayiPage() {
               Hizmet <span className="text-gold">Kategorileri</span>
             </h2>
             <p className="text-th-fg-sub text-sm max-w-xl mx-auto">
-              İhtiyacınıza uygun hizmet kategorisini seçin
+              Aracınızın ihtiyacı olan işlemi seçin.
             </p>
           </div>
         </AnimatedSection>
@@ -252,7 +252,7 @@ export default function OtoSanayiPage() {
         <AnimatedSection>
           <div className="text-center mb-10">
             <h2 className="text-2xl md:text-3xl font-display font-extrabold text-th-fg mb-3">
-              Neden <span className="text-gold">Tamirhanem</span>?
+              Servis Seçerken
             </h2>
           </div>
         </AnimatedSection>
@@ -283,10 +283,10 @@ export default function OtoSanayiPage() {
         <AnimatedSection delay={0.2}>
           <div className="glass-card p-8 md:p-12 text-center">
             <h3 className="text-2xl md:text-3xl font-display font-extrabold text-th-fg mb-4">
-              Size En Yakın <span className="text-gold">Oto Sanayiyi</span> Bulun
+              Yakındaki Servisler
             </h3>
             <p className="text-th-fg-sub text-sm max-w-lg mx-auto mb-8">
-              Binlerce doğrulanmış oto sanayi ve bağımsız servis noktası arasından aracınıza en uygun olanı keşfedin.
+              Servislerin adreslerini ve iletişim bilgilerini inceleyin.
             </p>
             <Link
               href="/servis-ara?tip=industrial"

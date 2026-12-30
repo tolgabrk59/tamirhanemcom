@@ -96,7 +96,7 @@ export function ServiceWaitlist({mode,userId,close}:{
       <h2 className="font-bold text-lg lg:text-xl" id="waiting-title">{serviceNames[mode]}</h2>
       <p className="inline-flex items-center gap-1 rounded-full bg-[#FFC507] px-3 py-0.5 text-xs font-bold text-slate-950 max-lg:gap-[5px] max-lg:rounded-xl max-lg:bg-[#FFC507]/10 max-lg:py-[5px] max-lg:tracking-wide max-lg:text-th-fg"><MciClockOutline size={12} aria-hidden/>Yakında Aktif</p>
       {joined?<p role="status" className="text-sm text-th-fg-sub max-lg:text-[13px] max-lg:leading-[19px]">Listedesiniz. Bu hizmet açıldığında size bildirim göndereceğiz.</p>
-        :<p role="status" className="text-sm text-th-fg-sub max-lg:text-[13px] max-lg:leading-[19px]">Bu hizmet çok yakında aktif olacak.<br/>Açıldığında size haber vermemizi ister misiniz?</p>}
+        :<p role="status" className="text-sm text-th-fg-sub max-lg:text-[13px] max-lg:leading-[19px]">Hizmet açıldığında bildirim alın.</p>}
       {message && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{message}</p>}
       {failure && <p role="alert" className="text-sm text-red-700 dark:text-red-300"><strong className="block">Kaydedilemedi</strong>{failure==='network'?'Bağlantı hatası. Lütfen tekrar deneyin.':'Lütfen daha sonra tekrar deneyin.'}</p>}
       {unread && <button className={mobileButton} onClick={()=>retry(n=>n+1)}>Tekrar dene</button>}

@@ -33,14 +33,14 @@ const insuranceTypes = [
   },
   {
     title: 'Kasko',
-    description: 'Aracınızı her türlü hasara karşı koruma altına alan kapsamlı sigorta',
+    description: 'Poliçede belirtilen araç hasarlarını kapsar',
     icon: Shield,
     coverage: 'Kendi aracınız dahil tam koruma',
     highlight: 'En Popüler',
   },
   {
     title: 'Mini Kasko',
-    description: 'Bütçe dostu, temel risklere karşı koruma sağlayan paket',
+    description: 'Sınırlı teminat içeren paket',
     icon: Umbrella,
     coverage: 'Hırsızlık, yangın, doğal afet',
     highlight: 'Uygun Fiyat',
@@ -57,23 +57,23 @@ const insuranceTypes = [
 const benefits = [
   {
     icon: DollarSign,
-    title: 'Uygun Fiyat Karşılaştırma',
-    description: 'Onlarca sigorta şirketinin tekliflerini tek ekranda karşılaştırın.',
+    title: 'Fiyat',
+    description: 'Aynı teminatlar için verilen fiyatları karşılaştırın.',
   },
   {
     icon: Clock,
-    title: 'Anında Poliçe',
-    description: 'Online başvuru ile dakikalar içinde poliçenizi oluşturun.',
+    title: 'Poliçe Süresi',
+    description: 'Başlangıç ve bitiş tarihlerini kontrol edin.',
   },
   {
     icon: Star,
-    title: 'Güvenilir Şirketler',
-    description: 'Türkiye\'nin en büyük sigorta şirketleri ile çalışıyoruz.',
+    title: 'Anlaşmalı Servisler',
+    description: 'Hangi servislerin anlaşmalı olduğunu sorun.',
   },
   {
     icon: Heart,
     title: 'Hasar Desteği',
-    description: 'Hasar anında 7/24 destek ve hızlı süreç yönetimi.',
+    description: 'Hasar ihbarı için iletişim numarasını alın.',
   },
 ]
 
@@ -100,7 +100,7 @@ const steps = [
   { step: '01', title: 'Bilgileri Girin', description: 'Araç ve sürücü bilgilerinizi girerek teklif alın' },
   { step: '02', title: 'Teklifleri Karşılaştırın', description: 'Farklı şirketlerin fiyat ve teminatlarını inceleyin' },
   { step: '03', title: 'Poliçeyi Seçin', description: 'Size en uygun teminat paketini seçin' },
-  { step: '04', title: 'Güvende Olun', description: 'Ödemenizi yapın, poliçeniz anında aktif olsun' },
+  { step: '04', title: 'Poliçeyi Kontrol Edin', description: 'Tarihleri ve teminatları kontrol edin' },
 ]
 
 export default function OtoSigortaPage() {
@@ -120,10 +120,10 @@ export default function OtoSigortaPage() {
               <span className="text-sm font-semibold text-brand-500">Oto Sigorta</span>
             </div>
             <h1 className="text-4xl md:text-5xl font-display font-extrabold mb-4">
-              Araç Sigortanızı <span className="text-gold">Karşılaştırın</span>
+              Sigorta
             </h1>
             <p className="text-th-fg-sub text-lg max-w-2xl mx-auto">
-              Zorunlu trafik, kasko ve ihtiyari mali sorumluluk sigortanızı karşılaştırın, en uygun fiyatı bulun.
+              Trafik sigortası ve kasko seçeneklerini inceleyin.
             </p>
           </div>
         </AnimatedSection>
@@ -132,7 +132,7 @@ export default function OtoSigortaPage() {
         <AnimatedSection delay={0.1}>
           <div className="glass-card p-6 md:p-8 text-center">
             <p className="text-th-fg-sub text-sm mb-6">
-              Aracınıza uygun sigorta tekliflerini görmek için hemen servis arama sayfamızı ziyaret edin.
+              Teklif almak için sigorta noktası arayın.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
               <Link
@@ -163,7 +163,7 @@ export default function OtoSigortaPage() {
               Sigorta <span className="text-gold">Türleri</span>
             </h2>
             <p className="text-th-fg-sub text-sm max-w-xl mx-auto">
-              İhtiyacınıza uygun sigorta türünü keşfedin
+              Poliçelerin kapsamını karşılaştırın.
             </p>
           </div>
         </AnimatedSection>
@@ -224,7 +224,7 @@ export default function OtoSigortaPage() {
         <AnimatedSection>
           <div className="text-center mb-10">
             <h2 className="text-2xl md:text-3xl font-display font-extrabold text-th-fg mb-3">
-              Neden <span className="text-gold">Tamirhanem</span>?
+              Poliçe Seçerken
             </h2>
           </div>
         </AnimatedSection>
@@ -302,17 +302,17 @@ export default function OtoSigortaPage() {
         <AnimatedSection delay={0.2}>
           <div className="glass-card p-8 md:p-12 text-center">
             <h3 className="text-2xl md:text-3xl font-display font-extrabold text-th-fg mb-4">
-              Aracınızı <span className="text-gold">Güvence</span> Altına Alın
+              Sigorta Noktaları
             </h3>
             <p className="text-th-fg-sub text-sm max-w-lg mx-auto mb-8">
-              En uygun sigorta tekliflerini karşılaştırın ve aracınızı her türlü riske karşı koruyun.
+              Fiyat ve teminat bilgisi için acenteyle görüşün.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
               <Link
                 href="/servis-ara?tip=insurance"
                 className="btn-gold px-10 py-4 text-sm inline-flex items-center gap-2"
               >
-                Sigorta Tekliflerini Gör
+                Sigorta Noktası Ara
                 <ChevronRight className="w-4 h-4" />
               </Link>
               <Link

@@ -306,7 +306,7 @@ test('hizmet-sec: band, kept chat, search texts, result headings and the waiting
   // Waiting dialog
   const wait=fs.readFileSync(srcFile('src/components/ServiceWaitlist'),'utf8')
   // 2026-12-28 (p23): the pill's clock is the app's own outline clock (Mci), 12px.
-  for(const text of ['Yakında Aktif','<MciClockOutline size={12} aria-hidden/>','Bu hizmet çok yakında aktif olacak.','Açıldığında size haber vermemizi ister misiniz?','Listedesiniz. Bu hizmet açıldığında size bildirim göndereceğiz.','Açılınca Bana Haber Ver','Haber Almak İçin Giriş Yapın','Kapat','Pencereyi kapat','const registrations = new Map<string, Promise<void>>()','hizmetTuru:mode'])assert.ok(wait.includes(text),'waitlist keeps/uses: '+text)
+  for(const text of ['Yakında Aktif','<MciClockOutline size={12} aria-hidden/>','Hizmet açıldığında bildirim alın.','Listedesiniz. Bu hizmet açıldığında size bildirim göndereceğiz.','Açılınca Bana Haber Ver','Haber Almak İçin Giriş Yapın','Kapat','Pencereyi kapat','const registrations = new Map<string, Promise<void>>()','hizmetTuru:mode'])assert.ok(wait.includes(text),'waitlist keeps/uses: '+text)
   assert.ok(wait.includes('id="waiting-title">{serviceNames[mode]}') && !wait.includes('{serviceLabels[mode]}'),'the dialog title uses the card name (Sigorta)')
   assert.equal(serviceNames.insurance,'Sigorta')
 })

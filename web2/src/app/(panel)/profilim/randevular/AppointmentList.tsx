@@ -1850,7 +1850,7 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
   )
   // UI-NOTLARI B.25: like the mobile Wallet header (Wallet.tsx:168), the refresh of the list page is an icon in the title row.
   const refreshIcon = (
-    <button type="button" aria-label="Yenile" title="Yenile" className="inline-flex size-11 items-center justify-center rounded-xl border border-th-border/40 text-th-fg hover:bg-th-fg/5 disabled:opacity-60"
+    <button type="button" aria-label="Yenile" title="Yenile" className="hidden lg:inline-flex size-11 items-center justify-center rounded-xl border border-th-border/40 text-th-fg hover:bg-th-fg/5 disabled:opacity-60"
       disabled={busy || historyActions.busy} onClick={() => {
         failedReady.current.clear()
         notice('')
@@ -2034,7 +2034,19 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
   return (
     // Mobile CarWashMyAppointments.tsx:8021-8023: customer "Randevularım" / "Oto Yıkama", owner "Randevular" / "İşletmenizin randevuları".
     <AccountPage title={owner ? 'Randevular' : 'Randevularım'} subtitle={owner ? 'İşletmenizin randevuları' : 'Oto Yıkama'} icon={CalendarDays} back={false}
-      actions={<>{refreshIcon}{!owner ? <Link className={btn} href="/randevu">Randevu Al</Link> : undefined}</>}>
+      actions={<>
+        {refreshIcon}
+        {!owner && <>
+          <Link className={btn + ' max-lg:hidden'} href="/randevu">Randevu Al</Link>
+          <Link href="/randevu" aria-label="Randevu Oluştur" title="Randevu Oluştur"
+            className="flex flex-col items-center gap-1 text-[#5A5A5A] min-[360px]:absolute min-[360px]:right-14 min-[360px]:top-[22px] min-[360px]:w-11 lg:hidden">
+            <span className="grid size-11 place-items-center rounded-full bg-[#FFEDAA]">
+              <IonAddCircle aria-hidden className="size-6" />
+            </span>
+            <span className="whitespace-nowrap text-[10px] font-semibold leading-3">Randevu Oluştur</span>
+          </Link>
+        </>}
+      </>}>
       {partialNotice}
       {businessSelect}
       <div className="flex flex-wrap items-center justify-between gap-1">

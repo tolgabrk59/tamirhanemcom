@@ -257,7 +257,7 @@ function CampaignForm({ page, campaign, service }: { page: { title: string; subt
       // saved: no story field is sent and the saved image stays. none: validateCampaign already refused.
       return { data }
     }, {
-      done: { title: 'Başarılı!', message: isNew ? 'Kampanyanız onaya gönderildi. Onaylandıktan sonra yayınlanır.' : 'İndirim başarıyla güncellendi!', tone: 'success' },
+      done: { title: isNew ? 'Kampanyanız onaya gönderildi.' : 'İndirim güncellendi.', message: isNew ? 'Onaylandıktan sonra yayınlanır.' : 'Değişiklikler onaya gönderildi.', tone: 'success' },
       errorTitle: 'Hata Oluştu',
       leave: DISCOUNTS,
     })
@@ -475,8 +475,8 @@ function CampaignForm({ page, campaign, service }: { page: { title: string; subt
           <textarea aria-labelledby="campaign-terms" className={field + ' lg:min-h-12 lg:text-base'} name="terms_conditions" defaultValue={campaign.terms_conditions} placeholder="İndirim şartları (opsiyonel)" />
         </section>
         <p className="text-xs lg:text-sm text-th-fg-sub">{isNew
-          ? 'Kampanyanız onaya gönderilir; onaylandıktan sonra müşterilerinize görünür.'
-          : (campaign.publishedAt === null ? 'Bu kampanya onay bekliyor. ' : '') + 'Değişiklikleriniz kaydedildiğinde kampanya yeniden onaya gönderilir; onaylandıktan sonra yayınlanır.'}</p>
+          ? 'Kampanyanız onaylandıktan sonra yayınlanır.'
+          : (campaign.publishedAt === null ? 'Bu kampanya onay bekliyor. ' : '') + 'Kaydettiğinizde kampanya yeniden onaya gönderilir.'}</p>
         <button className={btn + ' w-full max-lg:min-h-14 max-lg:rounded-2xl max-lg:text-base max-lg:font-bold'} disabled={busy}>
           <MciCheckCircle aria-hidden className="mr-1 inline size-5" />
           {isNew ? 'İndirimi Oluştur' : 'İndirimi Güncelle'}

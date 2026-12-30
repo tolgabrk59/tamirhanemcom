@@ -10,7 +10,7 @@ const path = require('node:path')
 const APP = path.resolve(process.cwd(), 'src', 'app')
 const GROUPS = ['(public)', '(panel)']
 const ROOT_KEEP = ['error.tsx', 'global-error.tsx', 'globals.css', 'layout.tsx', 'logolar.png', 'not-found.tsx', 'robots.ts', 'sitemap.ts', 'api']
-const PANEL = ['asistan', 'firsatlar', 'hizmet-sec', 'isletmem', 'oto-yikama', 'profilim', 'randevu', 'servis-ara']
+const PANEL = ['asistan', 'firsatlar', 'hizmet-sec', 'isletmem', 'oto-yikama', 'profilim', 'randevu', 'servis-ara', 'yol-yardim']
 const PUBLIC = ['ai', 'arac', 'arac-degeri', 'ariza-bul', 'ariza-rehberi', 'bakim-planlama', 'bakim-takvimi', 'belirtiler', 'blog', 'geri-cagrima',
   'guvenilirlik', 'hata-bildir', 'iletisim', 'incelemeler', 'karsilastirma', 'kronik-sorunlar', 'kurumsal', 'lastikler', 'obd', 'oto-kiralama',
   'oto-sanayi', 'oto-sigorta', 'sarj-istasyonlari', 'sss', 'yardim', 'teklif-al', 'sifremi-unuttum', 'ref', 'api-docs', 'acik-riza', 'cerez-politikasi',
@@ -41,7 +41,7 @@ test('(a) nothing outside the groups carries a page.tsx', () => {
   assert.deepEqual(stray, [])
 })
 
-test('(b) the panel group holds exactly the eight panel pages', () => {
+test('(b) the panel group holds exactly the nine panel pages', () => {
   const panel = path.join(APP, '(panel)')
   assert.deepEqual(dirs(panel).sort(), [...PANEL].sort())
   assert.equal(fs.existsSync(path.join(panel, 'page.tsx')), false, 'no / index inside the panel group')

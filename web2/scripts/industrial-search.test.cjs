@@ -327,7 +327,7 @@ test('free-text link: geolocation stays limited to nearby/wash links and the API
   assert.equal((sigorta.match(/href="\/servis-ara\?tip=insurance"/g)||[]).length,2,'both insurance links kept')
   assert.equal((sigorta.match(/href="\/servis-ara\?tip=all"/g)||[]).length,2,'Tüm Hizmetler next to each CTA')
   assert.match(sigorta,/href="\/servis-ara\?tip=insurance"[\s\S]*?Sigorta Noktası Ara[\s\S]*?href="\/servis-ara\?tip=all"[\s\S]*?Tüm Hizmetler/, 'hero CTA pair')
-  assert.match(sigorta,/href="\/servis-ara\?tip=insurance"[\s\S]*?Sigorta Tekliflerini Gör[\s\S]*?href="\/servis-ara\?tip=all"[\s\S]*?Tüm Hizmetler/, 'closing CTA pair')
+  assert.match(sigorta,/href="\/servis-ara\?tip=insurance"[\s\S]*?Sigorta Noktası Ara[\s\S]*?href="\/servis-ara\?tip=all"[\s\S]*?Tüm Hizmetler/, 'closing CTA pair')
   // Geolocation is requested only for nearby / wash links; a free-text link never asks for it.
   assert.match(page,/if \(nearby\) requestLocation\(\)\s*else if \(washLink\) navigator\.permissions/, 'location request stays limited to nearby and wash links')
   assert.ok(!/const key = trSade\(place\)\s*const city = cityList\.find/.test(page), 'the old single-name-only parser is gone')

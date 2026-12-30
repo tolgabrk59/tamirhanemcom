@@ -151,7 +151,7 @@ export function RegionAlert({userId}:{userId?:number}){
       save(target)
       select(target.il)
       edit(target.ilce)
-      notice(result.mesaj || 'Bölgeniz kaydedildi. Eklendiğinde haber vereceğiz.')
+      notice(result.mesaj || 'Bölgeniz kaydedildi.')
       setForm(false)
       try{localStorage.setItem(key,JSON.stringify(target))}catch{ /* Already confirmed by Strapi. */ }
     }catch{
@@ -227,7 +227,7 @@ export function RegionAlert({userId}:{userId?:number}){
         <div className="min-w-0 flex-1">
           <h2 className="text-[15.5px] leading-snug font-extrabold lg:text-base lg:leading-normal lg:font-bold">Bölgenizdeki işletmeler ekleniyor</h2>
           <p className="mt-1 text-[12.5px] leading-[18px] text-th-fg-sub lg:mt-0 lg:text-sm lg:leading-5">{joined && visibility==='open'
-            ? (place ? place+' için listedesiniz. ' : 'Listedesiniz. ')+'İlk işletme eklendiğinde size haber vereceğiz.'
+            ? (place ? place+' için listedesiniz. ' : 'Listedesiniz. ')+'İlk oto yıkama eklendiğinde bildirim alacaksınız.'
             : 'Özenle seçtiğimiz oto yıkamalar çok yakında '+(place || 'bölgenizde')+'. Eklendiğinde ilk siz haberdar olun.'}</p>
         </div>
       </div>
@@ -282,7 +282,7 @@ export function RegionAlert({userId}:{userId?:number}){
       <button onClick={()=>dismiss()} aria-label="Kapat" className="absolute right-1 top-1 grid size-11 place-items-center"><IonClose size={20} aria-hidden/></button>
       <MciCarWash size={40} className="mx-auto text-[#E5A600]" aria-hidden/>
       <h2 className="text-[19px] font-extrabold leading-tight lg:text-xl lg:font-bold">Bölgenizdeki işletmeler ekleniyor</h2>
-      <p className="max-lg:text-[13.5px] max-lg:leading-5 max-lg:text-th-fg-sub">TamirHanem&apos;in harika deneyim sunan oto yıkamaları çok yakında burada. Bölgenizde ilk işletme eklendiğinde size bildirim gönderelim.</p>
+      <p className="max-lg:text-[13.5px] max-lg:leading-5 max-lg:text-th-fg-sub">Bölgenize ilk oto yıkama eklendiğinde bildirim alın.</p>
       <ul className="space-y-2.5 lg:space-y-2 text-left text-[13px] max-lg:font-semibold lg:text-sm">
         {benefits.map(({icon:Icon,text})=><li key={text} className="flex items-center gap-3">
           <span className="grid size-[30px] shrink-0 place-items-center rounded-[10px] bg-[#FFF6D6] dark:bg-amber-400/10 lg:size-8 lg:bg-transparent dark:lg:bg-transparent"><Icon className="size-4 lg:size-[22px] text-[#E5A600]" aria-hidden/></span>{text}</li>)}

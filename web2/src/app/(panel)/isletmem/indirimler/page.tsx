@@ -134,7 +134,7 @@ function Campaigns({ promos, failed }: { promos: Promo[] | null; failed: boolean
                     onClick={() => save(CAMPAIGNS + '/' + c.id + '/toggle-active', 'PATCH', {}, {
                       done: c.is_active
                         ? { title: 'Durduruldu', message: 'İndirim geçici olarak durduruldu. Dilediğiniz zaman tekrar başlatabilirsiniz.', tone: 'warning' }
-                        : { title: 'Aktif Edildi', message: draft ? 'İndirim başarıyla aktifleştirildi. Onaylandıktan sonra müşterileriniz görebilir.' : 'İndirim başarıyla aktifleştirildi. Müşterileriniz artık bu indirimi görebilir.', tone: 'success' },
+                        : { title: 'Aktif Edildi', message: draft ? 'İndirim onaylandıktan sonra yayınlanır.' : 'İndirim yayında.', tone: 'success' },
                       errorTitle: 'Hata',
                     })}>
                     {c.is_active ? <MciPause aria-hidden size={14} className="lg:hidden" /> : <MciPlayCircle aria-hidden size={14} className="lg:hidden" />}
@@ -147,7 +147,7 @@ function Campaigns({ promos, failed }: { promos: Promo[] | null; failed: boolean
                       buttons: [
                         { text: 'İptal', style: 'cancel' },
                         { text: 'Sil', style: 'destructive', onPress: () => void save(CAMPAIGNS + '/' + c.id, 'DELETE', undefined, {
-                          done: { title: 'Başarılı', message: 'İndirim başarıyla silindi.', tone: 'success' },
+                          done: { title: 'İndirimler', message: 'İndirim silindi.', tone: 'success' },
                           errorTitle: 'Hata',
                         }) },
                       ],

@@ -343,7 +343,7 @@ test('region card (store app 2.3.0): one button and no list; the place gives the
   assert.deepEqual(asked.filter(([method]) => method === 'POST'), [['POST', 'bolge-bekleme', { il: 'Tekirdağ', ilce: 'Çorlu' }]], 'the same request as the list')
   assert.ok(asked.some(([, path]) => path === '/api/geocode?lat=41.16&lon=27.8&format=short'), 'the address route the page already has')
   assert.match(r.text(), /Çorlu \/ Tekirdağ için listedesiniz\./)
-  assert.match(r.text(), /Bölgeniz kaydedildi\. Eklendiğinde haber vereceğiz\./)
+  assert.match(r.text(), /Bölgeniz kaydedildi\./)
   assert.match(r.text(), /Listedesiniz ✓/)
   assert.equal(r.find(n => n.type === 'dialog').length, 0, 'no window on the way')
   // The saved region can be changed: its button opens the list with the stored place.
@@ -418,7 +418,7 @@ test('region card: the mobile texts before and after joining, and on a failure',
   fail = false
   r.press('Eklendiğinde Haber Ver'); await r.settle()
   assert.equal(r.find(n => n.props.role === 'alert').length, 0)
-  assert.match(r.text(), /Çorlu \/ Tekirdağ için listedesiniz\. İlk işletme eklendiğinde size haber vereceğiz\./)
+  assert.match(r.text(), /Çorlu \/ Tekirdağ için listedesiniz\. İlk oto yıkama eklendiğinde bildirim alacaksınız\./)
   assert.match(r.text(), /Listedesiniz ✓/)
   assert.match(r.text(), /Haber verilecek/)
 })
@@ -430,7 +430,7 @@ test('region welcome window: the mobile text, the three points and both ways out
   const dialog = r.find(n => n.type === 'dialog')[0]
   assert.ok(dialog, 'opens after the tour')
   const text = r.text(dialog)
-  assert.match(text, /TamirHanem'in harika deneyim sunan oto yıkamaları çok yakında burada\. Bölgenizde ilk işletme eklendiğinde size bildirim gönderelim\./)
+  assert.match(text, /Bölgenize ilk oto yıkama eklendiğinde bildirim alın\./)
   for (const part of ['Özenle seçilmiş, onaylı işletmeler', 'Birkaç adımda randevu', 'Açılışa özel fırsatlar', 'Bölgemi seç', 'Şimdi değil, uygulamayı gezeyim']) assert.ok(text.includes(part), part)
 })
 test('region welcome window: closed until the session gates are ready (a consent may still wait)', async () => {

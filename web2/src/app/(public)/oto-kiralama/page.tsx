@@ -54,23 +54,23 @@ const vehicleCategories = [
 const benefits = [
   {
     icon: Shield,
-    title: 'Kasko Dahil',
-    description: 'Tüm kiralama sürecinde tam kasko güvencesi standart olarak sunulur.',
+    title: 'Kasko',
+    description: 'Kaskonun fiyata dahil olup olmadığını sorun.',
   },
   {
     icon: Clock,
-    title: '7/24 Yol Yardımı',
-    description: 'Herhangi bir sorun yaşadığınızda 7 gün 24 saat destek hattımız yanınızda.',
+    title: 'Yol Yardımı',
+    description: 'Arıza durumunda arayacağınız numarayı alın.',
   },
   {
     icon: Settings2,
-    title: 'Bakımlı Araçlar',
-    description: 'Tüm araçlarımız düzenli bakım ve kontrol sürecinden geçmiştir.',
+    title: 'Araç Kontrolü',
+    description: 'Teslim alırken mevcut hasarları kayda geçirin.',
   },
   {
     icon: CheckCircle2,
-    title: 'Kolay Rezervasyon',
-    description: 'Online rezervasyon sistemiyle dakikalar içinde araç kiralayabilirsiniz.',
+    title: 'Rezervasyon',
+    description: 'İptal koşullarını kontrol edin.',
   },
 ]
 
@@ -104,10 +104,10 @@ export default function OtoKiralamaPage() {
               <span className="text-sm font-semibold text-brand-500">Oto Kiralama</span>
             </div>
             <h1 className="text-4xl md:text-5xl font-display font-extrabold mb-4">
-              Güvenilir Araç <span className="text-gold">Kiralama</span>
+              Araç Kiralama
             </h1>
             <p className="text-th-fg-sub text-lg max-w-2xl mx-auto">
-              Türkiye genelinde yüzlerce noktada uygun fiyatlı ve güvenilir araç kiralama hizmeti. İhtiyacınıza uygun aracı bulun, hemen rezervasyon yapın.
+              Aracı teslim alacağınız şehri ve tarihleri seçin.
             </p>
           </div>
         </AnimatedSection>
@@ -178,7 +178,7 @@ export default function OtoKiralamaPage() {
               Araç <span className="text-gold">Sınıfları</span>
             </h2>
             <p className="text-th-fg-sub text-sm max-w-xl mx-auto">
-              İhtiyacınıza ve bütçenize uygun araç sınıfını seçin
+              Araç sınıflarını karşılaştırın.
             </p>
           </div>
         </AnimatedSection>
@@ -212,7 +212,7 @@ export default function OtoKiralamaPage() {
               Nasıl <span className="text-gold">Çalışır</span>?
             </h2>
             <p className="text-th-fg-sub text-sm max-w-xl mx-auto">
-              Dört basit adımda aracınızı kiralayın
+              Teslim alacağınız yeri ve tarihleri belirleyin.
             </p>
           </div>
         </AnimatedSection>
@@ -237,10 +237,10 @@ export default function OtoKiralamaPage() {
         <AnimatedSection>
           <div className="text-center mb-10">
             <h2 className="text-2xl md:text-3xl font-display font-extrabold text-th-fg mb-3">
-              Neden <span className="text-gold">Tamirhanem</span>?
+              Kiralama Koşulları
             </h2>
             <p className="text-th-fg-sub text-sm max-w-xl mx-auto">
-              Araç kiralama deneyiminizi farklı kılan özellikler
+              Rezervasyondan önce firmaya sorun.
             </p>
           </div>
         </AnimatedSection>
@@ -271,10 +271,10 @@ export default function OtoKiralamaPage() {
         <AnimatedSection delay={0.2}>
           <div className="glass-card p-8 md:p-12 text-center">
             <h3 className="text-2xl md:text-3xl font-display font-extrabold text-th-fg mb-4">
-              Hemen Araç <span className="text-gold">Kiralayın</span>
+              Kiralama Noktaları
             </h3>
             <p className="text-th-fg-sub text-sm max-w-lg mx-auto mb-8">
-              Türkiye genelindeki güvenilir kiralama noktalarından size en uygun aracı bulun ve yola çıkın.
+              Araç ve fiyat bilgisi için firmayla görüşün.
             </p>
             <Link
               href="/servis-ara?tip=car_rental"

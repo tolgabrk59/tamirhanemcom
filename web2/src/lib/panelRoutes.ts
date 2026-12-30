@@ -78,5 +78,6 @@ export const mobileScreens: MobileScreen[] = [
 ]
 
 export const webOnlyRoutes: WebOnlyRoute[] = [
+  { route: '/yol-yardim', reason: 'Mobilde hizmet seçiminde pencere olarak açılan Yol Yardım için webde doğrudan bağlantı.' },
   { route: '/profilim/yasal/[slug]', reason: 'Mobilde belge pencere içinde açılır; webde kalıcı ve paylaşılabilir public adres kullanılır.', decision: 'D4' },
 ]

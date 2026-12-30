@@ -115,7 +115,7 @@ async function openList({ rows = [], owner = false, view = 'history', url = 'htt
   const win = { addEventListener: events.addEventListener.bind(events), removeEventListener: events.removeEventListener.bind(events), dispatchEvent: events.dispatchEvent.bind(events) }
   const { default: List } = load(appPath('profilim/randevular/AppointmentList.tsx'), {
     react, 'react/jsx-runtime': { ...jsxRuntime, jsx: capture(jsxRuntime.jsx), jsxs: capture(jsxRuntime.jsxs) },
-    'next/link': { default: ({ href, children }) => React.createElement('a', { href }, children) },
+    'next/link': { default: ({ href, children, ...props }) => React.createElement('a', { href, ...(props.title && props) }, children) },
     '@/components/account/AccountPage': { default: ({ title, subtitle, back = true, actions, children }) => React.createElement('main', { 'data-back': String(back) }, React.createElement('h1', null, title), subtitle, actions, children) },
     '@/lib/mobil': { token: () => 'mock', login() {}, mobileButton: 'btn', field: 'field', panel: 'panel', api: async url => {
       api.push(url)
@@ -257,7 +257,7 @@ test('B24/B25 the normal list: the mobile empty state only after a good read; a 
   // B25: Wallet.tsx:168 — the refresh is an icon beside "Randevu Al", above the chips; it is not a row of its own any more.
   const yenile = customer.html.indexOf('aria-label="Yenile"')
   assert.ok(yenile > 0 && yenile < customer.html.indexOf('aria-label="Randevu durumu"'), 'Yenile sits in the title row')
-  assert.match(customer.html.slice(yenile), /^aria-label="Yenile" title="Yenile"[^>]*><svg[^>]*>[\s\S]*?<\/svg><\/button><a href="\/randevu"(?: class="[^"]*")?>Randevu Al<\/a>/)
+  assert.match(customer.html.slice(yenile), /^aria-label="Yenile" title="Yenile" class="hidden lg:inline-flex[^"]*"[^>]*><svg[^>]*>[\s\S]*?<\/svg><\/button><a href="\/randevu">Randevu Al<\/a><a href="\/randevu" aria-label="Randevu Oluştur" title="Randevu Oluştur" class="[^"]*lg:hidden"><span[^>]*><svg[\s\S]*?<\/svg><\/span><span[^>]*>Randevu Oluştur<\/span><\/a>/)
 })
 
 test('the normal list: Tümü is every unarchived, unhidden visit; Geçmiş is completed and not a no-show', async () => {

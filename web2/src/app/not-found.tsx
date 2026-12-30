@@ -17,8 +17,7 @@ export default function NotFound() {
           Sayfa Bulunamadı
         </h2>
         <p className="mb-6 text-sm text-th-fg-sub">
-          Aradığınız sayfa mevcut değil veya taşındı. Ana sayfaya dönerek devam
-          edebilirsiniz.
+          Bağlantıyı kontrol edin veya ana sayfaya dönün.
         </p>
         <Link
           href="/"

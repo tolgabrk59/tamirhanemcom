@@ -167,7 +167,7 @@ test('/yol-yardim: the title, "Yakında Aktif" and the waiting list of the short
   const opened = []
   const r = createRenderer({ stubs: {
     'next/link': link, '@/components/icons/mobil': icons,
-    '@/components/shared/AnimatedSection': { default: ({ children }) => children },
+    '@/components/panel/PanelPage': { default: ({ title, back, children }) => h('section', {}, back && h('h1', {}, title), children) },
     '@/components/ServiceWaitlist': { ServiceWaitlist: props => { opened.push(props); return h('div', { 'data-waitlist': props.mode }) } },
     '@/lib/mobil': { useAccount: () => ({ account: { id: 7 } }) },
   } })
@@ -176,6 +176,8 @@ test('/yol-yardim: the title, "Yakında Aktif" and the waiting list of the short
   assert.deepEqual(r.find(n => n.type === 'h1').map(n => r.text(n)), ['Yol Yardım'])
   const words = r.text()
   assert.match(words, /Yakında Aktif/)
+  assert.match(words, /Yol yardım açıldığında bildirim alın/)
+  assert.doesNotMatch(words, /hazırlanan hizmet/)
   assert.doesNotMatch(words, /\d|₺|TL\b|7\/24|dakika|ücretsiz|garanti/i, 'no number, price, time or promise: ' + words)
   assert.equal(r.find(n => n.props['data-waitlist']).length, 0, 'the window is closed at first')
   r.press('Açılınca Bana Haber Ver')

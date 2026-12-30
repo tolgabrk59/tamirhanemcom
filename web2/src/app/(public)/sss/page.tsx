@@ -22,61 +22,61 @@ const faqItems: FAQItem[] = [
     category: 'genel',
     question: 'TamirHanem nedir?',
     answer:
-      "TamirHanem, araç sahiplerini güvenilir oto servislerle buluşturan Türkiye'nin önde gelen dijital platformudur. Fiyat karşılaştırma, OBD kod sorgulama, araç analizi ve servis bulma gibi hizmetler sunuyoruz.",
+      'TamirHanem’de servis arayabilir, fiyatları karşılaştırabilir ve arıza kodlarını sorgulayabilirsiniz.',
   },
   {
     category: 'genel',
     question: "TamirHanem'i kullanmak ücretli mi?",
     answer:
-      "Hayır, TamirHanem'i kullanmak tamamen ücretsizdir. Araç sahipleri hiçbir ücret ödemeden tüm özelliklerden faydalanabilir.",
+      'Hayır. TamirHanem’i kullanmak ücretsizdir.',
   },
   {
     category: 'genel',
     question: 'Hangi şehirlerde hizmet veriyorsunuz?',
     answer:
-      "Şu an pilot bölge olarak Tekirdağ/Çorlu'da aktif hizmet vermekteyiz. Yakında diğer illere de genişleyeceğiz.",
+      'Şu anda Tekirdağ’ın Çorlu ilçesinde hizmet veriyoruz.',
   },
   {
     category: 'servisler',
     question: 'Servislerin güvenilirliğini nasıl sağlıyorsunuz?',
     answer:
-      'Platformumuza kayıt olan tüm servisler doğrulama sürecinden geçer. Ayrıca kullanıcı yorumları ve puanlamaları ile şeffaf bir değerlendirme sistemi sunuyoruz.',
+      'Servis profilinde müşteri yorumlarını ve puanları görebilirsiniz.',
   },
   {
     category: 'servisler',
     question: 'Servis olarak nasıl kayıt olabilirim?',
     answer:
-      'app.tamirhanem.com/register.html adresinden servis başvurusu yapabilirsiniz. Başvurunuz incelendikten sonra sizinle iletişime geçeceğiz.',
+      'app.tamirhanem.com/register.html adresinden başvurun. Başvurunuzu inceleyip size dönüş yapacağız.',
   },
   {
     category: 'servisler',
     question: 'Fiyatlar neden tahmini olarak gösteriliyor?',
     answer:
-      'Gerçek fiyatlar araç modeli, kullanılan parça kalitesi ve servisin konumuna göre değişir. Gösterilen fiyatlar piyasa ortalamasına dayalı tahmini değerlerdir. Kesin fiyat için servislerden teklif almanızı öneririz.',
+      'Fiyat araç modeline, parçaya ve servise göre değişir. Kesin fiyatı servisten alın.',
   },
   {
     category: 'obd',
     question: 'OBD kodu nedir?',
     answer:
-      'OBD (On-Board Diagnostics) kodları, aracınızın elektronik sistemlerinden gelen arıza bilgileridir. Check Engine lambası yandığında araç bir veya birden fazla OBD kodu üretir.',
+      'OBD kodu, aracın elektronik sisteminin kaydettiği arıza kodudur.',
   },
   {
     category: 'obd',
     question: 'OBD kodumu nasıl öğrenebilirim?',
     answer:
-      'Bir OBD-II tarayıcı cihazı veya akıllı telefon uygulaması ile aracınızın OBD portuna bağlanarak kodları okuyabilirsiniz. Kod belirlendikten sonra sitemizde arayarak detaylı bilgi alabilirsiniz.',
+      'OBD-II cihazıyla kodu okuyun. Açıklamasını görmek için kodu sitede arayın.',
   },
   {
     category: 'hesap',
     question: 'Üyelik zorunlu mu?',
     answer:
-      'Hayır, sitemizin çoğu özelliğini üye olmadan kullanabilirsiniz. Ancak randevu takibi, araç geçmişi ve kişiselleştirilmiş öneriler için üyelik gerekebilir.',
+      'Hayır. Randevularınızı ve araç geçmişinizi görmek için giriş yapın.',
   },
   {
     category: 'hesap',
     question: 'Verilerim güvende mi?',
     answer:
-      'Evet, tüm verileriniz şifrelenerek saklanır ve üçüncü taraflarla paylaşılmaz. Detaylı bilgi için Gizlilik Politikamızı inceleyebilirsiniz.',
+      'Verilerin nasıl saklandığını ve kimlerle paylaşıldığını Gizlilik Politikası’nda okuyabilirsiniz.',
   },
 ]
 
@@ -115,7 +115,7 @@ export default function SSSPage() {
               Sıkça Sorulan <span className="text-brand-500">Sorular</span>
             </h1>
             <p className="text-th-fg-sub text-lg max-w-2xl mx-auto">
-              TamirHanem hakkında merak ettiklerinizin yanıtları
+              Üyelik, servisler, fiyatlar ve arıza kodları
             </p>
           </div>
         </AnimatedSection>
@@ -183,10 +183,10 @@ export default function SSSPage() {
           <div className="mt-12 glass-card p-8 md:p-12 text-center border-brand-500/20">
             <MessageSquare className="w-10 h-10 text-th-fg icon-accent mx-auto mb-4" />
             <h2 className="text-2xl font-display font-extrabold text-th-fg mb-4">
-              Hâlâ sorunuz mu var?
+              Diğer Sorular
             </h2>
             <p className="text-th-fg-sub mb-6">
-              Aradığınız cevabı bulamadıysanız bizimle iletişime geçin
+              Sorunuzu iletişim formundan gönderin.
             </p>
             <Link
               href="/iletisim"

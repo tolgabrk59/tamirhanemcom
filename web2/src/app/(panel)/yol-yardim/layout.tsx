@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 export const metadata: Metadata = {
   title: 'Yol Yardım | Tamirhanem',
   description:
-    'Yol yardım hizmeti yakında Tamirhanem\'de. Hizmet açıldığında haber almak için bekleme listesine katılın.',
+    'Yol yardım açıldığında bildirim alın.',
   keywords: [
     'yol yardım',
     'oto yol yardım',
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Yol Yardım | Tamirhanem',
     description:
-      'Yol yardım hizmeti yakında Tamirhanem\'de. Hizmet açıldığında haber almak için bekleme listesine katılın.',
+      'Yol yardım açıldığında bildirim alın.',
     type: 'website',
     locale: 'tr_TR',
     siteName: 'Tamirhanem',

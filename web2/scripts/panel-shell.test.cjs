@@ -823,6 +823,8 @@ test('the badge keeps its count on a tab change, drops with the account and is p
 // The phone bar belongs to the tab roots only (the app's (tabs) group), at every width below lg and for every role:
 // a sub page draws no bar, no strip and no skeleton, and asks nothing for the badge.
 test('the bar is drawn on the tab roots only: exact path, query string and trailing slash ignored, no sub page, the owner alike outside his Kazanç tab; no strip, no skeleton, no badge request elsewhere', async () => {
+  assert.equal(isTabBarPath('/yol-yardim'), true)
+  assert.equal(isTabRoot('/yol-yardim'), false)
   assert.equal(isTabBarPath.length, 1, 'the path decides; the owner flag is optional (without it: no bar at /isletmem/kazanc, the next test)')
   for (const p of ['/oto-yikama', '/profilim/randevular', '/asistan', '/firsatlar', '/profilim', '/isletmem']) assert.equal(isTabBarPath(p), true, p)
   for (const p of ['/oto-yikama?x=1', '/profilim/randevular/', '/asistan/?q=2', '/firsatlar/', '/firsatlar?chip=y', '/isletmem?tab=1', '/profilim/']) assert.equal(isTabBarPath(p), true, p + ': query string and trailing slash ignored')
