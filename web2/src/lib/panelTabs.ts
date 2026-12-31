@@ -1,11 +1,14 @@
 import type { LucideIcon } from '@/components/icons'
 import { Bot } from '@/components/icons'
+// The public bar's search icon: the same filled Ionicons as the tab icons (TabIcons.tsx), which hold the app's seven only.
+import { IonSearch } from '@/components/icons/mobil'
 // The app's tab icons (TabIcons.tsx); the assistant keeps its image.
 import { Home, LayoutGrid, CalendarDays, Tag, User, Wallet, Store } from '@/components/panel/TabIcons'
 
 /** Single source of the five panel tabs (mobile app/(tabs)/_layout.tsx label and icon maps). */
 export type PanelRole = 'guest' | 'customer' | 'owner'
-export type PanelTabId = 'home' | 'appointments' | 'assistant' | 'offers' | 'profile'
+// search, booking, quote: pages of the public site's bar (siteTabs) that are not panel tabs.
+export type PanelTabId = 'home' | 'appointments' | 'assistant' | 'offers' | 'profile' | 'search' | 'booking' | 'quote'
 export type PanelTab = { id: PanelTabId; title: string; url: string; Icon: LucideIcon; tour?: string }
 
 // Customer Home tab: always the wash home (mobile Home.tsx redirects to CarWashHome unconditionally).
@@ -38,6 +41,27 @@ const OWNER: PanelTab[] = [
 /** Guests see the customer tabs; each page shows its own guest state. */
 export function panelTabs(role: PanelRole): PanelTab[] {
   return role === 'owner' ? OWNER : CUSTOMER
+}
+
+/**
+  The public site's phone bar (MobileTabs.tsx, tone 'site'): the homepage's menu — Sidebar.tsx navLinks and its AI
+  Asistan menu — in five items, the assistant in the centre. The rest of that menu (Hizmetlerimiz, Şarj İstasyonları,
+  Destek, Araç Bilgi Bankası…) stays in the site's drawer.
+ */
+export function siteTabs(home: string): PanelTab[] {
+  return [
+    { id: 'home', title: 'Ana Sayfa', url: home, Icon: Home },
+    { id: 'search', title: 'Servis Ara', url: '/servis-ara', Icon: IonSearch },
+    { id: 'assistant', title: 'Asistan', url: '/ai/ariza-tespit', Icon: Bot },
+    { id: 'booking', title: 'Randevu Al', url: '/randevu', Icon: CalendarDays },
+    { id: 'quote', title: 'Teklif Al', url: '/teklif-al', Icon: Tag },
+  ]
+}
+
+/** Current public tab by path: the page itself or one under it. */
+export function isSiteTabSelected(tabs: PanelTab[], index: number, path: string): boolean {
+  const url = tabs[index].url
+  return path === url || path.startsWith(url + '/')
 }
 
 /** Which tab is current, by path: randevular keeps its sub pages; a campaign stays under Fırsatlar; profile = every other /profilim/* and, for an owner, /isletmem/* except kazanc. */

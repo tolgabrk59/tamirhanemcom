@@ -77,7 +77,7 @@ test('(e) not-found draws the site chrome once; the root layout has no Header, S
   assert.ok(layout.indexOf('<ThemeProvider>') < layout.indexOf('noise-overlay') && layout.indexOf('<AuthHost />') < layout.indexOf('<IntroModal />') && layout.indexOf('<IntroModal />') < layout.indexOf('<PushSession />') && layout.indexOf('<PushSession />') < layout.indexOf('<SessionGates>'), 'the host order is unchanged')
   const chrome = read(srcPath('src/components/layout/SiteChrome.tsx'))
   for (const token of ['<Sidebar />', '<Header />', '<MobileTabs />', '<Footer initialYear={new Date().getFullYear()} />',
-    'className="lg:pl-16 lg:pb-16 pb-[calc(4rem+env(safe-area-inset-bottom))] pt-14 lg:pt-16 min-h-screen flex flex-col"', '<main className="flex-1"><Suspense>{children}</Suspense></main>']) {
+    'className="lg:pl-16 lg:pb-16 pb-[calc(65px+env(safe-area-inset-bottom))] pt-14 lg:pt-16 min-h-screen flex flex-col"', '<main className="flex-1"><Suspense>{children}</Suspense></main>']) {
     assert.ok(chrome.includes(token), 'SiteChrome keeps ' + token)
   }
   assert.doesNotMatch(chrome, /'use client'/, 'SiteChrome is a server component; the client parts load through ClientChrome')

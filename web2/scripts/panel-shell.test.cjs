@@ -13,7 +13,7 @@ const lib = name => {
   const out = {}
   new Function('exports', 'require', ts.transpileModule(read(srcPath('src/lib/' + name)), {
     compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
-  }).outputText)(out, name => name === '@/components/icons' || name === '@/components/panel/TabIcons' ? new Proxy({}, { get: (_, key) => ({ name: String(key) }) }) : require(name))
+  }).outputText)(out, name => name === '@/components/icons' || name === '@/components/icons/mobil' || name === '@/components/panel/TabIcons' ? new Proxy({}, { get: (_, key) => ({ name: String(key) }) }) : require(name))
   return out
 }
 const { panelTabs, isTabSelected, currentTabTitle, homeTarget, roleHome, isTabRoot, parentPath, isTabBarPath } = lib('panelTabs.ts')
@@ -121,7 +121,7 @@ test('one live subscription: a badge that is not live opens no socket; the panel
   const tabs = read(srcPath('src/components/layout/MobileTabs.tsx'))
   assert.match(tabs, /export function useAppointmentBadge\(account: Account \| null, owner: boolean, path: string, enabled = true, live = enabled\)/, 'the site bar keeps live = enabled')
   assert.match(tabs, /useAppointmentEvents\(live \? account : null\)/, 'no socket unless live')
-  assert.match(tabs, /useAppointmentBadge\(account, owner, path, sharedBadge === undefined\)/, 'the bar queries only without a shared count')
+  assert.match(tabs, /useAppointmentBadge\(account, owner, path, panel && sharedBadge === undefined\)/, 'the bar queries only on the panel and without a shared count: the public bar shows no count')
   const nav = read(srcPath('src/components/panel/PanelNav.tsx'))
   assert.equal((nav.match(/useAppointmentBadge\(/g) || []).length, 1, 'one query in the panel')
   assert.equal((nav.match(/useAppointmentEvents\(/g) || []).length, 1, 'one subscription, in the panel navigation')
@@ -133,9 +133,9 @@ test('the badge is queried once: PanelNav hands its count to the rail and the ba
   const tabs = read(srcPath('src/components/layout/MobileTabs.tsx'))
   assert.equal((shell.match(/useAppointmentBadge\(/g) || []).length, 1, 'one query in the panel navigation')
   assert.match(shell, /const desktop = useDesktop\(\)\n\s*useAppointmentEvents\(account\)\n\s*\/\/[^\n]*\n\s*\/\/[^\n]*\n\s*const \[count\] = useAppointmentBadge\(account, role === 'owner', path, isTabBarPath\(path, role === 'owner'\) \|\| desktop, false\)/, 'the socket depends on the account only (every page); asked on the pages of the bar (the owner flag included), and from lg on every page for the rail')
-  assert.match(tabs, /useAppointmentBadge\(account, owner, path, sharedBadge === undefined\)/, 'the bar queries only without a shared count')
   assert.match(tabs, /export function useAppointmentBadge\([^)]*enabled = true, live = enabled\) \{\n\s*const \[count, badge\] = useState\(0\)\n\s*\/\/[^\n]*\n\s*useAppointmentEvents\(live \? account : null\)\n\s*useEffect\(\(\) => \{\n\s*if \(!enabled\) return/)
   assert.match(tabs, /const count = sharedBadge \?\? queried/)
+  assert.match(tabs, /useAppointmentBadge\(account, owner, path, panel && sharedBadge === undefined\)/, 'the bar queries only on the panel and without a shared count: the public bar shows no count')
   const rail = read(srcPath('src/components/panel/PanelRail.tsx'))
   assert.match(rail, /\{i === 1 && count > 0 && \(/, 'the rail shows the badge on Randevular')
   assert.match(rail, /const \{ role, checking, count, path \} = usePanelNav\(\)/)
@@ -394,7 +394,7 @@ test('PanelPage: no form variant without an aside is left on a panel page', () =
   assert.match(read(path.join(APP, '(panel)', 'firsatlar', 'kampanya', '[id]', 'page.tsx')), /<PanelPage variant="split" className="space-y-4" aside=\{service \? \(/, 'the campaign page moves its existing service block to the aside')
 })
 
-test('rail and bar use the mobile colours; the public bar is unchanged and hidden from lg', () => {
+test('rail and bar use the mobile colours; both phone bars wear the panel look and are hidden from lg', () => {
   const nav = read(srcPath('src/components/panel/PanelNav.tsx'))
   const tabs = read(srcPath('src/components/layout/MobileTabs.tsx'))
   for (const token of ['from-[#FFD32E] to-[#FBC300]', 'from-[#FFD32E] to-[#FBC300]', 'from-[#FBC300] to-[#FBC300]', 'bg-white/35', 'color="#5A5A5A"', 'bg-[#5A5A5A]', 'ring-[3px] ring-[#FBC300]']) assert.ok(tabs.includes(token) || nav.includes(token), 'mobile colour ' + token)
@@ -404,10 +404,13 @@ test('rail and bar use the mobile colours; the public bar is unchanged and hidde
   assert.match(tabs, /aria-current=\{selected \? 'page' : undefined\}/)
   assert.match(tabs, /data-tour=\{owner \? undefined : tab\.tour\}/, 'the tutorial binds to the visible tab item')
   const rail = read(srcPath('src/components/panel/PanelRail.tsx'))
-  assert.match(tabs, /'lg:hidden fixed bottom-0 inset-x-0 z-40 '/, 'panel bar below lg only; its yellow is drawn behind the links, so the notch stays open')
+  assert.match(tabs, /className="lg:hidden fixed bottom-0 inset-x-0 z-40 "/, 'both bars below lg only; their yellow is drawn behind the links, so the notch stays open')
   assert.doesNotMatch(tabs, /clip-path:|clipPath|\[mask|mask-/, 'nothing cuts the raised button')
-  assert.match(tabs, /'fixed bottom-0 inset-x-0 lg:hidden z-40 bg-th-bg border-t/, 'site bar: same classes as before plus lg:hidden')
-  assert.match(tabs, /bg-\[#FBC300\] text-\[#5A5A5A\] rounded-full p-2 -mt-3/, 'site centre button unchanged')
+  // 2026-12-31, the user's decision: the public bar wears the panel's look too (until then it was left as it was, while the panel alone followed the app).
+  assert.doesNotMatch(tabs, /bg-th-bg border-t|text-brand-500/, 'the old white site bar is gone')
+  assert.match(tabs, /<BarBackground flat=\{!panel\} \/>/, "the public bar: the same drawing, flat yellow like the site's top bar")
+  assert.match(tabs, /\{site \? <StillRobot \/> : <Robot \/>\}/, 'the public centre: the robot, without the animated halo')
+  assert.match(tabs, /\{site \? 'Asistan' : tab\.title\}/, 'the public bar keeps its short label')
 })
 
 test('the panel layout draws PanelShell only; the public chrome is gone from the panel', () => {
@@ -923,7 +926,7 @@ test('owner: /isletmem/kazanc draws the bar, its strip and the marker, asks the 
   assert.match(nav, /const \{ count, path, role \} = usePanelNav\(\)\n\s*if \(!isTabBarPath\(path, role === 'owner'\)\) return null/, 'the panel\'s bar leaf decides by the path rule and the role')
 })
 
-test('panel bar: selected circle, robot image and notch; the public bar keeps its look and its short label', async () => {
+test('panel bar: selected circle, robot image and notch; the public bar wears the same look with the homepage\'s menu and a still centre', async () => {
   const w = panel(['bar'])
   // A tab root: the bar is not drawn on the campaign page under it any more.
   await w.draw('/firsatlar', MEMBER)
@@ -949,9 +952,19 @@ test('panel bar: selected circle, robot image and notch; the public bar keeps it
 
   const site = panel(['public'])
   await site.draw('/oto-yikama', MEMBER)
-  assert.deepEqual(site.r.find(node => node.type === 'a').map(node => site.r.text(node)), ['Ana Sayfa', 'Randevular', 'Asistan', 'Fırsatlar', 'Profil'])
-  assert.equal(site.r.find(node => node.type === 'img' || node.type === 'path').length, 0)
-  assert.equal(backing(site.r).length, 0, 'the public bar is opaque already')
+  // 2026-12-31, the user's decision (A): the public bar carries the homepage's menu, no longer the panel's tabs.
+  assert.deepEqual(site.r.find(node => node.type === 'a').map(node => site.r.text(node)), ['Ana Sayfa', 'Servis Ara', 'Asistan', 'Randevu Al', 'Teklif Al'])
+  assert.deepEqual(site.r.find(node => node.type === 'a').map(node => node.props.href), ['/hizmet-sec', '/servis-ara', '/ai/ariza-tespit', '/randevu', '/teklif-al'], "a member's home is his start page, like the site's Ana Sayfa link")
+  await site.draw('/iletisim', GUEST)
+  assert.deepEqual(site.r.find(node => node.type === 'a').map(node => node.props.href), ['/', '/servis-ara', '/ai/ariza-tespit', '/randevu', '/teklif-al'], "a guest's home is the public homepage")
+  await site.draw('/oto-yikama', MEMBER)
+  const current = w => w.r.find(node => node.type === 'a' && node.props['aria-current'] === 'page').map(node => w.r.text(node))
+  assert.deepEqual(current(site), [], 'on /oto-yikama, which is none of the five, no public tab is current')
+  await site.draw('/servis-ara/12', MEMBER)
+  assert.deepEqual(current(site), ['Servis Ara'], 'a service page keeps Servis Ara current')
+  assert.deepEqual(site.r.find(node => node.type === 'img').map(node => node.props.src), ['/airound-still.webp', '/testbott.webp'], 'the still halo, then the robot: no animated ring on a public page')
+  assert.equal(site.r.find(node => node.type === 'path').length, 1, 'the notch, as on the panel')
+  assert.equal(backing(site.r).length, 1, 'the notch shows the page colour on the public site too')
 })
 
 test('rail: brand logo, robot and the count in the link name; the bar fallback has the bar\'s shape', async () => {

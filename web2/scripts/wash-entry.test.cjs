@@ -100,7 +100,8 @@ test('MobileTabs: the Home tab is derived from the account only; the public bar 
   assert.ok(panelTabs.includes("url: homeTarget(false)") && panelTabs.includes("url: homeTarget(true)"), 'Home url is derived from the owner flag alone')
   assert.ok(!panelTabs.includes("url: owner ? '/isletmem' : '/oto-yikama'"), 'the url is not hardcoded')
   assert.ok(!/url: homeTarget\(owner, /.test(panelTabs), 'no flag argument is passed')
-  assert.ok(/className=\{\s*panel\s*\?\s*'lg:hidden fixed bottom-0[^']*'\s*:\s*'fixed bottom-0 inset-x-0 lg:hidden[^']*'/.test(tabs), 'no route regex: hidden from lg; below lg drawn on the tab roots only (isTabBarPath in panelTabs.ts), so not on /hizmet-sec')
+  // 2026-12-31: both bars share one class (the panel look); the panel's own rule, the tab roots, stays in isTabBarPath.
+  assert.ok(/className="lg:hidden fixed bottom-0 inset-x-0 z-40 "/.test(tabs), 'no route regex: hidden from lg; below lg the panel bar is drawn on the tab roots only (isTabBarPath in panelTabs.ts), so not on /hizmet-sec')
   assert.ok(!tabs.includes('(oto-yikama|hizmet-sec|servis-ara|'), 'the desktop route regex is gone')
   assert.ok(panelTabs.includes("path === tab.url"), 'selection follows the derived url')
 })

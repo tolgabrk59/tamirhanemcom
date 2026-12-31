@@ -7,7 +7,7 @@ import { api, useAccount, useRole } from '@/lib/mobil'
 import type { Account } from '@/lib/business-selection'
 import { appointmentRefresh, useAppointmentEvents } from '@/lib/appointmentEvents'
 import { appointmentBadge, type Appointment } from '@/lib/panelRules'
-import { homeTarget, isTabBarPath, isTabSelected, panelTabs, type PanelTab } from '@/lib/panelTabs'
+import { homeTarget, isSiteTabSelected, isTabBarPath, isTabSelected, panelTabs, roleHome, siteTabs, type PanelTab } from '@/lib/panelTabs'
 import { cn } from '@/lib/utils'
 
 // Customer Home tab: always the wash home (mobile Home.tsx redirects to CarWashHome unconditionally).
@@ -78,7 +78,9 @@ export function useAppointmentBadge(account: Account | null, owner: boolean, pat
 }
 
 type Props = {
-  /** 'panel': the mobile tab bar look (yellow gradient, dark centre button). 'site': the public site bar, unchanged. */
+  /** 'panel': drawn on the panel's tab roots only, and marked for its shell (data-panel-bar). 'site': the public site's bar, on every page.
+   *  Both wear the panel's look; the public bar carries the homepage's menu (siteTabs), is one flat yellow like the
+   *  site's top bar and its centre is the still robot. */
   tone?: 'site' | 'panel'
   /** A count computed by the parent (PanelNav shares it with the rail); omitted → queried here. */
   badge?: number
@@ -94,13 +96,15 @@ function TabBar({ tone, sharedBadge }: { tone: 'site' | 'panel'; sharedBadge?: n
   const path = usePathname(),
     { account } = useAccount(),
     owner = !!account?.service
-  const { checking } = useRole()
-  const tabs = panelTabs(owner ? 'owner' : 'customer')
+  const { checking, role } = useRole()
+  // The panel's bar stands on its tab roots only; the public site draws its own on every page. Both wear the panel's look.
   const panel = tone === 'panel'
+  // The public bar's home is the role's start page, like the site's Ana Sayfa link.
+  const tabs = panel ? panelTabs(owner ? 'owner' : 'customer') : siteTabs(roleHome(role))
   // Panel: while the role is unknown no label is shown (the rail's rule).
   const pending = panel && checking
-  // A shared count skips the query here: the parent already runs it once.
-  const [queried] = useAppointmentBadge(account, owner, path, sharedBadge === undefined)
+  // A shared count skips the query here: the parent already runs it once. The count is the panel's (Randevular): the public bar asks nothing.
+  const [queried] = useAppointmentBadge(account, owner, path, panel && sharedBadge === undefined)
   const count = sharedBadge ?? queried
   // The panel bar, its pending skeleton and its strip are drawn on the tab roots only (panelTabs.ts isTabBarPath; for the owner his Kazanç tab too): a sub page has none of them.
   if (panel && !isTabBarPath(path, owner)) return null
@@ -108,74 +112,40 @@ function TabBar({ tone, sharedBadge }: { tone: 'site' | 'panel'; sharedBadge?: n
     <nav
       aria-label="Uygulama"
       data-panel-bar={panel || undefined}
-      className={
-        panel
-          ? 'lg:hidden fixed bottom-0 inset-x-0 z-40 '
-          : 'fixed bottom-0 inset-x-0 lg:hidden z-40 bg-th-bg border-t border-th-border/30 shadow-lg '
-      }
+      className="lg:hidden fixed bottom-0 inset-x-0 z-40 "
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
-      {panel && <BarBackground />}
-      <div className={panel ? 'relative grid grid-cols-5' : 'grid grid-cols-5 max-w-3xl mx-auto'}>
+      <BarBackground flat={!panel} />
+      <div className="relative grid grid-cols-5">
         {pending && tabs.map((tab: PanelTab) => (
           <span key={tab.id} aria-hidden className="flex flex-col items-center justify-center h-[65px]">
             <span className="w-10 h-10 rounded-full bg-white/35 animate-pulse" />
           </span>
         ))}
-        {!pending && tabs.map((tab: PanelTab, i) => {
-          const { title, url, Icon } = tab
-          const selected = isTabSelected(tabs, i, path)
-          const center = i === 2
+        {!pending && tabs.map((tab: PanelTab, i) => (
           // Like the mobile tab bar, guests are not stopped here; each page shows its own guest state.
-          if (panel) return <PanelItem key={tab.id} tab={tab} selected={selected} center={center} owner={owner} count={i === 1 ? count : 0} quick={center && path === '/asistan'} />
-          return (
-            <Link
-              key={title}
-              data-tour={owner ? undefined : tab.tour}
-              href={url}
-              prefetch={false}
-              aria-current={selected ? 'page' : undefined}
-              className="relative flex flex-col items-center justify-center h-16 gap-1 text-[11px] font-semibold"
-            >
-              <span
-                className={
-                  center
-                    ? 'bg-[#FBC300] text-[#5A5A5A] rounded-full p-2 -mt-3 shadow-md'
-                    : selected
-                      ? 'text-brand-500'
-                      : ''
-                }
-              >
-                <Icon size={center ? 25 : 21} />
-              </span>
-              {i === 1 && count > 0 && (
-                <span className="absolute top-0 left-1/2 ml-2 rounded-full bg-red-600 px-1.5 text-white text-xs">
-                  {count > 99 ? '99+' : count}
-                </span>
-              )}
-              {/* The public bar keeps its short label. */}
-              <span>{center ? 'Asistan' : title}</span>
-            </Link>
-          )
-        })}
+          <PanelItem key={tab.id} tab={tab} selected={panel ? isTabSelected(tabs, i, path) : isSiteTabSelected(tabs, i, path)} center={i === 2} owner={owner} count={panel && i === 1 ? count : 0} quick={i === 2 && path === '/asistan'} site={!panel} />
+        ))}
       </div>
     </nav>
   )
   // The notch and the rounded corners show the page colour, never page text. Under the fixed boxes of a page
   // (z-30): those reach the screen edge themselves and fill the notch with their own colour.
   // The nav carries data-panel-bar: PanelShell keeps the 65px of room under the page only while it is there (below lg).
-  return panel ? <><div aria-hidden className="lg:hidden pointer-events-none fixed inset-x-0 bottom-0 z-[29] h-[calc(65px+env(safe-area-inset-bottom))] bg-[var(--surface)]" />{bar}</> : bar
+  // The public site's bar is on every page: its layout keeps that room itself (SiteChrome.tsx).
+  return <><div aria-hidden className="lg:hidden pointer-events-none fixed inset-x-0 bottom-0 z-[29] h-[calc(65px+env(safe-area-inset-bottom))] bg-[var(--surface)]" />{bar}</>
 }
 
 /**
   Yellow bar with a notch under the centre button (mobile _layout.tsx svgPath). Three pieces, no mask or
   clip on the nav: that would cut the raised button. The outer two meet the middle one at the gradient's mid colour.
   The middle one is the 65px drawing plus a strip for the safe area: nothing is drawn below the nav.
+  flat: the public site's bar, one yellow from edge to edge like the site's top bar.
 */
-function BarBackground() {
+function BarBackground({ flat = false }: { flat?: boolean }) {
   return (
     <div aria-hidden className="pointer-events-none">
-      <span className="absolute inset-y-0 left-0 right-[calc(50%+69px)] rounded-tl-[20px] bg-gradient-to-r from-[#FFD32E] to-[#FBC300]" />
+      <span className={cn('absolute inset-y-0 left-0 right-[calc(50%+69px)] rounded-tl-[20px]', flat ? 'bg-[#FBC300]' : 'bg-gradient-to-r from-[#FFD32E] to-[#FBC300]')} />
       <svg width="140" height="65" className="absolute top-0 left-1/2 -translate-x-1/2"><path fill="#FBC300" d="M0,0 C30,0 30,45 70,45 C110,45 110,0 140,0 V65 H0 Z" /></svg>
       <span className="absolute top-16 bottom-0 left-1/2 w-[140px] -translate-x-1/2 bg-[#FBC300]" />
       <span className="absolute inset-y-0 right-0 left-[calc(50%+69px)] rounded-tr-[20px] bg-gradient-to-r from-[#FBC300] to-[#FBC300]" />
@@ -185,8 +155,12 @@ function BarBackground() {
 
 const ITEM = 'relative flex flex-col items-center justify-end h-[65px] pb-1.5 text-[11px] leading-none font-semibold'
 
-/** One item of the panel bar. quick: on /asistan the phone's centre item opens the quick messages instead. */
-function PanelItem({ tab, selected, center, owner, count, quick }: { tab: PanelTab; selected: boolean; center: boolean; owner: boolean; count: number; quick: boolean }) {
+/**
+  One item of the panel bar. quick: on /asistan the phone's centre item opens the quick messages instead.
+  site: an item of the public site's bar, which every public page draws: the robot over the still halo (not the
+  669 KB animation) and the short label.
+*/
+function PanelItem({ tab, selected, center, owner, count, quick, site }: { tab: PanelTab; selected: boolean; center: boolean; owner: boolean; count: number; quick: boolean; site: boolean }) {
   const { Icon } = tab
   const link = (
     <Link
@@ -197,7 +171,7 @@ function PanelItem({ tab, selected, center, owner, count, quick }: { tab: PanelT
       aria-label={tabLabel(tab.title, count)}
       className={cn(ITEM, quick && 'max-md:hidden')}
     >
-      {center ? <><Robot /><span className={cn('whitespace-nowrap text-[#5A5A5A]', selected && 'font-bold')}>{tab.title}</span></> : <>
+      {center ? <>{site ? <StillRobot /> : <Robot />}<span className={cn('whitespace-nowrap text-[#5A5A5A]', selected && 'font-bold')}>{site ? 'Asistan' : tab.title}</span></> : <>
         {selected && <span aria-hidden className="absolute top-0 left-1/2 -translate-x-1/2 w-16 h-16 rounded-full bg-white/35" />}
         <span className={cn('relative flex flex-col items-center gap-1.5 text-[#5A5A5A] motion-safe:transition-transform', selected && 'font-bold motion-safe:scale-[1.08]')}>
           <span className="relative">
@@ -219,6 +193,16 @@ function Robot() {
         <source media="(prefers-reduced-motion: reduce)" srcSet={AIR_STILL_IMAGE} />
         <Image src={AIR_IMAGE} alt="" width={65} height={65} unoptimized className="pointer-events-none absolute -inset-[3px] rounded-full object-cover opacity-80" />
       </picture>
+      <Image src={ASSISTANT_IMAGE} alt="" width={44} height={44} unoptimized className="relative z-[2]" />
+    </span>
+  )
+}
+
+/** The public site's centre: the robot in the same dark circle, over the first frame of the halo. */
+function StillRobot() {
+  return (
+    <span className="relative flex shrink-0 items-center justify-center w-[59px] h-[59px] mb-1.5 rounded-full bg-[#5A5A5A] ring-[3px] ring-[#FBC300] shadow-md">
+      <Image src={AIR_STILL_IMAGE} alt="" width={65} height={65} unoptimized className="pointer-events-none absolute -inset-[3px] rounded-full object-cover opacity-80" />
       <Image src={ASSISTANT_IMAGE} alt="" width={44} height={44} unoptimized className="relative z-[2]" />
     </span>
   )

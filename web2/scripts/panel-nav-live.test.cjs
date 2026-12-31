@@ -81,15 +81,16 @@ test('a route change keeps the socket: bar page, sub page, bar page — one conn
   assert.equal(w.sockets[0].disconnects, 1, 'leaving the panel closes it once')
 })
 
-test('one subscription in the panel: the bar with a shared count opens none; the public site bar still opens its own', async () => {
+test('one subscription in the panel: the bar with a shared count opens none; the public site bar, which shows no count, opens none either', async () => {
   const w = live()
   await w.draw('/profilim', MEMBER)
   assert.deepEqual([w.sockets.length, w.requests.length], [1, 1], 'PanelNav and the panel bar: one socket, one request')
   await w.clear()
   await w.mount(h(w.r.load(srcPath('src/components/layout/MobileTabs.tsx')).default))
-  assert.deepEqual([w.sockets.length, w.requests.length], [2, 2], 'the public site bar, alone: its own socket and its own request')
+  // 2026-12-31: the public bar carries the homepage's menu and has no Randevular tab, so it has no count to ask or hear about.
+  assert.deepEqual([w.sockets.length, w.requests.length], [1, 1], 'the public site bar, alone: no socket and no request')
   await w.clear()
-  assert.deepEqual(w.sockets.map(socket => socket.disconnects), [1, 1])
+  assert.deepEqual(w.sockets.map(socket => socket.disconnects), [1])
 })
 
 test('a guest opens no socket and asks nothing, on a bar page too', async () => {

@@ -14,7 +14,7 @@ export default function SiteChrome({ children }: { children: React.ReactNode }) 
       <Sidebar />
       <Header />
       <MobileTabs />
-      <div className="lg:pl-16 lg:pb-16 pb-[calc(4rem+env(safe-area-inset-bottom))] pt-14 lg:pt-16 min-h-screen flex flex-col">
+      <div className="lg:pl-16 lg:pb-16 pb-[calc(65px+env(safe-area-inset-bottom))] pt-14 lg:pt-16 min-h-screen flex flex-col">
         {/* Same reason as PanelShell: a suspending page inside a bare <main> is redrawn while hydrating (React #418). */}
         <main className="flex-1"><Suspense>{children}</Suspense></main>
         <Footer initialYear={new Date().getFullYear()} />
