@@ -33,6 +33,12 @@ type Feed = {
   slides: unknown[]
 }
 
+const TOP_ROW =
+  'contents lg:grid lg:grid-cols-1 lg:gap-x-6 lg:grid-flow-row-dense ' +
+  'lg:has-[>.home-weather:not(:empty)~.home-region:not(:empty)]:grid-cols-[30rem_minmax(0,1fr)] ' +
+  'lg:[&:has(>.home-weather:not(:empty)~.home-region:not(:empty))>.home-region>section]:mb-6 ' +
+  'lg:[&>.home-weather>section>a]:h-full'
+
 export default function OtoYikamaPage() {
   const signedIn = useSignedIn()
   const { account, checking, error, retryAccount } = useAccount()
@@ -245,23 +251,27 @@ function WashHome({ account, signedIn }: {
         <>
           <HomeTutorial accountId={customerId}/>
           {account && <LiveAppointment key={account.id} userId={account.id} />}
-          {signedIn && <WeatherCard />}
-          <HomeSlides slides={feed.slides} fallback={
-            <section aria-label="Oto yıkama" className="section-container mb-6 hidden lg:grid lg:grid-cols-3 lg:gap-4">
-              <Link href={loyalty?.hasReward ? '/randevu?hediye=1' : '/randevu'} className="flex items-center gap-3 rounded-2xl bg-amber-100 p-5 font-bold text-amber-950 hover:bg-amber-200">
-                <MciGift size={28} aria-hidden />{loyalty?.hasReward ? loyalty.availableRewards + ' hediye yıkama' : 'Hediye yıkama'}
-              </Link>
-              <Link href="/firsatlar" className="flex items-center gap-3 rounded-2xl bg-orange-100 p-5 font-bold text-orange-950 hover:bg-orange-200">
-                <MciTagHeartOutline size={28} aria-hidden />Fırsatlar
-              </Link>
-              <a href="#bolge" className="flex items-center gap-3 rounded-2xl bg-sky-100 p-5 font-bold text-sky-950 hover:bg-sky-200">
-                <MciMapMarkerPlus size={28} aria-hidden />
-                <span>Bölgenizdeki işletmeler<span className="block text-sm font-normal">Eklendiğinde haber ver</span></span>
-              </a>
-            </section>
-          } />
-          <HomeOffers />
-          <div id="bolge"><RegionAlert userId={customerId}/></div>
+          <div className={TOP_ROW}>
+            <div className="contents home-weather">{signedIn && <WeatherCard />}</div>
+            <div className="lg:col-span-full">
+              <HomeSlides slides={feed.slides} fallback={
+                <section aria-label="Oto yıkama" className="section-container mb-6 hidden lg:grid lg:grid-cols-3 lg:gap-4">
+                  <Link href={loyalty?.hasReward ? '/randevu?hediye=1' : '/randevu'} className="flex items-center gap-3 rounded-2xl bg-amber-100 p-5 font-bold text-amber-950 hover:bg-amber-200">
+                    <MciGift size={28} aria-hidden />{loyalty?.hasReward ? loyalty.availableRewards + ' hediye yıkama' : 'Hediye yıkama'}
+                  </Link>
+                  <Link href="/firsatlar" className="flex items-center gap-3 rounded-2xl bg-orange-100 p-5 font-bold text-orange-950 hover:bg-orange-200">
+                    <MciTagHeartOutline size={28} aria-hidden />Fırsatlar
+                  </Link>
+                  <a href="#bolge" className="flex items-center gap-3 rounded-2xl bg-sky-100 p-5 font-bold text-sky-950 hover:bg-sky-200">
+                    <MciMapMarkerPlus size={28} aria-hidden />
+                    <span>Bölgenizdeki işletmeler<span className="block text-sm font-normal">Eklendiğinde haber ver</span></span>
+                  </a>
+                </section>
+              } />
+            </div>
+            <div className="lg:col-span-full"><HomeOffers /></div>
+            <div id="bolge" className="home-region"><RegionAlert userId={customerId}/></div>
+          </div>
           <FlashStories rounds={feed.rounds} ctx={ctx} />
           <Categories categories={view.categories} />
           <DiscountedWashes items={view.discounted} ctx={ctx} signedIn={signedIn === true} />
