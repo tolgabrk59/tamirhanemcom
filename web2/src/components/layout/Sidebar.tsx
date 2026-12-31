@@ -459,12 +459,12 @@ export default function Sidebar() {
         <div className="flex flex-col items-center gap-2" />
 
         <div className="flex flex-col items-center justify-center mb-[min(8rem,9vh)] gap-[min(4rem,6vh)]">
-          <Link href={home} prefetch={false} className="flex flex-col items-center ml-2">
+          <Link href={home} prefetch={false} className="grid h-[min(19rem,36vh)] w-16 grid-cols-[max-content] place-content-center">
             <span
-              className="text-mobile-text text-[min(1.875rem,3.5vh)] leading-none whitespace-nowrap text-center font-accent"
-              style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
+              className="w-max -rotate-90 whitespace-nowrap text-center text-[min(1.75rem,3.2vh)] italic leading-tight text-mobile-text"
+              style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}
             >
-              &ldquo;her araç kıymetlidir&rdquo;
+              “Her araç kıymetlidir”
             </span>
           </Link>
           <Link href={home} prefetch={false} className="flex flex-col items-center">

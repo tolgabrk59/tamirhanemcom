@@ -5,7 +5,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { motion, AnimatePresence } from 'framer-motion'
 import { IonLogoApple, MciCarWash, MciEngineOutline, MciEvStation } from '@/components/icons/mobil'
-import { ArrowRight, BookOpen, LocateFixed, Search, MapPin, Droplets, Factory, ShieldCheck, CarFront, Recycle, Clock, Wrench, Tag, Loader2 } from '@/components/icons'
+import { ArrowUpRight, BookOpen, LocateFixed, Search, MapPin, Droplets, Factory, ShieldCheck, CarFront, Recycle, Clock, Wrench, Tag, Loader2 } from '@/components/icons'
 import { cn } from '@/lib/utils'
 import { useRouter } from 'next/navigation'
 import { token, useAccount } from '@/lib/mobil'
@@ -25,9 +25,9 @@ const quickCategories = [
 ]
 
 const guides = [
-  { href: '/arac', label: 'Araç Ansiklopedisi', icon: BookOpen },
-  { href: '/ariza-bul', label: 'Arıza Teşhis', icon: MciEngineOutline },
-  { href: '/sarj-istasyonlari', label: 'Şarj İstasyonları', icon: MciEvStation },
+  { href: '/arac', label: 'Araç Ansiklopedisi', hint: 'Marka ve modelleri incele', icon: BookOpen },
+  { href: '/ariza-bul', label: 'Arıza Teşhis', hint: 'Belirtilerden arızayı bul', icon: MciEngineOutline },
+  { href: '/sarj-istasyonlari', label: 'Şarj İstasyonları', hint: 'Yakındaki istasyonları gör', icon: MciEvStation },
 ]
 
 const stores = [
@@ -486,8 +486,8 @@ export default function Hero() {
   return (
     <section className="bg-white dark:bg-th-bg">
       <div className="mx-auto max-w-[1680px] px-4 sm:px-8 lg:px-[4vw]">
-        <div className="flex min-h-[calc(100svh-7.5rem-env(safe-area-inset-bottom))] flex-col justify-center gap-2 pb-6 pt-4 sm:gap-4 sm:py-6 lg:min-h-[calc(100svh-8rem)] lg:gap-5 lg:pb-[5vh] lg:pt-6">
-          <div className="grid grid-cols-1 items-center gap-y-2 sm:gap-y-6 lg:grid-cols-2 lg:grid-rows-[1.5fr_1fr] lg:gap-x-4">
+        <div className="flex min-h-[calc(100svh-7.5rem-env(safe-area-inset-bottom))] flex-col justify-center gap-2 pb-6 pt-4 sm:gap-4 sm:py-6 lg:min-h-[calc(100svh-8rem)] lg:gap-5 lg:py-4">
+          <div className="grid grid-cols-1 items-center gap-y-2 sm:gap-y-5 lg:grid-cols-2 lg:grid-rows-[auto_auto] lg:gap-x-4 lg:gap-y-5">
             <div className="text-center lg:self-end lg:text-left">
               <h1 className="font-display text-[clamp(2rem,10.5vw,3rem)] font-extrabold tracking-[-0.025em] text-th-fg [word-spacing:0.05em] sm:text-6xl lg:text-[clamp(3rem,5.85vw,6rem)]">
                 Aracınız için<br />
@@ -498,7 +498,7 @@ export default function Hero() {
                   </svg>
                 </span> servis.
               </h1>
-              <p className="mx-auto mt-5 max-w-[34ch] text-balance text-sm font-medium text-th-fg sm:text-lg lg:mx-0 lg:mt-8 lg:max-w-none lg:text-[clamp(1rem,1.28vw,1.3rem)]">
+              <p className="mx-auto mt-5 max-w-[34ch] text-balance text-sm font-medium text-th-fg sm:text-lg lg:mx-0 lg:mt-5 lg:max-w-none lg:text-[clamp(1rem,1.28vw,1.3rem)]">
                 {washOnly ? 'Yakınınızdaki oto yıkamaları bulun, fiyatları karşılaştırın.' : 'Yakınınızdaki servisleri bulun, fiyatları karşılaştırın.'}
               </p>
             </div>
@@ -510,7 +510,7 @@ export default function Hero() {
               height={1086}
               priority
               unoptimized
-              className="mx-auto w-full max-w-[clamp(10rem,calc(100svh-38rem),76vw)] select-none sm:max-w-[min(60vw,40svh)] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:max-w-full lg:self-center"
+              className="mx-auto w-full max-w-[clamp(10rem,calc(100svh-40rem),76vw)] select-none sm:max-w-[min(60vw,40svh)] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:max-w-[min(100%,76svh)] lg:self-center"
             />
 
             <div className="min-w-0 lg:self-start">
@@ -700,28 +700,44 @@ export default function Hero() {
                 <LocateFixed className="size-5" aria-hidden />
                 Konumumu kullan
               </button>
+              <div role="group" aria-label="TamirHanem mobil uygulaması" className="mx-auto mt-3 flex max-w-[35rem] items-center gap-2.5 sm:mt-2 sm:gap-4 lg:mx-0">
+                <a href="https://indir.tamirhanem.com/" aria-label="TamirHanem uygulamasını indir" className="shrink-0 rounded-xl border border-th-border/10 bg-white shadow-sm transition-colors hover:border-brand-500 focus-visible:outline-offset-4">
+                  <Image src="/indir-tamirhanem.svg" width={111} height={111} alt="TamirHanem indirme karekodu" unoptimized className="size-[74px] rounded-xl sm:size-[96px] 2xl:size-[111px]" />
+                </a>
+                <div className="min-w-0 flex-1">
+                  <p className="mb-1.5 text-xs font-bold text-th-fg sm:mb-2.5 sm:text-sm xl:text-base">
+                    Uygulamayı indir<span className="hidden font-normal text-th-fg-sub sm:inline"> · Karekodu okut veya mağaza seç</span>
+                  </p>
+                  <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
+                    {stores.map(store => (
+                      <a key={store.name} href={store.href} target="_blank" rel="noopener noreferrer"
+                        aria-label={`${store.name} mağazasında TamirHanem’i ${store.name === 'AppGallery' ? 'ara' : 'aç'} (yeni sekme)`}
+                        className="flex min-h-12 flex-col items-center whitespace-nowrap justify-center gap-1 rounded-xl border border-th-border/10 bg-white px-1 py-1 text-[10px] font-semibold text-th-fg shadow-sm transition-colors hover:border-brand-500 focus-visible:outline-offset-4 dark:bg-th-bg-alt min-[370px]:text-[11px] sm:flex-row sm:gap-1.5 sm:text-xs lg:max-xl:flex-col xl:gap-2 xl:text-sm">
+                        {store.icon}
+                        <span>{store.name}</span>
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
-          <nav aria-label="Araç rehberi" className="grid grid-cols-3 gap-2 sm:gap-4 lg:gap-6">
-            {guides.map(({ href, label, icon: Icon }) => (
-              <Link key={href} href={href} className="group flex min-w-0 flex-col items-center justify-center gap-2 rounded-2xl border border-th-border/15 bg-th-bg/50 px-1 py-3 text-center text-xs font-bold text-th-fg transition-colors hover:border-brand-500 hover:bg-brand-500/5 focus-visible:outline-offset-4 sm:flex-row sm:justify-start sm:gap-3 sm:bg-transparent sm:px-4 sm:py-5 sm:text-left sm:text-sm lg:px-5 lg:text-base xl:gap-4 xl:px-6 xl:text-lg">
-                <Icon className="size-7 shrink-0 text-brand-500 sm:size-8 xl:size-10" aria-hidden />
-                <span className="text-balance max-sm:whitespace-pre-line">{label.replace(' ', '\n')}</span>
-                <ArrowRight className="ml-auto hidden size-5 shrink-0 motion-safe:transition-transform motion-safe:group-hover:translate-x-1 sm:block" aria-hidden />
+          <nav aria-label="Araç rehberi" className="grid grid-cols-3 gap-2 sm:gap-3 lg:gap-5">
+            {guides.map(({ href, label, hint, icon: Icon }) => (
+              <Link key={href} href={href} aria-label={label}
+                className="group flex min-w-0 flex-col items-center justify-center gap-1.5 rounded-2xl border border-th-border/10 bg-gradient-to-br from-brand-500/[0.08] to-transparent px-1 py-2 text-center text-th-fg shadow-[0_4px_16px_rgba(90,90,90,0.05)] transition-colors hover:border-brand-500 focus-visible:outline-offset-4 sm:rounded-3xl sm:px-3 sm:py-4 lg:flex-row lg:justify-start lg:gap-3 lg:px-4 lg:text-left xl:gap-4 xl:px-5 xl:py-4">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-500 text-mobile-text sm:size-12 sm:rounded-2xl xl:size-14">
+                  <Icon className="size-6 sm:size-7 xl:size-8" aria-hidden />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-balance font-display text-xs font-bold max-sm:whitespace-pre-line sm:text-base xl:text-lg">{label.replace(' ', '\n')}</span>
+                  <span className="mt-0.5 hidden text-balance text-xs text-th-fg-sub sm:block xl:text-sm">{hint}</span>
+                </span>
+                <ArrowUpRight className="ml-auto hidden size-5 shrink-0 motion-safe:transition-transform motion-safe:group-hover:-translate-y-0.5 motion-safe:group-hover:translate-x-0.5 lg:block" aria-hidden />
               </Link>
             ))}
           </nav>
-          <div className="mx-auto grid w-full max-w-md grid-cols-3 gap-1.5 sm:gap-3" role="group" aria-label="TamirHanem mobil uygulaması">
-            {stores.map(store => (
-              <a key={store.name} href={store.href} target="_blank" rel="noopener noreferrer"
-                aria-label={`${store.name} mağazasında TamirHanem’i ${store.name === 'AppGallery' ? 'ara' : 'aç'} (yeni sekme)`}
-                className="flex min-h-12 items-center justify-center gap-1 rounded-xl border border-th-border/15 bg-th-bg-alt px-1 text-[11px] font-bold text-th-fg transition-colors hover:border-brand-500 focus-visible:outline-offset-4 max-[359px]:flex-col max-[359px]:py-1.5 sm:gap-2 sm:text-sm">
-                {store.icon}
-                <span>{store.name}</span>
-              </a>
-            ))}
-          </div>
         </div>
 
         <div className="flex flex-wrap justify-center gap-2 py-6" aria-label="Hizmetler">
