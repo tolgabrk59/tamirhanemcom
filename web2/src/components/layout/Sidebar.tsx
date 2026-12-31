@@ -145,10 +145,9 @@ import NotificationBell from './NotificationBell'
 function PublicBottomNav({ links, onNavigate }: { links: NavLink[]; onNavigate: (event: React.MouseEvent, href: string) => void }) {
   const pathname = usePathname()
   const [open, setOpen] = useState<string | null>(null)
-  // Panel rayının dili (PanelRail.tsx): etiket ikonun altında, seçili öğe beyaz zeminli, Asistan koyu düğme.
-  const itemClass = 'flex h-14 min-w-16 flex-col items-center justify-center gap-1 whitespace-nowrap rounded-2xl px-3 transition-colors hover:bg-white/20 focus-visible:outline-offset-2'
-  const iconClass = 'flex h-5 items-center'
-  const labelClass = 'flex items-center gap-0.5 text-xs font-semibold leading-none'
+  // Eski düzen: simge adın yanında; seçili öğe beyaz zeminli, Asistan koyu düğme.
+  const itemClass = 'flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-1.5 transition-colors hover:bg-white/20 focus-visible:outline-offset-2 xl:gap-2 xl:px-3'
+  const labelClass = 'flex items-center gap-0.5'
   const optionClass = 'block rounded-lg px-3 py-2.5 text-sm text-th-fg hover:bg-brand-500/15 focus-visible:bg-brand-500/15'
   // Sayfa ya da onun alt sayfaları seçili sayar.
   const isCurrent = (hrefs: string[]) => hrefs.some(href => pathname === href || pathname.startsWith(href + '/'))
@@ -161,14 +160,14 @@ function PublicBottomNav({ links, onNavigate }: { links: NavLink[]; onNavigate: 
   const menus = groups.map(group => ({ ...group, current: isCurrent(group.pages ?? group.items.map(item => item.href)) }))
 
   return (
-    <nav aria-label="Alt menü" className="fixed bottom-0 left-16 right-0 z-40 hidden h-16 items-center justify-around bg-brand-500 px-3 font-display text-mobile-text lg:flex">
+    <nav aria-label="Alt menü" className="fixed bottom-0 left-16 right-0 z-40 hidden h-14 items-center justify-around bg-brand-500 px-2 font-display text-[13px] font-bold text-mobile-text lg:flex xl:text-sm 2xl:text-base">
       {links.map(link => {
         const Icon = link.href === '/sarj-istasyonlari' ? PlugZap : link.icon
         const active = isCurrent([link.href])
         return (
           <Link key={link.href} href={link.href} prefetch={false} onClick={event => onNavigate(event, link.href)} className={cn(itemClass, active && 'bg-white/35')} aria-current={active ? 'page' : undefined}>
-            <span className={iconClass} aria-hidden><Icon className="size-5" /></span>
-            <span className={cn(labelClass, active && 'font-bold')}>{link.label}</span>
+            <Icon className="size-[18px] xl:size-5" aria-hidden />
+            {link.label}
           </Link>
         )
       })}
@@ -185,19 +184,17 @@ function PublicBottomNav({ links, onNavigate }: { links: NavLink[]; onNavigate: 
             aria-expanded={open === title} aria-current={current ? 'true' : undefined}
             onClick={() => setOpen(previous => previous === title ? null : title)}>
             {assistant ? (
-              <span className={iconClass} aria-hidden><Image src="/testbott.webp" alt="" width={28} height={28} unoptimized /></span>
+              <Image src="/testbott.webp" alt="" width={28} height={28} unoptimized />
             ) : Icon ? (
-              <span className={iconClass} aria-hidden><Icon className="size-5" /></span>
+              <Icon className="size-[18px] xl:size-5" aria-hidden />
             ) : (
-              <span className={iconClass} aria-hidden>
-                <svg className="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                  <path d="M3 14v-2a9 9 0 0 1 18 0v5a4 4 0 0 1-4 4h-4" />
-                  <rect x="3" y="11" width="4" height="7" rx="2" />
-                  <rect x="17" y="11" width="4" height="7" rx="2" />
-                </svg>
-              </span>
+              <svg className="size-[18px] xl:size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+                <path d="M3 14v-2a9 9 0 0 1 18 0v5a4 4 0 0 1-4 4h-4" />
+                <rect x="3" y="11" width="4" height="7" rx="2" />
+                <rect x="17" y="11" width="4" height="7" rx="2" />
+              </svg>
             )}
-            <span className={cn(labelClass, assistant ? 'text-[#FBC300]' : current && 'font-bold')}>
+            <span className={cn(labelClass, assistant && 'text-[#FBC300]')}>
               {title}
               <ChevronDown className={cn('size-3', open === title && 'rotate-180')} />
             </span>
