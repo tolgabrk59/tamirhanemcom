@@ -46,7 +46,12 @@ export default function PanelHeader() {
   // The wash home of a signed-in customer draws the app's header: avatar, name and location for the brand, and the heart.
   const washHome = path === '/oto-yikama' && !account?.service
   const home = washHome && !!account
-  const brand = <span className="font-display font-extrabold text-[#5A5A5A] text-sm">TamirHanem</span>
+  const brand = (
+    <span className="flex items-center gap-2">
+      <img alt="" src="/brand-logo.png" className="h-8 w-8 shrink-0 rounded-lg" />
+      <span className="font-display font-extrabold text-[#5A5A5A] text-sm">TamirHanem</span>
+    </span>
+  )
   const iconButton = cn('flex items-center justify-center w-10 h-10 rounded-full border border-white/30 bg-white/25 text-[#5A5A5A] hover:bg-white/40 transition-colors', TOUCH_44)
   const slot = 'flex w-10 h-10 shrink-0 items-center justify-center'
   // /profilim continues the bar with its own yellow header: a shadow would draw a line between the two.
