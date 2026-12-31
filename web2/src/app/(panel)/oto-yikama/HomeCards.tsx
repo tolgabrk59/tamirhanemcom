@@ -590,16 +590,16 @@ export function LoyaltyBubble({ loyalty, userId }: { loyalty: Loyalty; userId: n
           <button type="button" onClick={() => { if (!swallowed.current) setOpen(true) }} onKeyDown={onKeyDown}
             onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd}
             aria-label={`${bubble.title}. ${bubble.subtitle}`}
-            className="flex cursor-grab touch-none select-none items-center gap-[9px] pl-1.5 pr-3.5 py-1.5 text-left lg:gap-2 lg:pr-1">
+            className="flex cursor-grab touch-none select-none items-center gap-[9px] pl-1.5 pr-3.5 py-1.5 text-left lg:flex-col lg:items-center lg:gap-1 lg:px-4 lg:text-center">
             <span className="w-9 h-9 flex items-center justify-center shrink-0"><MciGift size={28} className="text-[#FFB800]" aria-hidden /></span>
-            <span className="lg:flex lg:items-baseline lg:gap-2 lg:whitespace-nowrap">
+            <span className="lg:flex lg:flex-col lg:gap-0 lg:whitespace-nowrap">
               <span className="block text-[12.5px] font-extrabold lg:text-sm lg:font-bold leading-tight">{bubble.title}</span>
               {/* Phone: a thin progress bar while a gift is on its way; the words stay for the screen reader. */}
               <span className={'block text-[10px] font-semibold lg:text-[11px] lg:font-normal text-[#737373] leading-tight' + (loyalty.hasReward ? '' : ' max-lg:sr-only')}>{bubble.subtitle}</span>
               {!loyalty.hasReward && <span aria-hidden className="mt-1 block h-1 w-[74px] overflow-hidden rounded-full bg-[#F1F1F1] lg:hidden"><span className="block h-full rounded-full bg-[#FFC107]" style={{ width: Math.min(100, loyalty.currentWashes / Math.max(1, loyalty.targetWashes) * 100) + '%' }} /></span>}
             </span>
           </button>
-          <button type="button" onClick={dismiss} aria-label="Kapat" className={'text-[#8A8A8A] hover:text-[#5A5A5A] max-lg:absolute max-lg:-top-[21px] max-lg:grid max-lg:size-11 max-lg:place-items-center lg:p-2 ' + (place?.side === 'left' ? 'max-lg:-right-[18px]' : 'max-lg:-left-[18px]')}>
+          <button type="button" onClick={dismiss} aria-label="Kapat" className={'text-[#8A8A8A] hover:text-[#5A5A5A] absolute -top-[21px] max-lg:grid max-lg:size-11 max-lg:place-items-center lg:top-1 lg:right-1 lg:p-2 ' + (place?.side === 'left' ? 'max-lg:-right-[18px]' : 'max-lg:-left-[18px]')}>
             <span className="max-lg:grid max-lg:size-[18px] max-lg:place-items-center max-lg:rounded-full max-lg:border-[1.5px] max-lg:border-white max-lg:bg-[#5A5A5A]/85 max-lg:text-white"><IonClose className="size-2.5 lg:size-4" aria-hidden /></span>
           </button>
         </div>
