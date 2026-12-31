@@ -54,7 +54,7 @@ test('Hero binds the four cards to the shared flags and keeps the parts card uns
   assert.ok(hero.includes('if (failed) {'), 'a refused selection write stops with its reason')
   assert.ok(!hero.includes('kategori=${encodeURIComponent'), 'the old category link is gone')
   for (const mode of cards) assert.ok(hero.includes(`mode: '${mode}' as ServiceMode`), mode + ' card is bound')
-  assert.ok(/label: '2\. El Parça', icon: Recycle, mode: null/.test(hero), 'parts card stays unsupported')
+  assert.ok(/label: 'Yedek Parça', icon: Recycle, mode: null/.test(hero), 'parts card stays unsupported')
   assert.ok(hero.includes('id="home-service-search"'), 'search input is preserved')
   assert.ok(hero.includes('aria-label={cat.label'), 'cards expose their status to assistive tech')
   assert.ok(hero.includes('role="alert"') && hero.includes('role="status"'), 'notices are announced')

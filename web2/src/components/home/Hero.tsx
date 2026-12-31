@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils'
 import { useRouter } from 'next/navigation'
 import { token, useAccount } from '@/lib/mobil'
 import { trSade } from '@/lib/discovery'
+import { ServiceNotifyDialog } from '@/components/home/ServiceNotifyDialog'
 import { categoryLinkType, categoryMatchesEnabled } from '@/lib/serviceCategory'
 import { serviceDestination, serviceModes, type ServiceMode } from '@/lib/serviceMode'
 import { outageModes, useServiceMode } from '@/components/ServiceMode'
@@ -21,7 +22,7 @@ const quickCategories = [
   { label: 'Oto Sanayi', icon: Factory, mode: 'industrial' as ServiceMode },
   { label: 'Oto Sigorta', icon: ShieldCheck, mode: 'insurance' as ServiceMode },
   { label: 'Oto Kiralama', icon: CarFront, mode: 'car_rental' as ServiceMode },
-  { label: '2. El Parça', icon: Recycle, mode: null },
+  { label: 'Yedek Parça', icon: Recycle, mode: null },
 ]
 
 const guides = [
@@ -157,12 +158,23 @@ export default function Hero() {
   const restricted = !!enabled && enabled.length < serviceModes.length
   const [opening, setOpening] = useState(false)
   const [notice, setNotice] = useState('')
+  const [notifyFor, setNotifyFor] = useState<(typeof quickCategories)[number] | null>(null)
+  const notifyOpener = useRef<HTMLButtonElement | null>(null)
   const navigation = useRef<AbortController | null>(null)
   const searchWrapperRef = useRef<HTMLDivElement>(null)
   const locationWrapperRef = useRef<HTMLDivElement>(null)
   const debounceRef = useRef<NodeJS.Timeout | null>(null)
 
   const washOnly = enabled?.length === 1 && enabled[0] === 'car_wash'
+
+  // Hizmet kartları: açık olanlar ve durumu kontrol edilenler önce, "yakında" olanlar sonra.
+  const categoryStates = quickCategories.map((cat) => ({
+    cat,
+    active: !!cat.mode && !!enabled?.includes(cat.mode),
+    loading: !!cat.mode && !enabled,
+  }))
+  const openCategories = categoryStates.filter((item) => item.active || item.loading)
+  const comingCategories = categoryStates.filter((item) => !item.active && !item.loading)
 
   useEffect(() => () => navigation.current?.abort(), [])
   useEffect(() => () => {
@@ -740,60 +752,77 @@ export default function Hero() {
           </nav>
         </div>
 
-        <div className="flex flex-wrap justify-center gap-2 py-6" aria-label="Hizmetler">
-          {quickCategories.map((cat) => {
-            const Icon = cat.icon
-            const active = !!cat.mode && !!enabled?.includes(cat.mode)
-            const loading = !!cat.mode && !enabled
-            return (
-              <button
-                key={cat.label}
-                type="button"
-                aria-disabled={!active}
-                disabled={!active || opening}
-                onClick={() => cat.mode && handleCategoryClick(cat.mode)}
-                className={cn(
-                  'inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm transition-all duration-300',
-                  active
-                    ? [
-                        'bg-brand-500/[0.1] border border-brand-500/30 text-brand-400',
-                        'hover:border-brand-500/50 hover:bg-brand-500/[0.15] hover:text-brand-300',
-                        'shadow-[0_0_12px_rgba(251,195,0,0.1)] cursor-pointer',
-                        opening && 'opacity-70',
-                      ]
-                    : [
-                        'bg-th-overlay/[0.04] border border-th-border/[0.08] text-th-fg',
-                        loading ? 'cursor-progress' : 'cursor-not-allowed',
-                      ]
-                )}
-                aria-busy={loading || (active && opening)}
-                aria-label={cat.label + (loading ? ' · Kontrol ediliyor' : active ? ' · Aktif' : ' · Yakında')}
-              >
-                <Icon className={cn('w-3.5 h-3.5', active ? 'text-th-fg icon-accent' : 'text-th-fg-sub')} />
-                {cat.label}
-                {loading ? (
-                  <Loader2 className="w-3 h-3 text-th-fg-sub animate-spin" aria-hidden="true" />
-                ) : active ? (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-mobile-text bg-brand-500 px-1.5 py-0.5 rounded-full ml-0.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-brand-950/40 animate-pulse" />
-                    Aktif
+        <div className="flex flex-col gap-2 py-5 sm:flex-row sm:flex-wrap sm:justify-center sm:py-6" aria-label="Hizmetler">
+          {/* Telefonda tek satır kayan kart şeridi: dolu sarı aktif kart, beyaz "yakında" kartları; sm ve üstünde hepsi hap. */}
+          <div className="-mx-4 -mb-2 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:contents">
+            {[...openCategories, ...comingCategories].map(({ cat, active, loading }) => {
+              const Icon = cat.icon
+              return (
+                <button
+                  key={cat.label}
+                  type="button"
+                  aria-disabled={loading}
+                  disabled={loading || (active && opening)}
+                  aria-haspopup={active || loading ? undefined : 'dialog'}
+                  onClick={(event) => {
+                    if (active && cat.mode) handleCategoryClick(cat.mode)
+                    else if (!loading) {
+                      notifyOpener.current = event.currentTarget
+                      setNotifyFor(cat)
+                    }
+                  }}
+                  className={cn(
+                    'flex min-w-[9.75rem] shrink-0 snap-start items-center gap-2.5 rounded-2xl border px-3 py-3 text-sm transition-all duration-300',
+                    'sm:w-auto sm:min-w-0 sm:shrink sm:justify-center sm:gap-2 sm:rounded-full sm:px-4 sm:py-2',
+                    active
+                      ? [
+                          'border-brand-500 bg-brand-500 text-mobile-text cursor-pointer',
+                          'sm:border-brand-500/30 sm:bg-brand-500/[0.1] sm:text-th-fg',
+                          'sm:hover:border-brand-500/50 sm:hover:bg-brand-500/[0.15] sm:shadow-[0_0_12px_rgba(251,195,0,0.1)]',
+                          opening && 'opacity-70',
+                        ]
+                      : [
+                          'border-th-border/10 bg-white text-th-fg shadow-[0_3px_10px_rgba(90,90,90,0.08)] dark:bg-th-bg-alt',
+                          loading ? 'cursor-progress' : 'cursor-pointer hover:border-brand-500/40 sm:hover:border-brand-500/50',
+                          'sm:border-th-border/[0.08] sm:bg-th-overlay/[0.04] sm:shadow-none',
+                        ]
+                  )}
+                  aria-busy={loading || (active && opening)}
+                  aria-label={cat.label + (loading ? ' · Kontrol ediliyor' : active ? ' · Aktif' : ' · Yakında · Açılınca haber ver')}
+                >
+                  <span className={cn('grid size-10 shrink-0 place-items-center rounded-xl sm:size-auto sm:rounded-none sm:bg-transparent', active ? 'bg-white text-mobile-text sm:text-th-fg' : 'bg-th-overlay/[0.06] text-th-fg-sub')}>
+                    <Icon className={cn('size-5 sm:w-3.5 sm:h-3.5', active && 'sm:icon-accent')} />
                   </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-medium text-amber-400/80 bg-amber-500/[0.1] border border-amber-500/20 px-1.5 py-0.5 rounded-full ml-0.5">
-                    <Clock className="w-2.5 h-2.5" />
-                    Yakında
+                  <span className="flex min-w-0 flex-col items-start sm:flex-row sm:items-center sm:gap-2">
+                    <span className="truncate max-sm:font-display max-sm:font-bold">{cat.label}</span>
+                    {loading ? (
+                      <Loader2 className="mt-0.5 w-3 h-3 text-th-fg-sub animate-spin sm:mt-0" aria-hidden="true" />
+                    ) : active ? (
+                      <span className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-mobile-text px-1.5 py-0.5 text-[11px] font-semibold text-white sm:ml-0.5 sm:mt-0 sm:bg-brand-500 sm:text-[10px] sm:text-mobile-text">
+                        <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse sm:bg-brand-950/40" />
+                        Aktif
+                      </span>
+                    ) : (
+                      <span className="mt-0.5 inline-flex items-center gap-1 rounded-full border border-th-border/[0.12] bg-th-overlay/[0.06] px-1.5 py-0.5 text-[11px] font-medium text-th-fg-sub sm:ml-0.5 sm:mt-0 sm:text-[10px]">
+                        <Clock className="w-3 h-3 sm:w-2.5 sm:h-2.5" aria-hidden="true" />
+                        Yakında
+                      </span>
+                    )}
                   </span>
-                )}
-              </button>
-            )
-          })}
+                </button>
+              )
+            })}
+          </div>
           {notice && (
-            <p role="alert" className="basis-full text-center text-sm text-amber-400">{notice}</p>
+            <p role="alert" className="basis-full text-center text-sm text-red-600 dark:text-red-400">{notice}</p>
           )}
           <p role="status" className="sr-only">
             {!enabled ? 'Hizmetler yükleniyor…' : opening ? 'Hizmet açılıyor…' : ''}
           </p>
         </div>
+        {notifyFor && (
+          <ServiceNotifyDialog key={notifyFor.label} label={notifyFor.label} code={notifyFor.mode ?? 'parca'} icon={notifyFor.icon} returnFocusTo={notifyOpener.current} close={() => setNotifyFor(null)} />
+        )}
       </div>
     </section>
   )

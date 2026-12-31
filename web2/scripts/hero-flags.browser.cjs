@@ -11,7 +11,7 @@ const { isolateEnv } = require('./_env.cjs')
 isolateEnv()
 const out = 'output/playwright/hero-flags'
 
-const CARDS = ['Oto Yıkama', 'Oto Sanayi', 'Oto Sigorta', 'Oto Kiralama', '2. El Parça']
+const CARDS = ['Oto Yıkama', 'Oto Sanayi', 'Oto Sigorta', 'Oto Kiralama', 'Yedek Parça']
 // useServiceMode keys the stored choice by account; the public home page is a guest (account 0).
 const STORAGE_KEY = ['th', 'service', 'type', '0'].join('-')
 const USER = { id: 71, jwt: 'fixture-a', username: 'Test A', phone: 'fixture' }
@@ -85,7 +85,7 @@ module.exports = async function runHeroFlags(browser, origin, width, state) {
     // â”€â”€ Scenario A: every service enabled; each card navigates and stores the choice â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     flags.value = ALL_ON
     await page.goto(origin + '/', { waitUntil: 'domcontentloaded' })
-    await expectStates({ 'Oto Yıkama': 'Aktif', 'Oto Sanayi': 'Aktif', 'Oto Sigorta': 'Aktif', 'Oto Kiralama': 'Aktif', '2. El Parça': 'Yakında' }, 'A initial')
+    await expectStates({ 'Oto Yıkama': 'Aktif', 'Oto Sanayi': 'Aktif', 'Oto Sigorta': 'Aktif', 'Oto Kiralama': 'Aktif', 'Yedek Parça': 'Yakında' }, 'A initial')
     assert.equal(await page.locator('#home-service-search').count(), 1, 'search input present')
     assert.equal(await page.locator('#home-location-search').count(), 1, 'location input present')
     await page.screenshot({ path: path.join(out, `hero-flags-${width}-A-all.png`) })
@@ -103,9 +103,9 @@ module.exports = async function runHeroFlags(browser, origin, width, state) {
     // â”€â”€ Scenario B: only wash enabled; the other three read "Yakında" and do not navigate â”€â”€â”€â”€â”€â”€
     flags.value = { service_types: { car_wash: { enabled: true } } }
     await page.goto(origin + '/', { waitUntil: 'domcontentloaded' })
-    await expectStates({ 'Oto Yıkama': 'Aktif', 'Oto Sanayi': 'Yakında', 'Oto Sigorta': 'Yakında', 'Oto Kiralama': 'Yakında', '2. El Parça': 'Yakında' }, 'B wash only')
+    await expectStates({ 'Oto Yıkama': 'Aktif', 'Oto Sanayi': 'Yakında', 'Oto Sigorta': 'Yakında', 'Oto Kiralama': 'Yakında', 'Yedek Parça': 'Yakında' }, 'B wash only')
     await page.screenshot({ path: path.join(out, `hero-flags-${width}-B-wash-only.png`) })
-    for (const card of ['Oto Sanayi', 'Oto Sigorta', 'Oto Kiralama', '2. El Parça']) {
+    for (const card of ['Oto Sanayi', 'Oto Sigorta', 'Oto Kiralama', 'Yedek Parça']) {
       const before = page.url()
       await pill(card).click({ force: true }).catch(() => {})
       await page.waitForTimeout(300)
@@ -117,7 +117,7 @@ module.exports = async function runHeroFlags(browser, origin, width, state) {
     // â”€â”€ Scenario C: wash disabled â†’ wash card is "Yakında"; others still work â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     flags.value = { service_types: { industrial: { enabled: true }, insurance: { enabled: true }, car_rental: { enabled: true } } }
     await page.goto(origin + '/', { waitUntil: 'domcontentloaded' })
-    await expectStates({ 'Oto Yıkama': 'Yakında', 'Oto Sanayi': 'Aktif', 'Oto Sigorta': 'Aktif', 'Oto Kiralama': 'Aktif', '2. El Parça': 'Yakında' }, 'C no wash')
+    await expectStates({ 'Oto Yıkama': 'Yakında', 'Oto Sanayi': 'Aktif', 'Oto Sigorta': 'Aktif', 'Oto Kiralama': 'Aktif', 'Yedek Parça': 'Yakında' }, 'C no wash')
     await page.screenshot({ path: path.join(out, `hero-flags-${width}-C-no-wash.png`) })
     await pill('Oto Yıkama').click({ force: true }).catch(() => {})
     await page.waitForTimeout(300)
@@ -147,7 +147,7 @@ module.exports = async function runHeroFlags(browser, origin, width, state) {
     // â”€â”€ Scenario E: outage (503) â†’ safe default: only wash; others are refused with a notice â”€â”€â”€â”€â”€â”€
     flags.value = 'fail'
     await page.goto(origin + '/', { waitUntil: 'domcontentloaded' })
-    await expectStates({ 'Oto Yıkama': 'Aktif', 'Oto Sanayi': 'Yakında', 'Oto Sigorta': 'Yakında', 'Oto Kiralama': 'Yakında', '2. El Parça': 'Yakında' }, 'E outage')
+    await expectStates({ 'Oto Yıkama': 'Aktif', 'Oto Sanayi': 'Yakında', 'Oto Sigorta': 'Yakında', 'Oto Kiralama': 'Yakında', 'Yedek Parça': 'Yakında' }, 'E outage')
     await page.screenshot({ path: path.join(out, `hero-flags-${width}-E-outage.png`) })
     await navigateClick('Oto Yıkama', '/oto-yikama')
     assert.equal(await stored(), 'car_wash', 'wash still navigates on outage')
@@ -164,7 +164,7 @@ module.exports = async function runHeroFlags(browser, origin, width, state) {
     assert.equal(new URL(page.url()).pathname, '/', 'an outage on click refuses a non-wash mode')
     assert.equal(await stored(), storedBeforeF, 'the refused click stores nothing')
     // The failed refresh leaves no stale active mode on screen: only wash stays usable (ServiceMode.refresh catch).
-    await expectStates({ 'Oto Yıkama': 'Aktif', 'Oto Sanayi': 'Yakında', 'Oto Sigorta': 'Yakında', 'Oto Kiralama': 'Yakında', '2. El Parça': 'Yakında' }, 'F after the outage: non-wash no longer active')
+    await expectStates({ 'Oto Yıkama': 'Aktif', 'Oto Sanayi': 'Yakında', 'Oto Sigorta': 'Yakında', 'Oto Kiralama': 'Yakında', 'Yedek Parça': 'Yakında' }, 'F after the outage: non-wash no longer active')
     const statesAfterOutage = await states()
     await pill('Oto Yıkama').click()
     await page.waitForURL(u => new URL(u).pathname === '/oto-yikama', { timeout: 60000 })
