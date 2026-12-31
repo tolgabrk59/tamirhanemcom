@@ -16,6 +16,7 @@ import {
 } from '@/components/icons'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import ResponsiveRow from '@/components/shared/ResponsiveRow'
+import PublicPageHeader, { Mark } from '@/components/shared/PublicPageHeader'
 
 const categories = [
   {
@@ -90,42 +91,29 @@ export default function BakimTavsiyeleriPage() {
   const [searchQuery, setSearchQuery] = useState('')
 
   return (
-    <div className="min-h-screen pt-24 pb-16">
-      <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
+    <div className="pb-16">
 
       {/* Header */}
       <section className="section-container mb-12">
-        <AnimatedSection>
-          <div className="text-center">
-            <div className="flex items-center justify-center gap-3 mb-4">
-              <div className="w-8 h-px bg-brand-500/50" />
-              <span className="text-brand-500 text-sm font-semibold tracking-widest uppercase">Bakım Tavsiyeleri</span>
-              <div className="w-8 h-px bg-brand-500/50" />
-            </div>
-            <h1 className="text-4xl md:text-5xl font-display font-extrabold mb-4">
-              Araç Bakım <span className="text-gold">Tavsiyeleri</span>
-            </h1>
-            <p className="text-th-fg-sub text-lg max-w-2xl mx-auto mb-8">
-              Uzmanlardan güvenilir bilgiler, bakım ipuçları ve sorun giderme rehberleri.
-            </p>
-
-            {/* Search */}
-            <div className="max-w-2xl mx-auto">
-              <div className="glass-card p-2">
-                <div className="relative">
-                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-th-fg-sub" />
-                  <input
-                    type="text"
-                    placeholder="Hangi konuda yardıma ihtiyacınız var?"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="input-dark pl-12 py-4 w-full"
-                  />
-                </div>
+        <PublicPageHeader
+          eyebrow="Bakım Tavsiyeleri"
+          title={<>Araç Bakım <Mark>Tavsiyeleri</Mark></>}
+          description="Uzmanlardan güvenilir bilgiler, bakım ipuçları ve sorun giderme rehberleri.">
+          <div className="max-w-2xl">
+            <div className="glass-card p-2">
+              <div className="relative">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-th-fg-sub" />
+                <input
+                  type="text"
+                  placeholder="Hangi konuda yardıma ihtiyacınız var?"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="input-dark pl-12 py-4 w-full"
+                />
               </div>
             </div>
           </div>
-        </AnimatedSection>
+        </PublicPageHeader>
       </section>
 
       {/* Categories Grid */}
@@ -133,7 +121,7 @@ export default function BakimTavsiyeleriPage() {
         <AnimatedSection delay={0.1}>
           <div className="flex items-center justify-center gap-3 mb-8">
             <div className="w-8 h-px bg-brand-500/50" />
-            <span className="text-brand-500 text-sm font-semibold tracking-widest uppercase">Konu Başlıkları</span>
+            <span className="text-th-fg text-sm font-semibold tracking-widest uppercase">Konu Başlıkları</span>
             <div className="w-8 h-px bg-brand-500/50" />
           </div>
         </AnimatedSection>
@@ -145,8 +133,8 @@ export default function BakimTavsiyeleriPage() {
                 href={category.href}
                 className="glass-card p-6 h-full flex flex-col group hover:-translate-y-1 hover:shadow-glow-sm transition-all duration-300"
               >
-                <div className="w-14 h-14 flex items-center mb-5">
-                  <category.icon className="w-7 h-7 text-th-fg icon-accent" />
+                <div className="grid shrink-0 place-items-center size-14 rounded-2xl bg-brand-500 text-mobile-text mb-5">
+                  <category.icon className="size-7" />
                 </div>
                 <h3 className="text-lg font-display font-bold text-th-fg mb-2 group-hover:text-brand-500 transition-colors">
                   {category.title}
@@ -167,7 +155,7 @@ export default function BakimTavsiyeleriPage() {
               <h2 className="text-2xl font-display font-extrabold text-th-fg mb-1">Öne Çıkan Makaleler</h2>
               <p className="text-sm text-th-fg-sub">Editörlerimizin seçtiği en popüler içerikler</p>
             </div>
-            <Link href="/blog" className="text-brand-500 text-sm font-semibold hover:text-brand-400 transition-colors flex items-center gap-1">
+            <Link href="/blog" className="text-th-fg text-sm font-semibold hover:text-brand-400 transition-colors flex items-center gap-1">
               Tümünü Gör
               <ChevronRight className="w-4 h-4" />
             </Link>
@@ -186,7 +174,7 @@ export default function BakimTavsiyeleriPage() {
                   {article.title}
                 </h3>
                 <p className="text-sm text-th-fg-sub line-clamp-2">{article.excerpt}</p>
-                <div className="flex items-center gap-1 mt-4 text-brand-500 text-sm font-medium">
+                <div className="flex items-center gap-1 mt-4 text-th-fg text-sm font-medium">
                   <BookOpen className="w-4 h-4" />
                   <span>Devamını Oku</span>
                 </div>
@@ -201,7 +189,7 @@ export default function BakimTavsiyeleriPage() {
         <AnimatedSection delay={0.35}>
           <div className="flex items-center justify-center gap-3 mb-8">
             <div className="w-8 h-px bg-brand-500/50" />
-            <span className="text-brand-500 text-sm font-semibold tracking-widest uppercase">Sıkça Sorulan Sorular</span>
+            <span className="text-th-fg text-sm font-semibold tracking-widest uppercase">Sıkça Sorulan Sorular</span>
             <div className="w-8 h-px bg-brand-500/50" />
           </div>
           <div className="max-w-3xl mx-auto space-y-4">

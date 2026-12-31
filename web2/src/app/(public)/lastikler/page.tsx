@@ -5,6 +5,7 @@ import { Sun, Snowflake, CloudSun, AlertTriangle, Gauge, RefreshCw, Eye, CircleA
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import ResponsiveRow from '@/components/shared/ResponsiveRow'
 import { cn } from '@/lib/utils'
+import PublicPageHeader, { Mark } from '@/components/shared/PublicPageHeader'
 
 const tireTypes = [
   {
@@ -52,33 +53,21 @@ const replaceReasons = [
 
 export default function LastiklerPage() {
   return (
-    <div className="min-h-screen pt-24 pb-16">
-      <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
+    <div className="pb-16">
 
       {/* Page Header */}
       <section className="section-container mb-12">
-        <AnimatedSection>
-          <div className="text-center">
-            <div className="flex items-center justify-center gap-3 mb-4">
-              <div className="w-8 h-px bg-brand-500/50" />
-              <span className="text-brand-500 text-sm font-semibold tracking-widest uppercase">Lastik Rehberi</span>
-              <div className="w-8 h-px bg-brand-500/50" />
-            </div>
-            <h1 className="text-4xl md:text-5xl font-display font-extrabold mb-4">
-              Lastik <span className="text-gold">Rehberi</span>
-            </h1>
-            <p className="text-th-fg-sub text-lg max-w-2xl mx-auto">
-              Aracınız için doğru lastiği seçin. Mevsimsel öneriler, bakım ipuçları ve güvenlik bilgileri.
-            </p>
-          </div>
-        </AnimatedSection>
+        <PublicPageHeader
+          title={<>Lastik <Mark>Rehberi</Mark></>}
+          description="Aracınız için doğru lastiği seçin. Mevsimsel öneriler, bakım ipuçları ve güvenlik bilgileri."
+        />
       </section>
 
       {/* Tire Types */}
       <section className="section-container mb-16">
         <AnimatedSection delay={0.05}>
-          <h2 className="text-2xl font-display font-bold text-th-fg mb-8 text-center">
-            Lastik <span className="text-gold">Tipleri</span>
+          <h2 className="text-2xl md:text-3xl font-display font-extrabold tracking-[-0.02em] text-th-fg mb-6">
+            Lastik <span className="text-th-fg">Tipleri</span>
           </h2>
         </AnimatedSection>
 
@@ -93,7 +82,7 @@ export default function LastiklerPage() {
                 <p className="text-th-fg-sub text-sm mb-3">{tire.description}</p>
                 <div className="p-3 rounded-lg bg-th-overlay/[0.03] border border-th-border/5 mb-4">
                   <p className="text-xs text-th-fg-sub">
-                    Kullanım Sıcaklığı: <span className="text-brand-500 font-semibold">{tire.temp}</span>
+                    Kullanım Sıcaklığı: <span className="text-th-fg font-semibold">{tire.temp}</span>
                   </p>
                 </div>
                 <ul className="space-y-2">
@@ -113,8 +102,8 @@ export default function LastiklerPage() {
       {/* Maintenance Tips */}
       <section className="section-container mb-16">
         <AnimatedSection delay={0.1}>
-          <h2 className="text-2xl font-display font-bold text-th-fg mb-8 text-center">
-            Bakım <span className="text-gold">İpuçları</span>
+          <h2 className="text-2xl md:text-3xl font-display font-extrabold tracking-[-0.02em] text-th-fg mb-6">
+            Bakım <span className="text-th-fg">İpuçları</span>
           </h2>
         </AnimatedSection>
 
@@ -122,8 +111,8 @@ export default function LastiklerPage() {
           {maintenanceTips.map((tip, index) => (
             <AnimatedSection key={tip.title} delay={0.12 + index * 0.06}>
               <div className="glass-card p-6 text-center h-full">
-                <div className="w-14 h-14 flex items-center justify-center mx-auto mb-4">
-                  <tip.icon className="w-7 h-7 text-th-fg icon-accent" />
+                <div className="grid shrink-0 place-items-center size-14 rounded-2xl bg-brand-500 text-mobile-text mx-auto mb-4">
+                  <tip.icon className="size-7" />
                 </div>
                 <h3 className="font-display font-bold text-th-fg mb-2">{tip.title}</h3>
                 <p className="text-xs text-th-fg-sub leading-relaxed">{tip.desc}</p>
@@ -136,8 +125,8 @@ export default function LastiklerPage() {
       {/* When to Replace */}
       <section className="section-container mb-16">
         <AnimatedSection delay={0.15}>
-          <h2 className="text-2xl font-display font-bold text-th-fg mb-8 text-center">
-            Ne Zaman <span className="text-gold">Değiştirmeli?</span>
+          <h2 className="text-2xl md:text-3xl font-display font-extrabold tracking-[-0.02em] text-th-fg mb-6">
+            Ne Zaman <span className="text-th-fg">Değiştirmeli?</span>
           </h2>
         </AnimatedSection>
 
@@ -163,11 +152,11 @@ export default function LastiklerPage() {
       {/* CTA */}
       <section className="section-container">
         <AnimatedSection delay={0.25}>
-          <div className="glass-card p-8 md:p-12 text-center">
+          <div className="glass-card p-8 md:p-12">
             <h3 className="text-2xl font-display font-extrabold text-th-fg mb-3">
               Lastik değişimi için teklif alın
             </h3>
-            <p className="text-th-fg-sub text-sm mb-6 max-w-lg mx-auto">
+            <p className="text-th-fg-sub text-sm mb-6 max-w-lg">
               Yakınınızdaki servisleri bulun ve lastik fiyatlarını karşılaştırın.
             </p>
             <Link href="/servis-ara" className="btn-gold px-8 py-3 text-sm inline-flex">

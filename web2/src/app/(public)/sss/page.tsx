@@ -2,14 +2,9 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import AnimatedSection from '@/components/shared/AnimatedSection'
 import { cn } from '@/lib/utils'
-import {
-  HelpCircle,
-  ChevronDown,
-  ArrowRight,
-  MessageSquare,
-} from '@/components/icons'
+import { ChevronDown, ArrowRight, MessageSquare } from '@/components/icons'
+import PublicPageHeader, { Mark } from '@/components/shared/PublicPageHeader'
 
 interface FAQItem {
   question: string
@@ -97,106 +92,84 @@ export default function SSSPage() {
       ? faqItems
       : faqItems.filter((f) => f.category === selectedCategory)
 
-  return (
-    <div className="min-h-screen pt-24 pb-16">
-      <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
+  const selectCategory = (id: string) => {
+    setSelectedCategory(id)
+    setOpenIndex(0)
+  }
 
-      {/* Hero */}
-      <section className="section-container mb-12">
-        <AnimatedSection>
-          <div className="text-center">
-            <div className="inline-flex items-center gap-2 bg-brand-500/10 border border-brand-500/20 px-4 py-2 rounded-full mb-6">
-              <HelpCircle className="w-4 h-4 text-th-fg icon-accent" />
-              <span className="text-sm font-semibold text-brand-500">
-                Yardım Merkezi
-              </span>
-            </div>
-            <h1 className="text-3xl md:text-4xl font-display font-extrabold mb-3">
-              Sıkça Sorulan <span className="text-brand-500">Sorular</span>
-            </h1>
-            <p className="text-th-fg-sub text-lg max-w-2xl mx-auto">
-              Üyelik, servisler, fiyatlar ve arıza kodları
-            </p>
-          </div>
-        </AnimatedSection>
+  return (
+    <div className="pb-16">
+      <section className="section-container mb-8 lg:mb-10">
+        <PublicPageHeader
+          eyebrow="Yardım Merkezi"
+          title={<>Sıkça Sorulan <Mark>Sorular</Mark></>}
+          description="Üyelik, servisler, fiyatlar ve arıza kodları"
+        />
       </section>
 
-      {/* Main Content */}
-      <section className="section-container max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Category Filters */}
-        <AnimatedSection delay={0.1}>
-          <div className="flex flex-wrap gap-2 mb-8 justify-center">
-            {categories.map((cat) => (
+      <section className="section-container">
+        {/* Konu seçimi: alt çizgili sekmeler, sol hizalı */}
+        <div role="group" aria-label="Konu" className="mb-8 flex gap-6 overflow-x-auto border-b border-th-border/10 sm:gap-8">
+          {categories.map((cat) => {
+            const active = selectedCategory === cat.id
+            return (
               <button
                 key={cat.id}
-                onClick={() => {
-                  setSelectedCategory(cat.id)
-                  setOpenIndex(null)
-                }}
+                type="button"
+                aria-pressed={active}
+                onClick={() => selectCategory(cat.id)}
                 className={cn(
-                  'px-4 py-2 rounded-xl text-sm font-medium transition-all',
-                  selectedCategory === cat.id
-                    ? 'bg-brand-500 text-th-bg'
-                    : 'bg-th-overlay/[0.05] border border-th-border/[0.12] text-th-fg-sub hover:border-brand-500/30 hover:text-brand-500'
+                  '-mb-px min-h-11 whitespace-nowrap border-b-2 py-3 text-sm font-semibold transition-colors focus-visible:outline-offset-4 sm:text-base',
+                  active ? 'border-brand-500 text-th-fg' : 'border-transparent text-th-fg-sub hover:text-th-fg'
                 )}
               >
                 {cat.name}
               </button>
-            ))}
-          </div>
-        </AnimatedSection>
-
-        {/* FAQ Accordion */}
-        <div className="grid gap-3 lg:grid-cols-2 items-start">
-          {filteredFAQs.map((faq, index) => (
-            <AnimatedSection key={`${faq.category}-${index}`} delay={index * 0.05}>
-              <div className="glass-card overflow-hidden">
-                <button
-                  onClick={() =>
-                    setOpenIndex(openIndex === index ? null : index)
-                  }
-                  aria-expanded={openIndex === index}
-                  className="w-full px-6 py-5 text-left flex items-center justify-between hover:bg-th-overlay/[0.03] transition-colors"
-                >
-                  <span className="font-semibold text-th-fg pr-4">
-                    {faq.question}
-                  </span>
-                  <ChevronDown
-                    className={cn(
-                      'w-5 h-5 text-brand-500 transition-transform shrink-0',
-                      openIndex === index && 'rotate-180'
-                    )}
-                  />
-                </button>
-                {openIndex === index && (
-                  <div className="px-6 pb-5 text-th-fg-sub leading-relaxed text-sm border-t border-th-border/[0.08] pt-4">
-                    {faq.answer}
-                  </div>
-                )}
-              </div>
-            </AnimatedSection>
-          ))}
+            )
+          })}
         </div>
 
-        {/* Still Have Questions */}
-        <AnimatedSection delay={0.3}>
-          <div className="mt-12 glass-card p-8 md:p-12 text-center border-brand-500/20">
-            <MessageSquare className="w-10 h-10 text-th-fg icon-accent mx-auto mb-4" />
-            <h2 className="text-2xl font-display font-extrabold text-th-fg mb-4">
-              Diğer Sorular
-            </h2>
-            <p className="text-th-fg-sub mb-6">
-              Sorunuzu iletişim formundan gönderin.
-            </p>
-            <Link
-              href="/iletisim"
-              className="inline-flex items-center gap-2 bg-brand-500 text-th-bg px-6 py-3 rounded-xl font-bold hover:bg-brand-600 transition-colors"
-            >
-              İletişime Geç
-              <ArrowRight className="w-5 h-5" />
-            </Link>
+        {/* Tek kolon soru listesi: kart yok, ince ayraç var */}
+        <div className="max-w-3xl">
+          {filteredFAQs.map((faq, index) => {
+            const open = openIndex === index
+            return (
+              <div key={`${faq.category}-${index}`} className="border-b border-th-border/10">
+                <button
+                  type="button"
+                  onClick={() => setOpenIndex(open ? null : index)}
+                  aria-expanded={open}
+                  className="flex w-full items-center justify-between gap-4 py-5 text-left focus-visible:outline-offset-4"
+                >
+                  <span className="text-base font-semibold text-th-fg sm:text-lg">{faq.question}</span>
+                  <ChevronDown
+                    className={cn('size-5 shrink-0 text-th-fg-sub motion-safe:transition-transform motion-safe:duration-200', open && 'rotate-180')}
+                    aria-hidden
+                  />
+                </button>
+                {open && (
+                  <p className="pb-6 pr-8 text-sm leading-relaxed text-th-fg-sub sm:text-base">{faq.answer}</p>
+                )}
+              </div>
+            )
+          })}
+        </div>
+
+        <div className="glass-card mt-12 flex flex-col gap-6 p-8 sm:p-10 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex items-center gap-4">
+            <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-brand-500 text-mobile-text">
+              <MessageSquare className="size-6" aria-hidden />
+            </span>
+            <div>
+              <h2 className="font-display text-xl font-extrabold text-th-fg sm:text-2xl">Diğer Sorular</h2>
+              <p className="mt-1 text-sm text-th-fg-sub sm:text-base">Sorununuzu iletişim formundan gönderin.</p>
+            </div>
           </div>
-        </AnimatedSection>
+          <Link href="/iletisim" className="btn-gold shrink-0 px-6 py-3 text-sm">
+            İletişime Geç
+            <ArrowRight className="size-4" aria-hidden />
+          </Link>
+        </div>
       </section>
     </div>
   )

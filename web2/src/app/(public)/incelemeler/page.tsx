@@ -22,6 +22,7 @@ import AnimatedSection from '@/components/shared/AnimatedSection'
 import ResponsiveRow from '@/components/shared/ResponsiveRow'
 import { includesTr } from '@/lib/tr-text'
 import { cn } from '@/lib/utils'
+import PublicPageHeader, { Mark } from '@/components/shared/PublicPageHeader'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -76,7 +77,7 @@ function SafetyStars({ stars }: { stars: number }) {
 
 function LoadingState() {
   return (
-    <div className="min-h-screen pt-24 pb-16 flex flex-col items-center justify-center">
+    <div className="min-h-[calc(100svh-8rem)] pt-10 pb-16 flex flex-col items-center justify-center">
       <AnimatedSection>
         <div className="text-center">
           <div className="w-20 h-20 flex items-center justify-center mx-auto mb-6">
@@ -180,30 +181,18 @@ export default function IncelemelerPage() {
   if (loading) return <LoadingState />
 
   return (
-    <div className="min-h-screen pt-24 pb-16">
-      {/* Background glow */}
-      <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
+    <div className="pb-16">
 
-      {/* Hero Section */}
       <section className="section-container mb-12">
-        <AnimatedSection>
-          <div className="text-center mb-12">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-500/10 border border-brand-500/20 mb-6">
-              <Database className="w-4 h-4 text-th-fg icon-accent" />
-              <span className="text-sm font-semibold text-brand-500">Araç Bilgi Bankası</span>
-            </div>
-            <h1 className="text-4xl md:text-5xl font-display font-extrabold mb-4">
-              Araç <span className="text-gold">İncelemeleri</span>
-            </h1>
-            <p className="text-th-fg-sub text-lg max-w-2xl mx-auto">
-              AI destekli detaylı araç analizleri. Her sorgulanan araç otomatik olarak bilgi bankasına eklenir.
-            </p>
-            <div className="mt-4 inline-flex items-center gap-2 text-sm text-th-fg-muted">
-              <TrendingUp className="w-4 h-4 text-th-fg icon-accent" />
-              <span><strong className="text-th-fg">{analyses.length}</strong> araç analiz edildi</span>
-            </div>
+        <PublicPageHeader
+          eyebrow="Araç Bilgi Bankası"
+          title={<>Araç <Mark>İncelemeleri</Mark></>}
+          description="AI destekli detaylı araç analizleri. Her sorgulanan araç otomatik olarak bilgi bankasına eklenir.">
+          <div className="mt-4 inline-flex items-center gap-2 text-sm text-th-fg-muted">
+            <TrendingUp className="w-4 h-4 text-th-fg icon-accent" />
+            <span><strong className="text-th-fg">{analyses.length}</strong> araç analiz edildi</span>
           </div>
-        </AnimatedSection>
+        </PublicPageHeader>
 
         {/* Search & Filter */}
         {analyses.length > 0 && (
@@ -299,7 +288,7 @@ export default function IncelemelerPage() {
                             </div>
                           )}
                           {/* Year badge */}
-                          <span className="absolute top-3 right-3 text-[10px] font-bold bg-brand-500/10 text-brand-500 px-2 py-0.5 rounded-full border border-brand-500/20">
+                          <span className="absolute top-3 right-3 text-[10px] font-bold bg-brand-500/10 text-th-fg px-2 py-0.5 rounded-full border border-brand-500/20">
                             {car.year}
                           </span>
                         </div>
@@ -369,13 +358,13 @@ export default function IncelemelerPage() {
                               {car.estimated_prices?.average ? (
                                 <>
                                   <span className="text-[10px] text-th-fg-muted block">Ort. Fiyat</span>
-                                  <span className="text-xs font-bold text-brand-500">{car.estimated_prices.average}</span>
+                                  <span className="text-xs font-bold text-th-fg">{car.estimated_prices.average}</span>
                                 </>
                               ) : (
                                 <span className="text-[10px] text-th-fg-muted">Fiyat bilgisi mevcut</span>
                               )}
                             </div>
-                            <div className="flex items-center gap-1.5 text-brand-500 text-xs font-semibold group-hover:gap-2.5 transition-all">
+                            <div className="flex items-center gap-1.5 text-th-fg text-xs font-semibold group-hover:gap-2.5 transition-all">
                               <span>Detaylar</span>
                               <ChevronRight className="w-3.5 h-3.5" />
                             </div>
@@ -418,14 +407,14 @@ export default function IncelemelerPage() {
       {/* CTA */}
       <section className="section-container">
         <AnimatedSection delay={0.2}>
-          <div className="glass-card p-8 md:p-12 text-center">
+          <div className="glass-card p-8 md:p-12">
             <h3 className="text-2xl md:text-3xl font-display font-extrabold text-th-fg mb-4">
-              Aracınızı <span className="text-gold">Analiz Edin</span>
+              Aracınızı Analiz Edin
             </h3>
-            <p className="text-th-fg-sub text-sm max-w-lg mx-auto mb-8">
+            <p className="text-th-fg-sub text-sm max-w-lg mb-8">
               Marka, model ve yıl seçerek aracınızın detaylı teknik analizi, kronik sorunları, bakım maliyetleri ve piyasa değerini öğrenin.
             </p>
-            <div className="flex flex-wrap justify-center gap-4">
+            <div className="flex flex-wrap gap-4">
               <Link
                 href="/arac/genel-bakis"
                 className="btn-gold px-10 py-4 text-sm inline-flex items-center gap-2"

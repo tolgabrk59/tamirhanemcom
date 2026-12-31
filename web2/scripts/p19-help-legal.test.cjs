@@ -90,7 +90,7 @@ async function legalMeta(panel) {
   })
   const mod = r.load(srcFile('src/components/legal/LegalDocument'))
   const html = require('react-dom/server').renderToStaticMarkup(await mod.default({ slug: 'kvkk', icon, panel }))
-  return /<p class="text-th-fg-muted text-sm(?: lg:text-base lg:text-th-fg-sub)?">([\s\S]*?)<\/p>/.exec(html)[1]
+  return /<p class="(?:text-th-fg-muted text-sm(?: lg:text-base lg:text-th-fg-sub)?|mt-2 text-sm text-th-fg-sub)">([\s\S]*?)<\/p>/.exec(html)[1]
 }
 
 test('legal: the panel copy shows the mobile meta line; the public page keeps its own', async () => {

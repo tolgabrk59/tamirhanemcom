@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import AccountPage from '@/components/account/AccountPage'
 import AnimatedSection from '@/components/shared/AnimatedSection'
+import PublicPageHeader, { Mark } from '@/components/shared/PublicPageHeader'
 import { includesTr } from '@/lib/tr-text'
 import { HELP_FAQ, HELP_QUESTION_COUNT } from '@/lib/helpFaq'
 import {
@@ -85,36 +86,28 @@ export default function HelpContent({ panel = false }: { panel?: boolean }) {
   )
 
   return (
-    <div className="min-h-screen pt-24 pb-16">
-      <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
-
-      {/* Hero */}
-      <section className="section-container mb-12">
-        <AnimatedSection>
-          <div className="text-center">
-            <div className="inline-flex items-center gap-2 bg-brand-500/10 border border-brand-500/20 px-4 py-2 rounded-full mb-6">
-              <HelpCircle className="w-4 h-4 text-th-fg icon-accent" />
-              <span className="text-sm font-semibold text-brand-500">
-                Oto yıkama rehberi ve SSS
-              </span>
-            </div>
-            <h1 className="text-3xl md:text-4xl font-display font-extrabold mb-3">
-              Yardım <span className="text-brand-500">Merkezi</span>
-            </h1>
-            <p className="text-th-fg text-xl font-bold mb-1">{HEADING}</p>
-            <p className="text-th-fg-sub text-lg max-w-2xl mx-auto mb-6">{INTRO}</p>
-            <Stats className="flex justify-center gap-8 mb-8 text-sm" />
-            <div className="max-w-xl mx-auto">
-              <SearchBox query={query} onChange={setQuery} />
-            </div>
+    <div className="pb-16">
+      {/* Hero: diğer genel sayfalarla aynı sol hizalı başlık */}
+      <section className="section-container mb-10">
+        <PublicPageHeader
+          title={<>Yardım <Mark>Merkezi</Mark></>}
+          description={
+            <>
+              <strong className="font-bold text-th-fg">{HEADING}.</strong> {INTRO}
+            </>
+          }
+        >
+          <Stats className="mb-6 flex gap-8 text-sm" />
+          <div className="max-w-xl">
+            <SearchBox query={query} onChange={setQuery} />
           </div>
-        </AnimatedSection>
+        </PublicPageHeader>
       </section>
 
       {/* Questions */}
       <section className="section-container mb-16">
-        <h2 className="text-xl font-display font-extrabold text-th-fg mb-6">Sıkça Sorulan Sorular</h2>
-        <div className="max-w-3xl mx-auto">
+        <h2 className="mb-6 font-display text-2xl font-extrabold text-th-fg">Sıkça Sorulan Sorular</h2>
+        <div className="max-w-3xl">
           <Questions query={query} />
         </div>
       </section>
@@ -122,12 +115,12 @@ export default function HelpContent({ panel = false }: { panel?: boolean }) {
       {/* Contact CTA */}
       <section className="section-container mb-16">
         <AnimatedSection>
-          <div className="glass-card p-8 md:p-12 text-center border-brand-500/20">
-            <h2 className="text-2xl font-display font-extrabold text-th-fg mb-4">{MORE}</h2>
-            <p className="text-th-fg-sub mb-6">{MORE_TEXT}</p>
+          <div className="glass-card p-8 md:p-10">
+            <h2 className="mb-3 font-display text-2xl font-extrabold text-th-fg">{MORE}</h2>
+            <p className="mb-6 max-w-2xl text-th-fg-sub">{MORE_TEXT}</p>
             <Link
               href="/profilim/destek"
-              className="inline-flex items-center gap-2 bg-brand-500 text-th-bg px-8 py-3 rounded-xl font-bold hover:bg-brand-600 transition-colors"
+              className="btn-gold px-6 py-3 text-sm"
             >
               Bize Ulaşın
               <ArrowRight className="w-5 h-5" />
@@ -139,21 +132,23 @@ export default function HelpContent({ panel = false }: { panel?: boolean }) {
       {/* Quick Actions */}
       <section className="section-container mb-16">
         <AnimatedSection>
-          <h2 className="text-xl font-display font-extrabold text-th-fg text-center mb-8">
+          <h2 className="mb-6 font-display text-2xl font-extrabold text-th-fg">
             Hızlı Erişim
           </h2>
         </AnimatedSection>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-3xl mx-auto">
+        <div className="grid max-w-4xl grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {quickActions.map((action, idx) => {
             const Icon = action.icon
             return (
               <AnimatedSection key={action.href} delay={idx * 0.1}>
                 <Link
                   href={action.href}
-                  className="glass-card p-5 flex flex-col items-center text-center hover:-translate-y-1 hover:shadow-glow-sm transition-all duration-300"
+                  className="glass-card flex items-center gap-3 p-4 transition-colors hover:border-brand-500/50"
                 >
-                  <Icon className="w-8 h-8 mb-3 text-th-fg icon-accent" />
-                  <span className="font-medium text-th-fg-sub text-sm">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-500 text-mobile-text">
+                    <Icon className="size-5" aria-hidden />
+                  </span>
+                  <span className="text-sm font-semibold text-th-fg">
                     {action.label}
                   </span>
                 </Link>

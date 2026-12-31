@@ -5,25 +5,8 @@ import Link from 'next/link'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import ResponsiveRow from '@/components/shared/ResponsiveRow'
 import { cn } from '@/lib/utils'
-import {
-  Calendar,
-  Clock,
-  DollarSign,
-  CheckCircle,
-  ChevronRight,
-  AlertTriangle,
-  Shield,
-  TrendingUp,
-  Wrench,
-  Car,
-  Snowflake,
-  Sun,
-  Leaf,
-  CloudRain,
-  Search,
-  Bell,
-  FileText,
-} from '@/components/icons'
+import { Calendar, Clock, DollarSign, CheckCircle, ChevronRight, AlertTriangle, Shield, TrendingUp, Car, Snowflake, Sun, Leaf, CloudRain, Search, Bell, FileText } from '@/components/icons'
+import PublicPageHeader, { Mark } from '@/components/shared/PublicPageHeader'
 
 interface MaintenanceItem {
   km: string
@@ -171,27 +154,15 @@ export default function BakimPlanlamaPage() {
   const nextMaintenance = getNextMaintenance()
 
   return (
-    <div className="min-h-screen pt-24 pb-16">
-      {/* Background glow */}
-      <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
+    <div className="pb-16">
 
       {/* Page Header */}
       <section className="section-container mb-12">
-        <AnimatedSection>
-          <div className="text-center">
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-brand-500/10 border border-brand-500/20 text-brand-500 text-sm font-medium mb-4">
-              <Calendar className="w-4 h-4 text-th-fg icon-accent" />
-              Bakım Rehberi
-            </div>
-            <h1 className="text-4xl md:text-5xl font-display font-extrabold mb-4">
-              Bakım <span className="text-gold">Planlama</span>
-            </h1>
-            <p className="text-th-fg-sub text-lg max-w-3xl mx-auto">
-              Aracınızın ömrünü uzatın. Kilometre ve yıl bazlı periyodik bakım
-              planınızı oluşturun ve yaklaşan bakımları takip edin.
-            </p>
-          </div>
-        </AnimatedSection>
+        <PublicPageHeader
+          eyebrow="Bakım Rehberi"
+          title={<>Bakım <Mark>Planlama</Mark></>}
+          description="Aracınızın ömrünü uzatın. Kilometre ve yıl bazlı periyodik bakım planınızı oluşturun ve yaklaşan bakımları takip edin."
+        />
       </section>
 
       {/* Vehicle Input Section */}
@@ -282,9 +253,9 @@ export default function BakimPlanlamaPage() {
       {/* Maintenance Schedule */}
       <section className="section-container mb-12">
         <AnimatedSection delay={0.15}>
-          <div className="text-center mb-8">
+          <div className="mb-8">
             <h2 className="text-2xl md:text-3xl font-display font-extrabold text-th-fg mb-3">
-              Standart Bakım <span className="text-gold">Takvimi</span>
+              Standart Bakım Takvimi
             </h2>
           </div>
         </AnimatedSection>
@@ -330,7 +301,7 @@ export default function BakimPlanlamaPage() {
                           veya {item.months} ay
                         </span>
                         {isNext && (
-                          <span className="text-xs px-2.5 py-1 rounded-full bg-brand-500/10 border border-brand-500/20 text-brand-500 font-semibold">
+                          <span className="text-xs px-2.5 py-1 rounded-full bg-brand-500/10 border border-brand-500/20 text-th-fg font-semibold">
                             Sıradaki Bakım
                           </span>
                         )}
@@ -363,7 +334,7 @@ export default function BakimPlanlamaPage() {
                           <h3 className="text-sm font-display font-bold text-th-fg mb-2">
                             Tahmini Maliyet:
                           </h3>
-                          <p className="text-2xl font-display font-bold text-gold">
+                          <p className="text-2xl font-display font-bold text-th-fg tabular-nums">
                             {item.cost} TL
                           </p>
                           <p className="text-xs text-th-fg-muted mt-1">
@@ -393,9 +364,9 @@ export default function BakimPlanlamaPage() {
       {/* Seasonal Maintenance */}
       <section className="section-container mb-12">
         <AnimatedSection delay={0.1}>
-          <div className="text-center mb-8">
+          <div className="mb-8">
             <h2 className="text-2xl md:text-3xl font-display font-extrabold text-th-fg mb-3">
-              Mevsimsel Bakım <span className="text-gold">Kontrolleri</span>
+              Mevsimsel Bakım Kontrolleri
             </h2>
           </div>
         </AnimatedSection>
@@ -404,8 +375,8 @@ export default function BakimPlanlamaPage() {
           {seasonalMaintenance.map((season, idx) => (
             <AnimatedSection key={season.season} delay={0.15 + idx * 0.08}>
               <div className="glass-card p-6 text-center h-full hover:-translate-y-1 hover:shadow-glow-sm transition-all duration-300">
-                <div className="w-14 h-14 flex items-center justify-center mx-auto mb-4">
-                  <season.icon className="w-7 h-7 text-th-fg icon-accent" />
+                <div className="grid shrink-0 place-items-center size-14 rounded-2xl bg-brand-500 text-mobile-text mx-auto mb-4">
+                  <season.icon className="size-7" />
                 </div>
                 <h3 className="text-lg font-display font-bold text-th-fg mb-4">
                   {season.season}
@@ -430,9 +401,9 @@ export default function BakimPlanlamaPage() {
       {/* Benefits */}
       <section className="section-container mb-12">
         <AnimatedSection delay={0.1}>
-          <div className="text-center mb-8">
+          <div className="mb-8">
             <h2 className="text-2xl md:text-3xl font-display font-extrabold text-th-fg mb-3">
-              Düzenli Bakımın <span className="text-gold">Faydaları</span>
+              Düzenli Bakımın Faydaları
             </h2>
           </div>
         </AnimatedSection>
@@ -441,8 +412,8 @@ export default function BakimPlanlamaPage() {
           {benefits.map((benefit, idx) => (
             <AnimatedSection key={benefit.title} delay={0.15 + idx * 0.08}>
               <div className="glass-card p-6 text-center h-full hover:-translate-y-1 hover:shadow-glow-sm transition-all duration-300">
-                <div className="w-14 h-14 flex items-center justify-center mx-auto mb-4">
-                  <benefit.icon className="w-7 h-7 text-th-fg icon-accent" />
+                <div className="grid shrink-0 place-items-center size-14 rounded-2xl bg-brand-500 text-mobile-text mx-auto mb-4">
+                  <benefit.icon className="size-7" />
                 </div>
                 <h3 className="text-lg font-display font-bold text-th-fg mb-2">
                   {benefit.title}
@@ -465,7 +436,7 @@ export default function BakimPlanlamaPage() {
             <p className="text-th-fg-sub mb-6 max-w-lg mx-auto">
               Kilometre ve tarih bazlı hatırlatıcılarla bakımlarınızı asla kaçırmayın.
             </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center max-w-md mx-auto">
+            <div className="flex flex-col sm:flex-row gap-4 max-w-md mx-auto">
               <input
                 type="email"
                 value={email}
@@ -485,14 +456,14 @@ export default function BakimPlanlamaPage() {
       {/* Final CTA */}
       <section className="section-container">
         <AnimatedSection delay={0.25}>
-          <div className="glass-card p-8 text-center">
+          <div className="glass-card p-8">
             <h3 className="text-2xl font-display font-extrabold text-th-fg mb-4">
               Bakım zamanı geldi mi?
             </h3>
-            <p className="text-th-fg-sub mb-6 max-w-lg mx-auto">
+            <p className="text-th-fg-sub mb-6 max-w-lg">
               En yakın servisi bulun ve bakım için randevu alın.
             </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <div className="flex flex-col sm:flex-row gap-4">
               <Link
                 href="/servis-ara"
                 className="btn-gold px-8 py-3 text-sm inline-flex items-center justify-center gap-2"
@@ -502,7 +473,7 @@ export default function BakimPlanlamaPage() {
               </Link>
               <Link
                 href="/randevu"
-                className="px-8 py-3 rounded-xl border border-brand-500/20 text-brand-500 font-semibold text-sm hover:bg-brand-500/10 transition-all inline-flex items-center justify-center gap-2"
+                className="px-8 py-3 rounded-xl border border-brand-500/20 text-th-fg font-semibold text-sm hover:bg-brand-500/10 transition-all inline-flex items-center justify-center gap-2"
               >
                 <Calendar className="w-5 h-5" />
                 Randevu Al

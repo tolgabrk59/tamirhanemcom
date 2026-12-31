@@ -2,9 +2,10 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { Star, ChevronDown, ChevronUp, Check, AlertTriangle, ArrowRight, BarChart3, MessageCircle } from '@/components/icons'
+import { ChevronDown, ChevronUp, Check, AlertTriangle, ArrowRight, BarChart3, MessageCircle } from '@/components/icons'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import { cn } from '@/lib/utils'
+import PublicPageHeader, { Mark } from '@/components/shared/PublicPageHeader'
 
 interface BrandData {
   brand: string
@@ -93,36 +94,25 @@ export default function GuvenilirlikPage() {
   }
 
   return (
-    <div className="min-h-screen pt-24 pb-16">
-      <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
+    <div className="pb-16">
 
       {/* Page Header */}
       <section className="section-container mb-12">
-        <AnimatedSection>
-          <div className="text-center">
-            <div className="flex items-center justify-center gap-3 mb-4">
-              <div className="w-8 h-px bg-brand-500/50" />
-              <span className="text-brand-500 text-sm font-semibold tracking-widest uppercase">Gerçek Piyasa Verileri</span>
-              <div className="w-8 h-px bg-brand-500/50" />
+        <PublicPageHeader
+          eyebrow="Gerçek Piyasa Verileri"
+          title={<>Güvenilirlik <Mark>Puanları</Mark></>}
+          description="Türkiye şartlarında en az arıza yapan, sanayi dostu ve uzun ömürlü otomobil markalarını analiz ettik.">
+          <div className="flex flex-wrap gap-4">
+            <div className="glass-card px-5 py-2.5 inline-flex items-center gap-2">
+              <span className="text-th-fg font-display font-bold text-lg">{reliabilityData.length}</span>
+              <span className="text-th-fg-sub text-sm">Marka Analizi</span>
             </div>
-            <h1 className="text-4xl md:text-5xl font-display font-extrabold mb-4">
-              Güvenilirlik <span className="text-gold">Puanları</span>
-            </h1>
-            <p className="text-th-fg-sub text-lg max-w-2xl mx-auto mb-8">
-              Türkiye şartlarında en az arıza yapan, sanayi dostu ve uzun ömürlü otomobil markalarını analiz ettik.
-            </p>
-            <div className="flex flex-wrap gap-4 justify-center">
-              <div className="glass-card px-5 py-2.5 inline-flex items-center gap-2">
-                <span className="text-brand-500 font-display font-bold text-lg">{reliabilityData.length}</span>
-                <span className="text-th-fg-sub text-sm">Marka Analizi</span>
-              </div>
-              <div className="glass-card px-5 py-2.5 inline-flex items-center gap-2">
-                <span className="text-green-400 font-display font-bold text-lg">%100</span>
-                <span className="text-th-fg-sub text-sm">Yerel Veri</span>
-              </div>
+            <div className="glass-card px-5 py-2.5 inline-flex items-center gap-2">
+              <span className="text-green-400 font-display font-bold text-lg">%100</span>
+              <span className="text-th-fg-sub text-sm">Yerel Veri</span>
             </div>
           </div>
-        </AnimatedSection>
+        </PublicPageHeader>
       </section>
 
       {/* Ranking List */}
@@ -183,7 +173,7 @@ export default function GuvenilirlikPage() {
                         <div className="p-4 rounded-xl bg-brand-500/5 border border-brand-500/10">
                           <div className="flex items-center gap-2 mb-2">
                             <MessageCircle className="w-4 h-4 text-th-fg icon-accent" />
-                            <span className="text-xs font-bold text-brand-500 uppercase">TR Piyasa Yorumu</span>
+                            <span className="text-xs font-bold text-th-fg uppercase">TR Piyasa Yorumu</span>
                           </div>
                           <p className="text-sm text-th-fg italic leading-relaxed">&quot;{brand.turkishMarketConsensus}&quot;</p>
                         </div>
@@ -241,7 +231,7 @@ export default function GuvenilirlikPage() {
               <p className="text-th-fg-sub text-sm leading-relaxed mb-6">
                 Puanlamalarımız global verilerin (JD Power, Consumer Reports) yanı sıra Türkiye&apos;deki sanayi ustalarının görüşleri, yedek parça bulunabilirliği ve ikinci el piyasasındaki değer koruma oranları harmanlanarak oluşturulmuştur.
               </p>
-              <Link href="/servis-ara" className="text-brand-500 font-semibold text-sm hover:underline inline-flex items-center gap-1">
+              <Link href="/servis-ara" className="text-th-fg font-semibold text-sm hover:underline inline-flex items-center gap-1">
                 Bakım Maliyetlerini Hesapla
                 <ArrowRight className="w-4 h-4" />
               </Link>

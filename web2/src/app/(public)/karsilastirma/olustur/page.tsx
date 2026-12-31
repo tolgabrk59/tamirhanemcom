@@ -13,6 +13,7 @@ import {
 } from '@/components/icons'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import { cn } from '@/lib/utils'
+import PublicPageHeader, { Mark } from '@/components/shared/PublicPageHeader'
 
 interface Brand {
   brand: string
@@ -191,7 +192,7 @@ function ComparisonSelector({
     <div className="glass-card p-6 md:p-8">
       <div className="flex items-center gap-3 mb-6">
         <div className="w-10 h-10 rounded-xl bg-brand-500/10 border border-brand-500/20 flex items-center justify-center">
-          <span className="text-lg font-display font-extrabold text-brand-500">{number}</span>
+          <span className="text-lg font-display font-extrabold text-th-fg">{number}</span>
         </div>
         <h3 className="text-lg font-display font-bold text-th-fg">{label}</h3>
       </div>
@@ -294,7 +295,7 @@ function ComparisonSelector({
         {isValidating && (
           <div className="flex items-center gap-2 p-3 rounded-xl bg-brand-500/10 border border-brand-500/20">
             <Loader2 className="w-4 h-4 text-th-fg icon-accent animate-spin" />
-            <span className="text-sm text-brand-500">Araç bilgisi doğrulanıyor...</span>
+            <span className="text-sm text-th-fg">Araç bilgisi doğrulanıyor...</span>
           </div>
         )}
 
@@ -355,26 +356,15 @@ export default function KarsilastirmaOlusturPage() {
     : '#'
 
   return (
-    <div className="min-h-screen pt-24 pb-16">
-      {/* Background glow */}
-      <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
+    <div className="pb-16">
 
       {/* Page Header */}
       <section className="section-container mb-12">
-        <AnimatedSection>
-          <div className="text-center">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-500/10 border border-brand-500/20 mb-6">
-              <ArrowLeftRight className="w-4 h-4 text-th-fg icon-accent" />
-              <span className="text-sm font-semibold text-brand-500">Yeni Karşılaştırma</span>
-            </div>
-            <h1 className="text-4xl md:text-5xl font-display font-extrabold mb-4">
-              Karşılaştırma <span className="text-gold">Oluştur</span>
-            </h1>
-            <p className="text-th-fg-sub text-lg max-w-2xl mx-auto">
-              İstediğiniz iki aracı seçin, yapay zeka destekli detaylı analiz ile karşılaştıralım.
-            </p>
-          </div>
-        </AnimatedSection>
+        <PublicPageHeader
+          eyebrow="Yeni Karşılaştırma"
+          title={<>Karşılaştırma <Mark>Oluştur</Mark></>}
+          description="İstediğiniz iki aracı seçin, yapay zeka destekli detaylı analiz ile karşılaştıralım."
+        />
       </section>
 
       {/* Selection Area */}
@@ -473,8 +463,8 @@ export default function KarsilastirmaOlusturPage() {
         <AnimatedSection delay={0.25}>
           <div className="glass-card p-6 md:p-8">
             <div className="flex items-start gap-4">
-              <div className="w-10 h-10 flex items-center justify-center shrink-0">
-                <Info className="w-7 h-7 text-th-fg icon-accent" />
+              <div className="grid shrink-0 place-items-center size-10 rounded-xl bg-brand-500 text-mobile-text">
+                <Info className="size-7" />
               </div>
               <div>
                 <h3 className="text-base font-display font-bold text-th-fg mb-2">Nasıl Çalışır?</h3>

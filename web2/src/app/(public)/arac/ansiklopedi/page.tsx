@@ -30,6 +30,7 @@ import {
   type EncyclopediaSubsystem,
   type EncyclopediaComponent,
 } from '@/data/encyclopedia-data'
+import PublicPageHeader, { Mark } from '@/components/shared/PublicPageHeader'
 
 // ─── İkon Eşleştirme ───────────────────────────────
 const iconMap: Record<string, LucideIcon> = {
@@ -80,7 +81,7 @@ function ComponentMini({ comp }: { comp: EncyclopediaComponent }) {
       {comp.estimatedCost && (
         <div className="flex items-center justify-between pt-2 border-t border-th-border/[0.04]">
           <span className="text-[10px] text-th-fg-muted">Tahmini Maliyet</span>
-          <span className="text-xs font-semibold text-brand-500">
+          <span className="text-xs font-semibold text-th-fg">
             {comp.estimatedCost.min.toLocaleString('tr-TR')} - {comp.estimatedCost.max.toLocaleString('tr-TR')} ₺
           </span>
         </div>
@@ -129,43 +130,29 @@ export default function EncyclopediaPage() {
   }, [])
 
   return (
-    <div className="min-h-screen pt-24 pb-20 lg:pb-24">
-      <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
+    <div className="pb-20 lg:pb-24">
 
       {/* Header */}
       <section className="section-container mb-12">
-        <AnimatedSection>
-          <div className="text-center">
-            <div className="flex items-center justify-center gap-3 mb-4">
-              <div className="w-8 h-px bg-brand-500/50" />
-              <span className="text-brand-500 text-sm font-semibold tracking-widest uppercase">Araç Ansiklopedisi</span>
-              <div className="w-8 h-px bg-brand-500/50" />
+        <PublicPageHeader
+          eyebrow="Araç Ansiklopedisi"
+          title={<>Otomotiv Sistemleri <Mark>Rehberi</Mark></>}
+          description="Aracınızın tüm sistemleri ve bileşenleri hakkında detaylı bilgi edinin. Arıza belirtilerini öğrenin, uzman tamir tavsiyeleri alın.">
+          <div className="flex flex-wrap gap-8 mb-10">
+            <div className="text-center">
+              <div className="text-3xl font-display font-extrabold text-th-fg">{systems.length}</div>
+              <div className="text-sm text-th-fg font-medium">Ana Sistem</div>
             </div>
-            <h1 className="text-4xl md:text-5xl font-display font-extrabold mb-4">
-              Otomotiv Sistemleri <span className="text-gold">Rehberi</span>
-            </h1>
-            <p className="text-th-fg-sub text-lg max-w-2xl mx-auto mb-8">
-              Aracınızın tüm sistemleri ve bileşenleri hakkında detaylı bilgi edinin.
-              Arıza belirtilerini öğrenin, uzman tamir tavsiyeleri alın.
-            </p>
-
-            {/* İstatistikler */}
-            <div className="flex flex-wrap justify-center gap-8 mb-10">
-              <div className="text-center">
-                <div className="text-3xl font-display font-extrabold text-th-fg">{systems.length}</div>
-                <div className="text-sm text-brand-500 font-medium">Ana Sistem</div>
-              </div>
-              <div className="text-center">
-                <div className="text-3xl font-display font-extrabold text-th-fg">{totalComponents}</div>
-                <div className="text-sm text-brand-500 font-medium">Bileşen</div>
-              </div>
-              <div className="text-center">
-                <div className="text-3xl font-display font-extrabold text-th-fg">{totalSymptoms}+</div>
-                <div className="text-sm text-brand-500 font-medium">Arıza Belirtisi</div>
-              </div>
+            <div className="text-center">
+              <div className="text-3xl font-display font-extrabold text-th-fg">{totalComponents}</div>
+              <div className="text-sm text-th-fg font-medium">Bileşen</div>
+            </div>
+            <div className="text-center">
+              <div className="text-3xl font-display font-extrabold text-th-fg">{totalSymptoms}+</div>
+              <div className="text-sm text-th-fg font-medium">Arıza Belirtisi</div>
             </div>
           </div>
-        </AnimatedSection>
+        </PublicPageHeader>
       </section>
 
       {/* Arama */}
@@ -218,8 +205,8 @@ export default function EncyclopediaPage() {
                           onClick={() => setShowResults(false)}
                           className="flex items-center gap-3 p-3 rounded-xl hover:bg-th-overlay/[0.05] transition-colors group"
                         >
-                          <div className="w-10 h-10 flex items-center justify-center shrink-0">
-                            <Icon className="w-7 h-7 text-th-fg icon-accent" />
+                          <div className="grid shrink-0 place-items-center size-10 rounded-xl bg-brand-500 text-mobile-text">
+                            <Icon className="size-7" />
                           </div>
                           <div className="flex-1 min-w-0">
                             {/* Bileşen adı */}
@@ -238,7 +225,7 @@ export default function EncyclopediaPage() {
                               {result.system.name}
                               {result.subsystem && ` → ${result.subsystem.name}`}
                               {result.component.estimatedCost && (
-                                <span className="text-brand-500 ml-2">
+                                <span className="text-th-fg ml-2">
                                   {result.component.estimatedCost.min.toLocaleString('tr-TR')}-{result.component.estimatedCost.max.toLocaleString('tr-TR')} ₺
                                 </span>
                               )}
@@ -266,7 +253,7 @@ export default function EncyclopediaPage() {
         <AnimatedSection delay={0.15}>
           <div className="flex items-center justify-center gap-3 mb-8">
             <div className="w-8 h-px bg-brand-500/50" />
-            <span className="text-brand-500 text-sm font-semibold tracking-widest uppercase">Tüm Sistemler</span>
+            <span className="text-th-fg text-sm font-semibold tracking-widest uppercase">Tüm Sistemler</span>
             <div className="w-8 h-px bg-brand-500/50" />
           </div>
         </AnimatedSection>
@@ -293,8 +280,8 @@ export default function EncyclopediaPage() {
                   )}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <div className="w-12 h-12 flex items-center shrink-0">
-                      <Icon className="w-7 h-7 text-th-fg icon-accent" />
+                    <div className="grid shrink-0 place-items-center size-12 rounded-xl bg-brand-500 text-mobile-text">
+                      <Icon className="size-7" />
                     </div>
                     <ChevronDown className={cn(
                       'w-5 h-5 text-th-fg-muted group-hover:text-brand-500 transition-all shrink-0',
@@ -325,7 +312,7 @@ export default function EncyclopediaPage() {
                 <h3 className="text-lg font-display font-bold text-th-fg">{activeSystem.name}</h3>
                 <Link
                   href={`/arac/ansiklopedi/${activeSystem.slug}`}
-                  className="text-xs text-brand-500 hover:text-brand-400 font-semibold inline-flex items-center gap-1 transition-colors"
+                  className="text-xs text-th-fg hover:text-brand-400 font-semibold inline-flex items-center gap-1 transition-colors"
                 >
                   Sistem sayfasını aç
                   <ChevronRight className="w-3 h-3" />
@@ -373,8 +360,8 @@ export default function EncyclopediaPage() {
             { icon: DollarSign, title: 'Maliyet Tahminleri', desc: 'Tamir ve parça değişim maliyetleri için güncel piyasa fiyat tahminleri' },
           ].map((feature) => (
             <div key={feature.title} className="glass-card p-6 h-full">
-              <div className="w-12 h-12 flex items-center mb-4">
-                <feature.icon className="w-7 h-7 text-th-fg icon-accent" />
+              <div className="grid shrink-0 place-items-center size-12 rounded-xl bg-brand-500 text-mobile-text mb-4">
+                <feature.icon className="size-7" />
               </div>
               <h3 className="text-lg font-display font-bold text-th-fg mb-2">{feature.title}</h3>
               <p className="text-sm text-th-fg-sub">{feature.desc}</p>
@@ -386,11 +373,11 @@ export default function EncyclopediaPage() {
       {/* CTA */}
       <section className="section-container">
         <AnimatedSection delay={0.4}>
-          <div className="glass-card p-8 md:p-12 text-center border-brand-500/20">
+          <div className="glass-card p-8 md:p-12 border-brand-500/20">
             <h2 className="text-2xl md:text-3xl font-display font-extrabold text-th-fg mb-4">
               Aracınız İçin Güvenilir Servis mi Arıyorsunuz?
             </h2>
-            <p className="text-th-fg-sub mb-8 max-w-xl mx-auto">
+            <p className="text-th-fg-sub mb-8 max-w-xl">
               Binlerce sertifikalı servis arasından size en uygun olanı bulun
             </p>
             <Link

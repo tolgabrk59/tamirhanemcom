@@ -18,6 +18,7 @@ import {
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import ResponsiveRow from '@/components/shared/ResponsiveRow'
 import { cn } from '@/lib/utils'
+import PublicPageHeader, { Mark } from '@/components/shared/PublicPageHeader'
 
 interface TireData {
   standard_size: string
@@ -167,26 +168,15 @@ export default function TireSelectionPage() {
   const canSearch = selectedBrand && selectedModel && selectedYear
 
   return (
-    <div className="min-h-screen pt-24 pb-16">
-      <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
+    <div className="pb-16">
 
       {/* Header */}
       <section className="section-container mb-12">
-        <AnimatedSection>
-          <div className="text-center">
-            <div className="flex items-center justify-center gap-3 mb-4">
-              <div className="w-8 h-px bg-brand-500/50" />
-              <span className="text-brand-500 text-sm font-semibold tracking-widest uppercase">Lastik Rehberi</span>
-              <div className="w-8 h-px bg-brand-500/50" />
-            </div>
-            <h1 className="text-4xl md:text-5xl font-display font-extrabold mb-4">
-              Lastik Seçimi <span className="text-gold">Rehberi</span>
-            </h1>
-            <p className="text-th-fg-sub text-lg max-w-2xl mx-auto">
-              Aracınız için en uygun lastiği bulun. Marka, model ve yıla göre öneriler alın.
-            </p>
-          </div>
-        </AnimatedSection>
+        <PublicPageHeader
+          eyebrow="Lastik Rehberi"
+          title={<>Lastik Seçimi <Mark>Rehberi</Mark></>}
+          description="Aracınız için en uygun lastiği bulun. Marka, model ve yıla göre öneriler alın."
+        />
       </section>
 
       {/* Vehicle Selector */}
@@ -278,7 +268,7 @@ export default function TireSelectionPage() {
                     <CheckCircle2 className="w-8 h-8 text-th-fg icon-accent shrink-0" />
                     <div>
                       <p className="text-sm text-th-fg-sub mb-1">Önerilen Lastik Boyutu</p>
-                      <p className="text-3xl font-display font-extrabold text-gold">{tireData.standard_size}</p>
+                      <p className="text-3xl font-display font-extrabold text-th-fg tabular-nums">{tireData.standard_size}</p>
                       {tireData.alternative_sizes?.length > 0 && (
                         <p className="text-xs text-th-fg-sub mt-2">Alternatif: {tireData.alternative_sizes.join(', ')}</p>
                       )}
@@ -290,11 +280,11 @@ export default function TireSelectionPage() {
                   <div className="grid grid-cols-2 gap-4">
                     <div className="glass-card p-4">
                       <p className="text-xs text-th-fg-sub mb-1">Ön Lastik Basıncı</p>
-                      <p className="text-2xl font-display font-extrabold text-gold">{tireData.recommended_pressure.front}</p>
+                      <p className="text-2xl font-display font-extrabold text-th-fg tabular-nums">{tireData.recommended_pressure.front}</p>
                     </div>
                     <div className="glass-card p-4">
                       <p className="text-xs text-th-fg-sub mb-1">Arka Lastik Basıncı</p>
-                      <p className="text-2xl font-display font-extrabold text-gold">{tireData.recommended_pressure.rear}</p>
+                      <p className="text-2xl font-display font-extrabold text-th-fg tabular-nums">{tireData.recommended_pressure.rear}</p>
                     </div>
                   </div>
                 )}
@@ -339,11 +329,11 @@ export default function TireSelectionPage() {
                             {/* Sağ: Fiyat bilgisi */}
                             <div className="md:text-right shrink-0 md:min-w-[160px]">
                               {brand.price_per_tire && (
-                                <p className="text-2xl font-display font-extrabold text-gold">{brand.price_per_tire}</p>
+                                <p className="text-2xl font-display font-extrabold text-th-fg tabular-nums">{brand.price_per_tire}</p>
                               )}
                               <p className="text-xs text-th-fg-muted">adet fiyatı</p>
                               {brand.set_price && (
-                                <p className="text-sm font-semibold text-th-fg mt-1">4&apos;lü set: <span className="text-brand-500">{brand.set_price}</span></p>
+                                <p className="text-sm font-semibold text-th-fg mt-1">4&apos;lü set: <span className="text-th-fg">{brand.set_price}</span></p>
                               )}
                             </div>
                           </div>
@@ -406,7 +396,7 @@ export default function TireSelectionPage() {
         <AnimatedSection delay={0.2}>
           <div className="flex items-center justify-center gap-3 mb-8">
             <div className="w-8 h-px bg-brand-500/50" />
-            <span className="text-brand-500 text-sm font-semibold tracking-widest uppercase">Lastik Tiplerini Karşılaştırın</span>
+            <span className="text-th-fg text-sm font-semibold tracking-widest uppercase">Lastik Tiplerini Karşılaştırın</span>
             <div className="w-8 h-px bg-brand-500/50" />
           </div>
         </AnimatedSection>
@@ -454,7 +444,7 @@ export default function TireSelectionPage() {
         <AnimatedSection delay={0.35}>
           <div className="flex items-center justify-center gap-3 mb-8">
             <div className="w-8 h-px bg-brand-500/50" />
-            <span className="text-brand-500 text-sm font-semibold tracking-widest uppercase">Popüler Lastik Markaları</span>
+            <span className="text-th-fg text-sm font-semibold tracking-widest uppercase">Popüler Lastik Markaları</span>
             <div className="w-8 h-px bg-brand-500/50" />
           </div>
         </AnimatedSection>
@@ -465,7 +455,7 @@ export default function TireSelectionPage() {
               <div className="glass-card p-5 h-full hover:-translate-y-1 hover:shadow-glow-sm transition-all duration-300">
                 <div className="flex items-center justify-between mb-3">
                   <h3 className="font-display font-bold text-th-fg">{brand.name}</h3>
-                  <span className="text-brand-500 font-bold text-lg">{brand.price}</span>
+                  <span className="text-th-fg font-bold text-lg">{brand.price}</span>
                 </div>
                 <div className="flex items-center gap-1 mb-3">
                   {[...Array(5)].map((_, i) => (
@@ -489,11 +479,11 @@ export default function TireSelectionPage() {
       {/* CTA */}
       <section className="section-container">
         <AnimatedSection delay={0.5}>
-          <div className="glass-card p-8 md:p-12 text-center border-brand-500/20">
+          <div className="glass-card p-8 md:p-12 border-brand-500/20">
             <h2 className="text-2xl md:text-3xl font-display font-extrabold text-th-fg mb-4">
               Lastik Değişimi İçin Teklif Alın
             </h2>
-            <p className="text-th-fg-sub mb-8 max-w-xl mx-auto">
+            <p className="text-th-fg-sub mb-8 max-w-xl">
               Yakınındaki servisleri bulun ve lastik fiyatlarını karşılaştırın.
             </p>
             <Link href="/teklif-al" className="btn-gold px-8 py-4 text-sm inline-flex items-center gap-2">

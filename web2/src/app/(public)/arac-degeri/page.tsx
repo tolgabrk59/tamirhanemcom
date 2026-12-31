@@ -2,23 +2,10 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { motion } from 'framer-motion'
-import {
-  BarChart3,
-  Calculator,
-  Car,
-  Gauge,
-  TrendingUp,
-  CheckCircle,
-  AlertCircle,
-  ExternalLink,
-  Shield,
-  Paintbrush,
-  Clock,
-  MapPin,
-  Info,
-} from '@/components/icons'
+import { Calculator, Car, Gauge, TrendingUp, CheckCircle, AlertCircle, ExternalLink, Shield, Paintbrush, Clock, MapPin, Info } from '@/components/icons'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import Link from 'next/link'
+import PublicPageHeader, { Mark } from '@/components/shared/PublicPageHeader'
 
 const currentYear = new Date().getFullYear()
 const years = Array.from({ length: 25 }, (_, i) => currentYear - i)
@@ -136,34 +123,22 @@ export default function AracDegeriPage() {
   ]
 
   return (
-    <div className="min-h-screen pt-24 pb-16">
-      {/* Background glow */}
-      <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
+    <div className="pb-16">
 
       {/* Page Header */}
       <section className="section-container mb-12">
-        <AnimatedSection>
-          <div className="text-center">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-500/10 border border-brand-500/20 mb-6">
-              <BarChart3 className="w-4 h-4 text-th-fg icon-accent" />
-              <span className="text-sm font-semibold text-brand-500">Güncel Piyasa Verisi</span>
-            </div>
-            <h1 className="text-4xl md:text-5xl font-display font-extrabold mb-4">
-              Aracınız <span className="text-gold">Ne Kadar?</span>
-            </h1>
-            <p className="text-th-fg-sub text-lg max-w-2xl mx-auto mb-8">
-              arabam.com güncel ilan verilerine dayalı gerçek piyasa değerini öğrenin.
-              İkinci el araç fiyatlarını karşılaştırın.
-            </p>
-          </div>
-        </AnimatedSection>
+        <PublicPageHeader
+          eyebrow="Güncel Piyasa Verisi"
+          title={<>Aracınız <Mark>Ne Kadar?</Mark></>}
+          description="arabam.com güncel ilan verilerine dayalı gerçek piyasa değerini öğrenin. İkinci el araç fiyatlarını karşılaştırın."
+        />
 
         {/* Info Box */}
         <AnimatedSection delay={0.1}>
           <div className="glass-card p-6 max-w-3xl mx-auto">
             <div className="flex items-start gap-4">
-              <div className="w-12 h-12 flex items-center justify-center shrink-0">
-                <AlertCircle className="w-7 h-7 text-th-fg icon-accent" />
+              <div className="grid shrink-0 place-items-center size-12 rounded-xl bg-brand-500 text-mobile-text">
+                <AlertCircle className="size-7" />
               </div>
               <div>
                 <h4 className="font-display font-bold text-th-fg mb-1 text-sm">Nasıl Hesaplanıyor?</h4>
@@ -185,8 +160,8 @@ export default function AracDegeriPage() {
             <AnimatedSection delay={0.15}>
               <div className="glass-card p-6 md:p-8">
                 <div className="flex items-center gap-3 mb-6">
-                  <div className="w-10 h-10 flex items-center justify-center">
-                    <Calculator className="w-7 h-7 text-th-fg icon-accent" />
+                  <div className="grid shrink-0 place-items-center size-10 rounded-xl bg-brand-500 text-mobile-text">
+                    <Calculator className="size-7" />
                   </div>
                   <h2 className="text-xl font-display font-bold text-th-fg">
                     Araç Bilgilerini Girin
@@ -352,10 +327,10 @@ export default function AracDegeriPage() {
                     {/* Main Value */}
                     <div className="glass-card p-6 md:p-8 mb-6 border-brand-500/20">
                       <div className="text-center">
-                        <p className="text-brand-500 font-semibold text-sm mb-2">
+                        <p className="text-th-fg font-semibold text-sm mb-2">
                           {result.source === 'arabam.com' ? 'arabam.com Piyasa Değeri' : 'Tahmini Piyasa Değeri'}
                         </p>
-                        <p className="text-4xl md:text-5xl font-display font-extrabold text-gold mb-3">
+                        <p className="text-4xl md:text-5xl font-display font-extrabold text-th-fg mb-3 tabular-nums">
                           {formatCurrency(result.avgPrice)}
                         </p>
                         <p className="text-th-fg-sub text-base">
@@ -402,7 +377,7 @@ export default function AracDegeriPage() {
                             {brand} {model} ({year}) güncel ilanları
                           </p>
                         </div>
-                        <ExternalLink className="w-5 h-5 text-brand-500 group-hover:translate-x-1 transition-transform" />
+                        <ExternalLink className="w-5 h-5 text-th-fg group-hover:translate-x-1 transition-transform" />
                       </a>
                     )}
 
@@ -426,8 +401,8 @@ export default function AracDegeriPage() {
             {/* CTA Card */}
             <AnimatedSection delay={0.2}>
               <div className="glass-card p-6 border-brand-500/20">
-                <div className="w-12 h-12 flex items-center mb-4">
-                  <Shield className="w-7 h-7 text-th-fg icon-accent" />
+                <div className="grid shrink-0 place-items-center size-12 rounded-xl bg-brand-500 text-mobile-text mb-4">
+                  <Shield className="size-7" />
                 </div>
                 <h4 className="font-display font-bold text-th-fg text-lg mb-2">Profesyonel Ekspertiz</h4>
                 <p className="text-th-fg-sub text-sm mb-5 leading-relaxed">
@@ -483,14 +458,14 @@ export default function AracDegeriPage() {
       {/* Bottom CTA */}
       <section className="section-container">
         <AnimatedSection delay={0.2}>
-          <div className="glass-card p-8 md:p-12 text-center">
+          <div className="glass-card p-8 md:p-12">
             <h3 className="text-2xl md:text-3xl font-display font-extrabold text-th-fg mb-4">
-              Aracınızı Satmak mı <span className="text-gold">İstiyorsunuz?</span>
+              Aracınızı Satmak mı İstiyorsunuz?
             </h3>
-            <p className="text-th-fg-sub mb-8 max-w-2xl mx-auto">
+            <p className="text-th-fg-sub mb-8 max-w-2xl">
               Güvenilir servislerden ücretsiz ekspertiz teklifi alın ve aracınızı en iyi fiyata satın.
             </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <div className="flex flex-col sm:flex-row gap-4">
               <Link href="/servis-ara" className="btn-gold px-8 py-3 text-sm inline-flex items-center gap-2">
                 <MapPin className="w-4 h-4" />
                 Servis Bul

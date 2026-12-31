@@ -5,25 +5,8 @@ import Link from 'next/link'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import { cn } from '@/lib/utils'
 import { turkeyLocations, cityList } from '@/data/turkey-locations'
-import {
-  Zap,
-  Search,
-  Star,
-  Phone,
-  Navigation,
-  Clock,
-  Filter,
-  Grid3X3,
-  List,
-  Heart,
-  ExternalLink,
-  Loader2,
-  X,
-  Map,
-  PlugZap,
-  Battery,
-  BatteryCharging,
-} from '@/components/icons'
+import { Zap, Search, Star, Phone, Navigation, Filter, Grid3X3, List, Heart, X, Map, PlugZap, Battery, BatteryCharging } from '@/components/icons'
+import PublicPageHeader, { Mark } from '@/components/shared/PublicPageHeader'
 
 interface Connector {
   type: string
@@ -273,26 +256,15 @@ export default function SarjIstasyonlariPage() {
   ].filter(Boolean).length
 
   return (
-    <div className="min-h-screen pt-24 pb-16">
-      {/* Background glow */}
-      <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
+    <div className="pb-16">
 
       {/* Page Header */}
       <section className="section-container mb-8">
-        <AnimatedSection>
-          <div className="text-center">
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-brand-500/10 border border-brand-500/20 text-brand-500 text-sm font-medium mb-4">
-              <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse" />
-              Canlı Veri
-            </div>
-            <h1 className="text-4xl md:text-5xl font-display font-extrabold mb-4">
-              Şarj <span className="text-gold">İstasyonları</span>
-            </h1>
-            <p className="text-th-fg-sub text-lg max-w-2xl mx-auto">
-              Elektrikli aracınız için en yakın şarj noktalarını bulun
-            </p>
-          </div>
-        </AnimatedSection>
+        <PublicPageHeader
+          eyebrow="Canlı Veri"
+          title={<>Şarj <Mark>İstasyonları</Mark></>}
+          description="Elektrikli aracınız için en yakın şarj noktalarını bulun"
+        />
       </section>
 
       {/* Search Section */}
@@ -354,7 +326,7 @@ export default function SarjIstasyonlariPage() {
                   <Filter className="w-5 h-5" />
                   <span className="hidden sm:inline">Filtreler</span>
                   {activeFilterCount > 0 && (
-                    <span className="bg-brand-500 text-white text-xs font-bold px-1.5 py-0.5 rounded-full">
+                    <span className="bg-brand-500 text-mobile-text text-xs font-bold px-1.5 py-0.5 rounded-full">
                       {activeFilterCount}
                     </span>
                   )}
@@ -472,7 +444,7 @@ export default function SarjIstasyonlariPage() {
                   {activeFilterCount > 0 && (
                     <button
                       onClick={clearFilters}
-                      className="text-brand-500 text-sm hover:text-brand-400 font-medium transition-colors flex items-center gap-1"
+                      className="text-th-fg text-sm hover:text-brand-400 font-medium transition-colors flex items-center gap-1"
                     >
                       <X className="w-4 h-4" />
                       Filtreleri Temizle
@@ -655,8 +627,8 @@ export default function SarjIstasyonlariPage() {
                     >
                       {/* İcon */}
                       <div className={cn(viewMode === 'list' ? 'flex-shrink-0' : 'mb-4', 'relative')}>
-                        <div className="w-14 h-14 flex items-center justify-center group-hover:scale-110 transition-transform">
-                          <Zap className="w-7 h-7 text-th-fg icon-accent" />
+                        <div className="grid shrink-0 place-items-center size-14 rounded-2xl bg-brand-500 text-mobile-text group-hover:scale-110 transition-transform">
+                          <Zap className="size-7" />
                         </div>
                         {station.distance && (
                           <div className="absolute -bottom-1 -right-1 bg-green-500/15 border border-green-500/25 text-green-400 text-[10px] font-bold px-1.5 py-0.5 rounded-full">
@@ -684,7 +656,7 @@ export default function SarjIstasyonlariPage() {
                         </div>
 
                         {station.operatorName && (
-                          <p className="text-brand-500 text-sm font-medium truncate">
+                          <p className="text-th-fg text-sm font-medium truncate">
                             {station.operatorName}
                           </p>
                         )}
@@ -703,7 +675,7 @@ export default function SarjIstasyonlariPage() {
                               >
                                 {conn.typeName || conn.type}
                                 {conn.powerKw && (
-                                  <span className="text-brand-500 font-medium">
+                                  <span className="text-th-fg font-medium">
                                     {conn.powerKw}kW
                                   </span>
                                 )}
@@ -720,7 +692,7 @@ export default function SarjIstasyonlariPage() {
                         {/* İnfo Row */}
                         <div className="flex flex-wrap items-center gap-3 mt-3">
                           {station.maxPowerKw && (
-                            <div className="flex items-center gap-1.5 text-brand-500 text-sm">
+                            <div className="flex items-center gap-1.5 text-th-fg text-sm">
                               <Zap className="w-4 h-4 text-th-fg icon-accent" />
                               {formatPower(station.maxPowerKw)}
                             </div>
@@ -728,7 +700,7 @@ export default function SarjIstasyonlariPage() {
 
                           {station.rating && (
                             <div className="flex items-center gap-1.5">
-                              <Star className="w-4 h-4 text-brand-500 fill-brand-500" />
+                              <Star className="w-4 h-4 text-th-fg fill-brand-500" />
                               <span className="text-th-fg font-medium text-sm">
                                 {station.rating}
                               </span>
@@ -791,7 +763,7 @@ export default function SarjIstasyonlariPage() {
             >
               ← Önceki
             </button>
-            
+
             {/* The largest province has well over a hundred pages: only the ends and the neighbours get a button. */}
             {[...new Set([1, currentPage - 1, currentPage, currentPage + 1, totalPages])].filter((page) => page >= 1 && page <= totalPages).map((page, i, pages) => (
               <Fragment key={page}>
@@ -810,7 +782,7 @@ export default function SarjIstasyonlariPage() {
               </button>
               </Fragment>
             ))}
-            
+
             <button
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
               disabled={currentPage === totalPages}
@@ -846,7 +818,7 @@ export default function SarjIstasyonlariPage() {
             {activeFilterCount > 0 && (
               <button
                 onClick={clearFilters}
-                className="text-brand-500 hover:text-brand-400 font-medium text-sm"
+                className="text-th-fg hover:text-brand-400 font-medium text-sm"
               >
                 Filtreleri Temizle
               </button>
@@ -858,9 +830,9 @@ export default function SarjIstasyonlariPage() {
       {/* Charging Type İnfo Cards */}
       <section className="section-container">
         <AnimatedSection delay={0.1}>
-          <div className="text-center mb-8">
+          <div className="mb-8">
             <h2 className="text-2xl md:text-3xl font-display font-extrabold text-th-fg mb-3">
-              Şarj <span className="text-gold">Tipleri</span>
+              Şarj Tipleri
             </h2>
             <p className="text-th-fg-sub text-sm">Aracınıza uygun şarj tipini seçin</p>
           </div>
@@ -880,8 +852,8 @@ export default function SarjIstasyonlariPage() {
                 }}
                 className="glass-card p-6 w-full text-left hover:-translate-y-1 hover:shadow-glow-sm transition-all duration-300 group"
               >
-                <div className="w-12 h-12 flex items-center mb-4 group-hover:scale-110 transition-transform">
-                  <item.icon className="w-7 h-7 text-th-fg icon-accent" />
+                <div className="grid shrink-0 place-items-center size-12 rounded-xl bg-brand-500 text-mobile-text mb-4 group-hover:scale-110 transition-transform">
+                  <item.icon className="size-7" />
                 </div>
                 <h3 className="text-th-fg font-display font-bold text-lg">{item.title}</h3>
                 <p className="text-th-fg-sub text-sm mt-1">{item.desc}</p>

@@ -17,6 +17,7 @@ import {
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import HScroll from '@/components/shared/HScroll'
 import { cn } from '@/lib/utils'
+import PublicPageHeader, { Mark } from '@/components/shared/PublicPageHeader'
 
 interface Video {
   id: string
@@ -144,42 +145,29 @@ export default function VideoContentPage() {
     : categories
 
   return (
-    <div className="min-h-screen pt-24 pb-16">
-      <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
+    <div className="pb-16">
 
       {/* Header */}
       <section className="section-container mb-8">
-        <AnimatedSection>
-          <div className="text-center">
-            <div className="flex items-center justify-center gap-3 mb-4">
-              <div className="w-8 h-px bg-brand-500/50" />
-              <span className="text-brand-500 text-sm font-semibold tracking-widest uppercase">Video Rehberleri</span>
-              <div className="w-8 h-px bg-brand-500/50" />
+        <PublicPageHeader
+          eyebrow="Video Rehberleri"
+          title={<>Video <Mark>İçerik</Mark> Merkezi</>}
+          description="Aracınızın bakım ve onarımını kendiniz yapabilmeniz için hazırlanan adım adım video rehberleri">
+          <div className="flex flex-wrap gap-8">
+            <div className="text-center">
+              <div className="text-3xl font-display font-extrabold text-th-fg">{categories.length}</div>
+              <div className="text-sm text-th-fg font-medium">Kategori</div>
             </div>
-            <h1 className="text-4xl md:text-5xl font-display font-extrabold mb-4">
-              Video <span className="text-gold">İçerik</span> Merkezi
-            </h1>
-            <p className="text-th-fg-sub text-lg max-w-2xl mx-auto mb-8">
-              Aracınızın bakım ve onarımını kendiniz yapabilmeniz için hazırlanan adım adım video rehberleri
-            </p>
-
-            {/* Stats */}
-            <div className="flex flex-wrap justify-center gap-8">
-              <div className="text-center">
-                <div className="text-3xl font-display font-extrabold text-th-fg">{categories.length}</div>
-                <div className="text-sm text-brand-500 font-medium">Kategori</div>
-              </div>
-              <div className="text-center">
-                <div className="text-3xl font-display font-extrabold text-th-fg">{totalVideos}+</div>
-                <div className="text-sm text-brand-500 font-medium">Video</div>
-              </div>
-              <div className="text-center">
-                <div className="text-3xl font-display font-extrabold text-th-fg">Çeşitli</div>
-                <div className="text-sm text-brand-500 font-medium">Video Süresi</div>
-              </div>
+            <div className="text-center">
+              <div className="text-3xl font-display font-extrabold text-th-fg">{totalVideos}+</div>
+              <div className="text-sm text-th-fg font-medium">Video</div>
+            </div>
+            <div className="text-center">
+              <div className="text-3xl font-display font-extrabold text-th-fg">Çeşitli</div>
+              <div className="text-sm text-th-fg font-medium">Video Süresi</div>
             </div>
           </div>
-        </AnimatedSection>
+        </PublicPageHeader>
       </section>
 
       {/* Category Filter */}
@@ -226,8 +214,8 @@ export default function VideoContentPage() {
               <div className="glass-card overflow-hidden">
                 {/* Category Header */}
                 <div className="p-4 md:p-5 border-b border-th-border/10 flex items-center gap-3 md:gap-4">
-                  <div className="w-10 h-10 flex items-center justify-center">
-                    <category.icon className="w-7 h-7 text-th-fg icon-accent" />
+                  <div className="grid shrink-0 place-items-center size-10 rounded-xl bg-brand-500 text-mobile-text">
+                    <category.icon className="size-7" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <h2 className="text-lg font-display font-bold text-th-fg">{category.title}</h2>
@@ -294,8 +282,8 @@ export default function VideoContentPage() {
         <AnimatedSection delay={0.3}>
           <div className="glass-card p-6 md:p-8 border-brand-500/20">
             <div className="flex items-start gap-4 mb-6">
-              <div className="w-12 h-12 flex items-center justify-center shrink-0">
-                <Lightbulb className="w-7 h-7 text-th-fg icon-accent" />
+              <div className="grid shrink-0 place-items-center size-12 rounded-xl bg-brand-500 text-mobile-text">
+                <Lightbulb className="size-7" />
               </div>
               <h3 className="text-xl font-display font-extrabold text-th-fg">Kendin Yap İpuçları</h3>
             </div>
@@ -319,9 +307,9 @@ export default function VideoContentPage() {
       {/* CTA */}
       <section className="section-container">
         <AnimatedSection delay={0.35}>
-          <div className="glass-card p-8 text-center border-brand-500/20">
+          <div className="glass-card p-8 border-brand-500/20">
             <h3 className="text-2xl font-display font-extrabold text-th-fg mb-3">Profesyonel Yardım mı Lazım?</h3>
-            <p className="text-th-fg-sub mb-6 max-w-lg mx-auto">
+            <p className="text-th-fg-sub mb-6 max-w-lg">
               Bazı işlemler için profesyonel ekipman ve deneyim gerekebilir. Size en yakın güvenilir servisi bulun.
             </p>
             <Link href="/servis-ara" className="btn-gold px-8 py-3 text-sm inline-flex items-center gap-2">

@@ -19,6 +19,7 @@ import AnimatedSection from '@/components/shared/AnimatedSection'
 import ResponsiveRow from '@/components/shared/ResponsiveRow'
 import { includesTr } from '@/lib/tr-text'
 import { cn } from '@/lib/utils'
+import PublicPageHeader, { Mark } from '@/components/shared/PublicPageHeader'
 
 const categories = [
   { id: 'motor', name: 'Motor Sorunları', icon: Wrench },
@@ -63,53 +64,40 @@ export default function BelirtilerPage() {
       : commonSymptoms
 
   return (
-    <div className="min-h-screen pt-24 pb-16">
-      <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
+    <div className="pb-16">
 
       {/* Page Header */}
       <section className="section-container mb-12">
-        <AnimatedSection>
-          <div className="text-center">
-            <div className="flex items-center justify-center gap-3 mb-4">
-              <div className="w-8 h-px bg-brand-500/50" />
-              <span className="text-brand-500 text-sm font-semibold tracking-widest uppercase">Belirti Rehberi</span>
-              <div className="w-8 h-px bg-brand-500/50" />
-            </div>
-            <h1 className="text-4xl md:text-5xl font-display font-extrabold mb-4">
-              Araç Belirtileri <span className="text-gold">Rehberi</span>
-            </h1>
-            <p className="text-th-fg-sub text-lg max-w-2xl mx-auto mb-8">
-              Aracınızda gözlemlediğiniz belirtileri seçin, olası arızaları ve çözüm önerilerini öğrenin.
-            </p>
-
-            {/* Search */}
-            <div className="max-w-xl mx-auto">
-              <div className="glass-card p-2">
-                <div className="relative flex gap-2">
-                  <div className="relative flex-1">
-                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-th-fg-sub" />
-                    <input
-                      type="text"
-                      value={searchQuery}
-                      onChange={(e) => {
-                        setSearchQuery(e.target.value)
-                        if (e.target.value) setSelectedCategory(null)
-                      }}
-                      placeholder="Belirti ara... (motor sesi, titreme, duman)"
-                      className="input-dark pl-12 text-base py-3.5"
-                    />
-                  </div>
+        <PublicPageHeader
+          eyebrow="Belirti Rehberi"
+          title={<>Araç Belirtileri <Mark>Rehberi</Mark></>}
+          description="Aracınızda gözlemlediğiniz belirtileri seçin, olası arızaları ve çözüm önerilerini öğrenin.">
+          <div className="max-w-xl">
+            <div className="glass-card p-2">
+              <div className="relative flex gap-2">
+                <div className="relative flex-1">
+                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-th-fg-sub" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => {
+                      setSearchQuery(e.target.value)
+                      if (e.target.value) setSelectedCategory(null)
+                    }}
+                    placeholder="Belirti ara... (motor sesi, titreme, duman)"
+                    className="input-dark pl-12 text-base py-3.5"
+                  />
                 </div>
               </div>
             </div>
           </div>
-        </AnimatedSection>
+        </PublicPageHeader>
       </section>
 
       {/* Categories */}
       <section className="section-container mb-12">
         <AnimatedSection delay={0.1}>
-          <h2 className="text-lg font-display font-bold text-th-fg mb-6 text-center">
+          <h2 className="text-2xl md:text-3xl font-display font-extrabold tracking-[-0.02em] text-th-fg mb-6">
             Kategoriye Göre Ara
           </h2>
           <ResponsiveRow className="scroll-pl-4 md:scroll-pl-0" gridClassName="md:grid-cols-4 lg:grid-cols-8" mobileItemClassName="w-[30%]" gapClassName="gap-3">
@@ -125,8 +113,8 @@ export default function BelirtilerPage() {
                   selectedCategory === cat.id && 'border-brand-500/40 shadow-glow-sm bg-brand-500/5'
                 )}
               >
-                <div className="w-10 h-10 flex items-center justify-center mx-auto mb-2">
-                  <cat.icon className="w-7 h-7 text-th-fg icon-accent" />
+                <div className="grid shrink-0 place-items-center size-10 rounded-xl bg-brand-500 text-mobile-text mx-auto mb-2">
+                  <cat.icon className="size-7" />
                 </div>
                 <div className="text-xs font-medium text-th-fg-sub">{cat.name}</div>
               </button>
@@ -164,8 +152,8 @@ export default function BelirtilerPage() {
                   >
                     <div className="flex items-start justify-between mb-3">
                       {cat && (
-                        <div className="w-10 h-10 flex items-center justify-center">
-                          <cat.icon className="w-7 h-7 text-th-fg icon-accent" />
+                        <div className="grid shrink-0 place-items-center size-10 rounded-xl bg-brand-500 text-mobile-text">
+                          <cat.icon className="size-7" />
                         </div>
                       )}
                       <span className={cn('px-3 py-1 rounded-full text-[10px] font-bold', sev.bg)}>
@@ -178,7 +166,7 @@ export default function BelirtilerPage() {
                     <p className="text-th-fg-muted text-xs mb-3">
                       {cat?.name}
                     </p>
-                    <div className="flex items-center text-brand-500 font-medium text-xs">
+                    <div className="flex items-center text-th-fg font-medium text-xs">
                       Detayları Gör
                       <ArrowRight className="w-3 h-3 ml-1 group-hover:translate-x-1 transition-transform" />
                     </div>

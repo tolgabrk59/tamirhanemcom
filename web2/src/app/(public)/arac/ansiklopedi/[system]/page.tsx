@@ -51,7 +51,7 @@ function ComponentCard({ comp }: { comp: EncyclopediaComponent }) {
       {/* İşlev */}
       {comp.function && (
         <p className="text-xs text-th-fg-muted mb-3 line-clamp-2">
-          <span className="font-semibold text-brand-500">İşlev:</span> {comp.function}
+          <span className="font-semibold text-th-fg">İşlev:</span> {comp.function}
         </p>
       )}
 
@@ -90,7 +90,7 @@ function ComponentCard({ comp }: { comp: EncyclopediaComponent }) {
       {/* Alt Bilgi */}
       <div className="flex items-center justify-between pt-3 border-t border-th-border/[0.06]">
         {comp.estimatedCost ? (
-          <span className="text-xs font-semibold text-brand-500">
+          <span className="text-xs font-semibold text-th-fg">
             {comp.estimatedCost.min.toLocaleString('tr-TR')} - {comp.estimatedCost.max.toLocaleString('tr-TR')} ₺
           </span>
         ) : (
@@ -113,7 +113,7 @@ export default function SystemPage() {
 
   if (!system) {
     return (
-      <div className="min-h-screen pt-24 pb-20 flex items-center justify-center">
+      <div className="min-h-[calc(100svh-8rem)] pt-10 pb-20 flex items-center justify-center">
         <div className="text-center">
           <h1 className="text-3xl font-display font-extrabold text-th-fg mb-4">Sistem Bulunamadı</h1>
           <p className="text-th-fg-sub mb-6">Aradığınız sistem mevcut değil.</p>
@@ -142,8 +142,7 @@ export default function SystemPage() {
   allComponents.sort((a, b) => a.name.localeCompare(b.name, 'tr-TR'))
 
   return (
-    <div className="min-h-screen pt-24 pb-20 lg:pb-24">
-      <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
+    <div className="pb-20 lg:pb-24">
 
       {/* Hero */}
       <section className="section-container mb-12">
@@ -232,8 +231,8 @@ export default function SystemPage() {
         <AnimatedSection delay={0.3}>
           <div className="glass-card p-6 md:p-8 bg-gradient-to-r from-brand-500/5 to-brand-500/10">
             <div className="flex items-start gap-4">
-              <div className="w-12 h-12 flex items-center justify-center shrink-0">
-                <Lightbulb className="w-7 h-7 text-th-fg icon-accent" />
+              <div className="grid shrink-0 place-items-center size-12 rounded-xl bg-brand-500 text-mobile-text">
+                <Lightbulb className="size-7" />
               </div>
               <div>
                 <h3 className="font-display font-bold text-lg text-th-fg mb-2">Bakım Önerisi</h3>
@@ -251,14 +250,14 @@ export default function SystemPage() {
       {/* CTA */}
       <section className="section-container">
         <AnimatedSection delay={0.4}>
-          <div className="glass-card p-8 md:p-12 text-center">
+          <div className="glass-card p-8 md:p-12">
             <h2 className="text-2xl font-display font-extrabold text-th-fg mb-4">
               {system.name} İçin Servis mi Arıyorsunuz?
             </h2>
-            <p className="text-th-fg-sub mb-6 max-w-xl mx-auto">
+            <p className="text-th-fg-sub mb-6 max-w-xl">
               Alanında uzman sertifikalı servislerden teklif alın
             </p>
-            <div className="flex flex-wrap justify-center gap-4">
+            <div className="flex flex-wrap gap-4">
               <Link
                 href="/servis-ara"
                 className="btn-gold px-8 py-3.5 text-sm inline-flex items-center gap-2"

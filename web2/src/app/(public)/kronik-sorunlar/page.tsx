@@ -2,21 +2,11 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import {
-  Search,
-  AlertTriangle,
-  ArrowRight,
-  MessageSquare,
-  DollarSign,
-  FileWarning,
-  Car,
-  Star,
-  BookOpen,
-  Wrench,
-} from '@/components/icons'
+import { Search, ArrowRight, MessageSquare, DollarSign, FileWarning, Car, Star, BookOpen, Wrench } from '@/components/icons'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import ResponsiveRow from '@/components/shared/ResponsiveRow'
 import { cn } from '@/lib/utils'
+import PublicPageHeader, { Mark } from '@/components/shared/PublicPageHeader'
 
 interface Brand {
   brand: string
@@ -165,40 +155,29 @@ export default function KronikSorunlarPage() {
   }
 
   return (
-    <div className="min-h-screen pt-24 pb-16">
-      <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
+    <div className="pb-16">
 
       {/* Page Header */}
       <section className="section-container mb-12">
-        <AnimatedSection>
-          <div className="text-center">
-            <div className="flex items-center justify-center gap-3 mb-4">
-              <div className="w-8 h-px bg-brand-500/50" />
-              <span className="text-brand-500 text-sm font-semibold tracking-widest uppercase">Kronik Sorunlar</span>
-              <div className="w-8 h-px bg-brand-500/50" />
+        <PublicPageHeader
+          eyebrow="Kronik Sorunlar"
+          title={<>Araç Sorunları ve <Mark>Şikayetleri</Mark></>}
+          description="Araç sahiplerinin şikayetlerine dayalı en yaygın sorunları bulun. Binlerce kullanıcı deneyiminden faydalanın.">
+          <div className="flex flex-wrap gap-3">
+            <div className="glass-card px-4 py-2 inline-flex items-center gap-2 text-sm">
+              <MessageSquare className="w-4 h-4 text-th-fg icon-accent" />
+              <span className="text-th-fg-sub">15,000+ Şikayet</span>
             </div>
-            <h1 className="text-4xl md:text-5xl font-display font-extrabold mb-4">
-              Araç Sorunları ve <span className="text-gold">Şikayetleri</span>
-            </h1>
-            <p className="text-th-fg-sub text-lg max-w-2xl mx-auto mb-6">
-              Araç sahiplerinin şikayetlerine dayalı en yaygın sorunları bulun. Binlerce kullanıcı deneyiminden faydalanın.
-            </p>
-            <div className="flex flex-wrap gap-3 justify-center">
-              <div className="glass-card px-4 py-2 inline-flex items-center gap-2 text-sm">
-                <MessageSquare className="w-4 h-4 text-th-fg icon-accent" />
-                <span className="text-th-fg-sub">15,000+ Şikayet</span>
-              </div>
-              <div className="glass-card px-4 py-2 inline-flex items-center gap-2 text-sm">
-                <Star className="w-4 h-4 text-th-fg icon-accent" />
-                <span className="text-th-fg-sub">Gerçek Kullanıcı Verileri</span>
-              </div>
-              <div className="glass-card px-4 py-2 inline-flex items-center gap-2 text-sm">
-                <DollarSign className="w-4 h-4 text-th-fg icon-accent" />
-                <span className="text-th-fg-sub">Tahmini Maliyet</span>
-              </div>
+            <div className="glass-card px-4 py-2 inline-flex items-center gap-2 text-sm">
+              <Star className="w-4 h-4 text-th-fg icon-accent" />
+              <span className="text-th-fg-sub">Gerçek Kullanıcı Verileri</span>
+            </div>
+            <div className="glass-card px-4 py-2 inline-flex items-center gap-2 text-sm">
+              <DollarSign className="w-4 h-4 text-th-fg icon-accent" />
+              <span className="text-th-fg-sub">Tahmini Maliyet</span>
             </div>
           </div>
-        </AnimatedSection>
+        </PublicPageHeader>
       </section>
 
       {/* Main Content */}
@@ -376,7 +355,7 @@ export default function KronikSorunlarPage() {
                               <div className="flex flex-wrap gap-3">
                                 {Number(problem.complaint_count) > 0 && (
                                   <div className="glass-card px-4 py-2 text-center">
-                                    <div className="text-lg font-display font-bold text-brand-500">{problem.complaint_count}</div>
+                                    <div className="text-lg font-display font-bold text-th-fg">{problem.complaint_count}</div>
                                     <div className="text-[10px] text-th-fg-muted">Şikayet</div>
                                   </div>
                                 )}
@@ -417,7 +396,7 @@ export default function KronikSorunlarPage() {
             {/* Popular Brands */}
             <AnimatedSection delay={0.16}>
               <h2 className="text-xl font-display font-bold text-th-fg mb-6">
-                Markaya Göre <span className="text-gold">Sorunlar</span>
+                Markaya Göre <span className="text-th-fg">Sorunlar</span>
               </h2>
               <ResponsiveRow gridClassName="md:grid-cols-4" mobileItemClassName="w-[44%]" gapClassName="gap-3 md:gap-4">
                 {popularBrands.map((brand) => (
@@ -432,14 +411,14 @@ export default function KronikSorunlarPage() {
                     type="button"
                     className="glass-card w-full h-full p-5 text-center hover:-translate-y-1 hover:shadow-glow-sm transition-all duration-300 group"
                   >
-                    <div className="w-12 h-12 flex items-center justify-center mx-auto mb-3">
-                      <Car className="w-7 h-7 text-th-fg icon-accent" />
+                    <div className="grid shrink-0 place-items-center size-12 rounded-xl bg-brand-500 text-mobile-text mx-auto mb-3">
+                      <Car className="size-7" />
                     </div>
                     <h3 className="font-display font-bold text-th-fg text-sm mb-1 group-hover:text-brand-500 transition-colors">
                       {brand.name}
                     </h3>
                     <p className="text-xs text-th-fg-muted">{brand.problems} sorun</p>
-                    <div className="mt-2 text-brand-500 text-xs font-semibold flex items-center justify-center gap-1">
+                    <div className="mt-2 text-th-fg text-xs font-semibold flex items-center justify-center gap-1">
                       Tümünü gör
                       <ArrowRight className="w-3 h-3" />
                     </div>

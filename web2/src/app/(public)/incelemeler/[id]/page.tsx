@@ -48,7 +48,7 @@ export default function IncelemeDetayPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen pt-24 pb-16 flex flex-col items-center justify-center">
+      <div className="min-h-[calc(100svh-8rem)] pt-10 pb-16 flex flex-col items-center justify-center">
         <AnimatedSection>
           <div className="text-center">
             <div className="w-20 h-20 flex items-center justify-center mx-auto mb-6">
@@ -63,7 +63,7 @@ export default function IncelemeDetayPage() {
   }
 
   return (
-    <div className="min-h-screen pt-24 pb-16 flex items-center justify-center">
+    <div className="min-h-[calc(100svh-8rem)] pt-10 pb-16 flex items-center justify-center">
       <AnimatedSection>
         <div className="glass-card p-8 md:p-12 max-w-md w-full text-center">
           <div className="w-16 h-16 flex items-center justify-center mx-auto mb-6">
@@ -74,7 +74,7 @@ export default function IncelemeDetayPage() {
           <div className="flex flex-col gap-3">
             <Link
               href="/incelemeler"
-              className="inline-flex items-center justify-center gap-2 bg-brand-500 text-th-bg px-6 py-3 rounded-xl font-bold hover:bg-brand-600 transition-colors"
+              className="inline-flex items-center justify-center gap-2 bg-brand-500 text-mobile-text px-6 py-3 rounded-xl font-bold hover:bg-brand-600 transition-colors"
             >
               <ChevronLeft className="w-4 h-4" />
               Tüm İncelemelere Dön

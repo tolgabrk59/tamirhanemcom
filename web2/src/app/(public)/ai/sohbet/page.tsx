@@ -12,6 +12,7 @@ import Link from 'next/link'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import { cn } from '@/lib/utils'
 import { useRouter } from 'next/navigation'
+import PublicPageHeader, { Mark } from '@/components/shared/PublicPageHeader'
 
 // ─── Tipler ────────────────────────────────────────
 interface AIResult {
@@ -257,27 +258,15 @@ export default function SohbetPage() {
   }
 
   return (
-    <div className="min-h-screen pt-24 pb-20 lg:pb-24">
-      {/* Background glow */}
-      <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
+    <div className="pb-20 lg:pb-24">
 
       {/* Header */}
       <section className="section-container mb-10">
-        <AnimatedSection className="text-center">
-          <div className="flex items-center justify-center gap-3 mb-4">
-            <div className="w-8 h-px bg-brand-500/50" />
-            <span className="text-brand-500 text-sm font-semibold tracking-widest uppercase">
-              Yapay Zeka
-            </span>
-            <div className="w-8 h-px bg-brand-500/50" />
-          </div>
-          <h1 className="font-display text-3xl md:text-5xl font-extrabold mb-4">
-            AI <span className="text-gold">Servis Asistanı</span>
-          </h1>
-          <p className="text-th-fg text-lg max-w-xl mx-auto">
-            Aracının sorununu anlat, sana en uygun servisi önerelim
-          </p>
-        </AnimatedSection>
+        <PublicPageHeader
+          eyebrow="Yapay Zeka"
+          title={<>AI <Mark>Servis Asistanı</Mark></>}
+          description="Aracının sorununu anlat, sana en uygun servisi önerelim"
+        />
       </section>
 
       {/* Tab Switcher - mobil */}
@@ -613,7 +602,7 @@ export default function SohbetPage() {
                 danışın.{' '}
                 <Link
                   href="/servis-ara"
-                  className="text-brand-500 hover:text-brand-400 underline underline-offset-2"
+                  className="text-th-fg hover:text-brand-400 underline underline-offset-2"
                 >
                   Servis Bul
                 </Link>

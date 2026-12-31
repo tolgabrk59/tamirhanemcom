@@ -227,8 +227,8 @@ test('(c) the page renders the web clause as valid markdown; the title, the "Sü
   const web = await renderPage('gizlilik-politikasi', STRAPI_DOC)
   const mobile = await renderPage('kvkk', STRAPI_DOC)
   for (const html of [web, mobile]) {
-    assert.equal(between(html, '<h1 class="text-3xl md:text-4xl font-display font-extrabold mb-3">', '</h1>'), 'Gizlilik Politikası')
-    assert.equal(between(html, '<p class="text-th-fg-muted text-sm">', '</p>'), 'Sürüm 1.2 · Yürürlük: 10 Aralık 2026')
+    assert.equal(between(html, '<h1 class="text-[2rem] sm:text-4xl lg:text-5xl font-display font-extrabold tracking-[-0.035em] leading-[1.18]">', '</h1>'), 'Gizlilik Politikası')
+    assert.equal(between(html, '<p class="mt-2 text-sm text-th-fg-sub">', '</p>'), 'Sürüm 1.2 · Yürürlük: 10 Aralık 2026')
     assert.match(html, /<summary[^>]*>.*?İçindekiler.*?<span class="ml-auto text-xs text-th-fg-muted">12 bölüm<\/span>/, 'twelve clause headings')
     for (const [id, text] of [['9-cerezler-ve-benzer-teknolojiler', NINE], ['10-politika-degisiklikleri', TEN], ['12-iletisim-contact', '12. İLETİŞİM / CONTACT']]) {
       assert.ok(html.includes(`<a href="#${id}"`), 'the table of contents lists ' + text)

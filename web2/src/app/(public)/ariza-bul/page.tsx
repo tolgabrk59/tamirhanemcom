@@ -2,22 +2,11 @@
 
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import {
-  Search,
-  AlertTriangle,
-  Zap,
-  Fuel,
-  Volume2,
-  KeyRound,
-  Wind,
-  Thermometer,
-  Eye,
-  ArrowRight,
-  ChevronRight,
-} from '@/components/icons'
+import { Search, AlertTriangle, Zap, Fuel, Volume2, KeyRound, Wind, Thermometer, ArrowRight, ChevronRight } from '@/components/icons'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import ResponsiveRow from '@/components/shared/ResponsiveRow'
 import Link from 'next/link'
+import PublicPageHeader, { Mark } from '@/components/shared/PublicPageHeader'
 
 const symptoms = [
   {
@@ -108,39 +97,21 @@ export default function ArizaBulPage() {
   const [obdSearch, setObdSearch] = useState('')
 
   return (
-    <div className="min-h-screen pt-24 pb-16">
-      {/* Background glow */}
-      <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
+    <div className="pb-16">
 
       {/* Page Header */}
       <section className="section-container mb-12">
-        <AnimatedSection>
-          <div className="text-center">
-            <nav className="flex items-center justify-center gap-2 text-xs text-th-fg-muted mb-6">
-              <Link href="/" className="hover:text-brand-500 transition-colors">Ana Sayfa</Link>
-              <span>/</span>
-              <span className="text-th-fg">Arıza Bul</span>
-            </nav>
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-500/10 border border-brand-500/20 mb-6">
-              <AlertTriangle className="w-4 h-4 text-th-fg icon-accent" />
-              <span className="text-sm font-semibold text-brand-500">Arıza Teşhis</span>
-            </div>
-            <h1 className="text-4xl md:text-5xl font-display font-extrabold mb-4">
-              Arıza Teşhis <span className="text-gold">Rehberi</span>
-            </h1>
-            <p className="text-th-fg-sub text-lg max-w-2xl mx-auto">
-              Aracınızdaki belirtileri seçin, olası arızaları ve çözüm önerilerini görün.
-              Servise gitmeden önce sorunun ne olabileceğini öğrenin.
-            </p>
-          </div>
-        </AnimatedSection>
+        <PublicPageHeader
+          title={<>Arıza Teşhis <Mark>Rehberi</Mark></>}
+          description="Aracınızdaki belirtileri seçin, olası arızaları ve çözüm önerilerini görün. Servise gitmeden önce sorunun ne olabileceğini öğrenin."
+        />
       </section>
 
       {/* Symptoms Grid */}
       <section className="section-container mb-16">
         <AnimatedSection delay={0.1}>
-          <h2 className="text-xl font-display font-bold text-th-fg mb-8 text-center">
-            Aracınızda Hangi Belirtiyi <span className="text-gold">Görüyorsunuz?</span>
+          <h2 className="text-2xl md:text-3xl font-display font-extrabold tracking-[-0.02em] text-th-fg mb-6">
+            Aracınızda Hangi Belirtiyi <span className="text-th-fg">Görüyorsunuz?</span>
           </h2>
         </AnimatedSection>
 
@@ -152,8 +123,8 @@ export default function ArizaBulPage() {
                 whileHover={{ y: -4 }}
                 transition={{ duration: 0.2 }}
               >
-                <div className="w-12 h-12 flex items-center mb-4">
-                  <symptom.icon className="w-7 h-7 text-th-fg icon-accent" />
+                <div className="grid shrink-0 place-items-center size-12 rounded-xl bg-brand-500 text-mobile-text mb-4">
+                  <symptom.icon className="size-7" />
                 </div>
                 <h3 className="text-base font-display font-bold text-th-fg mb-2 group-hover:text-brand-500 transition-colors">
                   {symptom.title}
@@ -170,7 +141,7 @@ export default function ArizaBulPage() {
                       <Link
                         key={code}
                         href={`/obd?q=${code}`}
-                        className="text-[10px] bg-brand-500/10 text-brand-500 px-2 py-0.5 rounded-md hover:bg-brand-500/20 transition-colors font-mono font-semibold"
+                        className="text-[10px] bg-brand-500/10 text-th-fg px-2 py-0.5 rounded-md hover:bg-brand-500/20 transition-colors font-mono font-semibold"
                       >
                         {code}
                       </Link>
@@ -201,8 +172,8 @@ export default function ArizaBulPage() {
       {/* Brand-based Problems */}
       <section className="section-container mb-16">
         <AnimatedSection delay={0.1}>
-          <h2 className="text-xl font-display font-bold text-th-fg mb-8 text-center">
-            Marka Bazında <span className="text-gold">Sık Karşılaşılan Sorunlar</span>
+          <h2 className="text-2xl md:text-3xl font-display font-extrabold tracking-[-0.02em] text-th-fg mb-6">
+            Marka Bazında <span className="text-th-fg">Sık Karşılaşılan Sorunlar</span>
           </h2>
         </AnimatedSection>
 
@@ -221,7 +192,7 @@ export default function ArizaBulPage() {
                 </ul>
                 <Link
                   href={`/arac?brand=${brand}`}
-                  className="text-xs text-brand-500 font-semibold hover:text-brand-400 transition-colors inline-flex items-center gap-1"
+                  className="text-xs text-th-fg font-semibold hover:text-brand-400 transition-colors inline-flex items-center gap-1"
                 >
                   Tümünü gör
                   <ChevronRight className="w-3 h-3" />
@@ -235,9 +206,9 @@ export default function ArizaBulPage() {
       {/* OBD Search */}
       <section className="section-container mb-16">
         <AnimatedSection delay={0.15}>
-          <div className="glass-card p-8 md:p-10 text-center">
+          <div className="glass-card p-8 md:p-10">
             <h2 className="text-xl font-display font-bold text-th-fg mb-3">
-              OBD Arıza Kodunuzu <span className="text-gold">Biliyor musunuz?</span>
+              OBD Arıza Kodunuzu Biliyor musunuz?
             </h2>
             <p className="text-th-fg-sub text-sm mb-6">
               Arıza kodunuzu girerek detaylı bilgi alın
@@ -269,7 +240,7 @@ export default function ArizaBulPage() {
                 <Link
                   key={obd.code}
                   href={`/obd?q=${obd.code}`}
-                  className="text-xs text-brand-500 hover:text-brand-400 transition-colors font-mono font-semibold"
+                  className="text-xs text-th-fg hover:text-brand-400 transition-colors font-mono font-semibold"
                 >
                   {obd.code}
                 </Link>
@@ -282,9 +253,9 @@ export default function ArizaBulPage() {
       {/* CTA */}
       <section className="section-container">
         <AnimatedSection delay={0.2}>
-          <div className="glass-card p-8 md:p-12 text-center border-brand-500/20">
+          <div className="glass-card p-8 md:p-12 border-brand-500/20">
             <h2 className="text-2xl font-display font-extrabold text-th-fg mb-4">
-              Sorununuzu <span className="text-gold">Tespit Ettiniz mi?</span>
+              Sorununuzu Tespit Ettiniz mi?
             </h2>
             <p className="text-th-fg-sub mb-8">
               Şimdi güvenilir servislerden fiyat teklifi alın

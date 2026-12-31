@@ -184,13 +184,13 @@ export default function ObdCodePage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen pt-24 pb-16">
-        <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
+      <div className="pb-16">
+
         <section className="section-container">
           <div className="glass-card p-12 text-center">
             <Loader2 className="w-8 h-8 text-th-fg icon-accent animate-spin mx-auto mb-4" />
             <p className="text-th-fg-sub">
-              <span className="text-brand-500 font-display font-bold">{code}</span>{' '}
+              <span className="text-th-fg font-display font-bold">{code}</span>{' '}
               kodu yükleniyor...
             </p>
           </div>
@@ -201,8 +201,8 @@ export default function ObdCodePage() {
 
   if (error || !obdCode) {
     return (
-      <div className="min-h-screen pt-24 pb-16">
-        <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
+      <div className="pb-16">
+
         <section className="section-container">
           <div className="glass-card p-12 text-center">
             <div className="w-16 h-16 flex items-center justify-center mx-auto mb-6">
@@ -212,7 +212,7 @@ export default function ObdCodePage() {
               OBD Kodu Bulunamadı
             </h1>
             <p className="text-th-fg-sub mb-6">{error || 'Aradığınız OBD arıza kodu bulunamadı.'}</p>
-            <div className="flex flex-col sm:flex-row gap-3 justify-center">
+            <div className="flex flex-col sm:flex-row gap-3">
               <Link
                 href="/obd"
                 className="btn-gold px-6 py-3 text-sm inline-flex items-center justify-center gap-2"
@@ -238,9 +238,7 @@ export default function ObdCodePage() {
   const severity = severityConfig[obdCode.severity]
 
   return (
-    <div className="min-h-screen pt-24 pb-16">
-      {/* Background glow */}
-      <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
+    <div className="pb-16">
 
       {/* Breadcrumb */}
       <section className="section-container mb-8">
@@ -254,7 +252,7 @@ export default function ObdCodePage() {
               OBD Kodları
             </Link>
             <ChevronRight className="w-4 h-4" />
-            <span className="text-brand-500 font-medium">{obdCode.code}</span>
+            <span className="text-th-fg font-medium">{obdCode.code}</span>
           </div>
         </AnimatedSection>
       </section>
@@ -264,7 +262,7 @@ export default function ObdCodePage() {
         <AnimatedSection delay={0.05}>
           <div className="glass-card p-6 md:p-8">
             <div className="flex flex-col sm:flex-row sm:items-center gap-4 mb-6">
-              <span className="text-4xl md:text-5xl font-display font-extrabold text-gold">
+              <span className="text-4xl md:text-5xl font-display font-extrabold text-th-fg tabular-nums">
                 {obdCode.code}
               </span>
               <div>
@@ -281,7 +279,7 @@ export default function ObdCodePage() {
                     {severity.label}
                   </span>}
                   {obdCode.category && (
-                    <span className="text-xs px-3 py-1 rounded-full bg-brand-500/10 border border-brand-500/20 text-brand-500 font-medium">
+                    <span className="text-xs px-3 py-1 rounded-full bg-brand-500/10 border border-brand-500/20 text-th-fg font-medium">
                       {obdCode.category}
                     </span>
                   )}
@@ -377,7 +375,7 @@ export default function ObdCodePage() {
               <div className="glass-card p-5">
                 <div className="flex items-center justify-between">
                   <span className="text-th-fg-sub text-sm">Onarım maliyet aralığı</span>
-                  <span className="text-2xl font-display font-bold text-gold">
+                  <span className="text-2xl font-display font-bold text-th-fg tabular-nums">
                     {obdCode.estimatedCostMin.toLocaleString('tr-TR')} -{' '}
                     {obdCode.estimatedCostMax.toLocaleString('tr-TR')} TL
                   </span>

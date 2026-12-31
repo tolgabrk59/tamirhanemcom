@@ -5,6 +5,7 @@ import { motion } from 'framer-motion'
 import { KeyRound, Car, Phone, Bell, Lock, Users, ChevronLeft, CheckCircle, AlertTriangle } from '@/components/icons'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import Link from 'next/link'
+import PublicPageHeader, { Mark } from '@/components/shared/PublicPageHeader'
 
 export default function PlakaKayitPage() {
   const [plaka, setPlaka] = useState('')
@@ -68,27 +69,15 @@ export default function PlakaKayitPage() {
   ]
 
   return (
-    <div className="min-h-screen pt-24 pb-16">
-      {/* Background glow */}
-      <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
+    <div className="pb-16">
 
       {/* Page Header */}
       <section className="section-container mb-12">
-        <AnimatedSection>
-          <div className="text-center">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-500/10 border border-brand-500/20 mb-6">
-              <KeyRound className="w-4 h-4 text-th-fg icon-accent" />
-              <span className="text-sm font-semibold text-brand-500">Plaka Kayıt</span>
-            </div>
-            <h1 className="text-4xl md:text-5xl font-display font-extrabold mb-4">
-              Plakamı <span className="text-gold">Kaydet</span>
-            </h1>
-            <p className="text-th-fg-sub text-lg max-w-2xl mx-auto">
-              Hatalı park durumlarında size ulaşılabilsin.
-              Kayıt olun, bildirim alın.
-            </p>
-          </div>
-        </AnimatedSection>
+        <PublicPageHeader
+          eyebrow="Plaka Kayıt"
+          title={<>Plakamı <Mark>Kaydet</Mark></>}
+          description="Hatalı park durumlarında size ulaşılabilsin. Kayıt olun, bildirim alın."
+        />
       </section>
 
       {/* Form */}
@@ -108,7 +97,7 @@ export default function PlakaKayitPage() {
                   Plaka kaydedildi.
                 </h3>
                 <p className="text-th-fg-sub text-sm mb-6">
-                  <span className="text-brand-500 font-semibold">{plaka}</span> plakalı aracınız için hatalı park SMS’leri alabilirsiniz.
+                  <span className="text-th-fg font-semibold">{plaka}</span> plakalı aracınız için hatalı park SMS’leri alabilirsiniz.
                 </p>
                 <button
                   onClick={() => {
@@ -127,8 +116,8 @@ export default function PlakaKayitPage() {
             ) : (
               <form onSubmit={handleSubmit} className="space-y-6">
                 <div className="flex items-center gap-3 mb-2">
-                  <div className="w-10 h-10 flex items-center justify-center">
-                    <KeyRound className="w-7 h-7 text-th-fg icon-accent" />
+                  <div className="grid shrink-0 place-items-center size-10 rounded-xl bg-brand-500 text-mobile-text">
+                    <KeyRound className="size-7" />
                   </div>
                   <h2 className="text-xl font-display font-bold text-th-fg">
                     Plaka Bilgileri
@@ -208,7 +197,7 @@ export default function PlakaKayitPage() {
                     type="checkbox"
                     checked={onay}
                     onChange={(e) => setOnay(e.target.checked)}
-                    className="mt-1 w-4 h-4 rounded border-th-border/20 bg-th-overlay/[0.05] text-brand-500 focus:ring-brand-500/20"
+                    className="mt-1 w-4 h-4 rounded border-th-border/20 bg-th-overlay/[0.05] text-th-fg focus:ring-brand-500/20"
                   />
                   <span className="text-xs text-th-fg-sub leading-relaxed">
                     KVKK ve gizlilik politikasını okudum ve kabul ediyorum.
@@ -246,8 +235,8 @@ export default function PlakaKayitPage() {
       {/* Benefits */}
       <section className="section-container mb-12">
         <AnimatedSection delay={0.15}>
-          <h2 className="text-xl font-display font-bold text-th-fg mb-8 text-center">
-            Neden Kayıt <span className="text-gold">Olmalıyım?</span>
+          <h2 className="text-2xl md:text-3xl font-display font-extrabold tracking-[-0.02em] text-th-fg mb-6">
+            Neden Kayıt <span className="text-th-fg">Olmalıyım?</span>
           </h2>
         </AnimatedSection>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
@@ -258,8 +247,8 @@ export default function PlakaKayitPage() {
                 whileHover={{ y: -4 }}
                 transition={{ duration: 0.2 }}
               >
-                <div className="w-12 h-12 flex items-center mb-4">
-                  <item.icon className="w-7 h-7 text-th-fg icon-accent" />
+                <div className="grid shrink-0 place-items-center size-12 rounded-xl bg-brand-500 text-mobile-text mb-4">
+                  <item.icon className="size-7" />
                 </div>
                 <h3 className="text-lg font-display font-bold text-th-fg mb-2">{item.title}</h3>
                 <p className="text-sm text-th-fg-sub">{item.description}</p>

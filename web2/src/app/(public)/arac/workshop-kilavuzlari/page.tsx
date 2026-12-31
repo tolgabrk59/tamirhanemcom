@@ -4,14 +4,13 @@ import AnimatedSection from '@/components/shared/AnimatedSection'
 
 export default function WorkshopGuidesPage() {
   return (
-    <div className="min-h-screen pt-24 pb-16 flex items-center">
-      <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
+    <div className="min-h-[calc(100svh-8rem)] pt-10 pb-16 flex items-center">
 
       <section className="section-container w-full">
         <AnimatedSection>
           <div className="glass-card max-w-xl mx-auto p-8 md:p-12 text-center">
-            <div className="w-16 h-16 flex items-center justify-center mx-auto mb-6">
-              <BookOpen className="w-10 h-10 text-th-fg icon-accent" />
+            <div className="grid shrink-0 place-items-center size-16 rounded-2xl bg-brand-500 text-mobile-text mx-auto mb-6">
+              <BookOpen className="size-8" />
             </div>
             <h1 className="text-3xl md:text-4xl font-display font-extrabold text-th-fg mb-4">
               Workshop Kılavuzları

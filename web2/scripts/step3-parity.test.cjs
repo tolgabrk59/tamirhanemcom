@@ -40,7 +40,7 @@ test('E51: help categories carry no colour of their own and the panel alone draw
   // The panel asks for the icons; the public page does not.
   assert.equal(help.split('<Questions query={query} icons />').length, 2)
   assert.equal(help.split('<Questions query={query} />').length, 2)
-  assert.ok(help.indexOf('<Questions query={query} icons />') < help.indexOf('<div className="min-h-screen pt-24 pb-16">'))
+  assert.ok(help.indexOf('<Questions query={query} icons />') < help.indexOf('<div className="pb-16">'))
   // 22px on the phone, in the app's pale box per category (2026-12-30); from lg one colour, 28px and no box as before.
   assert.match(help, /\{icons && Icon && \(\s*<span aria-hidden className=\{'grid size-10 shrink-0 place-items-center text-th-fg max-lg:rounded-xl ' \+ \(CATEGORY_TINTS\[category\.id\] \?\? ''\)\}>\s*<Icon className="size-\[22px\] lg:size-7" \/>/)
 })

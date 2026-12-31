@@ -23,6 +23,7 @@ import { cn } from '@/lib/utils'
 import Link from 'next/link'
 import ResponsiveRow from '@/components/shared/ResponsiveRow'
 import { includesTr } from '@/lib/tr-text'
+import PublicPageHeader, { Mark } from '@/components/shared/PublicPageHeader'
 
 const categories = [
   {
@@ -98,55 +99,42 @@ export default function YedekParcaPage() {
   )
 
   return (
-    <div className="min-h-screen pt-24 pb-16">
-      {/* Background glow */}
-      <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
+    <div className="pb-16">
 
       {/* Page Header */}
       <section className="section-container mb-12">
-        <AnimatedSection>
-          <div className="text-center">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-500/10 border border-brand-500/20 mb-6">
-              <Cog className="w-4 h-4 text-th-fg icon-accent" />
-              <span className="text-sm font-semibold text-brand-500">Kapsamlı Parça Bilgisi</span>
-            </div>
-            <h1 className="text-4xl md:text-5xl font-display font-extrabold mb-4">
-              Yedek Parça <span className="text-gold">Kütüphanesi</span>
-            </h1>
-            <p className="text-th-fg-sub text-lg max-w-2xl mx-auto mb-8">
-              Aracınızdaki her parçayı tanıyın. Ömrü, maliyeti ve değişim zamanı hakkında bilgi edinin.
-            </p>
-
-            {/* Search */}
-            <div className="max-w-2xl mx-auto">
-              <form className="relative" role="search" onSubmit={event => {
-                event.preventDefault()
-                document.getElementById('parca-sonuclari')?.focus()
-              }}>
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-th-fg-sub" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Hangi parçayı arıyorsunuz? (Örn: Balata, Akü, Filtre)"
-                  aria-label="Parça ara"
-                  className="input-dark pl-12 pr-24 text-base py-4"
-                />
-                <button type="submit" className="absolute right-2 top-1/2 -translate-y-1/2 btn-gold px-5 py-2.5 text-xs">
-                  <Search className="w-4 h-4" />
-                  Ara
-                </button>
-              </form>
-            </div>
+        <PublicPageHeader
+          eyebrow="Kapsamlı Parça Bilgisi"
+          title={<>Yedek Parça <Mark>Kütüphanesi</Mark></>}
+          description="Aracınızdaki her parçayı tanıyın. Ömrü, maliyeti ve değişim zamanı hakkında bilgi edinin.">
+          <div className="max-w-2xl">
+            <form className="relative" role="search" onSubmit={event => {
+              event.preventDefault()
+              document.getElementById('parca-sonuclari')?.focus()
+            }}>
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-th-fg-sub" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Hangi parçayı arıyorsunuz? (Örn: Balata, Akü, Filtre)"
+                aria-label="Parça ara"
+                className="input-dark pl-12 pr-24 text-base py-4"
+              />
+              <button type="submit" className="absolute right-2 top-1/2 -translate-y-1/2 btn-gold px-5 py-2.5 text-xs">
+                <Search className="w-4 h-4" />
+                Ara
+              </button>
+            </form>
           </div>
-        </AnimatedSection>
+        </PublicPageHeader>
       </section>
 
       {/* Categories Grid */}
       <section id="parca-sonuclari" tabIndex={-1} aria-label="Parça arama sonuçları" className="section-container mb-16 scroll-mt-20">
         <AnimatedSection delay={0.1}>
-          <h2 className="text-2xl font-display font-bold text-th-fg mb-8 text-center">
-            Kategoriye Göre <span className="text-gold">Keşfet</span>
+          <h2 className="text-2xl md:text-3xl font-display font-extrabold tracking-[-0.02em] text-th-fg mb-6">
+            Kategoriye Göre <span className="text-th-fg">Keşfet</span>
           </h2>
         </AnimatedSection>
         {filteredCategories.length === 0 ? (
@@ -166,8 +154,8 @@ export default function YedekParcaPage() {
                   whileHover={{ y: -4 }}
                   transition={{ duration: 0.2 }}
                 >
-                  <div className="w-14 h-14 flex items-center mb-4">
-                    <category.icon className="w-7 h-7 text-th-fg icon-accent" />
+                  <div className="grid shrink-0 place-items-center size-14 rounded-2xl bg-brand-500 text-mobile-text mb-4">
+                    <category.icon className="size-7" />
                   </div>
                   <h3 className="text-lg font-display font-bold text-th-fg mb-3 group-hover:text-brand-500 transition-colors">
                     {category.name}
@@ -180,7 +168,7 @@ export default function YedekParcaPage() {
                       </li>
                     ))}
                     {category.parts.length > 4 && (
-                      <li className="text-xs text-brand-500 font-medium">
+                      <li className="text-xs text-th-fg font-medium">
                         +{category.parts.length - 4} tane daha
                       </li>
                     )}
@@ -197,9 +185,9 @@ export default function YedekParcaPage() {
       {/* Popular Parts */}
       <section className="section-container mb-16">
         <AnimatedSection delay={0.1}>
-          <div className="text-center mb-10">
+          <div className="mb-10">
             <h2 className="text-2xl font-display font-bold text-th-fg mb-3">
-              En Çok Aranan <span className="text-gold">Parçalar</span>
+              En Çok Aranan Parçalar
             </h2>
             <p className="text-th-fg-sub text-sm">
               Araç sahiplerinin en sık değiştirdiği parçalar ve ortalama maliyetleri
@@ -216,8 +204,8 @@ export default function YedekParcaPage() {
                 transition={{ duration: 0.2 }}
               >
                 <div className="flex items-start justify-between mb-4">
-                  <div className="w-12 h-12 flex items-center">
-                    <Cog className="w-7 h-7 text-th-fg icon-accent" />
+                  <div className="grid shrink-0 place-items-center size-12 rounded-xl bg-brand-500 text-mobile-text">
+                    <Cog className="size-7" />
                   </div>
                   <span
                     className={cn(
@@ -238,7 +226,7 @@ export default function YedekParcaPage() {
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="text-xs text-th-fg-sub">Ortalama Maliyet</span>
-                    <span className="text-base font-display font-bold text-gold">{part.avgCost}</span>
+                    <span className="text-base font-display font-bold text-th-fg">{part.avgCost}</span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-xs text-th-fg-sub">Ortalama Ömür</span>
@@ -264,7 +252,7 @@ export default function YedekParcaPage() {
                   transition={{ delay: index * 0.1 }}
                   className="group"
                 >
-                  <div className="text-2xl sm:text-4xl md:text-5xl font-display font-extrabold text-gold mb-2 group-hover:scale-110 transition-transform">
+                  <div className="text-2xl sm:text-4xl md:text-5xl font-display font-extrabold text-th-fg mb-2 group-hover:scale-110 transition-transform tabular-nums">
                     {stat.value}
                   </div>
                   <p className="text-th-fg font-semibold text-sm md:text-lg">{stat.label}</p>
@@ -279,9 +267,9 @@ export default function YedekParcaPage() {
       {/* Features */}
       <section className="section-container mb-16">
         <AnimatedSection delay={0.1}>
-          <div className="text-center mb-10">
+          <div className="mb-10">
             <h2 className="text-2xl font-display font-bold text-th-fg mb-3">
-              Neden TamirHanem <span className="text-gold">Yedek Parça Kütüphanesi?</span>
+              Neden TamirHanem Yedek Parça Kütüphanesi?
             </h2>
             <p className="text-th-fg-sub text-sm">
               Aracınız için doğru parçayı bulmak artık çok daha kolay
@@ -313,8 +301,8 @@ export default function YedekParcaPage() {
                 whileHover={{ y: -4 }}
                 transition={{ duration: 0.2 }}
               >
-                <div className="w-12 h-12 flex items-center mb-4">
-                  <feature.icon className="w-7 h-7 text-th-fg icon-accent" />
+                <div className="grid shrink-0 place-items-center size-12 rounded-xl bg-brand-500 text-mobile-text mb-4">
+                  <feature.icon className="size-7" />
                 </div>
                 <h3 className="text-lg font-display font-bold text-th-fg mb-2">{feature.title}</h3>
                 <p className="text-sm text-th-fg-sub">{feature.description}</p>
@@ -327,14 +315,14 @@ export default function YedekParcaPage() {
       {/* CTA */}
       <section className="section-container">
         <AnimatedSection delay={0.2}>
-          <div className="glass-card p-8 md:p-12 text-center">
+          <div className="glass-card p-8 md:p-12">
             <h2 className="text-2xl md:text-3xl font-display font-extrabold text-th-fg mb-4">
-              Aradığınız Parçayı <span className="text-gold">Bulamadınız mı?</span>
+              Aradığınız Parçayı Bulamadınız mı?
             </h2>
-            <p className="text-th-fg-sub text-base mb-8 max-w-xl mx-auto">
+            <p className="text-th-fg-sub text-base mb-8 max-w-xl">
               Uzman ekibimize sorun, size yardımcı olalım. 7/24 destek hattımız hizmetinizde.
             </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <div className="flex flex-col sm:flex-row gap-4">
               <Link href="/iletisim" className="btn-gold px-8 py-3 text-sm inline-flex items-center gap-2">
                 <Mail className="w-4 h-4" />
                 Bize Ulaşın

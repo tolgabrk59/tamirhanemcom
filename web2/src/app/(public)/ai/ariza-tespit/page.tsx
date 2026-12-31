@@ -4,21 +4,8 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import { cn } from '@/lib/utils'
-import {
-  Cpu,
-  Zap,
-  CheckCircle,
-  DollarSign,
-  Phone,
-  ShieldCheck,
-  Loader2,
-  ArrowLeft,
-  RefreshCw,
-  Send,
-  Search,
-  Calendar,
-  LogOut,
-} from '@/components/icons'
+import { Zap, CheckCircle, DollarSign, Phone, ShieldCheck, Loader2, ArrowLeft, RefreshCw, Send, Search, Calendar, LogOut } from '@/components/icons'
+import PublicPageHeader, { Mark } from '@/components/shared/PublicPageHeader'
 
 export default function ArizaTespitPage() {
   const [phoneNumber, setPhoneNumber] = useState('')
@@ -162,26 +149,14 @@ export default function ArizaTespitPage() {
   ]
 
   return (
-    <div className="min-h-screen pt-24 pb-16">
-      {/* Background glow */}
-      <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
+    <div className="pb-16">
 
       {/* Page Header */}
       <section className="section-container mb-12">
-        <AnimatedSection>
-          <div className="text-center">
-            <div className="w-16 h-16 flex items-center justify-center mx-auto mb-6">
-              <Cpu className="w-10 h-10 text-th-fg icon-accent" />
-            </div>
-            <h1 className="text-4xl md:text-5xl font-display font-extrabold mb-4">
-              AI Arıza <span className="text-gold">Tespiti</span>
-            </h1>
-            <p className="text-th-fg-sub text-lg max-w-3xl mx-auto">
-              Yapay zeka destekli asistanımız ile aracınızın belirtilerini anlatın,
-              olası arızaları tespit edin ve çözüm önerileri alın.
-            </p>
-          </div>
-        </AnimatedSection>
+        <PublicPageHeader
+          title={<>AI Arıza <Mark>Tespiti</Mark></>}
+          description="Yapay zeka destekli asistanımız ile aracınızın belirtilerini anlatın, olası arızaları tespit edin ve çözüm önerileri alın."
+        />
       </section>
 
       {/* Info Cards */}
@@ -190,8 +165,8 @@ export default function ArizaTespitPage() {
           {infoCards.map((card, index) => (
             <AnimatedSection key={card.title} delay={0.1 + index * 0.08}>
               <div className="glass-card p-6 h-full hover:-translate-y-1 hover:shadow-glow-sm transition-all duration-300">
-                <div className="w-12 h-12 flex items-center mb-4">
-                  <card.icon className="w-7 h-7 text-th-fg icon-accent" />
+                <div className="grid shrink-0 place-items-center size-12 rounded-xl bg-brand-500 text-mobile-text mb-4">
+                  <card.icon className="size-7" />
                 </div>
                 <h3 className="text-lg font-display font-bold text-th-fg mb-2">
                   {card.title}
@@ -299,7 +274,7 @@ export default function ArizaTespitPage() {
                     Doğrulama Kodunu Girin
                   </h2>
                   <p className="text-th-fg-sub mb-2">
-                    <strong className="text-brand-500">+90 {phoneNumber}</strong> numarasına
+                    <strong className="text-th-fg">+90 {phoneNumber}</strong> numarasına
                     SMS gönderdik
                   </p>
                   <p className="text-th-fg-muted text-sm mb-8">
@@ -425,15 +400,15 @@ export default function ArizaTespitPage() {
       {/* CTA Section */}
       <section className="section-container">
         <AnimatedSection delay={0.3}>
-          <div className="glass-card p-8 md:p-12 text-center">
+          <div className="glass-card p-8 md:p-12">
             <h2 className="text-2xl font-display font-extrabold text-th-fg mb-4">
               Profesyonel Yardıma mı İhtiyacınız Var?
             </h2>
-            <p className="text-th-fg-sub mb-8 max-w-2xl mx-auto">
+            <p className="text-th-fg-sub mb-8 max-w-2xl">
               AI asistanımız size ön bilgi verdi mi? Şimdi güvenilir servislerimizden
               randevu alın ve aracınızı uzman ellere teslim edin.
             </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <div className="flex flex-col sm:flex-row gap-4">
               <Link
                 href="/servis-ara"
                 className="btn-gold px-8 py-3 text-sm inline-flex items-center justify-center gap-2"
@@ -443,7 +418,7 @@ export default function ArizaTespitPage() {
               </Link>
               <Link
                 href="/randevu"
-                className="px-8 py-3 rounded-xl border border-brand-500/20 text-brand-500 font-semibold text-sm hover:bg-brand-500/10 transition-all inline-flex items-center justify-center gap-2"
+                className="px-8 py-3 rounded-xl border border-brand-500/20 text-th-fg font-semibold text-sm hover:bg-brand-500/10 transition-all inline-flex items-center justify-center gap-2"
               >
                 <Calendar className="w-5 h-5" />
                 Randevu Al

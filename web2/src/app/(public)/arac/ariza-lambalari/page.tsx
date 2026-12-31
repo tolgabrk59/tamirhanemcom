@@ -14,6 +14,7 @@ import AnimatedSection from '@/components/shared/AnimatedSection'
 import HScroll from '@/components/shared/HScroll'
 import { cn } from '@/lib/utils'
 import { includesTr } from '@/lib/tr-text'
+import PublicPageHeader, { Mark } from '@/components/shared/PublicPageHeader'
 
 interface WarningLight {
   id: string
@@ -86,26 +87,15 @@ export default function ArizaLambalariPage() {
   }, [filteredLights])
 
   return (
-    <div className="min-h-screen pt-24 pb-16">
-      <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
+    <div className="pb-16">
 
       {/* Header */}
       <section className="section-container mb-8">
-        <AnimatedSection>
-          <div className="text-center">
-            <div className="flex items-center justify-center gap-3 mb-4">
-              <div className="w-8 h-px bg-brand-500/50" />
-              <span className="text-brand-500 text-sm font-semibold tracking-widest uppercase">Arıza Lambaları</span>
-              <div className="w-8 h-px bg-brand-500/50" />
-            </div>
-            <h1 className="text-4xl md:text-5xl font-display font-extrabold mb-4">
-              Araç Arıza <span className="text-gold">Lambaları</span>
-            </h1>
-            <p className="text-th-fg-sub text-lg max-w-2xl mx-auto">
-              Gösterge panelindeki uyarı lambalarının anlamlarını öğrenin.
-            </p>
-          </div>
-        </AnimatedSection>
+        <PublicPageHeader
+          eyebrow="Arıza Lambaları"
+          title={<>Araç Arıza <Mark>Lambaları</Mark></>}
+          description="Gösterge panelindeki uyarı lambalarının anlamlarını öğrenin."
+        />
       </section>
 
       {/* Search */}
@@ -235,12 +225,12 @@ export default function ArizaLambalariPage() {
             <p className="text-th-fg-sub mb-6 max-w-lg mx-auto">
               Uyarı lambası yanan aracınız için hemen randevu alın.
             </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <div className="flex flex-col sm:flex-row gap-4">
               <Link href="/randevu" className="btn-gold px-8 py-3 text-sm inline-flex items-center gap-2">
                 <Calendar className="w-4 h-4" />
                 Randevu Al
               </Link>
-              <Link href="/obd" className="px-8 py-3 rounded-xl border border-brand-500/20 bg-brand-500/5 text-brand-500 text-sm font-semibold hover:bg-brand-500/10 transition-all inline-flex items-center gap-2">
+              <Link href="/obd" className="px-8 py-3 rounded-xl border border-brand-500/20 bg-brand-500/5 text-th-fg text-sm font-semibold hover:bg-brand-500/10 transition-all inline-flex items-center gap-2">
                 <Search className="w-4 h-4" />
                 OBD Kodlarını İncele
               </Link>
@@ -254,7 +244,7 @@ export default function ArizaLambalariPage() {
         <AnimatedSection delay={0.35}>
           <div className="flex items-center justify-center gap-3 mb-8">
             <div className="w-8 h-px bg-brand-500/50" />
-            <span className="text-brand-500 text-sm font-semibold tracking-widest uppercase">Sıkça Sorulan Sorular</span>
+            <span className="text-th-fg text-sm font-semibold tracking-widest uppercase">Sıkça Sorulan Sorular</span>
             <div className="w-8 h-px bg-brand-500/50" />
           </div>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">

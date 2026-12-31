@@ -4,13 +4,8 @@ import { useState } from 'react'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import ResponsiveRow from '@/components/shared/ResponsiveRow'
 import { cn } from '@/lib/utils'
-import {
-  BookOpen,
-  Clock,
-  ChevronRight,
-  ImageIcon,
-  Mail,
-} from '@/components/icons'
+import { Clock, ChevronRight, ImageIcon, Mail } from '@/components/icons'
+import PublicPageHeader, { Mark } from '@/components/shared/PublicPageHeader'
 
 const blogPosts = [
   {
@@ -93,27 +88,15 @@ export default function BlogPage() {
       : blogPosts.filter((p) => p.category === selectedCategory)
 
   return (
-    <div className="min-h-screen pt-24 pb-16">
-      <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
+    <div className="pb-16">
 
       {/* Hero */}
       <section className="section-container mb-12">
-        <AnimatedSection>
-          <div className="text-center">
-            <div className="inline-flex items-center gap-2 bg-brand-500/10 border border-brand-500/20 px-4 py-2 rounded-full mb-6">
-              <BookOpen className="w-4 h-4 text-th-fg icon-accent" />
-              <span className="text-sm font-semibold text-brand-500">
-                Güncel İçerikler
-              </span>
-            </div>
-            <h1 className="text-3xl md:text-4xl font-display font-extrabold mb-3">
-              TamirHanem <span className="text-brand-500">Blog</span>
-            </h1>
-            <p className="text-th-fg-sub text-lg max-w-2xl mx-auto">
-              Araç bakımı, tamir ipuçları ve otomotiv dünyasından güncel bilgiler
-            </p>
-          </div>
-        </AnimatedSection>
+        <PublicPageHeader
+          eyebrow="Güncel İçerikler"
+          title={<>TamirHanem <Mark>Blog</Mark></>}
+          description="Araç bakımı, tamir ipuçları ve otomotiv dünyasından güncel bilgiler"
+        />
       </section>
 
       {/* Category Filters */}
@@ -151,7 +134,7 @@ export default function BlogPage() {
 
                 <div className="p-6 flex flex-col flex-1">
                   <div className="flex items-center gap-3 mb-3">
-                    <span className="px-3 py-1 bg-brand-500/10 text-brand-500 rounded-full text-xs font-medium">
+                    <span className="px-3 py-1 bg-brand-500/10 text-th-fg rounded-full text-xs font-medium">
                       {post.category}
                     </span>
                     <span className="flex items-center gap-1 text-th-fg-muted text-xs">
@@ -172,7 +155,7 @@ export default function BlogPage() {
                     <span className="text-xs text-th-fg-muted">
                       {post.date}
                     </span>
-                    <span className="text-brand-500 font-medium text-sm group-hover:translate-x-1 transition-transform inline-flex items-center">
+                    <span className="text-th-fg font-medium text-sm group-hover:translate-x-1 transition-transform inline-flex items-center">
                       Devamını Oku
                       <ChevronRight className="w-4 h-4 ml-1" />
                     </span>
@@ -186,7 +169,7 @@ export default function BlogPage() {
         {/* Coming Soon */}
         <AnimatedSection delay={0.4}>
           <div className="mt-10 text-center">
-            <div className="inline-flex items-center gap-2 bg-brand-500/10 border border-brand-500/20 text-brand-500 px-6 py-3 rounded-full">
+            <div className="inline-flex items-center gap-2 bg-brand-500/10 border border-brand-500/20 text-th-fg px-6 py-3 rounded-full">
               <Clock className="w-4 h-4 text-th-fg icon-accent" />
               <span className="font-medium text-sm">
                 Daha fazla içerik yakında eklenecek!
@@ -208,14 +191,14 @@ export default function BlogPage() {
               Araç bakımı hakkında ipuçları ve güncellemeler için bültenimize
               abone olun
             </p>
-            <div className="flex flex-col sm:flex-row gap-3 justify-center max-w-md mx-auto">
+            <div className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto">
               <input
                 type="email"
                 aria-label="E-posta adresiniz"
                 placeholder="E-posta adresiniz"
                 className="flex-1 px-4 py-3 rounded-xl bg-th-overlay/[0.05] border border-th-border/[0.12] text-th-fg placeholder:text-th-fg-muted focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500/40 transition-all"
               />
-              <button type="button" disabled title="Yakında aktif olacak" className="bg-brand-500 text-th-bg px-6 py-3 rounded-xl font-bold transition-colors whitespace-nowrap opacity-50 cursor-not-allowed">
+              <button type="button" disabled title="Yakında aktif olacak" className="bg-brand-500 text-mobile-text px-6 py-3 rounded-xl font-bold transition-colors whitespace-nowrap opacity-50 cursor-not-allowed">
                 Abone Ol
               </button>
             </div>

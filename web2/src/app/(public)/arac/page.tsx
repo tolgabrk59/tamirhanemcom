@@ -15,6 +15,7 @@ import {
 } from '@/components/icons'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import { cn } from '@/lib/utils'
+import PublicPageHeader, { Mark } from '@/components/shared/PublicPageHeader'
 
 const brands = ['BMW', 'Mercedes', 'Toyota', 'Volkswagen', 'Ford', 'Renault', 'Audi', 'Honda']
 const models: Record<string, string[]> = {
@@ -104,22 +105,14 @@ export default function AracPage() {
   }
 
   return (
-    <div className="min-h-screen pt-24 pb-16">
-      {/* Background glow */}
-      <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
+    <div className="pb-16">
 
       {/* Page Header */}
       <section className="section-container mb-12">
-        <AnimatedSection>
-          <div className="text-center">
-            <h1 className="text-4xl md:text-5xl font-display font-bold mb-4">
-              Araç <span className="text-gold">Ansiklopedisi</span>
-            </h1>
-            <p className="text-th-fg-sub text-lg max-w-2xl mx-auto">
-              Aracının teknik detaylarını, kronik sorunlarını ve bakım rehberini incele
-            </p>
-          </div>
-        </AnimatedSection>
+        <PublicPageHeader
+          title={<>Araç <Mark>Ansiklopedisi</Mark></>}
+          description="Aracının teknik detaylarını, kronik sorunlarını ve bakım rehberini incele"
+        />
       </section>
 
       {/* Vehicle Selector */}
@@ -214,8 +207,8 @@ export default function AracPage() {
                 transition={{ duration: 0.2 }}
               >
                 <div className="flex items-start justify-between mb-4">
-                  <div className="w-12 h-12 flex items-center">
-                    <card.icon className="w-7 h-7 text-th-fg icon-accent" />
+                  <div className="grid shrink-0 place-items-center size-12 rounded-xl bg-brand-500 text-mobile-text">
+                    <card.icon className="size-7" />
                   </div>
                   <span className="badge-gold">{card.count}</span>
                 </div>
@@ -345,7 +338,7 @@ export default function AracPage() {
                             </td>
                             <td className="py-3 px-4 text-th-fg font-medium">{item.islem}</td>
                             <td className="py-3 px-4 text-th-fg-sub">{item.sure}</td>
-                            <td className="py-3 px-4 text-brand-500 font-semibold">{item.fiyat}</td>
+                            <td className="py-3 px-4 text-th-fg font-semibold">{item.fiyat}</td>
                           </tr>
                         ))}
                       </tbody>

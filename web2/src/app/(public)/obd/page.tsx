@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
 
 import { catalogEntry, popularCodes, sampleCodeData, type OBDCode } from '@/lib/obdCatalog'
 import { useRouter } from 'next/navigation'
+import PublicPageHeader, { Mark } from '@/components/shared/PublicPageHeader'
 
 const obdCategories = [
   {
@@ -71,22 +72,14 @@ export default function OBDPage() {
   }
 
   return (
-    <div className="min-h-screen pt-24 pb-16">
-      {/* Background glow */}
-      <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
+    <div className="pb-16">
 
       {/* Page Header */}
       <section className="section-container mb-12">
-        <AnimatedSection>
-          <div className="text-center">
-            <h1 className="text-4xl md:text-5xl font-display font-bold mb-4">
-              OBD Kod <span className="text-gold">Merkezi</span>
-            </h1>
-            <p className="text-th-fg-sub text-lg max-w-2xl mx-auto">
-              Aracınızdaki arıza kodlarını anlayın, olası nedenleri ve çözümleri keşfedin.
-            </p>
-          </div>
-        </AnimatedSection>
+        <PublicPageHeader
+          title={<>OBD Kod <Mark>Merkezi</Mark></>}
+          description="Aracınızdaki arıza kodlarını anlayın, olası nedenleri ve çözümleri keşfedin."
+        />
       </section>
 
       {/* Search Section */}
@@ -137,7 +130,7 @@ export default function OBDPage() {
                   selectedCode?.code === item.code && 'border-brand-500/40 shadow-glow-sm'
                 )}
               >
-                <span className="text-sm font-display font-bold text-brand-500 block">
+                <span className="text-sm font-display font-bold text-th-fg block">
                   {item.code}
                 </span>
                 <span className="text-xs text-th-fg-sub whitespace-nowrap">
@@ -156,7 +149,7 @@ export default function OBDPage() {
             <div className="glass-card p-6 md:p-8">
               {/* Header */}
               <div className="flex flex-col sm:flex-row sm:items-center gap-4 mb-6">
-                <span className="text-4xl md:text-5xl font-display font-extrabold text-gold">
+                <span className="text-4xl md:text-5xl font-display font-extrabold text-th-fg tabular-nums">
                   {selectedCode.code}
                 </span>
                 <div>
@@ -236,7 +229,7 @@ export default function OBDPage() {
                 <div className="glass-card p-5">
                   <div className="flex items-center justify-between">
                     <span className="text-th-fg-sub text-sm">Onarım maliyet aralığı</span>
-                    <span className="text-2xl font-display font-bold text-gold">
+                    <span className="text-2xl font-display font-bold text-th-fg tabular-nums">
                       {selectedCode.costRange}
                     </span>
                   </div>
@@ -259,7 +252,7 @@ export default function OBDPage() {
                       onClick={() => handleCodeClick(code)}
                       whileHover={{ scale: 1.05 }}
                       whileTap={{ scale: 0.95 }}
-                      className="px-4 py-2 rounded-xl border border-brand-500/20 bg-brand-500/5 text-brand-500 text-sm font-semibold hover:bg-brand-500/10 hover:border-brand-500/40 transition-all"
+                      className="px-4 py-2 rounded-xl border border-brand-500/20 bg-brand-500/5 text-th-fg text-sm font-semibold hover:bg-brand-500/10 hover:border-brand-500/40 transition-all"
                     >
                       {code}
                     </motion.button>
@@ -274,9 +267,9 @@ export default function OBDPage() {
       {/* OBD Categories */}
       <section className="section-container py-12 md:py-24">
         <AnimatedSection delay={0.1}>
-          <div className="text-center mb-8 md:mb-12">
+          <div className="mb-8 md:mb-12">
             <h2 className="text-2xl md:text-3xl font-display font-bold text-th-fg mb-3">
-              OBD Kod <span className="text-gold">Kategorileri</span>
+              OBD Kod Kategorileri
             </h2>
             <p className="text-th-fg-sub text-sm">
               OBD-II standardı dört ana kategoriden oluşmaktadır
@@ -293,7 +286,7 @@ export default function OBDPage() {
                 transition={{ duration: 0.2 }}
               >
                 <div className="w-16 h-16 rounded-2xl bg-brand-500/10 border border-brand-500/20 flex items-center justify-center mx-auto mb-4">
-                  <span className="text-3xl font-display font-extrabold text-gold">
+                  <span className="text-3xl font-display font-extrabold text-th-fg tabular-nums">
                     {cat.letter}
                   </span>
                 </div>

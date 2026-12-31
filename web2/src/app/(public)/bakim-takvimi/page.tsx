@@ -18,6 +18,7 @@ import {
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import ResponsiveRow from '@/components/shared/ResponsiveRow'
 import { cn } from '@/lib/utils'
+import PublicPageHeader, { Mark } from '@/components/shared/PublicPageHeader'
 
 const maintenanceSchedule = [
   {
@@ -97,26 +98,15 @@ export default function BakimTakvimiPage() {
   const [reminderEmail, setReminderEmail] = useState('')
 
   return (
-    <div className="min-h-screen pt-24 pb-16">
-      <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
+    <div className="pb-16">
 
       {/* Page Header */}
       <section className="section-container mb-12">
-        <AnimatedSection>
-          <div className="text-center">
-            <div className="flex items-center justify-center gap-3 mb-4">
-              <div className="w-8 h-px bg-brand-500/50" />
-              <span className="text-brand-500 text-sm font-semibold tracking-widest uppercase">Bakım Rehberi</span>
-              <div className="w-8 h-px bg-brand-500/50" />
-            </div>
-            <h1 className="text-4xl md:text-5xl font-display font-extrabold mb-4">
-              Bakım <span className="text-gold">Takvimi</span>
-            </h1>
-            <p className="text-th-fg-sub text-lg max-w-2xl mx-auto">
-              Aracınızın ömrünü uzatın. Kilometre ve yıl bazlı periyodik bakım planınızı oluşturun.
-            </p>
-          </div>
-        </AnimatedSection>
+        <PublicPageHeader
+          eyebrow="Bakım Rehberi"
+          title={<>Bakım <Mark>Takvimi</Mark></>}
+          description="Aracınızın ömrünü uzatın. Kilometre ve yıl bazlı periyodik bakım planınızı oluşturun."
+        />
       </section>
 
       {/* Vehicle Input */}
@@ -163,7 +153,7 @@ export default function BakimTakvimiPage() {
             </div>
             <div className="p-4 rounded-xl bg-brand-500/5 border border-brand-500/10">
               <p className="text-xs text-th-fg-sub">
-                <span className="text-brand-500 font-semibold">İpucu:</span> Bakım planınızı PDF olarak indirebilir ve serviste kullanabilirsiniz.
+                <span className="text-th-fg font-semibold">İpucu:</span> Bakım planınızı PDF olarak indirebilir ve serviste kullanabilirsiniz.
               </p>
             </div>
           </div>
@@ -173,8 +163,8 @@ export default function BakimTakvimiPage() {
       {/* Maintenance Schedule */}
       <section className="section-container mb-16">
         <AnimatedSection delay={0.12}>
-          <h2 className="text-2xl font-display font-bold text-th-fg mb-8 text-center">
-            Standart Bakım <span className="text-gold">Takvimi</span>
+          <h2 className="text-2xl md:text-3xl font-display font-extrabold tracking-[-0.02em] text-th-fg mb-6">
+            Standart Bakım <span className="text-th-fg">Takvimi</span>
           </h2>
         </AnimatedSection>
 
@@ -210,7 +200,7 @@ export default function BakimTakvimiPage() {
                       </div>
                       <div>
                         <h3 className="font-display font-bold text-th-fg text-sm mb-2">Tahmini Maliyet:</h3>
-                        <p className="text-2xl font-display font-extrabold text-gold">{item.cost} TL</p>
+                        <p className="text-2xl font-display font-extrabold text-th-fg tabular-nums">{item.cost} TL</p>
                         <p className="text-[10px] text-th-fg-muted mt-1">* Araç modeline göre değişebilir</p>
                       </div>
                     </div>
@@ -233,8 +223,8 @@ export default function BakimTakvimiPage() {
       {/* Seasonal Maintenance */}
       <section className="section-container mb-16">
         <AnimatedSection delay={0.15}>
-          <h2 className="text-2xl font-display font-bold text-th-fg mb-8 text-center">
-            Mevsimsel Bakım <span className="text-gold">Kontrolleri</span>
+          <h2 className="text-2xl md:text-3xl font-display font-extrabold tracking-[-0.02em] text-th-fg mb-6">
+            Mevsimsel Bakım <span className="text-th-fg">Kontrolleri</span>
           </h2>
         </AnimatedSection>
 
@@ -263,8 +253,8 @@ export default function BakimTakvimiPage() {
       {/* Benefits */}
       <section className="section-container mb-16">
         <AnimatedSection delay={0.2}>
-          <h2 className="text-2xl font-display font-bold text-th-fg mb-8 text-center">
-            Düzenli Bakımın <span className="text-gold">Faydaları</span>
+          <h2 className="text-2xl md:text-3xl font-display font-extrabold tracking-[-0.02em] text-th-fg mb-6">
+            Düzenli Bakımın <span className="text-th-fg">Faydaları</span>
           </h2>
         </AnimatedSection>
 
@@ -272,8 +262,8 @@ export default function BakimTakvimiPage() {
           {benefits.map((benefit, idx) => (
             <AnimatedSection key={benefit.title} delay={0.22 + idx * 0.06}>
               <div className="glass-card p-6 text-center h-full">
-                <div className="w-14 h-14 flex items-center justify-center mx-auto mb-4">
-                  <benefit.icon className="w-7 h-7 text-th-fg icon-accent" />
+                <div className="grid shrink-0 place-items-center size-14 rounded-2xl bg-brand-500 text-mobile-text mx-auto mb-4">
+                  <benefit.icon className="size-7" />
                 </div>
                 <h3 className="text-lg font-display font-bold text-th-fg mb-2">{benefit.title}</h3>
                 <p className="text-xs text-th-fg-sub leading-relaxed">{benefit.desc}</p>
@@ -319,7 +309,7 @@ export default function BakimTakvimiPage() {
       {/* CTA */}
       <section className="section-container">
         <AnimatedSection delay={0.28}>
-          <div className="glass-card p-8 text-center">
+          <div className="glass-card p-8">
             <h3 className="text-xl font-display font-extrabold text-th-fg mb-3">
               Bakım zamanı geldi mi?
             </h3>

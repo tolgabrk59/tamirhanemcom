@@ -18,7 +18,7 @@ import {
   CheckCircle2,
 } from '@/components/icons'
 import AnimatedSection from '@/components/shared/AnimatedSection'
-import { cn } from '@/lib/utils'
+import PublicPageHeader, { Mark } from '@/components/shared/PublicPageHeader'
 
 const vehicleCategories = [
   {
@@ -91,26 +91,14 @@ export default function OtoKiralamaPage() {
   const [returnDate, setReturnDate] = useState('')
 
   return (
-    <div className="min-h-screen pt-24 pb-16">
-      {/* Background glow */}
-      <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
+    <div className="pb-16">
 
-      {/* Hero Section */}
       <section className="section-container mb-16">
-        <AnimatedSection>
-          <div className="text-center mb-12">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-500/10 border border-brand-500/20 mb-6">
-              <Car className="w-4 h-4 text-th-fg icon-accent" />
-              <span className="text-sm font-semibold text-brand-500">Oto Kiralama</span>
-            </div>
-            <h1 className="text-4xl md:text-5xl font-display font-extrabold mb-4">
-              Araç Kiralama
-            </h1>
-            <p className="text-th-fg-sub text-lg max-w-2xl mx-auto">
-              Aracı teslim alacağınız şehri ve tarihleri seçin.
-            </p>
-          </div>
-        </AnimatedSection>
+        <PublicPageHeader
+          eyebrow="Oto Kiralama"
+          title={<>Araç <Mark>Kiralama</Mark></>}
+          description="Aracı teslim alacağınız şehri ve tarihleri seçin."
+        />
 
         {/* Search Card */}
         <AnimatedSection delay={0.1}>
@@ -173,11 +161,11 @@ export default function OtoKiralamaPage() {
       {/* Vehicle Categories */}
       <section className="section-container mb-16">
         <AnimatedSection delay={0.15}>
-          <div className="text-center mb-10">
+          <div className="mb-10">
             <h2 className="text-2xl md:text-3xl font-display font-extrabold text-th-fg mb-3">
-              Araç <span className="text-gold">Sınıfları</span>
+              Araç Sınıfları
             </h2>
-            <p className="text-th-fg-sub text-sm max-w-xl mx-auto">
+            <p className="text-th-fg-sub text-sm max-w-xl">
               Araç sınıflarını karşılaştırın.
             </p>
           </div>
@@ -191,8 +179,8 @@ export default function OtoKiralamaPage() {
                 whileHover={{ y: -4 }}
                 transition={{ duration: 0.2 }}
               >
-                <div className="w-12 h-12 flex items-center mb-4">
-                  <cat.icon className="w-7 h-7 text-th-fg icon-accent" />
+                <div className="grid shrink-0 place-items-center size-12 rounded-xl bg-brand-500 text-mobile-text mb-4">
+                  <cat.icon className="size-7" />
                 </div>
                 <h3 className="text-lg font-display font-bold text-th-fg mb-1">{cat.title}</h3>
                 <p className="text-xs text-th-fg-sub mb-3">{cat.description}</p>
@@ -207,11 +195,11 @@ export default function OtoKiralamaPage() {
       {/* How It Works */}
       <section className="section-container mb-16">
         <AnimatedSection>
-          <div className="text-center mb-10">
+          <div className="mb-10">
             <h2 className="text-2xl md:text-3xl font-display font-extrabold text-th-fg mb-3">
-              Nasıl <span className="text-gold">Çalışır</span>?
+              Nasıl Çalışır?
             </h2>
-            <p className="text-th-fg-sub text-sm max-w-xl mx-auto">
+            <p className="text-th-fg-sub text-sm max-w-xl">
               Teslim alacağınız yeri ve tarihleri belirleyin.
             </p>
           </div>
@@ -235,11 +223,11 @@ export default function OtoKiralamaPage() {
       {/* Benefits */}
       <section className="section-container mb-16">
         <AnimatedSection>
-          <div className="text-center mb-10">
+          <div className="mb-10">
             <h2 className="text-2xl md:text-3xl font-display font-extrabold text-th-fg mb-3">
               Kiralama Koşulları
             </h2>
-            <p className="text-th-fg-sub text-sm max-w-xl mx-auto">
+            <p className="text-th-fg-sub text-sm max-w-xl">
               Rezervasyondan önce firmaya sorun.
             </p>
           </div>
@@ -253,8 +241,8 @@ export default function OtoKiralamaPage() {
                 whileHover={{ y: -2 }}
                 transition={{ duration: 0.2 }}
               >
-                <div className="w-12 h-12 flex items-center justify-center shrink-0">
-                  <benefit.icon className="w-7 h-7 text-th-fg icon-accent" />
+                <div className="grid shrink-0 place-items-center size-12 rounded-xl bg-brand-500 text-mobile-text">
+                  <benefit.icon className="size-7" />
                 </div>
                 <div>
                   <h3 className="text-base font-display font-bold text-th-fg mb-1">{benefit.title}</h3>
@@ -269,11 +257,11 @@ export default function OtoKiralamaPage() {
       {/* CTA */}
       <section className="section-container">
         <AnimatedSection delay={0.2}>
-          <div className="glass-card p-8 md:p-12 text-center">
+          <div className="glass-card p-8 md:p-12">
             <h3 className="text-2xl md:text-3xl font-display font-extrabold text-th-fg mb-4">
               Kiralama Noktaları
             </h3>
-            <p className="text-th-fg-sub text-sm max-w-lg mx-auto mb-8">
+            <p className="text-th-fg-sub text-sm max-w-lg mb-8">
               Araç ve fiyat bilgisi için firmayla görüşün.
             </p>
             <Link

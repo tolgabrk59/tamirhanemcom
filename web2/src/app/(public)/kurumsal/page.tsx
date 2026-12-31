@@ -2,57 +2,20 @@
 
 import Link from 'next/link'
 import AnimatedSection from '@/components/shared/AnimatedSection'
-import {
-  Building2,
-  Target,
-  Eye,
-  MapPin,
-  CalendarCheck,
-  BarChart3,
-  Search,
-  Wrench,
-  Car,
-  ArrowRight,
-  ShieldCheck,
-  Database,
-  Cpu,
-  Globe,
-  Users,
-  Star,
-  Lightbulb,
-  MessageCircle,
-  MessageSquare,
-  TrendingUp,
-  Store,
-  FileText,
-  Zap,
-  CheckCircle,
-  Flag,
-} from '@/components/icons'
+import { Target, Eye, MapPin, CalendarCheck, BarChart3, Search, Wrench, Car, ArrowRight, Database, Cpu, Globe, Users, Lightbulb, MessageCircle, MessageSquare, TrendingUp, Store, FileText, CheckCircle, Flag } from '@/components/icons'
+import PublicPageHeader, { Mark, Quote } from '@/components/shared/PublicPageHeader'
 
 export default function KurumsalPage() {
   return (
-    <div className="min-h-screen pt-24 pb-20 lg:pb-24">
-      <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
+    <div className="pb-20 lg:pb-24">
 
       {/* ═══ Hero ═══ */}
       <section className="section-container mb-16">
-        <AnimatedSection>
-          <div className="text-center">
-            <div className="inline-flex items-center gap-2 bg-brand-500/10 border border-brand-500/20 px-4 py-2 rounded-full mb-6">
-              <Building2 className="w-4 h-4 text-th-fg icon-accent" />
-              <span className="text-sm font-semibold text-brand-500">Kurumsal</span>
-            </div>
-            <h1 className="text-3xl md:text-5xl font-display font-extrabold mb-6">
-              Yapay Zekâ Destekli <span className="text-gold">Otomotiv Ekosistemi</span>
-            </h1>
-            <p className="text-th-fg-sub text-lg max-w-3xl mx-auto leading-relaxed">
-              TamirHanem, <strong className="text-th-fg">Next AI Teknoloji ve Yazılım Sanayi ve Ticaret Ltd. Şti.</strong> tarafından
-              geliştirilen, araç sahipleri ile oto servislerini tek bir dijital platformda buluşturan yapay zekâ destekli
-              otomotiv ekosistemidir.
-            </p>
-          </div>
-        </AnimatedSection>
+        <PublicPageHeader
+          eyebrow="Kurumsal"
+          title={<>Yapay Zekâ Destekli <Mark>Otomotiv Ekosistemi</Mark></>}
+          description={<>TamirHanem, <strong className="text-th-fg">Next AI Teknoloji ve Yazılım Sanayi ve Ticaret Ltd. Şti.</strong> tarafından geliştirilen, araç sahipleri ile oto servislerini tek bir dijital platformda buluşturan yapay zekâ destekli otomotiv ekosistemidir.</>}
+        />
       </section>
 
       {/* ═══ Giriş Açıklamaları ═══ */}
@@ -93,7 +56,7 @@ export default function KurumsalPage() {
                 Next AI, yalnızca yazılım üretmez; gerçek sahadan veri toplayarak çalışan,
                 ölçeklenebilir ve ticari değeri olan ürünler geliştirir.
               </p>
-              <p className="text-brand-500 font-semibold mt-4">
+              <p className="text-th-fg font-semibold mt-4">
                 TamirHanem, Next AI&apos;nin otomotiv sektörü için hayata geçirdiği amiral projedir.
               </p>
             </div>
@@ -110,8 +73,8 @@ export default function KurumsalPage() {
                   { icon: Cpu, text: 'Sektöre özel AI modelleri' },
                 ].map((item) => (
                   <div key={item.text} className="flex items-center gap-3">
-                    <div className="w-10 h-10 flex items-center justify-center shrink-0">
-                      <item.icon className="w-7 h-7 text-th-fg icon-accent" />
+                    <div className="grid shrink-0 place-items-center size-10 rounded-xl bg-brand-500 text-mobile-text">
+                      <item.icon className="size-7" />
                     </div>
                     <span className="text-th-fg font-medium">{item.text}</span>
                   </div>
@@ -129,8 +92,8 @@ export default function KurumsalPage() {
           <AnimatedSection delay={0.1}>
             <div className="glass-card p-8 h-full bg-gradient-to-br from-brand-500/5 to-transparent">
               <div className="flex items-center gap-3 mb-5">
-                <div className="w-12 h-12 flex items-center justify-center">
-                  <Eye className="w-7 h-7 text-th-fg icon-accent" />
+                <div className="grid shrink-0 place-items-center size-12 rounded-xl bg-brand-500 text-mobile-text">
+                  <Eye className="size-7" />
                 </div>
                 <h2 className="font-display text-2xl font-extrabold text-th-fg">Vizyonumuz</h2>
               </div>
@@ -142,7 +105,7 @@ export default function KurumsalPage() {
                 araç sahipleri için <strong className="text-th-fg">akıllı bakım asistanı</strong>, servisler için ise{' '}
                 <strong className="text-th-fg">tam kapsamlı iş yönetim sistemi</strong> haline getirmektir.
               </p>
-              <p className="text-brand-500 font-semibold text-sm">
+              <p className="text-th-fg font-semibold text-sm">
                 Next AI&apos;nin mühendislik altyapısıyla, otomotiv sektöründe yapay zekâ tabanlı standartları yeniden tanımlıyoruz.
               </p>
             </div>
@@ -152,8 +115,8 @@ export default function KurumsalPage() {
           <AnimatedSection delay={0.2}>
             <div className="glass-card p-8 h-full bg-gradient-to-br from-brand-500/5 to-transparent">
               <div className="flex items-center gap-3 mb-5">
-                <div className="w-12 h-12 flex items-center justify-center">
-                  <Target className="w-7 h-7 text-th-fg icon-accent" />
+                <div className="grid shrink-0 place-items-center size-12 rounded-xl bg-brand-500 text-mobile-text">
+                  <Target className="size-7" />
                 </div>
                 <h2 className="font-display text-2xl font-extrabold text-th-fg">Misyonumuz</h2>
               </div>
@@ -199,8 +162,8 @@ export default function KurumsalPage() {
           <AnimatedSection delay={0.1}>
             <div className="glass-card p-8 h-full">
               <div className="flex items-center gap-3 mb-6">
-                <div className="w-12 h-12 flex items-center justify-center">
-                  <Car className="w-7 h-7 text-th-fg icon-accent" />
+                <div className="grid shrink-0 place-items-center size-12 rounded-xl bg-brand-500 text-mobile-text">
+                  <Car className="size-7" />
                 </div>
                 <h3 className="font-display text-xl font-bold text-th-fg">Araç Sahipleri İçin</h3>
               </div>
@@ -227,8 +190,8 @@ export default function KurumsalPage() {
           <AnimatedSection delay={0.2}>
             <div className="glass-card p-8 h-full">
               <div className="flex items-center gap-3 mb-6">
-                <div className="w-12 h-12 flex items-center justify-center">
-                  <Wrench className="w-7 h-7 text-th-fg icon-accent" />
+                <div className="grid shrink-0 place-items-center size-12 rounded-xl bg-brand-500 text-mobile-text">
+                  <Wrench className="size-7" />
                 </div>
                 <h3 className="font-display text-xl font-bold text-th-fg">Servisler İçin</h3>
               </div>
@@ -257,8 +220,8 @@ export default function KurumsalPage() {
         <AnimatedSection>
           <div className="glass-card p-8 md:p-10 bg-gradient-to-r from-brand-500/5 to-brand-500/10">
             <div className="flex items-center gap-3 mb-6">
-              <div className="w-12 h-12 flex items-center justify-center">
-                <Cpu className="w-7 h-7 text-th-fg icon-accent" />
+              <div className="grid shrink-0 place-items-center size-12 rounded-xl bg-brand-500 text-mobile-text">
+                <Cpu className="size-7" />
               </div>
               <h2 className="font-display text-2xl md:text-3xl font-extrabold text-th-fg">Yapay Zekâ Altyapımız</h2>
             </div>
@@ -278,7 +241,7 @@ export default function KurumsalPage() {
                 </div>
               ))}
             </div>
-            <p className="text-brand-500 font-semibold text-sm mt-6">
+            <p className="text-th-fg font-semibold text-sm mt-6">
               Amaç, kullanıcıyı tahminlerle değil veriyle yönlendiren bir platform oluşturmaktır.
             </p>
           </div>
@@ -322,22 +285,24 @@ export default function KurumsalPage() {
       {/* ═══ Yerli Teknoloji ═══ */}
       <section className="section-container mb-16">
         <AnimatedSection>
-          <div className="glass-card p-8 md:p-10 text-center bg-gradient-to-br from-brand-500/5 to-transparent">
-            <Flag className="w-12 h-12 text-th-fg icon-accent mx-auto mb-4" />
-            <h2 className="font-display text-2xl md:text-3xl font-extrabold text-th-fg mb-4">
+          <div className="max-w-3xl">
+            <span className="grid size-12 place-items-center rounded-xl bg-brand-500 text-mobile-text">
+              <Flag className="size-6" aria-hidden />
+            </span>
+            <h2 className="mt-5 mb-4 font-display text-2xl md:text-3xl font-extrabold text-th-fg">
               Yerli Teknoloji, Yerli Vizyon
             </h2>
-            <div className="max-w-2xl mx-auto space-y-4 text-th-fg-sub leading-relaxed">
+            <div className="space-y-3 leading-relaxed text-th-fg-sub">
               <p>
                 TamirHanem ve tüm altyapısı Next AI tarafından <strong className="text-th-fg">Türkiye&apos;de</strong> geliştirilmiştir.
               </p>
               <p>
                 Yazılım mimarisi, veri sistemleri ve yapay zekâ modelleri tamamen yerli mühendislik ürünüdür.
               </p>
-              <p className="text-brand-500 font-bold text-lg">
-                Hedefimiz, Türkiye&apos;den çıkan global bir otomotiv teknoloji platformu oluşturmaktır.
-              </p>
             </div>
+            <Quote className="mt-6 border-l-4 border-brand-500 pl-5 text-th-fg">
+              Hedefimiz, Türkiye&apos;den çıkan global bir otomotiv teknoloji platformu oluşturmaktır.
+            </Quote>
           </div>
         </AnimatedSection>
       </section>
@@ -345,24 +310,24 @@ export default function KurumsalPage() {
       {/* ═══ CTA ═══ */}
       <section className="section-container">
         <AnimatedSection>
-          <div className="glass-card p-8 md:p-12 text-center">
+          <div className="glass-card p-8 md:p-12">
             <h2 className="text-2xl md:text-3xl font-display font-extrabold text-th-fg mb-4">
               Bize Ulaşın
             </h2>
-            <p className="text-th-fg-sub mb-8 max-w-2xl mx-auto">
+            <p className="text-th-fg-sub mb-8 max-w-2xl">
               Sorularınız, önerileriniz veya iş birliği teklifleriniz için bizimle iletişime geçebilirsiniz.
             </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <div className="flex flex-col gap-4 sm:flex-row">
               <Link
                 href="/servis-ara"
-                className="inline-flex items-center justify-center gap-2 bg-brand-500 text-th-bg px-8 py-3.5 rounded-xl font-bold hover:bg-brand-400 hover:shadow-glow-sm transition-all"
+                className="inline-flex items-center justify-center gap-2 bg-brand-500 text-mobile-text px-8 py-3.5 rounded-xl font-bold hover:bg-brand-400 hover:shadow-glow-sm transition-all"
               >
                 <Car className="w-5 h-5" />
                 Servis Ara
               </Link>
               <Link
                 href="/iletisim"
-                className="inline-flex items-center justify-center gap-2 border-2 border-brand-500/30 text-brand-500 px-8 py-3.5 rounded-xl font-bold hover:bg-brand-500/10 transition-all"
+                className="inline-flex items-center justify-center gap-2 border-2 border-brand-500/30 text-th-fg px-8 py-3.5 rounded-xl font-bold hover:bg-brand-500/10 transition-all"
               >
                 İletişim
                 <ArrowRight className="w-5 h-5" />

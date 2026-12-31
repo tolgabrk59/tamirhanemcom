@@ -3,25 +3,11 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
-import {
-  Shield,
-  Search,
-  ChevronRight,
-  Car,
-  Heart,
-  FileText,
-  AlertTriangle,
-  CheckCircle2,
-  Clock,
-  DollarSign,
-  HelpCircle,
-  Scale,
-  Star,
-  Umbrella,
-} from '@/components/icons'
+import { Shield, Search, ChevronRight, Heart, FileText, CheckCircle2, Clock, DollarSign, HelpCircle, Scale, Star, Umbrella } from '@/components/icons'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import ResponsiveRow from '@/components/shared/ResponsiveRow'
 import { cn } from '@/lib/utils'
+import PublicPageHeader, { Mark } from '@/components/shared/PublicPageHeader'
 
 const insuranceTypes = [
   {
@@ -107,26 +93,13 @@ export default function OtoSigortaPage() {
   const [openFaq, setOpenFaq] = useState<number | null>(null)
 
   return (
-    <div className="min-h-screen pt-24 pb-16">
-      {/* Background glow */}
-      <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
+    <div className="pb-16">
 
-      {/* Hero Section */}
       <section className="section-container mb-16">
-        <AnimatedSection>
-          <div className="text-center mb-12">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-500/10 border border-brand-500/20 mb-6">
-              <Shield className="w-4 h-4 text-th-fg icon-accent" />
-              <span className="text-sm font-semibold text-brand-500">Oto Sigorta</span>
-            </div>
-            <h1 className="text-4xl md:text-5xl font-display font-extrabold mb-4">
-              Sigorta
-            </h1>
-            <p className="text-th-fg-sub text-lg max-w-2xl mx-auto">
-              Trafik sigortası ve kasko seçeneklerini inceleyin.
-            </p>
-          </div>
-        </AnimatedSection>
+        <PublicPageHeader
+          title={<Mark>Sigorta</Mark>}
+          description="Trafik sigortası ve kasko seçeneklerini inceleyin."
+        />
 
         {/* CTA Card */}
         <AnimatedSection delay={0.1}>
@@ -134,7 +107,7 @@ export default function OtoSigortaPage() {
             <p className="text-th-fg-sub text-sm mb-6">
               Teklif almak için sigorta noktası arayın.
             </p>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+            <div className="flex flex-col sm:flex-row items-center gap-3">
               <Link
                 href="/servis-ara?tip=insurance"
                 className="btn-gold px-10 py-4 text-sm inline-flex items-center gap-2"
@@ -158,11 +131,11 @@ export default function OtoSigortaPage() {
       {/* Insurance Types */}
       <section className="section-container mb-16">
         <AnimatedSection>
-          <div className="text-center mb-10">
+          <div className="mb-10">
             <h2 className="text-2xl md:text-3xl font-display font-extrabold text-th-fg mb-3">
-              Sigorta <span className="text-gold">Türleri</span>
+              Sigorta Türleri
             </h2>
-            <p className="text-th-fg-sub text-sm max-w-xl mx-auto">
+            <p className="text-th-fg-sub text-sm max-w-xl">
               Poliçelerin kapsamını karşılaştırın.
             </p>
           </div>
@@ -177,14 +150,14 @@ export default function OtoSigortaPage() {
                 transition={{ duration: 0.2 }}
               >
                 <div className="flex items-start justify-between mb-4">
-                  <div className="w-12 h-12 flex items-center">
-                    <type.icon className="w-7 h-7 text-th-fg icon-accent" />
+                  <div className="grid shrink-0 place-items-center size-12 rounded-xl bg-brand-500 text-mobile-text">
+                    <type.icon className="size-7" />
                   </div>
                   <span className="badge-gold text-[10px]">{type.highlight}</span>
                 </div>
                 <h3 className="text-lg font-display font-bold text-th-fg mb-1">{type.title}</h3>
                 <p className="text-sm text-th-fg-sub mb-3">{type.description}</p>
-                <div className="flex items-center gap-2 text-xs text-brand-500">
+                <div className="flex items-center gap-2 text-xs text-th-fg">
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>{type.coverage}</span>
                 </div>
@@ -197,9 +170,9 @@ export default function OtoSigortaPage() {
       {/* How It Works */}
       <section className="section-container mb-16">
         <AnimatedSection>
-          <div className="text-center mb-10">
+          <div className="mb-10">
             <h2 className="text-2xl md:text-3xl font-display font-extrabold text-th-fg mb-3">
-              Nasıl <span className="text-gold">Çalışır</span>?
+              Nasıl Çalışır?
             </h2>
           </div>
         </AnimatedSection>
@@ -222,7 +195,7 @@ export default function OtoSigortaPage() {
       {/* Benefits */}
       <section className="section-container mb-16">
         <AnimatedSection>
-          <div className="text-center mb-10">
+          <div className="mb-10">
             <h2 className="text-2xl md:text-3xl font-display font-extrabold text-th-fg mb-3">
               Poliçe Seçerken
             </h2>
@@ -237,8 +210,8 @@ export default function OtoSigortaPage() {
                 whileHover={{ y: -2 }}
                 transition={{ duration: 0.2 }}
               >
-                <div className="w-12 h-12 flex items-center justify-center shrink-0">
-                  <benefit.icon className="w-7 h-7 text-th-fg icon-accent" />
+                <div className="grid shrink-0 place-items-center size-12 rounded-xl bg-brand-500 text-mobile-text">
+                  <benefit.icon className="size-7" />
                 </div>
                 <div>
                   <h3 className="text-base font-display font-bold text-th-fg mb-1">{benefit.title}</h3>
@@ -253,9 +226,9 @@ export default function OtoSigortaPage() {
       {/* FAQ */}
       <section className="section-container mb-16">
         <AnimatedSection>
-          <div className="text-center mb-10">
+          <div className="mb-10">
             <h2 className="text-2xl md:text-3xl font-display font-extrabold text-th-fg mb-3">
-              Sıkça Sorulan <span className="text-gold">Sorular</span>
+              Sıkça Sorulan Sorular
             </h2>
           </div>
         </AnimatedSection>
@@ -300,14 +273,14 @@ export default function OtoSigortaPage() {
       {/* CTA */}
       <section className="section-container">
         <AnimatedSection delay={0.2}>
-          <div className="glass-card p-8 md:p-12 text-center">
+          <div className="glass-card p-8 md:p-12">
             <h3 className="text-2xl md:text-3xl font-display font-extrabold text-th-fg mb-4">
               Sigorta Noktaları
             </h3>
-            <p className="text-th-fg-sub text-sm max-w-lg mx-auto mb-8">
+            <p className="text-th-fg-sub text-sm max-w-lg mb-8">
               Fiyat ve teminat bilgisi için acenteyle görüşün.
             </p>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+            <div className="flex flex-col sm:flex-row items-center gap-3">
               <Link
                 href="/servis-ara?tip=insurance"
                 className="btn-gold px-10 py-4 text-sm inline-flex items-center gap-2"

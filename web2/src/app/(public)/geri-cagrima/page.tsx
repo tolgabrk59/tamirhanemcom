@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { Search, AlertTriangle, ChevronDown, CheckCircle, Shield, Wrench, Calendar } from '@/components/icons'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import { cn } from '@/lib/utils'
+import PublicPageHeader, { Mark } from '@/components/shared/PublicPageHeader'
 
 interface GeriCagirma {
   id: number
@@ -95,26 +96,15 @@ export default function GeriCagrimaPage() {
   ]
 
   return (
-    <div className="min-h-screen pt-24 pb-16">
-      <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
+    <div className="pb-16">
 
       {/* Page Header */}
       <section className="section-container mb-12">
-        <AnimatedSection>
-          <div className="text-center">
-            <div className="flex items-center justify-center gap-3 mb-4">
-              <div className="w-8 h-px bg-brand-500/50" />
-              <span className="text-brand-500 text-sm font-semibold tracking-widest uppercase">NHTSA Güvenlik Bildirimleri</span>
-              <div className="w-8 h-px bg-brand-500/50" />
-            </div>
-            <h1 className="text-4xl md:text-5xl font-display font-extrabold mb-4">
-              Araç Geri <span className="text-gold">Çağırmaları</span>
-            </h1>
-            <p className="text-th-fg-sub text-lg max-w-2xl mx-auto">
-              ABD pazarındaki araçlar için model yılı, marka ve model seçin. Türkiye’deki aracınızın durumunu şasi numarasıyla yetkili servisten doğrulayın.
-            </p>
-          </div>
-        </AnimatedSection>
+        <PublicPageHeader
+          eyebrow="NHTSA Güvenlik Bildirimleri"
+          title={<>Araç Geri <Mark>Çağırmaları</Mark></>}
+          description="ABD pazarındaki araçlar için model yılı, marka ve model seçin. Türkiye’deki aracınızın durumunu şasi numarasıyla yetkili servisten doğrulayın."
+        />
       </section>
 
       {/* Search Section */}
@@ -192,7 +182,7 @@ export default function GeriCagrimaPage() {
 
             <div className="p-4 rounded-xl bg-brand-500/5 border border-brand-500/10">
               <p className="text-xs text-th-fg-sub">
-                <span className="text-brand-500 font-semibold">Kaynak:</span> NHTSA (National Highway Traffic Safety Administration) - ABD Ulusal Karayolu Trafik Güvenliği İdaresi
+                <span className="text-th-fg font-semibold">Kaynak:</span> NHTSA (National Highway Traffic Safety Administration) - ABD Ulusal Karayolu Trafik Güvenliği İdaresi
               </p>
             </div>
           </div>
@@ -340,8 +330,8 @@ export default function GeriCagrimaPage() {
               <div className="space-y-5">
                 {steps.map((step, idx) => (
                   <div key={idx} className="flex gap-4">
-                    <div className="w-10 h-10 flex items-center justify-center shrink-0">
-                      <step.icon className="w-7 h-7 text-th-fg icon-accent" />
+                    <div className="grid shrink-0 place-items-center size-10 rounded-xl bg-brand-500 text-mobile-text">
+                      <step.icon className="size-7" />
                     </div>
                     <div>
                       <h4 className="font-display font-bold text-th-fg text-sm mb-1">{step.title}</h4>
@@ -358,11 +348,11 @@ export default function GeriCagrimaPage() {
       {/* CTA */}
       <section className="section-container">
         <AnimatedSection delay={0.25}>
-          <div className="glass-card p-8 md:p-12 text-center">
+          <div className="glass-card p-8 md:p-12">
             <h3 className="text-2xl font-display font-extrabold text-th-fg mb-3">
               Geri çağırma varsa ne yapmalıyım?
             </h3>
-            <p className="text-th-fg-sub text-sm mb-6 max-w-lg mx-auto">
+            <p className="text-th-fg-sub text-sm mb-6 max-w-lg">
               Aracınız için geri çağırma kampanyası varsa, en yakın yetkili servisi bulun ve randevu alın.
             </p>
             <Link href="/servis-ara" className="btn-gold px-8 py-3 text-sm inline-flex">

@@ -196,7 +196,7 @@ function TeklifAlContent() {
   )
 
   return (
-    <div className="min-h-screen pt-24 pb-16 px-4">
+    <div className="pb-16 px-4">
       <div className="max-w-2xl mx-auto">
         <button
           onClick={() => router.back()}
@@ -507,7 +507,7 @@ export default function TeklifAlPage() {
   return (
     <Suspense fallback={
       <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-gold" />
+        <Loader2 className="w-8 h-8 animate-spin text-th-fg" />
       </div>
     }>
       <TeklifAlContent />

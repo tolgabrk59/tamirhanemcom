@@ -18,6 +18,7 @@ import {
   Clock,
 } from '@/components/icons'
 import AnimatedSection from '@/components/shared/AnimatedSection'
+import PublicPageHeader, { Mark } from '@/components/shared/PublicPageHeader'
 
 interface ComparisonEntry {
   id: number
@@ -105,26 +106,13 @@ export default function KarsilastirmaPage() {
   })
 
   return (
-    <div className="min-h-screen pt-24 pb-16">
-      {/* Background glow */}
-      <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
+    <div className="pb-16">
 
-      {/* Hero Section */}
       <section className="section-container mb-16">
-        <AnimatedSection>
-          <div className="text-center mb-12">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-500/10 border border-brand-500/20 mb-6">
-              <ArrowLeftRight className="w-4 h-4 text-th-fg icon-accent" />
-              <span className="text-sm font-semibold text-brand-500">Araç Karşılaştırma</span>
-            </div>
-            <h1 className="text-4xl md:text-5xl font-display font-extrabold mb-4">
-              Araç <span className="text-gold">Karşılaştırma</span>
-            </h1>
-            <p className="text-th-fg-sub text-lg max-w-2xl mx-auto">
-              Türkiye pazarındaki popüler araçları teknik özellikler, fiyat ve performans açısından detaylı olarak kıyaslayın.
-            </p>
-          </div>
-        </AnimatedSection>
+        <PublicPageHeader
+          title={<>Araç <Mark>Karşılaştırma</Mark></>}
+          description="Türkiye pazarındaki popüler araçları teknik özellikler, fiyat ve performans açısından detaylı olarak kıyaslayın."
+        />
 
         {/* Create New + Search */}
         <AnimatedSection delay={0.1}>
@@ -155,11 +143,11 @@ export default function KarsilastirmaPage() {
       {/* Comparison Categories */}
       <section className="section-container mb-16">
         <AnimatedSection>
-          <div className="text-center mb-10">
+          <div className="mb-10">
             <h2 className="text-2xl md:text-3xl font-display font-extrabold text-th-fg mb-3">
-              Neyi <span className="text-gold">Karşılaştırıyoruz</span>?
+              Neyi Karşılaştırıyoruz?
             </h2>
-            <p className="text-th-fg-sub text-sm max-w-xl mx-auto">
+            <p className="text-th-fg-sub text-sm max-w-xl">
               Her karşılaştırmada bu kategorilerde detaylı analiz sunuyoruz
             </p>
           </div>
@@ -173,8 +161,8 @@ export default function KarsilastirmaPage() {
                 whileHover={{ y: -4 }}
                 transition={{ duration: 0.2 }}
               >
-                <div className="w-10 h-10 flex items-center justify-center mx-auto mb-3">
-                  <cat.icon className="w-7 h-7 text-th-fg icon-accent" />
+                <div className="grid shrink-0 place-items-center size-10 rounded-xl bg-brand-500 text-mobile-text mx-auto mb-3">
+                  <cat.icon className="size-7" />
                 </div>
                 <h3 className="text-sm font-display font-bold text-th-fg mb-1">{cat.label}</h3>
                 <p className="text-[10px] text-th-fg-sub leading-relaxed">{cat.description}</p>
@@ -187,11 +175,11 @@ export default function KarsilastirmaPage() {
       {/* Comparisons List */}
       <section className="section-container mb-16">
         <AnimatedSection>
-          <div className="text-center mb-10">
+          <div className="mb-10">
             <h2 className="text-2xl md:text-3xl font-display font-extrabold text-th-fg mb-3">
-              Yapılan <span className="text-gold">Karşılaştırmalar</span>
+              Yapılan Karşılaştırmalar
             </h2>
-            <p className="text-th-fg-sub text-sm max-w-xl mx-auto">
+            <p className="text-th-fg-sub text-sm max-w-xl">
               Daha önce oluşturulmuş araç karşılaştırmaları
             </p>
           </div>
@@ -227,8 +215,8 @@ export default function KarsilastirmaPage() {
                     {/* Cars */}
                     <div className="flex items-center gap-4 mb-4">
                       <div className="flex-1 text-center">
-                        <div className="w-12 h-12 flex items-center justify-center mx-auto mb-2">
-                          <Car className="w-7 h-7 text-th-fg icon-accent" />
+                        <div className="grid shrink-0 place-items-center size-12 rounded-xl bg-brand-500 text-mobile-text mx-auto mb-2">
+                          <Car className="size-7" />
                         </div>
                         <h3 className="text-sm font-display font-bold text-th-fg">
                           {formatBrandModel(comp.brand1, comp.model1.split(' ')[0])}
@@ -239,8 +227,8 @@ export default function KarsilastirmaPage() {
                       <div className="text-2xl font-display font-extrabold text-brand-500/30">vs</div>
 
                       <div className="flex-1 text-center">
-                        <div className="w-12 h-12 flex items-center justify-center mx-auto mb-2">
-                          <Car className="w-7 h-7 text-th-fg icon-accent" />
+                        <div className="grid shrink-0 place-items-center size-12 rounded-xl bg-brand-500 text-mobile-text mx-auto mb-2">
+                          <Car className="size-7" />
                         </div>
                         <h3 className="text-sm font-display font-bold text-th-fg">
                           {formatBrandModel(comp.brand2, comp.model2.split(' ')[0])}
@@ -250,7 +238,7 @@ export default function KarsilastirmaPage() {
                     </div>
 
                     {/* CTA */}
-                    <div className="flex items-center justify-center gap-1.5 text-brand-500 text-xs font-semibold group-hover:gap-2.5 transition-all">
+                    <div className="flex items-center justify-center gap-1.5 text-th-fg text-xs font-semibold group-hover:gap-2.5 transition-all">
                       <span>Karşılaştırmayı Gör</span>
                       <ChevronRight className="w-3.5 h-3.5" />
                     </div>
@@ -292,11 +280,11 @@ export default function KarsilastirmaPage() {
       {/* CTA */}
       <section className="section-container">
         <AnimatedSection delay={0.2}>
-          <div className="glass-card p-8 md:p-12 text-center">
+          <div className="glass-card p-8 md:p-12">
             <h3 className="text-2xl md:text-3xl font-display font-extrabold text-th-fg mb-4">
-              Kendi <span className="text-gold">Karşılaştırmanızı</span> Oluşturun
+              Kendi Karşılaştırmanızı Oluşturun
             </h3>
-            <p className="text-th-fg-sub text-sm max-w-lg mx-auto mb-8">
+            <p className="text-th-fg-sub text-sm max-w-lg mb-8">
               İstediğiniz iki aracı seçin, yapay zeka destekli detaylı analiz ile karşılaştırın.
             </p>
             <Link

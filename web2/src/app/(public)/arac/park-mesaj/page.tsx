@@ -6,6 +6,7 @@ import { Bell, Shield, Send, Info, UserPlus, MessageSquare, Car, Search, CheckCi
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import { cn } from '@/lib/utils'
 import Link from 'next/link'
+import PublicPageHeader, { Mark } from '@/components/shared/PublicPageHeader'
 
 type Step = 'plaka' | 'form' | 'sent'
 
@@ -100,27 +101,15 @@ export default function ParkMesajPage() {
   ]
 
   return (
-    <div className="min-h-screen pt-24 pb-16">
-      {/* Background glow */}
-      <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
+    <div className="pb-16">
 
       {/* Page Header */}
       <section className="section-container mb-12">
-        <AnimatedSection>
-          <div className="text-center">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-500/10 border border-brand-500/20 mb-6">
-              <Bell className="w-4 h-4 text-th-fg icon-accent" />
-              <span className="text-sm font-semibold text-brand-500">Park Bildirimi</span>
-            </div>
-            <h1 className="text-4xl md:text-5xl font-display font-extrabold mb-4">
-              Hatalı Park <span className="text-gold">Bildirimi</span>
-            </h1>
-            <p className="text-th-fg-sub text-lg max-w-2xl mx-auto">
-              Kayıtlı üyelere SMS bildirim gönderin.
-              Plaka numarasını girerek araç sahibine mesaj iletin.
-            </p>
-          </div>
-        </AnimatedSection>
+        <PublicPageHeader
+          eyebrow="Park Bildirimi"
+          title={<>Hatalı Park <Mark>Bildirimi</Mark></>}
+          description="Kayıtlı üyelere SMS bildirim gönderin. Plaka numarasını girerek araç sahibine mesaj iletin."
+        />
       </section>
 
       {/* Info Banner */}
@@ -128,15 +117,15 @@ export default function ParkMesajPage() {
         <AnimatedSection delay={0.1}>
           <div className="glass-card p-5 border-brand-500/20">
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 flex items-center justify-center shrink-0">
-                <Info className="w-7 h-7 text-th-fg icon-accent" />
+              <div className="grid shrink-0 place-items-center size-10 rounded-xl bg-brand-500 text-mobile-text">
+                <Info className="size-7" />
               </div>
               <div>
                 <p className="text-th-fg font-semibold text-sm mb-1">Nasıl Çalışır?</p>
                 <p className="text-th-fg-sub text-sm">
                   Plaka numarasını girin, sistem kayıtlıysa araç sahibine SMS ile bildirim gönderilir.
                   Kişisel bilgileriniz paylaşılmaz. Plaka kaydı için{' '}
-                  <Link href="/arac/plaka-kayit" className="text-brand-500 hover:underline font-medium">
+                  <Link href="/arac/plaka-kayit" className="text-th-fg hover:underline font-medium">
                     buraya tıklayın
                   </Link>.
                 </p>
@@ -161,8 +150,8 @@ export default function ParkMesajPage() {
                 >
                   <form onSubmit={handleCheckPlaka} className="space-y-6">
                     <div className="flex items-center gap-3 mb-2">
-                      <div className="w-10 h-10 flex items-center justify-center">
-                        <Search className="w-7 h-7 text-th-fg icon-accent" />
+                      <div className="grid shrink-0 place-items-center size-10 rounded-xl bg-brand-500 text-mobile-text">
+                        <Search className="size-7" />
                       </div>
                       <div>
                         <h2 className="text-xl font-display font-bold text-th-fg">
@@ -187,7 +176,7 @@ export default function ParkMesajPage() {
                           {error.includes('kayıtlı değil') && (
                             <Link
                               href="/arac/plaka-kayit"
-                              className="text-xs text-brand-500 hover:underline mt-1 inline-block"
+                              className="text-xs text-th-fg hover:underline mt-1 inline-block"
                             >
                               Plaka kayıt sayfasına git →
                             </Link>
@@ -249,8 +238,8 @@ export default function ParkMesajPage() {
                 >
                   <form onSubmit={handleSendMessage} className="space-y-6">
                     <div className="flex items-center gap-3 mb-2">
-                      <div className="w-10 h-10 flex items-center justify-center">
-                        <MessageSquare className="w-7 h-7 text-th-fg icon-accent" />
+                      <div className="grid shrink-0 place-items-center size-10 rounded-xl bg-brand-500 text-mobile-text">
+                        <MessageSquare className="size-7" />
                       </div>
                       <div>
                         <h2 className="text-xl font-display font-bold text-th-fg">
@@ -372,7 +361,7 @@ export default function ParkMesajPage() {
                     Bildirim Gönderildi!
                   </h3>
                   <p className="text-th-fg-sub text-sm mb-2">
-                    <span className="text-brand-500 font-semibold">{plaka}</span> plakalı araç sahibine
+                    <span className="text-th-fg font-semibold">{plaka}</span> plakalı araç sahibine
                     {smsSent ? ' SMS bildirimi' : ' bildirim'} iletildi.
                   </p>
                   {smsSent && (
@@ -409,8 +398,8 @@ export default function ParkMesajPage() {
                 whileHover={{ y: -4 }}
                 transition={{ duration: 0.2 }}
               >
-                <div className="w-12 h-12 flex items-center mb-4">
-                  <card.icon className="w-7 h-7 text-th-fg icon-accent" />
+                <div className="grid shrink-0 place-items-center size-12 rounded-xl bg-brand-500 text-mobile-text mb-4">
+                  <card.icon className="size-7" />
                 </div>
                 <h3 className="text-lg font-display font-bold text-th-fg mb-2">{card.title}</h3>
                 <p className="text-sm text-th-fg-sub">{card.description}</p>

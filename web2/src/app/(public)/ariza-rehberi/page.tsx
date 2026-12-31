@@ -1,30 +1,12 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import {
-  AlertTriangle,
-  Search,
-  Wrench,
-  Thermometer,
-  Zap,
-  Eye,
-  ChevronRight,
-  CheckCircle,
-  DollarSign,
-  Clock,
-  MapPin,
-  ArrowRight,
-  Car,
-  Gauge,
-  Volume2,
-  Droplets,
-  Wind,
-  KeyRound,
-} from '@/components/icons'
+import { AlertTriangle, Search, Thermometer, Eye, ChevronRight, CheckCircle, DollarSign, Clock, MapPin, ArrowRight, Gauge, Droplets, Wind, KeyRound } from '@/components/icons'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import { cn } from '@/lib/utils'
 import Link from 'next/link'
 import ResponsiveRow from '@/components/shared/ResponsiveRow'
+import PublicPageHeader, { Mark } from '@/components/shared/PublicPageHeader'
 
 const commonSymptoms = [
   { name: 'Kalorifer Çalışmıyor', icon: Thermometer },
@@ -90,42 +72,30 @@ const sidebarLinks = {
 
 export default function ArizaRehberiPage() {
   return (
-    <div className="min-h-screen pt-24 pb-16">
-      {/* Background glow */}
-      <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
+    <div className="pb-16">
 
       {/* Page Header */}
       <section className="section-container mb-12">
-        <AnimatedSection>
-          <div className="text-center max-w-3xl mx-auto">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-500/10 border border-brand-500/20 mb-6">
-              <AlertTriangle className="w-4 h-4 text-th-fg icon-accent" />
-              <span className="text-sm font-semibold text-brand-500">Arıza Teşhis</span>
-            </div>
-            <h1 className="text-4xl md:text-5xl font-display font-extrabold mb-4">
-              Arıza Belirti <span className="text-gold">Rehberi</span>
-            </h1>
-            <p className="text-th-fg-sub text-lg mb-6">
-              Aracınızdaki belirtilerden yola çıkarak olası sorunları tespit edin.
-              Erken teşhis, büyük tamiratları önler ve cebinizi korur.
-            </p>
-            <div className="flex flex-wrap gap-3 justify-center">
-              {[
-                { label: '40+ Belirti', icon: CheckCircle },
-                { label: 'Tahmini Maliyet', icon: DollarSign },
-                { label: 'Aciliyet Seviyesi', icon: Clock },
-              ].map((badge) => (
-                <div
-                  key={badge.label}
-                  className="flex items-center gap-2 px-4 py-2 rounded-full bg-th-overlay/[0.05] border border-th-border/10 text-xs text-th-fg-sub"
-                >
-                  <badge.icon className="w-4 h-4 text-th-fg icon-accent" />
-                  <span>{badge.label}</span>
-                </div>
-              ))}
-            </div>
+        <PublicPageHeader
+          eyebrow="Arıza Teşhis"
+          title={<>Arıza Belirti <Mark>Rehberi</Mark></>}
+          description="Aracınızdaki belirtilerden yola çıkarak olası sorunları tespit edin. Erken teşhis, büyük tamiratları önler ve cebinizi korur.">
+          <div className="flex flex-wrap gap-3">
+            {[
+              { label: '40+ Belirti', icon: CheckCircle },
+              { label: 'Tahmini Maliyet', icon: DollarSign },
+              { label: 'Aciliyet Seviyesi', icon: Clock },
+            ].map((badge) => (
+              <div
+                key={badge.label}
+                className="flex items-center gap-2 px-4 py-2 rounded-full bg-th-overlay/[0.05] border border-th-border/10 text-xs text-th-fg-sub"
+              >
+                <badge.icon className="w-4 h-4 text-th-fg icon-accent" />
+                <span>{badge.label}</span>
+              </div>
+            ))}
           </div>
-        </AnimatedSection>
+        </PublicPageHeader>
       </section>
 
       {/* Main Content Grid */}
@@ -137,7 +107,7 @@ export default function ArizaRehberiPage() {
             <AnimatedSection delay={0.1}>
               <div>
                 <h2 className="text-2xl font-display font-bold text-th-fg mb-4">
-                  Aracınızın Sorununu <span className="text-gold">Teşhis Edin</span>
+                  Aracınızın Sorununu <span className="text-th-fg">Teşhis Edin</span>
                 </h2>
                 <div className="text-th-fg-sub text-sm leading-relaxed space-y-3">
                   <p>
@@ -156,7 +126,7 @@ export default function ArizaRehberiPage() {
             <AnimatedSection delay={0.15}>
               <div>
                 <h2 className="text-xl font-display font-bold text-th-fg mb-6">
-                  Arıza Teşhis <span className="text-gold">Testleri</span>
+                  Arıza Teşhis <span className="text-th-fg">Testleri</span>
                 </h2>
                 <ResponsiveRow gridClassName="md:grid-cols-2" mobileItemClassName="w-[85%]" gapClassName="gap-4 md:gap-6">
                   <Link href="/ariza-bul" className="group block h-full">
@@ -182,8 +152,8 @@ export default function ArizaRehberiPage() {
                       whileHover={{ y: -4 }}
                       transition={{ duration: 0.2 }}
                     >
-                      <div className="w-12 h-12 flex items-center mb-4">
-                        <KeyRound className="w-7 h-7 text-th-fg icon-accent" />
+                      <div className="grid shrink-0 place-items-center size-12 rounded-xl bg-brand-500 text-mobile-text mb-4">
+                        <KeyRound className="size-7" />
                       </div>
                       <h3 className="text-base font-display font-bold text-th-fg mb-2 group-hover:text-brand-500 transition-colors">
                         Araç Çalışmıyor
@@ -201,7 +171,7 @@ export default function ArizaRehberiPage() {
             <AnimatedSection delay={0.2}>
               <div>
                 <h2 className="text-xl font-display font-bold text-th-fg mb-3">
-                  Yaygın <span className="text-gold">Belirtiler</span>
+                  Yaygın <span className="text-th-fg">Belirtiler</span>
                 </h2>
                 <p className="text-th-fg-sub text-sm mb-6">
                   Aracınızın sağlığını takip etmek için teknisyen olmanıza gerek yok -
@@ -216,8 +186,8 @@ export default function ArizaRehberiPage() {
                         whileHover={{ y: -3 }}
                         transition={{ duration: 0.2 }}
                       >
-                        <div className="w-10 h-10 flex items-center justify-center mx-auto mb-3">
-                          <symptom.icon className="w-7 h-7 text-th-fg icon-accent" />
+                        <div className="grid shrink-0 place-items-center size-10 rounded-xl bg-brand-500 text-mobile-text mx-auto mb-3">
+                          <symptom.icon className="size-7" />
                         </div>
                         <h3 className="text-xs font-display font-bold text-th-fg group-hover:text-brand-500 transition-colors">
                           {symptom.name}
@@ -251,7 +221,7 @@ export default function ArizaRehberiPage() {
             <AnimatedSection delay={0.3}>
               <div>
                 <h2 className="text-xl font-display font-bold text-th-fg mb-3">
-                  Araç Uyarı <span className="text-gold">Lambaları</span>
+                  Araç Uyarı <span className="text-th-fg">Lambaları</span>
                 </h2>
                 <p className="text-th-fg-sub text-sm mb-6">
                   Gösterge paneli uyarı lambaları, aracınızın iç sistemlerinin sorun büyümeden önce
@@ -280,7 +250,7 @@ export default function ArizaRehberiPage() {
                 <div className="mt-4 text-right">
                   <Link
                     href="/ariza-bul"
-                    className="text-xs text-brand-500 hover:text-brand-400 font-semibold inline-flex items-center gap-1 transition-colors"
+                    className="text-xs text-th-fg hover:text-brand-400 font-semibold inline-flex items-center gap-1 transition-colors"
                   >
                     Tüm uyarı lambalarını görün
                     <ArrowRight className="w-3 h-3" />
@@ -293,7 +263,7 @@ export default function ArizaRehberiPage() {
             <AnimatedSection delay={0.35}>
               <div>
                 <h2 className="text-xl font-display font-bold text-th-fg mb-6">
-                  Arızalı Oto Parçaları <span className="text-gold">Sorun Giderme</span>
+                  Arızalı Oto Parçaları <span className="text-th-fg">Sorun Giderme</span>
                 </h2>
                 <div className="flex flex-wrap gap-2 md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-x-4 md:gap-y-1">
                   {troubleshootingParts.map((part, idx) => (
@@ -310,7 +280,7 @@ export default function ArizaRehberiPage() {
                 <div className="mt-4">
                   <Link
                     href="/arac/yedek-parca"
-                    className="text-xs text-brand-500 hover:text-brand-400 font-semibold inline-flex items-center gap-1 transition-colors"
+                    className="text-xs text-th-fg hover:text-brand-400 font-semibold inline-flex items-center gap-1 transition-colors"
                   >
                     Daha fazla oto parça belirtisi görün
                     <ArrowRight className="w-3 h-3" />
@@ -325,8 +295,8 @@ export default function ArizaRehberiPage() {
             {/* Find a Shop Card */}
             <AnimatedSection delay={0.15}>
               <div className="glass-card p-6 border-brand-500/20">
-                <div className="w-12 h-12 flex items-center mb-4">
-                  <MapPin className="w-7 h-7 text-th-fg icon-accent" />
+                <div className="grid shrink-0 place-items-center size-12 rounded-xl bg-brand-500 text-mobile-text mb-4">
+                  <MapPin className="size-7" />
                 </div>
                 <h3 className="text-lg font-display font-bold text-th-fg mb-2">
                   Onaylı Servis Bul

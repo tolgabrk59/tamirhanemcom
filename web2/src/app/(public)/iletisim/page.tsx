@@ -3,21 +3,8 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import AnimatedSection from '@/components/shared/AnimatedSection'
-import {
-  Phone,
-  Mail,
-  MapPin,
-  Clock,
-  Send,
-  CheckCircle,
-  AlertTriangle,
-  Megaphone,
-  ChevronRight,
-  MessageSquare,
-  HelpCircle,
-  FileText,
-  Shield,
-} from '@/components/icons'
+import { Phone, Mail, MapPin, Clock, Send, CheckCircle, AlertTriangle, Megaphone, HelpCircle, FileText, Shield } from '@/components/icons'
+import PublicPageHeader, { Mark } from '@/components/shared/PublicPageHeader'
 
 const contactInfo = [
   {
@@ -129,7 +116,7 @@ export default function IletisimPage() {
 
   if (isSubmitted) {
     return (
-      <div className="min-h-screen pt-24 pb-16 flex items-center justify-center">
+      <div className="min-h-[calc(100svh-8rem)] pt-10 pb-16 flex items-center justify-center">
         <AnimatedSection>
           <div className="glass-card p-8 md:p-12 max-w-md w-full text-center">
             <div className="w-20 h-20 flex items-center justify-center mx-auto mb-6">
@@ -143,7 +130,7 @@ export default function IletisimPage() {
             </p>
             <Link
               href="/"
-              className="inline-flex items-center gap-2 bg-brand-500 text-th-bg px-6 py-3 rounded-xl font-bold hover:bg-brand-600 transition-colors"
+              className="inline-flex items-center gap-2 bg-brand-500 text-mobile-text px-6 py-3 rounded-xl font-bold hover:bg-brand-600 transition-colors"
             >
               Ana Sayfaya Dön
             </Link>
@@ -154,28 +141,15 @@ export default function IletisimPage() {
   }
 
   return (
-    <div className="min-h-screen pt-24 pb-16">
-      <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
+    <div className="pb-16">
 
       {/* Hero */}
       <section className="section-container mb-12">
-        <AnimatedSection>
-          <div className="text-center">
-            <div className="inline-flex items-center gap-2 bg-brand-500/10 border border-brand-500/20 px-4 py-2 rounded-full mb-6">
-              <MessageSquare className="w-4 h-4 text-th-fg icon-accent" />
-              <span className="text-sm font-semibold text-brand-500">
-                Bize Ulaşın
-              </span>
-            </div>
-            <h1 className="text-3xl md:text-4xl font-display font-extrabold mb-3">
-              İletişim
-            </h1>
-            <p className="text-th-fg-sub text-lg max-w-2xl mx-auto">
-              Sorularınız, önerileriniz veya iş birliği teklifleriniz için
-              bizimle iletişime geçin
-            </p>
-          </div>
-        </AnimatedSection>
+        <PublicPageHeader
+          eyebrow="Bize Ulaşın"
+          title={<Mark>İletişim</Mark>}
+          description="Sorularınız, önerileriniz veya iş birliği teklifleriniz için bizimle iletişime geçin"
+        />
       </section>
 
       {/* Main Content */}
@@ -270,7 +244,7 @@ export default function IletisimPage() {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full bg-brand-500 text-th-bg py-3 rounded-xl font-bold hover:bg-brand-600 transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full bg-brand-500 text-mobile-text py-3 rounded-xl font-bold hover:bg-brand-600 transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {isSubmitting ? (
                     <>
@@ -312,8 +286,8 @@ export default function IletisimPage() {
             <AnimatedSection direction="right" delay={0.1}>
               <div className="glass-card p-6 md:p-8 border-brand-500/20">
                 <div className="flex items-center gap-3 mb-4">
-                  <div className="w-12 h-12 flex items-center justify-center">
-                    <Megaphone className="w-7 h-7 text-th-fg icon-accent" />
+                  <div className="grid shrink-0 place-items-center size-12 rounded-xl bg-brand-500 text-mobile-text">
+                    <Megaphone className="size-7" />
                   </div>
                   <h3 className="text-xl font-display font-bold text-th-fg">
                     Reklam ve İşbirlikleri
@@ -333,7 +307,7 @@ export default function IletisimPage() {
                 </div>
                 <a
                   href="mailto:reklam@tamirhanem.com"
-                  className="inline-flex items-center gap-2 bg-brand-500 text-th-bg px-5 py-2.5 rounded-xl font-bold hover:bg-brand-600 transition-colors text-sm"
+                  className="inline-flex items-center gap-2 bg-brand-500 text-mobile-text px-5 py-2.5 rounded-xl font-bold hover:bg-brand-600 transition-colors text-sm"
                 >
                   <Mail className="w-4 h-4" />
                   reklam@tamirhanem.com
@@ -352,8 +326,8 @@ export default function IletisimPage() {
                     const Icon = info.icon
                     return (
                       <div key={info.title} className="flex items-start gap-4">
-                        <div className="w-10 h-10 flex items-center justify-center shrink-0">
-                          <Icon className="w-7 h-7 text-th-fg icon-accent" />
+                        <div className="grid shrink-0 place-items-center size-10 rounded-xl bg-brand-500 text-mobile-text">
+                          <Icon className="size-7" />
                         </div>
                         <div>
                           <h4 className="font-semibold text-th-fg text-sm">
@@ -362,7 +336,7 @@ export default function IletisimPage() {
                           {info.href ? (
                             <a
                               href={info.href}
-                              className="text-brand-500 hover:text-brand-400 text-sm transition-colors"
+                              className="text-th-fg hover:text-brand-400 text-sm transition-colors"
                             >
                               {info.value}
                             </a>

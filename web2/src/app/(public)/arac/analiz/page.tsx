@@ -34,7 +34,7 @@ type VehicleData = Record<string, any>
 // ─── Loading / Error ─────────────────────────────
 function LoadingState({ brand, model, year }: { brand: string; model: string; year: string }) {
   return (
-    <div className="min-h-screen pt-24 pb-16 flex flex-col items-center justify-center">
+    <div className="min-h-[calc(100svh-8rem)] pt-10 pb-16 flex flex-col items-center justify-center">
       <AnimatedSection>
         <div className="text-center">
           <div className="w-20 h-20 flex items-center justify-center mx-auto mb-6">
@@ -59,7 +59,7 @@ function LoadingState({ brand, model, year }: { brand: string; model: string; ye
 
 function ErrorState({ message }: { message: string }) {
   return (
-    <div className="min-h-screen pt-24 pb-16 flex items-center justify-center">
+    <div className="min-h-[calc(100svh-8rem)] pt-10 pb-16 flex items-center justify-center">
       <AnimatedSection>
         <div className="glass-card p-8 md:p-12 max-w-md w-full text-center">
           <div className="w-16 h-16 flex items-center justify-center mx-auto mb-6">
@@ -69,7 +69,7 @@ function ErrorState({ message }: { message: string }) {
           <p className="text-th-fg-sub mb-6">{message}</p>
           <Link
             href="/arac/genel-bakis"
-            className="inline-flex items-center gap-2 bg-brand-500 text-th-bg px-6 py-3 rounded-xl font-bold hover:bg-brand-600 transition-colors"
+            className="inline-flex items-center gap-2 bg-brand-500 text-mobile-text px-6 py-3 rounded-xl font-bold hover:bg-brand-600 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             Geri Dön
@@ -99,7 +99,7 @@ function FuelCostCalculator({ fuelCost }: { fuelCost: any }) {
         <div>
           <div className="flex justify-between text-sm mb-2">
             <span className="text-th-fg-sub">Aylık Kilometre</span>
-            <span className="font-bold text-brand-500">{monthlyKm.toLocaleString('tr-TR')} km</span>
+            <span className="font-bold text-th-fg">{monthlyKm.toLocaleString('tr-TR')} km</span>
           </div>
           <input
             type="range"
@@ -122,7 +122,7 @@ function FuelCostCalculator({ fuelCost }: { fuelCost: any }) {
           </div>
           <div className="bg-brand-500/10 rounded-xl p-3 border border-brand-500/20">
             <span className="text-[10px] text-brand-500/70 block">Aylık</span>
-            <span className="text-sm font-bold text-brand-500">{monthly.toLocaleString('tr-TR')} ₺</span>
+            <span className="text-sm font-bold text-th-fg">{monthly.toLocaleString('tr-TR')} ₺</span>
           </div>
           <div className="bg-red-500/10 rounded-xl p-3 border border-red-500/20">
             <span className="text-[10px] text-red-400/70 block">Yıllık</span>
@@ -150,7 +150,7 @@ function DepreciationChart({ depreciation }: { depreciation: any }) {
         Değer Kaybı Projeksiyonu
       </h3>
       {depreciation.current_value && (
-        <p className="text-sm text-th-fg-sub mb-5">Güncel değer: <span className="font-bold text-brand-500">{depreciation.current_value}</span></p>
+        <p className="text-sm text-th-fg-sub mb-5">Güncel değer: <span className="font-bold text-th-fg">{depreciation.current_value}</span></p>
       )}
       <div className="space-y-3">
         {items.map((item: any) => {
@@ -281,8 +281,7 @@ function VehicleAnalysisContent() {
   const fuelCost = data.fuel_cost
 
   return (
-    <div className="min-h-screen pt-24 pb-16">
-      <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
+    <div className="pb-16">
 
       {/* Hero */}
       <section className="section-container mb-8">
@@ -306,7 +305,7 @@ function VehicleAnalysisContent() {
             </div>
             <div className="lg:col-span-3 p-6 md:p-8 flex flex-col justify-center">
               <h1 className="text-2xl md:text-3xl font-display font-extrabold text-th-fg mb-4">
-                {displayName} <span className="text-gold">Analizi</span>
+                {displayName} <span className="text-th-fg">Analizi</span>
               </h1>
               <p className="text-th-fg-sub leading-relaxed">{data.summary}</p>
 
@@ -314,7 +313,7 @@ function VehicleAnalysisContent() {
                 <div className="mt-6 flex flex-wrap gap-3">
                   <div className="bg-brand-500/10 border border-brand-500/20 rounded-xl px-4 py-2">
                     <span className="text-[10px] text-brand-500/70 uppercase tracking-wider block">Ortalama</span>
-                    <span className="text-sm font-bold text-brand-500">{data.estimated_prices.average}</span>
+                    <span className="text-sm font-bold text-th-fg">{data.estimated_prices.average}</span>
                   </div>
                   <div className="bg-green-500/10 border border-green-500/20 rounded-xl px-4 py-2">
                     <span className="text-[10px] text-green-400/70 uppercase tracking-wider block">Min</span>
@@ -475,11 +474,11 @@ function VehicleAnalysisContent() {
                 <div className="grid sm:grid-cols-2 gap-4 mb-6">
                   <div className="bg-brand-500/10 border border-brand-500/20 p-4 rounded-xl">
                     <span className="text-xs text-brand-500/70 block mb-1 font-semibold">Önerilen Yağ</span>
-                    <span className="text-lg font-bold text-brand-500">{data.maintenance?.oil_type}</span>
+                    <span className="text-lg font-bold text-th-fg">{data.maintenance?.oil_type}</span>
                   </div>
                   <div className="bg-brand-500/10 border border-brand-500/20 p-4 rounded-xl">
                     <span className="text-xs text-brand-500/70 block mb-1 font-semibold">Yağ Kapasitesi</span>
-                    <span className="text-lg font-bold text-brand-500">{data.maintenance?.oil_capacity}</span>
+                    <span className="text-lg font-bold text-th-fg">{data.maintenance?.oil_capacity}</span>
                   </div>
                 </div>
                 <table className="w-full text-sm">
@@ -612,7 +611,7 @@ function VehicleAnalysisContent() {
                     Yıllık Bakım Maliyeti
                   </h3>
                   {annualCost.total && (
-                    <p className="text-2xl font-display font-extrabold text-brand-500 mb-4">{annualCost.total}</p>
+                    <p className="text-2xl font-display font-extrabold text-th-fg mb-4 tabular-nums">{annualCost.total}</p>
                   )}
                   <div className="space-y-2">
                     {(annualCost.breakdown || []).map((item: any, idx: number) => (
@@ -673,7 +672,7 @@ function VehicleAnalysisContent() {
                       <div key={idx} className="bg-th-overlay/[0.03] rounded-xl p-4 border border-th-border/[0.06]">
                         <div className="flex items-center justify-between mb-2">
                           <h4 className="font-bold text-th-fg text-sm">{comp.name}</h4>
-                          <span className="text-[10px] text-brand-500 font-medium">{comp.price_range}</span>
+                          <span className="text-[10px] text-th-fg font-medium">{comp.price_range}</span>
                         </div>
                         <div className="grid grid-cols-2 gap-2 text-xs">
                           <div className="flex items-start gap-1.5">
@@ -701,7 +700,7 @@ function VehicleAnalysisContent() {
 export default function VehicleAnalysisPage() {
   return (
     <Suspense fallback={
-      <div className="min-h-screen pt-24 pb-16 flex items-center justify-center">
+      <div className="min-h-[calc(100svh-8rem)] pt-10 pb-16 flex items-center justify-center">
         <Loader2 className="w-10 h-10 text-th-fg icon-accent animate-spin" />
       </div>
     }>

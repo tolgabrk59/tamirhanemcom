@@ -28,7 +28,7 @@ type VehicleData = Record<string, any>
 // ─── Loading State ──────────────────────────────
 function LoadingState({ car1, car2 }: { car1: string; car2: string }) {
   return (
-    <div className="min-h-screen pt-24 pb-16 flex flex-col items-center justify-center">
+    <div className="min-h-[calc(100svh-8rem)] pt-10 pb-16 flex flex-col items-center justify-center">
       <AnimatedSection>
         <div className="text-center">
           <div className="w-20 h-20 flex items-center justify-center mx-auto mb-6">
@@ -38,7 +38,7 @@ function LoadingState({ car1, car2 }: { car1: string; car2: string }) {
             Karşılaştırma Hazırlanıyor...
           </h2>
           <p className="text-th-fg-sub max-w-md mx-auto mb-6">
-            <span className="font-semibold text-brand-500">{car1}</span> ve{' '}
+            <span className="font-semibold text-th-fg">{car1}</span> ve{' '}
             <span className="font-semibold text-red-400">{car2}</span> analiz ediliyor.
           </p>
           <div className="flex gap-2 justify-center">
@@ -54,7 +54,7 @@ function LoadingState({ car1, car2 }: { car1: string; car2: string }) {
 
 function ErrorState({ message }: { message: string }) {
   return (
-    <div className="min-h-screen pt-24 pb-16 flex items-center justify-center">
+    <div className="min-h-[calc(100svh-8rem)] pt-10 pb-16 flex items-center justify-center">
       <AnimatedSection>
         <div className="glass-card p-8 md:p-12 max-w-md w-full text-center">
           <div className="w-16 h-16 flex items-center justify-center mx-auto mb-6">
@@ -64,7 +64,7 @@ function ErrorState({ message }: { message: string }) {
           <p className="text-th-fg-sub mb-6">{message}</p>
           <Link
             href="/karsilastirma/olustur"
-            className="inline-flex items-center gap-2 bg-brand-500 text-th-bg px-6 py-3 rounded-xl font-bold hover:bg-brand-600 transition-colors"
+            className="inline-flex items-center gap-2 bg-brand-500 text-mobile-text px-6 py-3 rounded-xl font-bold hover:bg-brand-600 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             Yeni Karşılaştırma
@@ -82,7 +82,7 @@ function CompareRow({ label, val1, val2, highlight }: { label: string; val1: str
       'grid grid-cols-3 gap-4 py-3 border-b border-th-border/[0.06] last:border-0 items-center',
       highlight && 'bg-brand-500/5 -mx-4 px-4 rounded-lg'
     )}>
-      <span className="text-sm font-semibold text-brand-500 text-center">{val1 || '-'}</span>
+      <span className="text-sm font-semibold text-th-fg text-center">{val1 || '-'}</span>
       <span className="text-xs text-th-fg-muted text-center font-medium">{label}</span>
       <span className="text-sm font-semibold text-red-400 text-center">{val2 || '-'}</span>
     </div>
@@ -190,8 +190,7 @@ function ComparisonResultContent() {
   if (error || !data1 || !data2) return <ErrorState message={error} />
 
   return (
-    <div className="min-h-screen pt-24 pb-16">
-      <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
+    <div className="pb-16">
 
       {/* Header */}
       <section className="section-container mb-8">
@@ -221,12 +220,12 @@ function ComparisonResultContent() {
                 )}
               </div>
               <div className="p-5">
-                <h2 className="text-lg font-display font-extrabold text-brand-500 mb-1">{car1Name}</h2>
+                <h2 className="text-lg font-display font-extrabold text-th-fg mb-1">{car1Name}</h2>
                 <p className="text-xs text-th-fg-sub line-clamp-2">{data1.summary}</p>
                 {data1.estimated_prices?.average && (
                   <div className="mt-3 flex items-center gap-2">
                     <div className="inline-block bg-brand-500/10 border border-brand-500/20 rounded-lg px-3 py-1">
-                      <span className="text-sm font-bold text-brand-500">{data1.estimated_prices.average}</span>
+                      <span className="text-sm font-bold text-th-fg">{data1.estimated_prices.average}</span>
                     </div>
                     {data1.estimated_prices_source === 'arabam.com' && (
                       <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-green-500/10 text-green-400 border border-green-500/20">
@@ -280,7 +279,7 @@ function ComparisonResultContent() {
       <section className="section-container mb-6">
         <div className="grid grid-cols-3 gap-4">
           <div className="text-center">
-            <span className="text-sm font-display font-bold text-brand-500">{brand1} {model1}</span>
+            <span className="text-sm font-display font-bold text-th-fg">{brand1} {model1}</span>
           </div>
           <div className="text-center">
             <ArrowLeftRight className="w-4 h-4 text-th-fg-muted mx-auto" />
@@ -421,7 +420,7 @@ function ComparisonResultContent() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {/* Car 1 Problems */}
               <div>
-                <h4 className="text-sm font-display font-bold text-brand-500 mb-3 text-center">{brand1} {model1}</h4>
+                <h4 className="text-sm font-display font-bold text-th-fg mb-3 text-center">{brand1} {model1}</h4>
                 <div className="space-y-2">
                   {(data1.chronic_problems || []).slice(0, 5).map((item: any, idx: number) => (
                     <div key={idx} className="bg-th-overlay/[0.03] rounded-xl p-3 border border-th-border/[0.06]">
@@ -539,7 +538,7 @@ function ComparisonResultContent() {
 export default function KarsilastirmaSonucPage() {
   return (
     <Suspense fallback={
-      <div className="min-h-screen pt-24 pb-16 flex items-center justify-center">
+      <div className="min-h-[calc(100svh-8rem)] pt-10 pb-16 flex items-center justify-center">
         <Loader2 className="w-10 h-10 text-th-fg icon-accent animate-spin" />
       </div>
     }>

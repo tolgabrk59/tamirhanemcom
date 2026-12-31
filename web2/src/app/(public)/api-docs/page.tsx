@@ -4,17 +4,8 @@ import { useState } from 'react'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import ResponsiveRow from '@/components/shared/ResponsiveRow'
 import { cn } from '@/lib/utils'
-import {
-  Code2,
-  Copy,
-  Check,
-  AlertTriangle,
-  Server,
-  Zap,
-  Shield,
-  ChevronRight,
-  ExternalLink,
-} from '@/components/icons'
+import { Code2, Copy, Check, AlertTriangle, Server, Zap, Shield, ChevronRight } from '@/components/icons'
+import PublicPageHeader, { Mark } from '@/components/shared/PublicPageHeader'
 
 interface Endpoint {
   method: 'GET' | 'POST' | 'PUT' | 'DELETE'
@@ -148,32 +139,20 @@ export default function ApiDocsPage() {
   )
 
   return (
-    <div className="min-h-screen pt-24 pb-16">
-      <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
+    <div className="pb-16">
 
       {/* Hero */}
       <section className="section-container mb-12">
-        <AnimatedSection>
-          <div className="text-center">
-            <div className="inline-flex items-center gap-2 bg-brand-500/10 border border-brand-500/20 px-4 py-2 rounded-full mb-6">
-              <Code2 className="w-4 h-4 text-th-fg icon-accent" />
-              <span className="text-sm font-semibold text-brand-500">
-                Geliştiriciler İçin
-              </span>
-            </div>
-            <h1 className="text-3xl md:text-4xl font-display font-extrabold mb-3">
-              API <span className="text-brand-500">Dokümantasyonu</span>
-            </h1>
-            <p className="text-th-fg-sub text-lg max-w-2xl mx-auto">
-              TamirHanem API&apos;sini entegre etmek için ihtiyacınız olan tüm bilgiler
-            </p>
-          </div>
-        </AnimatedSection>
+        <PublicPageHeader
+          eyebrow="Geliştiriciler İçin"
+          title={<>API <Mark>Dokümantasyonu</Mark></>}
+          description="TamirHanem API&apos;sini entegre etmek için ihtiyacınız olan tüm bilgiler"
+        />
       </section>
 
       {/* Features */}
       <section className="section-container mb-12">
-        <ResponsiveRow className="max-w-4xl mx-auto" gridClassName="md:grid-cols-3" mobileItemClassName="w-[72%]" gapClassName="gap-4 md:gap-6">
+        <ResponsiveRow className="max-w-4xl" gridClassName="md:grid-cols-3" mobileItemClassName="w-[72%]" gapClassName="gap-4 md:gap-6">
           {features.map((feature, idx) => {
             const Icon = feature.icon
             return (
@@ -194,7 +173,8 @@ export default function ApiDocsPage() {
       </section>
 
       {/* OpenAPI Spec */}
-      <section className="section-container max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 mb-8">
+      <section className="section-container mb-8">
+        <div className="max-w-4xl">
         <AnimatedSection delay={0.1}>
           <div className="glass-card p-6 md:p-8">
             <div className="flex items-center gap-3 mb-4">
@@ -207,7 +187,7 @@ export default function ApiDocsPage() {
               API spesifikasyonuna erişmek için aşağıdaki endpoint&apos;i kullanın:
             </p>
             <div className="flex items-center gap-3 p-3 rounded-xl bg-th-overlay/[0.05] border border-th-border/[0.08]">
-              <code className="text-brand-500 text-sm font-mono flex-1 min-w-0 break-all">
+              <code className="text-th-fg text-sm font-mono flex-1 min-w-0 break-all">
                 GET /api/openapi.json
               </code>
               <button
@@ -224,10 +204,12 @@ export default function ApiDocsPage() {
             </div>
           </div>
         </AnimatedSection>
+        </div>
       </section>
 
       {/* Endpoints */}
-      <section className="section-container max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+      <section className="section-container">
+      <div className="max-w-4xl space-y-6">
         <AnimatedSection delay={0.15}>
           <h2 className="text-xl font-display font-extrabold text-th-fg mb-2">
             Endpoint&apos;ler
@@ -239,7 +221,7 @@ export default function ApiDocsPage() {
           <AnimatedSection key={category} delay={0.2 + catIdx * 0.05} className="h-full">
             <div className="glass-card p-5 md:p-6 h-full">
               <h3 className="text-lg font-display font-bold text-th-fg mb-4 flex items-center gap-2">
-                <ChevronRight className="w-4 h-4 text-brand-500" />
+                <ChevronRight className="w-4 h-4 text-th-fg" />
                 {category}
               </h3>
               <div className="space-y-3">
@@ -303,7 +285,7 @@ export default function ApiDocsPage() {
                   hakkındaki sorularınız için{' '}
                   <a
                     href="mailto:dev@tamirhanem.com"
-                    className="text-brand-500 hover:underline"
+                    className="text-th-fg hover:underline"
                   >
                     dev@tamirhanem.com
                   </a>{' '}
@@ -313,6 +295,7 @@ export default function ApiDocsPage() {
             </div>
           </div>
         </AnimatedSection>
+      </div>
       </section>
     </div>
   )

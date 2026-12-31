@@ -1,20 +1,12 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import {
-  Search,
-  Car,
-  AlertTriangle,
-  DollarSign,
-  MessageSquare,
-  ChevronRight,
-  Loader2,
-  CheckCircle2,
-} from '@/components/icons'
+import { Search, AlertTriangle, DollarSign, MessageSquare, ChevronRight, Loader2, CheckCircle2 } from '@/components/icons'
 import AnimatedSection from '@/components/shared/AnimatedSection'
 import ResponsiveRow from '@/components/shared/ResponsiveRow'
 import { cn } from '@/lib/utils'
+import PublicPageHeader, { Mark } from '@/components/shared/PublicPageHeader'
 
 interface Brand {
   brand: string
@@ -93,7 +85,7 @@ function BrandLogo({ name, src }: { name: string; src?: string }) {
     return (
       <div
         aria-hidden="true"
-        className="w-12 h-12 rounded-full bg-brand-500/10 border border-brand-500/20 text-brand-500 font-display font-extrabold text-xl flex items-center justify-center mx-auto mb-3"
+        className="w-12 h-12 rounded-full bg-brand-500/10 border border-brand-500/20 text-th-fg font-display font-extrabold text-xl flex items-center justify-center mx-auto mb-3"
       >
         {name.charAt(0).toUpperCase()}
       </div>
@@ -215,26 +207,15 @@ export default function VehicleOverviewPage() {
   const canSubmit = selectedBrand && selectedModel && selectedYear && validationResult?.valid && !isValidating
 
   return (
-    <div className="min-h-screen pt-24 pb-16">
-      <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
+    <div className="pb-16">
 
       {/* Page Header */}
       <section className="section-container mb-12">
-        <AnimatedSection>
-          <div className="text-center">
-            <div className="flex items-center justify-center gap-3 mb-4">
-              <div className="w-8 h-px bg-brand-500/50" />
-              <span className="text-brand-500 text-sm font-semibold tracking-widest uppercase">Araç İncele</span>
-              <div className="w-8 h-px bg-brand-500/50" />
-            </div>
-            <h1 className="text-4xl md:text-5xl font-display font-extrabold mb-4">
-              Aracınızı <span className="text-gold">Tanıyın</span>
-            </h1>
-            <p className="text-th-fg-sub text-lg max-w-2xl mx-auto">
-              Sahip olduğunuz veya almayı düşündüğünüz araç hakkında bilmeniz gereken her şey burada.
-            </p>
-          </div>
-        </AnimatedSection>
+        <PublicPageHeader
+          eyebrow="Araç İncele"
+          title={<>Aracınızı <Mark>Tanıyın</Mark></>}
+          description="Sahip olduğunuz veya almayı düşündüğünüz araç hakkında bilmeniz gereken her şey burada."
+        />
       </section>
 
       {/* Vehicle Selector */}
@@ -316,7 +297,7 @@ export default function VehicleOverviewPage() {
             {isValidating && (
               <div className="flex items-center gap-2 p-3 rounded-xl bg-brand-500/10 border border-brand-500/20 mb-4">
                 <Loader2 className="w-4 h-4 text-th-fg icon-accent animate-spin" />
-                <span className="text-sm text-brand-500">Araç bilgisi doğrulanıyor...</span>
+                <span className="text-sm text-th-fg">Araç bilgisi doğrulanıyor...</span>
               </div>
             )}
 
@@ -377,7 +358,7 @@ export default function VehicleOverviewPage() {
         <AnimatedSection delay={0.15}>
           <div className="flex items-center justify-center gap-3 mb-8">
             <div className="w-8 h-px bg-brand-500/50" />
-            <span className="text-brand-500 text-sm font-semibold tracking-widest uppercase">Popüler Markalar</span>
+            <span className="text-th-fg text-sm font-semibold tracking-widest uppercase">Popüler Markalar</span>
             <div className="w-8 h-px bg-brand-500/50" />
           </div>
           <ResponsiveRow gridClassName="md:grid-cols-5" mobileItemClassName="w-[38%] sm:w-[30%]">
@@ -406,7 +387,7 @@ export default function VehicleOverviewPage() {
         <AnimatedSection delay={0.2}>
           <div className="flex items-center justify-center gap-3 mb-4">
             <div className="w-8 h-px bg-brand-500/50" />
-            <span className="text-brand-500 text-sm font-semibold tracking-widest uppercase">Neden Araştırmalısınız?</span>
+            <span className="text-th-fg text-sm font-semibold tracking-widest uppercase">Neden Araştırmalısınız?</span>
             <div className="w-8 h-px bg-brand-500/50" />
           </div>
           <p className="text-th-fg-sub text-center max-w-2xl mx-auto mb-8">
@@ -419,8 +400,8 @@ export default function VehicleOverviewPage() {
                 href={card.link}
                 className="glass-card p-6 h-full block group hover:-translate-y-1 hover:shadow-glow-sm transition-all duration-300 border-b-2 border-transparent hover:border-brand-500/40"
               >
-                <div className="w-12 h-12 flex items-center mb-4">
-                  <card.icon className="w-7 h-7 text-th-fg icon-accent" />
+                <div className="grid shrink-0 place-items-center size-12 rounded-xl bg-brand-500 text-mobile-text mb-4">
+                  <card.icon className="size-7" />
                 </div>
                 <h3 className="text-lg font-display font-bold text-th-fg mb-2 group-hover:text-brand-500 transition-colors">{card.title}</h3>
                 <p className="text-sm text-th-fg-sub">{card.desc}</p>

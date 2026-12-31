@@ -3,8 +3,8 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import AnimatedSection from '@/components/shared/AnimatedSection'
+import PublicPageHeader from '@/components/shared/PublicPageHeader'
 import {
-  Bug,
   Send,
   CheckCircle,
   AlertTriangle,
@@ -80,7 +80,7 @@ export default function HataBildirPage() {
 
   if (isSubmitted) {
     return (
-      <div className="min-h-screen pt-24 pb-16 flex items-center justify-center">
+      <div className="min-h-[calc(100svh-8rem)] pt-10 pb-16 flex items-center justify-center">
         <AnimatedSection>
           <div className="glass-card p-8 md:p-12 max-w-md w-full text-center">
             <div className="w-20 h-20 flex items-center justify-center mx-auto mb-6">
@@ -104,7 +104,7 @@ export default function HataBildirPage() {
             </p>
             <Link
               href="/"
-              className="inline-flex items-center gap-2 bg-brand-500 text-th-bg px-6 py-3 rounded-xl font-bold hover:bg-brand-600 transition-colors"
+              className="inline-flex items-center gap-2 bg-brand-500 text-mobile-text px-6 py-3 rounded-xl font-bold hover:bg-brand-600 transition-colors"
             >
               <ArrowLeft className="w-5 h-5" />
               Ana Sayfaya Dön
@@ -116,10 +116,12 @@ export default function HataBildirPage() {
   }
 
   return (
-    <div className="min-h-screen pt-24 pb-16">
-      <div className="glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
+    <div className="pb-16">
+      <section className="section-container mb-8">
+        <PublicPageHeader title="Hata Bildir" description="Karşılaştığınız sorunu bize iletin" />
+      </section>
 
-      <div className="section-container max-w-2xl mx-auto">
+      <div className="section-container">
         {/* Back Link */}
         <Link
           href="/"
@@ -130,24 +132,7 @@ export default function HataBildirPage() {
         </Link>
 
         <AnimatedSection>
-          <div className="glass-card overflow-hidden">
-            {/* Header */}
-            <div className="bg-brand-500/10 border-b border-brand-500/20 px-6 py-8 sm:px-8">
-              <div className="flex items-center gap-4">
-                <div className="w-14 h-14 flex items-center justify-center">
-                  <Bug className="w-7 h-7 text-th-fg icon-accent" />
-                </div>
-                <div>
-                  <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-th-fg">
-                    Hata Bildir
-                  </h1>
-                  <p className="text-th-fg-sub text-sm mt-1">
-                    Karşılaştığınız sorunu bize iletin
-                  </p>
-                </div>
-              </div>
-            </div>
-
+          <div className="glass-card max-w-2xl overflow-hidden">
             {/* Form */}
             <form onSubmit={handleSubmit} className="p-6 sm:p-8 space-y-6">
               {error && (
@@ -371,7 +356,7 @@ export default function HataBildirPage() {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full bg-brand-500 text-th-bg font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-brand-600"
+                className="w-full bg-brand-500 text-mobile-text font-bold py-4 px-6 rounded-xl transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-brand-600"
               >
                 {isSubmitting ? (
                   <>
