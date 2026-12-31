@@ -559,6 +559,12 @@ if (require.main === module) {
       fs.writeFileSync(path.join(out, 'api.json'), JSON.stringify(api, null, 2))
       console.log('A: API car_wash ' + api.carWash.join() + ' | industrial ' + api.industrial.join() + ' | roadside ' + api.roadside.join() + ' | wash=1 ' + api.wash.ids.join() + ' from ' + api.wash.from + ' | unknown vehicle type ' + api.washUnknownType + ' | booking ' + JSON.stringify(api.booking) + ' | Motor Bakım typed ' + api.motorBakim.typed.join() + ' name-only ' + api.motorBakim.nameOnly.join() + ' | selected ' + JSON.stringify(api.selected))
       browser = await chromium.launch({ channel: 'chrome', args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] })
+{ const newContext = browser.newContext.bind(browser)
+  browser.newContext = async (options) => {
+    const context = await newContext(options)
+    await context.addInitScript(() => { try { localStorage.setItem('th-permission-prompt-seen', '1') } catch { /* about:blank */ } })
+    return context
+  } }
       for (const width of [390, 1366]) await module.exports(browser, origin, width)
       assert.deepEqual(remote, [], 'no request left the loopback ' + JSON.stringify(remote))
     } finally {

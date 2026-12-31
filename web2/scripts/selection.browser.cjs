@@ -217,7 +217,7 @@ module.exports=async function runSelection(browser,origin,width,state){
   await context.addInitScript(()=>{
     if(location.pathname!=='/')localStorage.setItem('tamirhanem-intro-seen','1')
     for(const id of ['guest',71,72]) localStorage.setItem('th-home-tour-'+id,'done')
-    navigator.permissions.query=async()=>({state:'denied'})
+    navigator.permissions.query=async()=>Object.assign(new EventTarget(),{state:'denied'})
     if(sessionStorage.getItem('watch-grid')){
       window.gridSeen=false
       new MutationObserver(()=>{if(document.querySelector('[aria-label="Hizmetlerimiz"]'))window.gridSeen=true}).observe(document,{childList:true,subtree:true})
@@ -290,9 +290,9 @@ module.exports=async function runSelection(browser,origin,width,state){
   // Dedicated mode pages (lib/serviceMode servicePages); the landing is verified by its own h1 and title
   // (root layout appends " | TamirHanem"), never by the URL alone. /servis-ara variants use the search page heading.
   const PAGES={
-    '/oto-sanayi':['Oto Sanayi Rehberi','Oto Sanayi Rehberi | Tamirhanem | TamirHanem'],
-    '/oto-sigorta':['Araç Sigortanızı Karşılaştırın','Oto Sigorta Rehberi | Tamirhanem | TamirHanem'],
-    '/oto-kiralama':['Güvenilir Araç Kiralama','Oto Kiralama | Tamirhanem | TamirHanem'],
+    '/oto-sanayi':['Oto Sanayi','Oto Sanayi Rehberi | Tamirhanem | TamirHanem'],
+    '/oto-sigorta':['Sigorta','Oto Sigorta Rehberi | Tamirhanem | TamirHanem'],
+    '/oto-kiralama':['Araç Kiralama','Oto Kiralama | Tamirhanem | TamirHanem'],
   }
   const landed=async target=>{
     const [heading,title]=PAGES[target]||['Servis Ara','Servis Ara | Tamirhanem | TamirHanem']
@@ -1214,6 +1214,11 @@ module.exports=async function runSelection(browser,origin,width,state){
     await welcome.waitFor()
     await shot('welcome')
     await tap('Bölgemi seç',welcome)
+    const need=popup('Konum gerekli')
+    await need.waitFor()
+    assert.equal(await btn('Tamam',need).count(),1)
+    await tap('İl/ilçe seç',need)
+    await popup('Bölgenizi seçin').waitFor()
     const city=region.getByLabel('İl',{exact:true}),district=region.getByLabel('İlçe',{exact:true})
     // 2026-12-29 (p24-c): the district is a list of the chosen city's districts, drawn from the start and closed until a city is chosen.
     assert.equal(await district.evaluate(el=>el.tagName),'SELECT')
@@ -1245,6 +1250,8 @@ module.exports=async function runSelection(browser,origin,width,state){
     await btn('Listedesiniz ✓',region).waitFor()
     await pause(1200)
     assert.equal(await welcome.count(),0)
+    await tap('Bölgeyi değiştir',region)
+    await popup('Bölgenizi seçin').waitFor()
     await city.selectOption('Bursa')
     assert.equal(await district.inputValue(),'','the stored İzmir district does not stay under Bursa')
     await district.selectOption('Osmangazi')
@@ -1308,14 +1315,14 @@ module.exports=async function runSelection(browser,origin,width,state){
     await login(userB)
     types=['car_wash']
     await page.goto(origin+'/profilim')
-    // The profile has no service picker (E30-04); the wash home's "Hizmet seç" is the way in.
+    // The profile has no service picker (E30-04); the wash home's header home link is the way in.
     await page.getByRole('heading',{level:1,name:'Profilim',exact:true}).waitFor()
     await btn('ÇIKIŞ YAP').waitFor()
     assert.equal(await page.getByText('Yakında açılacak hizmetler',{exact:true}).count(),0,'no upcoming-services entry on the profile')
     assert.equal(await page.locator('main a[href^="/hizmet-sec"]').count(),0,'no service picker link on the profile')
     assert.equal(await grid.count(),0,'no service grid on the profile')
     await page.goto(origin+'/oto-yikama')
-    await page.locator('main').getByRole('link',{name:'Hizmet seç',exact:true}).click()
+    await page.locator('a[href="/hizmet-sec"][aria-label="TamirHanem ana sayfa"]:visible').first().click()
     await page.waitForURL(origin+'/hizmet-sec')
     await grid.waitFor()
     await page.goto(origin+'/asistan')
@@ -1416,10 +1423,10 @@ module.exports=async function runSelection(browser,origin,width,state){
     assert.equal(await remove.count(),0)
     console.log(width,'PASS held conversion, Enter, multiple images, removal, JPEG payload and logout')
     await page.goto(origin+'/oto-yikama')
+    // A guest is asked to sign in first; the region list opens only for a customer.
     await tap('Bölgemi seç',welcome)
-    await city.selectOption('İzmir')
-    await tap('Haber almak için giriş yapın',region)
     await card.waitFor()
+    assert.equal(await popup('Bölgenizi seçin').count(),0,'no region list for a guest')
     assert.equal(writes.length,7)
     regionUnavailable=true
     const failedRegion=page.waitForResponse(response=>{

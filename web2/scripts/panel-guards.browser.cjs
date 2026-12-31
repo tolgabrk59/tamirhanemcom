@@ -41,7 +41,7 @@ const USERS = {
   isletme: { id: 73, username: 'isletme', name: 'Test Sahip', phone: '5550102', jwt: 'fixture-isletme', services: [SERVICE] },
 }
 const HESAP = ['araclar', 'duzenle', 'cuzdanim', 'favoriler', 'degerlendirmeler', 'bildirimler', 'odeme', 'odeme/gecmis',
-  'teklifler', 'gizlilik', 'engellenenler', 'tercihler', 'sorular', 'randevular/gecmis'].map(name => '/profilim/' + name)
+  'teklifler', 'gizlilik', 'engellenenler', 'sorular', 'randevular/gecmis'].map(name => '/profilim/' + name)
 const SECTIONS = { bilgiler: 'servis-bilgileri', fiyatlar: 'fiyatlar', imkanlar: 'imkanlar', saatler: 'calisma-saatleri', kapali: 'kapali-saatler', personel: 'personel', indirimler: 'indirimler', yorumlar: 'yorumlar' }
 const OWNER = ['/isletmem', '/isletmem/sorular', '/isletmem/kazanc', '/isletmem/indirimler/yeni', '/isletmem/indirimler/5', ...Object.values(SECTIONS).map(name => '/isletmem/' + name)]
 // The pages that draw the phone bar below lg (panelTabs.ts TAB_BAR_PATHS); every other panel page is a sub page without it.
@@ -732,7 +732,9 @@ module.exports = async function run(browser, origin, width, only) {
     await go(state, '/profilim/yardim')
     await h1(state, 'Yardım Merkezi').waitFor()
     assert.deepEqual(await helpIcons().evaluateAll(items => items.map(item => [getComputedStyle(item).backgroundColor, item.classList.contains('icon-accent'), !!item.querySelector('svg')])),
-      Array(5).fill(['rgba(0, 0, 0, 0)', false, true]))
+      width < 1024
+        ? ['rgb(239, 246, 255)', 'rgb(236, 253, 245)', 'rgb(255, 247, 237)', 'rgb(245, 243, 255)', 'rgb(253, 242, 248)'].map(color => [color, false, true])
+        : Array(5).fill(['rgba(0, 0, 0, 0)', false, true]))
     await fits(state, 'panel help')
     await shot(state, 'yardim')
     await go(state, '/yardim')
@@ -1123,7 +1125,7 @@ module.exports = async function run(browser, origin, width, only) {
     }
     assert.equal(await amount.inputValue(), '10', 'the saved value opens as it is')
     await keyIn('12,5')
-    sent = await saveOnce('İndirimi Güncelle', 1, 'Başarılı!', 'İndirim başarıyla güncellendi!')
+    sent = await saveOnce('İndirimi Güncelle', 1, 'İndirim güncellendi.', 'Değişiklikler onaya gönderildi.')
     assert.equal(sent.method + ' ' + sent.target, 'PUT wash-home-campaigns/my-service/5')
     assert.equal(sent.body.data.discount_value, 12.5, '"12,5" typed key by key is 12.5 %')
     assert.deepEqual(Object.keys(sent.body.data).filter(key => key.startsWith('story_')), [], 'a closed designer changes nothing')
@@ -1183,7 +1185,7 @@ module.exports = async function run(browser, origin, width, only) {
     const preview = area.getByRole('region', { name: 'Önizleme' })
     if (width >= 1024) await preview.getByText('160,00 ₺').first().waitFor()
     else assert.equal(await preview.count(), 0, 'no preview beside the form below lg')
-    sent = await saveOnce('İndirimi Oluştur', 1, 'Başarılı!', 'İndirim başarıyla oluşturuldu!')
+    sent = await saveOnce('İndirimi Oluştur', 1, / gönderildi\.$/, 'Onaylandıktan sonra yayınlanır.')
     assert.equal(sent.method + ' ' + sent.target, 'POST wash-home-campaigns/my-service')
     assert.equal(sent.body.data.title, 'YENİ KAMPANYA')
     assert.equal(sent.body.data.service_id, 51)
@@ -1670,7 +1672,7 @@ module.exports = async function run(browser, origin, width, only) {
   } catch (error) {
     const state = opened.at(-1)
     console.error('panel-guards', width, 'FAIL at', current, { passed, url: state?.page.url(), errors: state?.errors, unexpected: state?.unexpected })
-    await shot(state, 'FAIL-' + (only || 'all')).catch(() => {})
+    if (state) await shot(state, 'FAIL-' + (only || 'all')).catch(() => {})
     throw error
   } finally {
     for (const state of opened) await state.context.close().catch(() => {})
@@ -1712,6 +1714,12 @@ if (require.main === module) {
       await app.prepare()
       const origin = await listen(server)
       browser = await chromium.launch({ channel: 'chrome', args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] })
+{ const newContext = browser.newContext.bind(browser)
+  browser.newContext = async (options) => {
+    const context = await newContext(options)
+    await context.addInitScript(() => { try { localStorage.setItem('th-permission-prompt-seen', '1') } catch { /* about:blank */ } })
+    return context
+  } }
       for (const width of process.env.PROBE_WIDTH ? [Number(process.env.PROBE_WIDTH)] : [390, 820, 1366]) await module.exports(browser, origin, width, process.argv[2])
       assert.deepEqual(remote, [], 'no request left the loopback')
     } finally {

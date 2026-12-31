@@ -561,6 +561,12 @@ async function run() {
     await app.prepare()
     const origin = await listen(server)
     browser = await chromium.launch({ channel: 'chrome', args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] })
+{ const newContext = browser.newContext.bind(browser)
+  browser.newContext = async (options) => {
+    const context = await newContext(options)
+    await context.addInitScript(() => { try { localStorage.setItem('th-permission-prompt-seen', '1') } catch { /* about:blank */ } })
+    return context
+  } }
     console.log('Next build', fs.readFileSync('.next/BUILD_ID', 'utf8'), 'Chrome', browser.version())
     for (const width of [390, 820, 1366]) {
       state.reset()

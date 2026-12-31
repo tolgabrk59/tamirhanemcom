@@ -241,6 +241,7 @@ module.exports = async function runWashEntry(browser, origin, width) {
       })
     }
     if (place) await page.route(url => url.pathname === '/api/services/distance', route => route.fulfill({ json: { success: true, data: [] } }))
+    await page.route(url => url.pathname === '/api/geocode', route => route.fulfill({ json: { latitude: 41.15, longitude: 27.87, address: 'Kayımiye Mahallesi, Çorlu, Tekirdağ' } }))
     // The intro is marked seen; a customer (th_user) opens every page signed in, a guest without it.
     await page.addInitScript(({ user, type, tour }) => {
       localStorage.setItem('tamirhanem-intro-seen', '1')
@@ -305,7 +306,7 @@ module.exports = async function runWashEntry(browser, origin, width) {
   const washList = page => main(page).locator('a[href="/servis-ara/980"]')
   // Controls and blocks that left the wash home; the login button and the bell stand in the header or the rail now.
   const washRemoved = page => [
-    main(page).locator('#wash-city'), main(page).getByRole('button', { name: 'Yıkama Bul' }), main(page).locator('a[href="/randevu"]'),
+    main(page).locator('#wash-city'), main(page).getByRole('button', { name: 'Yıkama Bul' }), main(page).locator('a[href="/randevu"]:not(section[aria-label="Oto yıkama"] a)'),
     main(page).locator('[data-tour="login"], [data-tour="notification"]'),
     main(page).getByText(/Nasıl\s+Çalışır|Neden\s+Tamirhanem|Tertemiz\s+Olsun|Oto Yıkama Bul/i),
   ]
@@ -340,7 +341,21 @@ const discountColumns = width < 1280 ? 2 : 3
   const oneTitle = async (state, label) => assert.equal(await state.page.locator('h1').count(), 1, label + ': one h1')
   const grid = page => main(page).locator('section[aria-label="Hizmetlerimiz"]')
   const homeTab = page => page.locator('nav[aria-label="Uygulama"] a[data-tour="home"]').locator('visible=true')
-  const selectionLink = page => main(page).getByRole('link', { name: 'Hizmet seç', exact: true }).first()
+  const selectionLink = page => page.locator('a[href="/hizmet-sec"][aria-label="TamirHanem ana sayfa"]:visible').first()
+  // A guest's home link goes to the public page; from lg the search row names the open selection, below lg it is not drawn.
+  const guestSelectionLink = page => main(page).getByRole('link', { name: 'Hizmet seç', exact: true }).first()
+  const reachSelection = async (state, label) => {
+    const link = guestSelectionLink(state.page)
+    if (width >= 1024) {
+      await link.waitFor()
+      assert.equal(await link.getAttribute('href'), SELECTION, label + ': the wash home offers the open selection')
+      await link.click()
+    } else {
+      assert.equal(await link.isVisible(), false, label + ': the wash home draws no selection link below lg')
+      await state.page.goto(origin + SELECTION, { waitUntil: 'domcontentloaded' })
+    }
+    await landSelection(state, label + ' selection')
+  }
   // Offers landmarks, read inside <main>: the campaign tab (firsatlar/page.tsx, CampaignList.tsx) and the wash
   // discounts page (firsatlar/indirimler, AllDiscounts.tsx).
   const OFFERS = '/firsatlar'
@@ -481,7 +496,7 @@ const discountColumns = width < 1280 ? 2 : 3
   try {
 
     // ---- OFF: Oto Yıkama closed, Oto Sanayi open (customer, the flags held back first) ----
-    // D1: only /hizmet-sec gates. The wash home loads its list without asking for the flags, and its "Hizmet seç" link
+    // D1: only /hizmet-sec gates. The wash home loads its list without asking for the flags, and its header's home link
     // leads to the open selection whose grid still names Oto Sanayi "Aktif" and Oto Yıkama "Yakında".
     Object.assign(fixture, { flags: FLAGS_OFF, flagDelay: 0 })
     const off = await session(true)
@@ -516,11 +531,7 @@ const discountColumns = width < 1280 ? 2 : 3
     await settle(guest, 'OFF guest')
     await noFlags(guest, guestMarks.flags, 'OFF guest')
     await shot(guest, 'OFF-guest')
-    const guestLink = selectionLink(guest.page)
-    await guestLink.waitFor()
-    assert.equal(await guestLink.getAttribute('href'), SELECTION, 'OFF guest: the wash home offers the open selection')
-    await guestLink.click()
-    await landSelection(guest, 'OFF guest selection')
+    await reachSelection(guest, 'OFF guest')
     const guestGrid = await gridStates(guest, 'OFF guest')
     await openVantage(guest)
     const guestTab = await clickTab(guest, 'OFF guest', WASH_HOME)
@@ -886,6 +897,12 @@ if (require.main === module) {
       await app.prepare()
       const origin = await listen(server)
       browser = await chromium.launch({ channel: 'chrome', args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] })
+{ const newContext = browser.newContext.bind(browser)
+  browser.newContext = async (options) => {
+    const context = await newContext(options)
+    await context.addInitScript(() => { try { localStorage.setItem('th-permission-prompt-seen', '1') } catch { /* about:blank */ } })
+    return context
+  } }
       for (const width of process.env.PROBE_WIDTH ? [Number(process.env.PROBE_WIDTH)] : [390, 820, 1366]) await module.exports(browser, origin, width)
       assert.deepEqual(remote, [], 'no request left the loopback ' + JSON.stringify(remote))
     } finally {

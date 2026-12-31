@@ -320,6 +320,12 @@ if (require.main === module) {
         channel: 'chrome',
         args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'],
       })
+{ const newContext = browser.newContext.bind(browser)
+  browser.newContext = async (options) => {
+    const context = await newContext(options)
+    await context.addInitScript(() => { try { localStorage.setItem('th-permission-prompt-seen', '1') } catch { /* about:blank */ } })
+    return context
+  } }
       for (const width of [390, 1366]) await module.exports(browser, origin, width, state)
     } finally {
       if (browser) await browser.close()

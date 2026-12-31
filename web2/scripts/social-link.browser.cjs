@@ -243,6 +243,12 @@ async function main() {
   await app.prepare()
   const origin = await listen(server)
   const browser = await chromium.launch({ channel: 'chrome', args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] })
+{ const newContext = browser.newContext.bind(browser)
+  browser.newContext = async (options) => {
+    const context = await newContext(options)
+    await context.addInitScript(() => { try { localStorage.setItem('th-permission-prompt-seen', '1') } catch { /* about:blank */ } })
+    return context
+  } }
   try { await run(browser, origin, Number(process.argv[3]), mock) } finally { await browser.close() }
 }
 
