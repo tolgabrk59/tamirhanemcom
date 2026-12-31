@@ -39,11 +39,11 @@ export default function Takvim({ value, min, max, closed, onPick }: {
       </div>
       <div role="group" aria-label="Takvim" className="rounded-2xl border border-slate-400/15 bg-th-bg-alt p-2 shadow-[0_4px_12px_rgba(90,90,90,0.05)]">
         <div className="flex items-center justify-between">
-          <button type="button" aria-label="Önceki ay" disabled={month <= min.slice(0, 7)} onClick={() => move(-1)} className="grid size-11 place-items-center text-[#FFC507] disabled:opacity-30">
+          <button type="button" aria-label="Önceki ay" disabled={month <= min.slice(0, 7)} onClick={() => move(-1)} className="grid size-11 place-items-center text-[#FBC300] disabled:opacity-30">
             <IonChevronForward size={20} className="rotate-180" aria-hidden />
           </button>
           <strong aria-live="polite" className="text-base font-semibold">{utc(first).toLocaleDateString('tr-TR', { month: 'long', year: 'numeric', timeZone: 'UTC' })}</strong>
-          <button type="button" aria-label="Sonraki ay" disabled={month >= max.slice(0, 7)} onClick={() => move(1)} className="grid size-11 place-items-center text-[#FFC507] disabled:opacity-30">
+          <button type="button" aria-label="Sonraki ay" disabled={month >= max.slice(0, 7)} onClick={() => move(1)} className="grid size-11 place-items-center text-[#FBC300] disabled:opacity-30">
             <IonChevronForward size={20} aria-hidden />
           </button>
         </div>
@@ -56,7 +56,7 @@ export default function Takvim({ value, min, max, closed, onPick }: {
             return (
               <button key={day} type="button" disabled={off} aria-pressed={on} aria-label={gunAdi(day)} onClick={() => onPick(day)}
                 className="grid h-11 place-items-center text-sm disabled:text-th-fg-muted disabled:opacity-60">
-                <span className={cn('grid size-8 place-items-center rounded-full', on ? 'bg-[#FFC507] font-semibold text-[#353535]' : day === min && 'font-bold text-amber-800 dark:text-brand-500')}>{i + 1}</span>
+                <span className={cn('grid size-8 place-items-center rounded-full', on ? 'bg-[#FBC300] font-semibold text-[#5A5A5A]' : day === min && 'font-bold text-amber-800 dark:text-brand-500')}>{i + 1}</span>
               </button>
             )
           })}

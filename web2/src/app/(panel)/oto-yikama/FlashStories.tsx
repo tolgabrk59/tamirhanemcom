@@ -102,7 +102,7 @@ export default function FlashStories({rounds,ctx}:Props) {
     }
   }
   return <section className="section-container mb-[22px] lg:mb-10" aria-label="Flaş İndirimler">
-    <h2 className="flex items-center gap-2 text-[17px] lg:text-lg font-display font-bold text-th-fg mb-2.5 lg:mb-3"><MciFlash size={20} className="text-[#FFB800]" aria-hidden/>Flaş İndirimler</h2>
+    <h2 className="flex items-center gap-2 text-[17px] lg:text-lg font-display font-bold text-th-fg mb-2.5 lg:mb-3"><MciFlash size={20} className="text-[#FBC300]" aria-hidden/>Flaş İndirimler</h2>
     <div className={styles.rounds}>
       {split.map(({r,data,cards})=>
         <Fragment key={r.id}>

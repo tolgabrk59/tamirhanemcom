@@ -215,7 +215,7 @@ function Editor({ row, path, busy, close, save }: EditorProps) {
     }))
   }
   const radio = (checked: boolean) => 'min-h-11 lg:min-h-12 rounded-xl border px-4 py-2 text-sm lg:text-base font-semibold lg:px-5 ' +
-    (checked ? 'border-[#FFC507] bg-[#FFF5CC] text-mobile-ink' : 'border-th-border/40')
+    (checked ? 'border-[#FBC300] bg-[#FFF5CC] text-mobile-ink' : 'border-th-border/40')
   return (
     <dialog ref={dialog} aria-labelledby="discount-editor-title"
       className="!mx-0 !mb-0 !mt-auto max-h-[95dvh] w-full max-w-full overflow-hidden rounded-t-3xl bg-white p-0 text-th-fg shadow-xl backdrop:bg-black/50 dark:bg-th-bg md:!m-auto md:max-w-2xl md:rounded-2xl"
@@ -450,7 +450,7 @@ function BusinessDiscounts({ id, revision = 0, onLoading }: ListProps) {
   }
   const create = (className: string) => (
     <button type="button" aria-label="Yeni İndirim Ekle" disabled={busy || editing !== undefined}
-      className={'grid place-items-center rounded-full bg-gradient-to-br from-[#FFD32E] to-[#FFC507] text-mobile-ink ' + className}
+      className={'grid place-items-center rounded-full bg-gradient-to-br from-[#FFD32E] to-[#FBC300] text-mobile-ink ' + className}
       onClick={() => open(null)}>
       <IonAdd aria-hidden className="size-7 lg:hidden" />
       <span className="hidden items-center gap-1.5 text-sm lg:text-base font-bold lg:inline-flex"><IonAdd aria-hidden className="size-4" /> Yeni İndirim Ekle</span>

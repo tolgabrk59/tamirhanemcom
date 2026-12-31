@@ -29,7 +29,7 @@ export const lira = (value: number) => Math.round(value).toLocaleString('tr-TR')
 
 const chip = 'inline-flex items-center gap-1.5 rounded-full bg-white/45 px-2.5 py-1 text-xs lg:text-sm font-bold max-lg:gap-[5px] max-lg:rounded-[10px] max-lg:border max-lg:border-white/70 max-lg:bg-white/50 max-lg:px-[9px]'
 /** Section title of the panel on the phone: the yellow bar before it (ServisPaneli.tsx:146-154 Bolum). From lg nothing changes. */
-export const barTitle = "max-lg:flex max-lg:items-center max-lg:gap-2.5 max-lg:before:h-5 max-lg:before:w-1 max-lg:before:shrink-0 max-lg:before:rounded-full max-lg:before:bg-gradient-to-b max-lg:before:from-[#FFD32E] max-lg:before:to-[#F5A300] max-lg:before:content-['']"
+export const barTitle = "max-lg:flex max-lg:items-center max-lg:gap-2.5 max-lg:before:h-5 max-lg:before:w-1 max-lg:before:shrink-0 max-lg:before:rounded-full max-lg:before:bg-gradient-to-b max-lg:before:from-[#FFD32E] max-lg:before:to-[#FBC300] max-lg:before:content-['']"
 const focus = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500'
 
 /**
@@ -95,7 +95,7 @@ export default function PanelHero({ name, service, now = new Date() }: { name: s
   const closing = todayHours(service, now).split('–')[1]
   return (
     // The bottom space is for the summary strip that lies over it.
-    <section data-panel-hero className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#FFDD55] via-[#FFC507] to-[#F7B500] px-5 pb-20 pt-5 text-mobile-ink max-lg:-mx-4 max-lg:rounded-b-[36px] max-lg:rounded-t-none max-lg:px-[18px] max-lg:pb-24 md:max-lg:-mx-6">
+    <section data-panel-hero className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#FFDD55] via-[#FBC300] to-[#FBC300] px-5 pb-20 pt-5 text-mobile-ink max-lg:-mx-4 max-lg:rounded-b-[36px] max-lg:rounded-t-none max-lg:px-[18px] max-lg:pb-24 md:max-lg:-mx-6">
       <span aria-hidden className="absolute -right-12 -top-16 size-44 rounded-full bg-white/20 max-lg:-right-[70px] max-lg:-top-[110px] max-lg:size-60" />
       <span aria-hidden className="absolute -bottom-[60px] -left-10 size-[150px] rounded-full border-[26px] border-white/15 lg:hidden" />
       <div className="relative flex items-center gap-4 max-lg:gap-[13px]">
@@ -103,7 +103,7 @@ export default function PanelHero({ name, service, now = new Date() }: { name: s
           {logo
             // eslint-disable-next-line @next/next/no-img-element
             ? <img src={logo} alt="" className="size-full object-cover" />
-            : <MciCarWash aria-hidden size={28} className="text-[#FFC507]" />}
+            : <MciCarWash aria-hidden size={28} className="text-[#FBC300]" />}
         </span>
         <div className="min-w-0 flex-1">
           <span className="block text-[11px] font-bold tracking-widest">SERVİS PANELİ</span>

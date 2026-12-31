@@ -36,7 +36,7 @@ function Info({ icon, label, tint, children }: { icon: React.ReactNode; label: s
 }
 
 const action = 'inline-flex min-h-9 max-lg:min-h-11 flex-1 basis-[88px] items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-th-border/10 px-2 text-xs lg:text-[11px] font-semibold transition active:scale-[0.98] disabled:opacity-50'
-const edit = 'relative grid size-8 shrink-0 place-items-center rounded-lg max-lg:bg-[#FFC507]/[0.08] before:absolute before:-inset-1.5 before:content-[""] lg:rounded-full text-th-fg-sub transition hover:bg-brand-500/10 active:scale-95 disabled:opacity-50'
+const edit = 'relative grid size-8 shrink-0 place-items-center rounded-lg max-lg:bg-[#FBC300]/[0.08] before:absolute before:-inset-1.5 before:content-[""] lg:rounded-full text-th-fg-sub transition hover:bg-brand-500/10 active:scale-95 disabled:opacity-50'
 
 // Mobile PastOffers.tsx 989-1565, in its order: header, vehicle, price, info cards, note, actions, details.
 export default function PastOfferCard({ row, userId, given, busy, expanded, onToggle, onRated, onNote, onRebook, onDelete, onEditDate, onEditPayment }: Props) {
@@ -56,7 +56,7 @@ export default function PastOfferCard({ row, userId, given, busy, expanded, onTo
       <div className="relative shrink-0">
         {row.serviceImage
           ? <img src={row.serviceImage} alt="" className="size-[46px] rounded-full border-2 border-slate-400/15 object-cover" />
-          : <div className="grid size-[46px] place-items-center rounded-full bg-gradient-to-br from-[#ffc507]/20 to-[#ffab00]/15 text-lg font-bold text-th-fg">
+          : <div className="grid size-[46px] place-items-center rounded-full bg-gradient-to-br from-[#FBC300]/20 to-[#FBC300]/15 text-lg font-bold text-th-fg">
               {(name.trim()[0] || '?').toUpperCase()}
             </div>}
         <span className="absolute -bottom-0.5 -right-0.5 grid size-5 place-items-center rounded-full bg-th-bg text-emerald-500">
@@ -101,7 +101,7 @@ export default function PastOfferCard({ row, userId, given, busy, expanded, onTo
       <Info tint="max-lg:border-slate-400/10 max-lg:bg-blue-500/[0.15]" icon={<MciCalendarCheck className="size-4 shrink-0 text-blue-500 lg:text-th-fg" />} label="Randevu">{day}</Info>
       {info?.total != null && Number(info.total) > 0 &&
         <Info tint="max-lg:border-slate-400/10 max-lg:bg-emerald-500/[0.15]" icon={<MciCashMultiple className="size-4 shrink-0 text-emerald-500 lg:text-th-fg" />} label="Tutar">{money(info.total)}</Info>}
-      {rating && <Info tint="max-lg:border-slate-400/10 max-lg:bg-[#FFC507]/[0.18]" icon={<MciStar className="size-4 shrink-0 text-[#FF8F00] lg:text-th-fg" />} label="Puan">
+      {rating && <Info tint="max-lg:border-slate-400/10 max-lg:bg-[#FBC300]/[0.18]" icon={<MciStar className="size-4 shrink-0 text-[#FF8F00] lg:text-th-fg" />} label="Puan">
         <span>{rating}</span>
         {rated && <span className="mt-0.5 flex w-fit items-center gap-0.5 rounded-md bg-emerald-500/15 px-1 text-[10px] font-semibold text-emerald-700 lg:text-emerald-500 dark:text-emerald-400">
           <MciCheckCircle className="size-2.5" />Değerlendirildi
@@ -122,7 +122,7 @@ export default function PastOfferCard({ row, userId, given, busy, expanded, onTo
       <button type="button" className={action + ' bg-th-overlay/5 text-th-fg max-lg:border-transparent max-lg:bg-[#DBEAFE]/60 max-lg:text-blue-700 dark:max-lg:bg-blue-500/15 dark:max-lg:text-blue-300'} disabled={busy} onClick={onNote}>
         {row.pastnote ? <MciNoteEditOutline className="size-[18px] lg:size-4" /> : <MciNotePlusOutline className="size-[18px] lg:size-4" />}{row.pastnote ? 'Düzenle' : 'Not Ekle'}
       </button>
-      <button type="button" className={action + ' bg-[#FFC507] text-[#353535]'} disabled={busy} onClick={onRebook}>
+      <button type="button" className={action + ' bg-[#FBC300] text-[#5A5A5A]'} disabled={busy} onClick={onRebook}>
         <MciCalendarRefresh className="size-[18px] lg:size-4" />Yeniden Al
       </button>
     </div>

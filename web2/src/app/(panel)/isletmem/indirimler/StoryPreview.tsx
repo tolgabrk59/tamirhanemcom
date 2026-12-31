@@ -34,11 +34,11 @@ export default function StoryPreview({ text, description, rows, title, bg, overl
     <div className="relative mx-auto aspect-[9/16] w-full max-w-[240px] overflow-hidden rounded-xl bg-[#3A3F47]">
       {bg && storyBackground(bg) && <Image alt="" fill sizes="240px" unoptimized src={storyBackground(bg)!} className="object-cover" />}
       <div className="absolute inset-0" style={{ background: cover }} />
-      <div aria-hidden className="absolute inset-y-4 left-2.5 w-1 rounded bg-[#FFC507]" />
+      <div aria-hidden className="absolute inset-y-4 left-2.5 w-1 rounded bg-[#FBC300]" />
       <div className="absolute inset-0 flex flex-col gap-2 py-3 pl-6 pr-3">
         <span className="-mr-3 shrink-0 self-end rounded-l-xl border-2 border-r-0 border-white bg-green-700 px-2.5 py-1 text-xs font-extrabold text-white">İNDİRİM {text.discount}</span>
         <div className="flex min-h-0 flex-1 flex-col justify-center gap-1.5 overflow-hidden">
-          <span className="self-start rounded bg-[#FFC507] px-1.5 py-0.5 text-[10px] font-extrabold leading-[14px] text-[#1a1a1a]">{text.badge}</span>
+          <span className="self-start rounded bg-[#FBC300] px-1.5 py-0.5 text-[10px] font-extrabold leading-[14px] text-[#5A5A5A]">{text.badge}</span>
           <div className={'line-clamp-3 shrink-0 break-words font-display font-extrabold ' + (title.length > 20 ? 'text-lg leading-[22px]' : 'text-2xl leading-7')} style={{ color: titleColor, textShadow: shadow }}>{title || 'İndirim Başlığı'}</div>
           {/* Not <p>: the owner panel's own size for p would win. */}
           {description && <div className="line-clamp-3 shrink-0 break-words text-xs font-semibold leading-4" style={{ color: textColor, textShadow: shadow }}>{description}</div>}
@@ -48,12 +48,12 @@ export default function StoryPreview({ text, description, rows, title, bg, overl
           <div className="shrink-0 space-y-1.5">
             <div className="flex flex-wrap gap-1">
               {rows.slice(0, 3).map(r => (
-                <span key={r.name} className="rounded-full bg-[#FFC507] px-2 py-0.5 text-[10px] font-bold text-[#1a1a1a]">{r.name}</span>
+                <span key={r.name} className="rounded-full bg-[#FBC300] px-2 py-0.5 text-[10px] font-bold text-[#5A5A5A]">{r.name}</span>
               ))}
               {rows.length > 3 && <span className="rounded-full bg-black/85 px-2 py-0.5 text-[10px] font-semibold text-white">+{rows.length - 3}</span>}
             </div>
-            <div className="rounded-xl border border-[#FFC507] bg-black/85 px-2.5 py-1.5 text-white">
-              <span className="block text-[9px] font-extrabold tracking-widest text-[#FFC507]">{text.priceLabel}</span>
+            <div className="rounded-xl border border-[#FBC300] bg-black/85 px-2.5 py-1.5 text-white">
+              <span className="block text-[9px] font-extrabold tracking-widest text-[#FBC300]">{text.priceLabel}</span>
               <span className="flex flex-wrap items-baseline gap-x-1.5 text-[10px]">
                 <s className="whitespace-nowrap">{formatMoney(total)}</s>
                 <strong className="whitespace-nowrap text-sm">{formatMoney(discounted)}</strong>

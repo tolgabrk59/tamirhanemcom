@@ -52,8 +52,7 @@ export function washPrice(service: WashService) {
   return startingPrice(service.car_wash_pricing as Parameters<typeof startingPrice>[0])
 }
 
-// Below lg the text on yellow is #4A4A4A: the app's #5A5A5A is 4.35:1 on #FFC507.
-const yellow = 'flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[#FFC507] px-2 text-center text-sm font-bold text-slate-900 hover:brightness-95 max-lg:bg-gradient-to-br max-lg:from-[#FFD32E] max-lg:to-[#FFC507] max-lg:text-[#4A4A4A]'
+const yellow = 'flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-[#FBC300] px-2 text-center text-sm font-bold text-mobile-text hover:brightness-95 max-lg:bg-gradient-to-br max-lg:from-[#FFD32E] max-lg:to-[#FBC300] max-lg:text-[#5A5A5A]'
 
 /** Below lg: the borderless white card of the mobile lists (nearbyservices.tsx vs.kart, TopRated.tsx st.kart). */
 export const phoneCard = 'max-lg:border-0 max-lg:bg-white max-lg:shadow-[0_8px_18px_rgba(90,90,90,0.12)] dark:max-lg:border dark:max-lg:bg-th-bg'
@@ -78,7 +77,7 @@ export function WashBooking({ service, href, className = '', arrow }: { service:
 export function WashPhoto({ service, sizes, iconSize = 52 }: { service: WashService; sizes: string; iconSize?: number }) {
   return service.pic
     ? <Image src={service.pic} alt="" fill sizes={sizes} className="object-cover"/>
-    : <span className="absolute inset-0 grid place-items-center bg-gradient-to-br from-[#FFE27A] to-[#FFC507]"><MciCarWash size={iconSize} className="text-[#5A5A5A]/30" aria-hidden/></span>
+    : <span className="absolute inset-0 grid place-items-center bg-gradient-to-br from-[#FFE27A] to-[#FBC300]"><MciCarWash size={iconSize} className="text-[#5A5A5A]/30" aria-hidden/></span>
 }
 
 export const SampleBadge = ({ className = '', full }: { className?: string; full?: boolean }) => <span className={'inline-flex w-fit items-center gap-1 rounded-full border border-th-border/20 bg-th-bg px-2 py-0.5 text-[10px] font-semibold text-th-fg-sub max-lg:border-[#8A6A00]/35 max-lg:bg-[#FFF8E1] max-lg:px-[7px] max-lg:py-[3px] max-lg:text-[#8A6A00] ' + className}><MciInformationOutline size={11} className="lg:hidden" aria-hidden/>Örnek{full && <span className="lg:hidden">&nbsp;İşletme</span>}</span>
@@ -125,7 +124,7 @@ function ListCard({ service, bookingTip, washKey, favorite }: Props) {
     <div className="flex flex-1 flex-col gap-1.5 p-3 text-xs text-th-fg-sub max-lg:items-center max-lg:p-0 max-lg:text-center">
       {service.ornek_isletme && <SampleBadge full={lean} className="max-lg:-order-1"/>}
       <h2 className="line-clamp-2 text-sm font-bold text-th-fg max-lg:-order-2 max-lg:line-clamp-1 max-lg:tracking-tight"><Link href={links.detail}>{service.name}</Link></h2>
-      <p className="flex items-center gap-1 max-lg:flex-wrap max-lg:justify-center max-lg:text-[10px] max-lg:font-medium"><IonStar size={14} className="shrink-0 text-amber-500 max-lg:text-[#FFB800]" aria-hidden/>
+      <p className="flex items-center gap-1 max-lg:flex-wrap max-lg:justify-center max-lg:text-[10px] max-lg:font-medium"><IonStar size={14} className="shrink-0 text-amber-500 max-lg:text-[#FBC300]" aria-hidden/>
         <strong className="text-th-fg max-lg:text-xs max-lg:font-semibold">{zero ? <><span className="max-lg:hidden">{rating}</span><span className="lg:hidden">0,0</span></> : rating}</strong>{rating !== 'Yeni' ? <span>({service.rating_count})</span> : zero && <span className="lg:hidden">(0)</span>}
         {distance && <span className="ml-1 inline-flex items-center gap-1 whitespace-nowrap min-[380px]:ml-2.5 text-xs font-semibold text-th-fg lg:hidden"><IonLocation size={14} className="shrink-0 text-[#00BCD4]" aria-hidden/>{distance}</span>}</p>
       {place && <p className="flex min-w-0 items-center gap-1 max-lg:-order-1 max-lg:mb-1 max-lg:text-[11px] max-lg:font-medium max-lg:leading-[15px]"><IonLocation size={14} className="shrink-0 max-lg:hidden" aria-hidden/><span className="max-lg:line-clamp-2 lg:truncate">{place}</span></p>}
@@ -133,7 +132,7 @@ function ListCard({ service, bookingTip, washKey, favorite }: Props) {
       {!service.ornek_isletme && <span className={'inline-flex w-fit items-center gap-[3px] rounded-md px-1.5 py-0.5 text-[11px] font-semibold max-lg:rounded-full max-lg:border max-lg:px-[7px] max-lg:py-[3px] max-lg:text-[10px] max-lg:font-bold max-lg:leading-3 ' + (service.is_insured ? 'bg-emerald-600/10 text-emerald-700 dark:text-emerald-400 max-lg:border-emerald-500/30' : 'bg-th-overlay/5 max-lg:border-amber-500/35 max-lg:bg-amber-400/10 max-lg:text-amber-700 dark:max-lg:text-amber-400')}><Insurance size={10} className="lg:hidden" aria-hidden/>{service.is_insured ? 'Sigortalı' : 'Sigortasız'}</span>}
       <p className={'mt-auto pt-1 font-bold text-emerald-700 dark:text-emerald-400' + (lean ? ' max-lg:hidden' : '')}>{price != null ? <><span className="block text-[10px] font-semibold text-th-fg-sub">Başlangıç</span><span className="text-sm">{formatMoney(price)}</span></> : 'Fiyat serviste belirlenir'}</p>
       <div className={'grid gap-2 pt-1 max-lg:w-full xl:grid-cols-2' + (lean ? ' max-lg:mt-auto' : '')}>
-        <Link href={links.detail} className="flex min-h-11 items-center justify-center rounded-xl border border-th-border/20 px-2 text-center text-sm font-semibold text-th-fg max-lg:gap-1 max-lg:border-0 max-lg:bg-gradient-to-br max-lg:from-[#FFD32E] max-lg:to-[#FFC507] max-lg:text-[13px] max-lg:font-bold max-lg:text-[#4A4A4A]">Detayları Gör<IonChevronForward size={16} className="shrink-0 lg:hidden" aria-hidden/></Link>
+        <Link href={links.detail} className="flex min-h-11 items-center justify-center rounded-xl border border-th-border/20 px-2 text-center text-sm font-semibold text-th-fg max-lg:gap-1 max-lg:border-0 max-lg:bg-gradient-to-br max-lg:from-[#FFD32E] max-lg:to-[#FBC300] max-lg:text-[13px] max-lg:font-bold max-lg:text-[#5A5A5A]">Detayları Gör<IonChevronForward size={16} className="shrink-0 lg:hidden" aria-hidden/></Link>
         <WashBooking service={service} href={links.booking} className={(lean ? 'max-lg:hidden ' : '') + 'max-lg:border-[1.5px] max-lg:border-mobile-brand max-lg:!bg-none max-lg:!bg-transparent max-lg:text-[13px] max-lg:!text-th-fg max-lg:disabled:border-0 max-lg:disabled:!bg-th-overlay/5 max-lg:disabled:!text-th-fg-sub'}/>
       </div>
     </div>
@@ -168,9 +167,9 @@ function NearCard({ service, bookingTip, washKey, favorite, index, sortBy }: Pro
     <div className="relative h-44 lg:h-40">
       <Link href={links.detail} tabIndex={-1} aria-hidden className="absolute inset-0"><WashPhoto service={service} sizes="(max-width: 767px) 100vw, 50vw"/>
         <span className={coverShade}/></Link>
-      {rank && RankIcon && <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-[#FFC507] px-3 py-1 text-xs font-extrabold text-slate-900 max-lg:bg-gradient-to-br max-lg:from-[#FFD32E] max-lg:to-[#FFC507] max-lg:px-2.5 max-lg:text-[11px] max-lg:tracking-wide max-lg:text-[#4A4A4A]"><RankIcon size={12} className="lg:hidden" aria-hidden/>{rank}</span>}
+      {rank && RankIcon && <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-[#FBC300] px-3 py-1 text-xs font-extrabold text-mobile-text max-lg:bg-gradient-to-br max-lg:from-[#FFD32E] max-lg:to-[#FBC300] max-lg:px-2.5 max-lg:text-[11px] max-lg:tracking-wide max-lg:text-[#5A5A5A]"><RankIcon size={12} className="lg:hidden" aria-hidden/>{rank}</span>}
       <span className={'absolute right-3 top-3 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold max-lg:border max-lg:border-white/30 max-lg:font-extrabold ' + (closed ? 'bg-red-600 text-white' : 'bg-white text-slate-800 max-lg:bg-black/45 max-lg:text-white')}>
-        {closed || (rated ? <><MciStar size={13} className="text-amber-500 max-lg:text-[#FFC507]" aria-hidden/>{rating} ({service.rating_count})</> : <><MciStarFourPoints size={12} className="text-[#FFC507] lg:hidden" aria-hidden/>Yeni</>)}</span>
+        {closed || (rated ? <><MciStar size={13} className="text-amber-500 max-lg:text-[#FBC300]" aria-hidden/>{rating} ({service.rating_count})</> : <><MciStarFourPoints size={12} className="text-[#FBC300] lg:hidden" aria-hidden/>Yeni</>)}</span>
       <div className="pointer-events-none absolute inset-x-3 bottom-3 text-white max-lg:inset-x-3.5 max-lg:flex max-lg:items-end max-lg:gap-2.5">
         <div className="min-w-0 flex-1 space-y-1 max-lg:space-y-0.5">
           {service.ornek_isletme && <SampleBadge/>}

@@ -110,7 +110,7 @@ export default function HomeSlides({ slides, fallback }: { slides: unknown; fall
             {shown.slice(0, positions).map((slide, i) => (
               <button key={slide.id} type="button" aria-label={i + 1 + '. kampanya'} aria-current={current === i ? 'true' : undefined} onClick={() => { again(n => n + 1); show(scroller.current, i, columns) }}
                 className="grid h-6 min-w-6 place-items-center px-0.5">
-                <span aria-hidden className={current === i ? 'h-1.5 w-4 rounded-full bg-[#FFC507]' : 'size-1.5 rounded-full bg-th-fg-muted/40'} />
+                <span aria-hidden className={current === i ? 'h-1.5 w-4 rounded-full bg-[#FBC300]' : 'size-1.5 rounded-full bg-th-fg-muted/40'} />
               </button>
             ))}
           </div>

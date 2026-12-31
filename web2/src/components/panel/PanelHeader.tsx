@@ -70,7 +70,7 @@ export default function PanelHeader() {
   return (
     <header data-panel-header>
       {/* The ground: 56px, 88px under a titled row. The strip under a fixed box of a page (z-30) stays below it. */}
-      <div aria-hidden className={cn('fixed top-0 inset-x-0 z-40 h-14 lg:left-20', washHome ? 'bg-mobile-brand' : 'bg-gradient-to-b from-[#FFD32E] to-[#FFC507]', !washHome && shadow, TITLED_BAR)} />
+      <div aria-hidden className={cn('fixed top-0 inset-x-0 z-40 h-14 lg:left-20', washHome ? 'bg-mobile-brand' : 'bg-gradient-to-b from-[#FFE680] to-[#FFD32E]', !washHome && shadow, TITLED_BAR)} />
       {/* Left: the brand, or Geri on a sub page. Under a titled row the row draws Geri itself. */}
       <div className={cn(LAYER, 'left-0 h-14 pl-3 lg:left-20', TITLED_HIDDEN)}>
         {!tabRoot ? (

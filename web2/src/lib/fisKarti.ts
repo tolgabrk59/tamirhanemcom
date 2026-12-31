@@ -54,7 +54,7 @@ export const odemeEtiketleri = (a: { status: string; paymentMethod?: string | nu
 
 /** 246-250: the colour of the date block by type. */
 export const TARIH_RENK: Record<Tur, [string, string]> = {
-  tamam: ['#FFE680', '#FFC507'],
+  tamam: ['#FFE680', '#FFD32E'],
   iptal: ['#FFE6E6', '#FFC9C9'],
   gelmedi: ['#FFEEDC', '#FFD2A8'],
 }
@@ -87,7 +87,7 @@ export const durumEtiketi = (status: string, owner: boolean) => DURUM_ETIKET[sta
  *  status -> the colour of its STATUS_CONFIG entry (carwashStatus.ts 60-174; COLORS 12-36: primary #FFC507, info #3B82F6, success #10B981,
  *  warning #F59E0B). A status mobile does not know takes its fallback entry, STATUS_CONFIG['Tamamlandı'] (#6366F1). */
 const DURUM_RENK: Record<string, string> = {
-  Beklemede: '#FFC507',
+  Beklemede: '#FBC300',
   'Tarih Belirlendi': '#3B82F6',
   Onaylandı: '#10B981',
   Tamamlandı: '#12A150',
@@ -109,7 +109,7 @@ export const durumRengi = (status: string) => DURUM_RENK[status] || DURUM_RENK_Y
  *  of each status is kept, darker on the white card and lighter on the dark one (#0a0a12); the mobile colour itself reads 1.5-4.0:1 on the
  *  light tint. Measured at 4.5:1 or more for every pair in scripts/step3-visual.test.cjs. Keyed by the colour durumRengi returns. */
 export const DURUM_YAZI: Record<string, [string, string]> = {
-  '#FFC507': ['text-[#7A5200]', 'dark:text-[#FFD34D]'],
+  '#FBC300': ['text-[#7A5200]', 'dark:text-[#FFD34D]'],
   '#3B82F6': ['text-[#1849A9]', 'dark:text-[#84ADFF]'],
   '#10B981': ['text-[#047857]', 'dark:text-[#6EE7C7]'],
   '#12A150': ['text-[#0B5E30]', 'dark:text-[#75E0A7]'],
@@ -135,8 +135,7 @@ export const kisaAdres = (adres?: string | null) => {
   return [mah, ilce].filter(Boolean).join(', ') || parcalar.slice(-2).join(', ')
 }
 
-/** The text of the date block (587-590: GR.metin #5A5A5A), one step darker: #5A5A5A reads 4.35:1 on the yellow end (#FFC507), this 5.59:1. */
-export const TARIH_YAZI = '#4A4A4A'
+export const TARIH_YAZI = '#5A5A5A'
 
 export type HizmetIkonu = 'koltuk' | 'cila' | 'motor' | 'jant' | 'su'
 /** 68-75: the chip icon by the service name. */

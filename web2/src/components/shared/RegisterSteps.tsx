@@ -181,7 +181,7 @@ export function PostRegisterVehicle({ jwt, onSaved }: { jwt: string; onSaved: ()
         </p>
       )}
       <div className="relative">
-        <MciCar aria-hidden size={20} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#FFC507] lg:hidden" />
+        <MciCar aria-hidden size={20} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#FBC300] lg:hidden" />
         <select id="arac-marka" value={form.make} onChange={e => set({ make: e.target.value, model: '' })} className={select}>
         <option value="">Marka Seçiniz</option>
         {brands.map(b => <option key={b} value={b}>{b}</option>)}
@@ -190,7 +190,7 @@ export function PostRegisterVehicle({ jwt, onSaved }: { jwt: string; onSaved: ()
       </div>
       <label htmlFor="arac-model" className={label}>Model *</label>
       <div className="relative">
-        <MciCarSide aria-hidden size={20} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#FFC507] lg:hidden" />
+        <MciCarSide aria-hidden size={20} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#FBC300] lg:hidden" />
         <select id="arac-model" value={form.model} onChange={e => set({ model: e.target.value })} disabled={!form.make || loadingModels} className={select}>
         <option value="">{loadingModels ? 'Yükleniyor...' : 'Model Seçiniz'}</option>
         {models.map(m => <option key={m} value={m}>{m}</option>)}
@@ -199,7 +199,7 @@ export function PostRegisterVehicle({ jwt, onSaved }: { jwt: string; onSaved: ()
       </div>
       <label htmlFor="arac-yil" className={label}>Yıl *</label>
       <div className="relative">
-        <MciCalendar aria-hidden size={20} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#FFC507] lg:hidden" />
+        <MciCalendar aria-hidden size={20} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#FBC300] lg:hidden" />
         <select id="arac-yil" value={form.year} onChange={e => set({ year: e.target.value })} className={select}>
         <option value="">Yıl Seçiniz</option>
         {YEARS.map(y => <option key={y} value={y}>{y}</option>)}
@@ -238,7 +238,7 @@ export function PostRegisterVehicle({ jwt, onSaved }: { jwt: string; onSaved: ()
           <span className="text-xs text-red-700 dark:text-red-400 max-lg:text-[13px] max-lg:font-medium">{error}</span>
         </div>
       )}
-      <button type="submit" disabled={submitting} className="w-full btn-gold py-2.5 text-sm rounded-xl disabled:opacity-60 disabled:cursor-not-allowed max-lg:mx-auto max-lg:flex max-lg:min-h-11 max-lg:w-auto max-lg:min-w-[180px] max-lg:!text-[#353535] max-lg:rounded-3xl max-lg:px-7 max-lg:text-[15.5px] max-lg:font-extrabold">
+      <button type="submit" disabled={submitting} className="w-full btn-gold py-2.5 text-sm rounded-xl disabled:opacity-60 disabled:cursor-not-allowed max-lg:mx-auto max-lg:flex max-lg:min-h-11 max-lg:w-auto max-lg:min-w-[180px] max-lg:!text-[#5A5A5A] max-lg:rounded-3xl max-lg:px-7 max-lg:text-[15.5px] max-lg:font-extrabold">
         {submitting
           ? <span className="flex items-center justify-center gap-2"><Loader2 className="w-4 h-4 animate-spin" />Kaydediliyor...</span>
           : 'Kaydet ve Bitir'}

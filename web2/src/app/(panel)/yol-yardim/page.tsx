@@ -17,7 +17,7 @@ export default function YolYardimPage() {
         <div className="mx-auto mb-4 grid size-16 place-items-center rounded-[20px] bg-[#EF4444]/10 text-[#EF4444]">
           <MciTowTruck aria-hidden size={32} />
         </div>
-        <p className="mb-4 inline-flex items-center gap-1.5 rounded-full bg-[#FFC507]/10 px-3 py-1 text-xs font-bold tracking-wide text-th-fg">
+        <p className="mb-4 inline-flex items-center gap-1.5 rounded-full bg-[#FBC300]/10 px-3 py-1 text-xs font-bold tracking-wide text-th-fg">
           <MciClockOutline aria-hidden size={12} />
           Yakında Aktif
         </p>

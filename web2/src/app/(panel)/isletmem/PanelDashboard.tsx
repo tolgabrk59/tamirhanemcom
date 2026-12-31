@@ -130,7 +130,7 @@ export default function PanelDashboard({ session, refresh, visitsState, visitsFa
             <Link href="/isletmem/kazanc" className={more}>Detay</Link>
           </div>
           {/* Not read yet: a dash. Read and failed: 0, as on mobile; no notice. */}
-          <Link href="/isletmem/kazanc" className={cn(focus, 'relative block space-y-4 overflow-hidden rounded-2xl bg-gradient-to-br from-[#FFDD55] via-[#FFC507] to-[#F5A300] p-5 text-mobile-ink max-lg:rounded-[26px] max-lg:shadow-[0_14px_18px_rgba(245,163,0,0.25)]')}>
+          <Link href="/isletmem/kazanc" className={cn(focus, 'relative block space-y-4 overflow-hidden rounded-2xl bg-gradient-to-br from-[#FFDD55] via-[#FBC300] to-[#FBC300] p-5 text-mobile-ink max-lg:rounded-[26px] max-lg:shadow-[0_14px_18px_rgba(245,163,0,0.25)]')}>
             <span className="relative flex items-start justify-between gap-3">
               <span className="min-w-0">
                 <span className="block text-sm lg:text-base font-semibold max-lg:text-xs max-lg:font-bold">Aktarım bekleyen</span>
@@ -218,7 +218,7 @@ function Satisfaction({ ratings, failed, service, reviews }: { ratings: Rating[]
                 <div key={d.n} className="flex items-center gap-2 text-xs lg:text-sm max-lg:text-[11px]">
                   <span className="w-3 max-lg:w-2.5 max-lg:font-bold max-lg:leading-4 max-lg:text-th-fg-sub">{d.n}</span>
                   <span className="h-2 flex-1 overflow-hidden rounded-full bg-th-border/20 max-lg:h-1.5">
-                    <span className="block h-2 rounded-full bg-gradient-to-r from-[#FFD32E] to-[#F5A300]" style={{ width: Math.round(d.ratio * 100) + '%' }} />
+                    <span className="block h-2 rounded-full bg-gradient-to-r from-[#FFD32E] to-[#FBC300]" style={{ width: Math.round(d.ratio * 100) + '%' }} />
                   </span>
                 </div>
               ))}

@@ -36,7 +36,7 @@ const labelCls = 'block !text-xs lg:!text-sm !font-semibold text-th-fg-sub mb-1.
 const cardCls = 'rounded-[18px] border border-[rgba(200,210,220,0.3)] bg-[rgba(245,247,250,0.95)] p-4 lg:p-5 shadow-[0_8px_18px_rgba(100,116,139,0.08)] dark:border-th-border/20 dark:bg-th-overlay/[0.04]'
 /** Mobile EditProfile.tsx: gender-female, gender-male, account-question. */
 const GENDER_ICONS: Record<string, typeof MciLock> = { Kadın: MciGenderFemale, Erkek: MciGenderMale }
-const primaryCls = 'flex min-h-12 w-full items-center justify-center gap-2 rounded-[14px] bg-gradient-to-b from-[#FFD32E] to-[#FFC507] px-4 py-3 text-[15px] lg:text-base font-extrabold text-mobile-ink transition hover:brightness-95 disabled:opacity-50'
+const primaryCls = 'flex min-h-12 w-full items-center justify-center gap-2 rounded-[14px] bg-gradient-to-b from-[#FFD32E] to-[#FBC300] px-4 py-3 text-[15px] lg:text-base font-extrabold text-mobile-ink transition hover:brightness-95 disabled:opacity-50'
 
 type VerifyType = 'phone' | 'email'
 type VerifyTarget = { type: VerifyType; value: string } | null
@@ -552,7 +552,7 @@ function ProfileEditor({ session }: { session: Session }) {
       {/* The windows stay outside the animated box: its kept opacity makes a stacking context under the panel bars. */}
       <AccountPage title="Profili Düzenle" subtitle="Kişisel bilgilerinizi güncelleyin" className="animate-fade-in">
         <div className="grid gap-3 lg:grid-cols-[300px_minmax(0,1fr)] lg:items-start lg:gap-6">
-          <section className="rounded-[18px] border border-[rgba(255,213,102,0.35)] bg-[rgba(255,244,214,0.9)] p-4 shadow-[0_8px_20px_rgba(255,197,7,0.12)] dark:border-brand-500/20 dark:bg-brand-500/10">
+          <section className="rounded-[18px] border border-[rgba(255,213,102,0.35)] bg-[rgba(255,244,214,0.9)] p-4 shadow-[0_8px_20px_rgba(251,195,0,0.12)] dark:border-brand-500/20 dark:bg-brand-500/10">
             <h2 className="mb-3 !text-sm lg:!text-base !font-bold !text-amber-700 dark:!text-amber-400">Profil Fotoğrafı</h2>
             <div className="flex flex-col items-center gap-2 text-center">
               <button type="button" aria-label="Profil fotoğrafını değiştir" onClick={() => setOpen('photo')} className="relative size-12 rounded-full lg:size-24">
@@ -621,7 +621,7 @@ function ProfileEditor({ session }: { session: Session }) {
                   <div className="lg:col-span-2">
                     <label htmlFor="pf-adres" className={labelCls}>Adres</label>
                     <button type="button" onClick={() => setOpen('map')} className="mb-2 inline-flex min-h-11 lg:min-h-12 items-center gap-1.5 rounded-xl border border-brand-500/30 bg-brand-500/15 px-3 text-xs lg:text-sm font-semibold text-th-fg">
-                      <MciMapMarker aria-hidden className="size-3.5 text-[#FFC507] lg:size-4 lg:text-th-fg" />
+                      <MciMapMarker aria-hidden className="size-3.5 text-[#FBC300] lg:size-4 lg:text-th-fg" />
                       Haritadan Seç
                     </button>
                     <textarea id="pf-adres" autoComplete="street-address" value={form.adress} onChange={e => setForm(p => ({ ...p, adress: e.target.value }))} placeholder="Adresiniz" rows={3} className={cn(inputCls, 'resize-none')} />
@@ -638,7 +638,7 @@ function ProfileEditor({ session }: { session: Session }) {
                     return (
                     <label key={gender} className={cn(
                       'flex min-h-12 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-2 text-center !text-[13px] lg:!text-sm focus-within:ring-2 focus-within:ring-th-fg',
-                      form.gender === gender ? 'border-transparent bg-gradient-to-b from-[#FFD32E] to-[#FFC507] !font-bold !text-mobile-ink' : 'border-black/[0.06] bg-black/[0.03] !font-semibold dark:border-th-border/20 dark:bg-th-overlay/[0.05]',
+                      form.gender === gender ? 'border-transparent bg-gradient-to-b from-[#FFD32E] to-[#FBC300] !font-bold !text-mobile-ink' : 'border-black/[0.06] bg-black/[0.03] !font-semibold dark:border-th-border/20 dark:bg-th-overlay/[0.05]',
                     )}>
                       <input type="radio" name="gender" value={gender} checked={form.gender === gender} onChange={() => setForm(p => ({ ...p, gender }))} className="sr-only" />
                       <Icon aria-hidden className="size-[18px] shrink-0" />

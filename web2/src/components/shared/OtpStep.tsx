@@ -36,7 +36,7 @@ export default function OtpStep({
 
   return (
     <div className="space-y-4">
-      <MciShieldCheck aria-hidden size={48} className="mx-auto text-[#FFC107] lg:hidden" />
+      <MciShieldCheck aria-hidden size={48} className="mx-auto text-[#FBC300] lg:hidden" />
       <p className="text-sm font-semibold text-th-fg max-lg:!mt-2 max-lg:text-center max-lg:text-xl max-lg:font-extrabold">Telefon Doğrulama</p>
       <p className="text-sm text-th-fg-sub max-lg:!mt-2 max-lg:text-center">
         {sending || !sent ? 'Doğrulama kodu gönderiliyor...' : (
@@ -49,7 +49,7 @@ export default function OtpStep({
         {[0, 1, 2, 3, 4, 5].map(i => (
           <span key={i} className={cn('flex items-center justify-center rounded-[14px] border-[1.5px] text-2xl font-bold text-th-fg',
             error ? 'border-red-500 bg-red-50 dark:bg-red-500/10'
-              : sent && !sending && code.length === i ? 'border-2 border-[#FFC107] bg-white dark:bg-th-overlay/5'
+              : sent && !sending && code.length === i ? 'border-2 border-[#FBC300] bg-white dark:bg-th-overlay/5'
                 : code.length > i ? 'border-[#FFD666] bg-[#FFFBEB] dark:bg-brand-500/10'
                   : 'border-gray-200 bg-gray-50 dark:border-th-border/15 dark:bg-th-overlay/5')}>{code[i]}</span>
         ))}
@@ -63,7 +63,7 @@ export default function OtpStep({
           e.preventDefault()
           if (!confirmOff) onConfirm()
         }}
-        className="w-full px-4 py-3 bg-th-overlay/5 border border-th-border/15 rounded-xl text-center text-xl tracking-[0.5em] text-th-fg focus:outline-none focus:border-brand-500/40 transition-all max-lg:absolute max-lg:inset-0 max-lg:border-0 max-lg:bg-transparent max-lg:p-0 max-lg:text-transparent max-lg:caret-transparent max-lg:focus-visible:ring-2 max-lg:focus-visible:ring-[#FFC107]/60 max-lg:focus-visible:ring-offset-2"
+        className="w-full px-4 py-3 bg-th-overlay/5 border border-th-border/15 rounded-xl text-center text-xl tracking-[0.5em] text-th-fg focus:outline-none focus:border-brand-500/40 transition-all max-lg:absolute max-lg:inset-0 max-lg:border-0 max-lg:bg-transparent max-lg:p-0 max-lg:text-transparent max-lg:caret-transparent max-lg:focus-visible:ring-2 max-lg:focus-visible:ring-[#FBC300]/60 max-lg:focus-visible:ring-offset-2"
       />
       </div>
       {error && <p role="alert" className="text-xs text-red-600 dark:text-red-400 max-lg:flex max-lg:items-center max-lg:gap-1.5 max-lg:rounded-[10px] max-lg:bg-red-50 max-lg:px-3 max-lg:py-2 max-lg:text-[13px] max-lg:text-red-700 dark:max-lg:bg-red-500/10"><IonAlertCircle aria-hidden size={15} className="shrink-0 lg:hidden" />{error}</p>}
@@ -72,7 +72,7 @@ export default function OtpStep({
         {clock.expired ? 'Süre doldu' : clock.text}
       </p>
       <button type="button" onClick={onConfirm} disabled={confirmOff}
-        className="w-full btn-gold py-2.5 text-sm rounded-xl disabled:opacity-60 disabled:cursor-not-allowed max-lg:h-[54px] max-lg:gap-2 max-lg:!text-[#353535] max-lg:rounded-2xl max-lg:text-base max-lg:font-extrabold">
+        className="w-full btn-gold py-2.5 text-sm rounded-xl disabled:opacity-60 disabled:cursor-not-allowed max-lg:h-[54px] max-lg:gap-2 max-lg:!text-[#5A5A5A] max-lg:rounded-2xl max-lg:text-base max-lg:font-extrabold">
         {!verifying && <IonCheckmarkCircle aria-hidden size={20} className="lg:hidden" />}
         {verifying ? 'Doğrulanıyor...' : confirmLabel}
       </button>

@@ -14,7 +14,7 @@ export default function Reviews() {
   // Mobile: without the business record only this card is missing.
   const card = service && (
     <section aria-label="Servis" className={cn(panel, 'flex items-center gap-4 space-y-0 lg:p-5')}>
-      <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full border-[3px] border-[#FFC507] bg-mobile-icon text-mobile-text">
+      <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full border-[3px] border-[#FBC300] bg-mobile-icon text-mobile-text">
         {photo
           // eslint-disable-next-line @next/next/no-img-element
           ? <img src={photo} alt="" className="size-full object-cover" />

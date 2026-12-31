@@ -25,7 +25,7 @@ const introIcons: Record<IntroMode | 'all', LucideIcon> = { car_wash: MciCarWash
 // Phone colours of the roadmap (Onboarding.tsx:93-99): the circle in the app's colour, the words and badges a shade that reads (4.5:1).
 const introTones: Record<IntroMode | 'all', { circle: string; name: string; badge: string }> = {
   car_wash: { circle: 'max-lg:border-[#0EA5E9]/25 max-lg:bg-[#0EA5E9]/10 max-lg:text-[#0EA5E9]', name: 'max-lg:text-sky-700 dark:max-lg:text-sky-400', badge: 'max-lg:bg-sky-700' },
-  industrial: { circle: 'max-lg:border-[#FBC100]/25 max-lg:bg-[#FBC100]/10 max-lg:text-[#FBC100]', name: 'max-lg:text-amber-700 dark:max-lg:text-amber-400', badge: 'max-lg:bg-amber-700' },
+  industrial: { circle: 'max-lg:border-[#FBC300]/25 max-lg:bg-[#FBC300]/10 max-lg:text-[#FBC300]', name: 'max-lg:text-amber-700 dark:max-lg:text-amber-400', badge: 'max-lg:bg-amber-700' },
   roadside: { circle: 'max-lg:border-[#EF5350]/25 max-lg:bg-[#EF5350]/10 max-lg:text-[#EF5350]', name: 'max-lg:text-red-600 dark:max-lg:text-red-400', badge: 'max-lg:bg-red-600' },
   car_rental: { circle: 'max-lg:border-[#4CAF50]/25 max-lg:bg-[#4CAF50]/10 max-lg:text-[#4CAF50]', name: 'max-lg:text-green-700 dark:max-lg:text-green-400', badge: 'max-lg:bg-green-700' },
   insurance: { circle: 'max-lg:border-[#FF9800]/25 max-lg:bg-[#FF9800]/10 max-lg:text-[#FF9800]', name: 'max-lg:text-orange-700 dark:max-lg:text-orange-400', badge: 'max-lg:bg-orange-700' },
@@ -78,7 +78,7 @@ function Slide1({ services, loading }: { services: ReturnType<typeof introPlan>[
       {/* eslint-disable-next-line @next/next/no-img-element -- one small local file, drawn on the phone only */}
       <img src="/brand-logo.png" alt="" className="size-[72px] lg:hidden" />
       <div className="w-16 h-16 rounded-full bg-brand-500 flex items-center justify-center shadow-lg shadow-brand-500/20 max-lg:hidden">
-        <span className="text-brand-950 font-display font-black text-2xl">t</span>
+        <span className="text-mobile-text font-display font-black text-2xl">t</span>
       </div>
 
       <div className="text-center">
@@ -188,8 +188,8 @@ function Slide2() {
             key={f.title}
             className={cn(CARD, 'max-lg:gap-3.5 max-lg:rounded-2xl max-lg:p-3.5')}
           >
-            <div className="w-9 h-9 flex items-center justify-center shrink-0 max-lg:size-11 max-lg:rounded-xl max-lg:bg-[#FFC507]/[0.12]">
-              <f.icon className="w-6 h-6 text-th-fg max-lg:text-[#FFC507]" />
+            <div className="w-9 h-9 flex items-center justify-center shrink-0 max-lg:size-11 max-lg:rounded-xl max-lg:bg-[#FBC300]/[0.12]">
+              <f.icon className="w-6 h-6 text-th-fg max-lg:text-[#FBC300]" />
             </div>
             <div className="flex-1 min-w-0">
               <div className="text-sm font-semibold text-th-fg max-lg:text-[15px] max-lg:font-bold">{f.title}</div>
@@ -218,7 +218,7 @@ function Slide3() {
     <div className="flex flex-col items-center gap-4">
       {/* Icon */}
       <div className="w-16 h-16 flex items-center justify-center">
-        <MciLightningBolt className="w-10 h-10 text-th-fg max-lg:size-14 max-lg:text-[#FFC507]" />
+        <MciLightningBolt className="w-10 h-10 text-th-fg max-lg:size-14 max-lg:text-[#FBC300]" />
       </div>
 
       <div className="text-center">
@@ -231,12 +231,12 @@ function Slide3() {
         {steps.map((s, i) => (
           <div key={s.num} className="relative max-lg:flex max-lg:items-center max-lg:gap-3.5">
             {/* Phone: the number stands beside the card, a line down to the next one. */}
-            <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-[#FFC507] text-sm font-extrabold text-[#353535] lg:hidden">{s.num}</span>
+            <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-[#FBC300] text-sm font-extrabold text-[#5A5A5A] lg:hidden">{s.num}</span>
             {i < steps.length - 1 && <span aria-hidden className="absolute left-[15px] top-[calc(50%+20px)] h-7 w-0.5 bg-gray-200 dark:bg-th-border/20 lg:hidden" />}
           <div className={cn(CARD, 'max-lg:min-w-0 max-lg:flex-1 max-lg:rounded-[14px]')}>
-            <div className="w-9 h-9 flex items-center justify-center shrink-0 max-lg:size-10 max-lg:rounded-xl max-lg:bg-[#FFC507]/[0.12]">
+            <div className="w-9 h-9 flex items-center justify-center shrink-0 max-lg:size-10 max-lg:rounded-xl max-lg:bg-[#FBC300]/[0.12]">
               <span className="font-display font-bold text-xl text-th-fg max-lg:sr-only">{s.num}</span>
-              <s.icon aria-hidden size={20} className="text-[#FFC507] lg:hidden" />
+              <s.icon aria-hidden size={20} className="text-[#FBC300] lg:hidden" />
             </div>
             <div className="flex-1 min-w-0">
               <div className="text-sm font-semibold text-th-fg max-lg:font-bold">{s.title}</div>
@@ -266,7 +266,7 @@ function Slide4() {
     <div className="flex flex-col items-center gap-4">
       {/* Icon */}
       <div className="w-16 h-16 flex items-center justify-center">
-        <MciTagMultiple className="w-10 h-10 text-th-fg max-lg:size-14 max-lg:text-[#FFC507]" />
+        <MciTagMultiple className="w-10 h-10 text-th-fg max-lg:size-14 max-lg:text-[#FBC300]" />
       </div>
 
       <div className="text-center">
@@ -308,7 +308,7 @@ function Slide5({ anyActive }: { anyActive: boolean }) {
     <div className="flex flex-col items-center gap-5">
       {/* Icon */}
       <div className="w-16 h-16 flex items-center justify-center">
-        <MciRocketLaunch className="w-10 h-10 text-th-fg max-lg:size-[72px] max-lg:text-[#FFC507]" />
+        <MciRocketLaunch className="w-10 h-10 text-th-fg max-lg:size-[72px] max-lg:text-[#FBC300]" />
       </div>
 
       <div className="text-center">
@@ -326,12 +326,12 @@ function Slide5({ anyActive }: { anyActive: boolean }) {
           <div key={s.label} className="flex items-center gap-2 max-lg:items-start">
             <div className="flex flex-col items-center gap-2">
               <div className="w-14 h-14 flex items-center justify-center">
-                <s.icon className={cn('w-7 h-7 text-th-fg', i < onboardSteps.length - 1 ? 'max-lg:text-[#FFC507]' : 'max-lg:text-[#10B981]')} />
+                <s.icon className={cn('w-7 h-7 text-th-fg', i < onboardSteps.length - 1 ? 'max-lg:text-[#FBC300]' : 'max-lg:text-[#10B981]')} />
               </div>
               <span className={cn('text-xs font-medium text-th-fg-sub max-lg:w-14 max-lg:text-center max-lg:font-bold max-lg:text-th-fg', i === onboardSteps.length - 1 && 'max-lg:text-emerald-700 dark:max-lg:text-emerald-400')}>{s.label}</span>
             </div>
             {i < onboardSteps.length - 1 && (
-              <><span aria-hidden className="mt-[26px] h-[3px] w-8 rounded-sm bg-[#FFC507]/50 lg:hidden" /><IonChevronForward aria-hidden className="w-4 h-4 text-th-fg-sub/40 -mt-5 max-lg:hidden" /></>
+              <><span aria-hidden className="mt-[26px] h-[3px] w-8 rounded-sm bg-[#FBC300]/50 lg:hidden" /><IonChevronForward aria-hidden className="w-4 h-4 text-th-fg-sub/40 -mt-5 max-lg:hidden" /></>
             )}
           </div>
         ))}
@@ -546,13 +546,13 @@ export default function IntroModal() {
           <div className="flex justify-center max-lg:order-3 max-lg:mt-1">
             {!pending && slides.map((_,idx)=><button type="button" key={idx} className="grid size-10 place-items-center max-lg:h-11 max-lg:w-6"
               aria-label={`${idx+1}. slayt`} aria-current={idx===currentSlide} onClick={()=>go(idx)}>
-              <span className={cn('h-2 rounded-full transition-all',idx===currentSlide?'w-6 bg-brand-500 max-lg:w-2 max-lg:bg-[#FFC507]':'w-2 bg-th-fg-sub/50 max-lg:bg-gray-300 dark:max-lg:bg-th-fg-sub/50')}/>
+              <span className={cn('h-2 rounded-full transition-all',idx===currentSlide?'w-6 bg-brand-500 max-lg:w-2 max-lg:bg-[#FBC300]':'w-2 bg-th-fg-sub/50 max-lg:bg-gray-300 dark:max-lg:bg-th-fg-sub/50')}/>
             </button>)}
           </div>
           <div className={cn('flex items-center gap-2', last && !pending ? 'max-lg:w-full max-lg:max-w-[280px]' : 'max-lg:min-w-[180px]')}>
             {pending ? <p role="status" className="flex flex-1 items-center justify-center gap-2 min-h-11 text-sm text-th-fg-sub">
               <Loader size="small" label="Hizmetler yükleniyor…" status={false} />
-            </p> : <button type="button" className="flex w-full items-center justify-center gap-2 min-h-11 rounded-xl bg-[#FFC507] text-slate-950 font-semibold text-sm max-lg:min-h-12 max-lg:rounded-full max-lg:px-7 max-lg:text-[15.5px] max-lg:font-extrabold"
+            </p> : <button type="button" className="flex w-full items-center justify-center gap-2 min-h-11 rounded-xl bg-[#FBC300] text-mobile-text font-semibold text-sm max-lg:min-h-12 max-lg:rounded-full max-lg:px-7 max-lg:text-[15.5px] max-lg:font-extrabold"
               onClick={()=>last?finish('register'):go(currentSlide+1)}>
               {slide.cta}{last && <IonArrowForward size={20}/>}
             </button>}

@@ -196,7 +196,7 @@ export default function AllDiscounts({ signedIn, ctx, revision, retry }: { signe
                       {discountBadge(s.discountType,s.discountType==='percentage'?s.discountPercentage:s.discountAmount)}{' '}<span className="max-lg:text-[8px] max-lg:font-semibold max-lg:leading-[10px]">İNDİRİM</span>
                     </strong>
                     <span className="absolute left-2 bottom-2 inline-flex items-center gap-[3px] rounded-lg bg-black/60 lg:bg-black/75 text-white px-2 py-1 text-[10px] font-bold leading-[13px] lg:text-sm lg:font-normal"><IonStar className="size-2.5 text-[#FFD700] lg:size-3.5" aria-hidden/>{ratingLabel(s.rawRating,s.reviewCount)}</span>
-                    {s.campaignCount>1 && <span className="absolute right-2 top-2 lg:top-auto lg:bottom-2 rounded-lg bg-[#4F5FD0] px-2 py-1 text-xs font-extrabold leading-[14px] text-white max-lg:flex max-lg:min-w-[45px] max-lg:flex-col max-lg:items-center lg:bg-[#FFC507] lg:text-sm lg:font-bold lg:text-slate-900">{s.campaignCount}{' '}<span className="max-lg:text-[8px] max-lg:font-semibold max-lg:leading-[10px]">FIRSAT</span></span>}
+                    {s.campaignCount>1 && <span className="absolute right-2 top-2 lg:top-auto lg:bottom-2 rounded-lg bg-[#4F5FD0] px-2 py-1 text-xs font-extrabold leading-[14px] text-white max-lg:flex max-lg:min-w-[45px] max-lg:flex-col max-lg:items-center lg:bg-[#FBC300] lg:text-sm lg:font-bold lg:text-mobile-text">{s.campaignCount}{' '}<span className="max-lg:text-[8px] max-lg:font-semibold max-lg:leading-[10px]">FIRSAT</span></span>}
                   </div>
                   <div className="px-3 pt-3">
                     <strong className="block truncate text-[13px] font-semibold lg:text-base lg:font-bold">{s.name}</strong>

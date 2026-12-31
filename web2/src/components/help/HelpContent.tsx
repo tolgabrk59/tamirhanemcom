@@ -56,7 +56,7 @@ export default function HelpContent({ panel = false }: { panel?: boolean }) {
   if (panel) return (
     <AccountPage title="Yardım Merkezi" subtitle="Oto yıkama rehberi ve SSS">
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[auto_1fr] lg:items-start xl:grid-cols-[minmax(0,1fr)_360px]">
-        <section className="rounded-2xl bg-gradient-to-br from-[#FFC507] to-[#FFD32E] p-5 text-center text-[#4A4A4A] shadow-[0_8px_24px_rgba(255,197,7,0.2)] lg:text-mobile-ink lg:col-start-2 lg:row-start-1">
+        <section className="rounded-2xl bg-gradient-to-br from-[#FBC300] to-[#FFD32E] p-5 text-center text-[#5A5A5A] shadow-[0_8px_24px_rgba(251,195,0,0.2)] lg:text-mobile-ink lg:col-start-2 lg:row-start-1">
           <span aria-hidden className="mx-auto mb-3 grid size-14 place-items-center rounded-full bg-white/30 lg:hidden"><MciCarWash className="size-8" /></span>
           <span className="block text-lg font-bold lg:font-extrabold">{HEADING}</span>
           <span className="mt-1.5 block px-2 text-[13px] leading-[19px] lg:mt-1 lg:px-0 lg:text-sm">{INTRO}</span>
@@ -65,20 +65,20 @@ export default function HelpContent({ panel = false }: { panel?: boolean }) {
         <div className="space-y-4 lg:col-start-1 lg:row-start-1 lg:row-span-2">
           <SearchBox query={query} onChange={setQuery} panel />
           <h2 className="flex items-center gap-2.5">
-            <span aria-hidden className="grid size-9 place-items-center rounded-full bg-[#FFC507]/15 text-[#FFC507] lg:hidden"><IonHelpCircle className="size-5" /></span>
+            <span aria-hidden className="grid size-9 place-items-center rounded-full bg-[#FBC300]/15 text-[#FBC300] lg:hidden"><IonHelpCircle className="size-5" /></span>
             Sıkça Sorulan Sorular
           </h2>
           <Questions query={query} icons />
         </div>
-        <section className="space-y-3 rounded-2xl border border-[#FFC507]/15 bg-white p-6 text-center lg:border-mobile-line lg:p-5 dark:border-th-border/30 dark:bg-th-bg lg:col-start-2 lg:row-start-2">
-          <span aria-hidden className="mx-auto grid size-[52px] place-items-center rounded-full bg-[#FFC507]/15 text-[#FFC507] lg:hidden"><IonChatbubblesOutline className="size-7" /></span>
+        <section className="space-y-3 rounded-2xl border border-[#FBC300]/15 bg-white p-6 text-center lg:border-mobile-line lg:p-5 dark:border-th-border/30 dark:bg-th-bg lg:col-start-2 lg:row-start-2">
+          <span aria-hidden className="mx-auto grid size-[52px] place-items-center rounded-full bg-[#FBC300]/15 text-[#FBC300] lg:hidden"><IonChatbubblesOutline className="size-7" /></span>
           <h2 className="max-lg:!text-base">{MORE}</h2>
           <p className="max-lg:!text-[13px] max-lg:!leading-[19px] max-lg:!text-th-fg-sub">{MORE_TEXT}</p>
-          <Link href="/profilim/destek" className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-mobile-brand px-4 py-2 font-semibold text-mobile-ink max-lg:min-h-12 max-lg:bg-gradient-to-br max-lg:from-[#FFC507] max-lg:to-[#FFD32E] max-lg:text-[15px]">
+          <Link href="/profilim/destek" className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-mobile-brand px-4 py-2 font-semibold text-mobile-ink max-lg:min-h-12 max-lg:bg-gradient-to-br max-lg:from-[#FBC300] max-lg:to-[#FFD32E] max-lg:text-[15px]">
             <IonMailOutline aria-hidden className="size-[18px]" />
             Bize Ulaşın
           </Link>
-          <Link href="/iletisim" className="inline-flex min-h-11 items-center text-sm font-semibold text-th-fg underline decoration-[#FFC507] underline-offset-4">İletişim bilgileri</Link>
+          <Link href="/iletisim" className="inline-flex min-h-11 items-center text-sm font-semibold text-th-fg underline decoration-[#FBC300] underline-offset-4">İletişim bilgileri</Link>
         </section>
       </div>
     </AccountPage>

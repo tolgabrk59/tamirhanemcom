@@ -54,8 +54,8 @@ test('B20/B21 home rows: the phone scroller shows no scrollbar; services use fiv
   assert.match(feed, /const spread = ' sm:grid sm:grid-cols-\[repeat\(auto-fit,minmax\(11rem,1fr\)\)\] sm:snap-none sm:overflow-visible sm:pb-0'/)
   // Madde 4: on the phone the tile is a pill sized by its content (name and icon), no fixed width; from sm the grid cell.
   assert.match(feed, /shrink-0 snap-start sm:w-auto text-center group/, 'a service tile gives up its phone width')
-  assert.match(feed, /mx-auto flex items-center rounded-full border border-mobile-line bg-th-bg py-2 pl-2 pr-3[^"]*sm:max-lg:block[^"]*lg:bg-white/, 'phone and desktop pills, stacked on tablet')
-  assert.match(feed, /grid size-8 shrink-0 place-items-center rounded-full border border-mobile-brand bg-mobile-brand\/10/, 'phone: the outlined round icon (32px)')
+  assert.match(feed, /mx-auto flex items-center rounded-full border border-\[color:var\(--c-line\)\] bg-\[color:var\(--c-pale\)\] py-2 pl-2 pr-3[^"]*group-hover:bg-\[color:var\(--c-soft\)\][^"]*sm:max-lg:block sm:max-lg:rounded-2xl/, 'category-tinted phone and desktop pills, stacked on tablet')
+  assert.match(feed, /grid size-8 shrink-0 place-items-center rounded-full border border-\[color:var\(--c\)\] bg-\[color:var\(--c-soft\)\]/, 'phone: the category-coloured outlined round icon (32px)')
   assert.match(feed, /ml-2 block max-w-\[90px\] text-left text-xs font-semibold[^"']*text-th-fg truncate/, 'phone: the name beside the icon')
   assert.match(feed, /mt-1 block text-\[9px\] leading-tight text-th-fg-muted[^"']*sm:text-th-fg-sub/, 'phone: the price in a line under the pill')
   assert.match(feed, /title="Hizmetler" badge=\{categories\.length\} solidBadge/, 'the count of Hizmetler is the filled badge')
@@ -95,7 +95,7 @@ test('B20/B21 home rows: the phone scroller shows no scrollbar; services use fiv
   assert.match(feed, /hidden font-normal text-th-fg-muted sm:inline">\(\{service\.reviewCount\}\)/, 'the count in brackets waits for sm')
   assert.match(feed, /\(known \? 'flex' : 'hidden sm:flex'\) \+ ' items-center justify-center border-t border-th-border\/30 pt-2/, 'the amenity row')
   for (const colour of ['#4CAF50', '#2196F3', '#795548', '#FF9800']) assert.ok(feed.includes("'text-[" + colour + "]']"), 'amenity colour ' + colour)
-  assert.match(feed, /min-h-11 rounded-xl bg-\[#FFC107\] py-1\.5 text-xs font-extrabold text-\[#5A5A5A\][^"]*">Detaylar<\/button>/, 'the filled yellow "Detaylar" on the phone')
+  assert.match(feed, /min-h-11 rounded-xl bg-\[#FBC300\] py-1\.5 text-xs font-extrabold text-\[#5A5A5A\][^"]*">Detaylar<\/button>/, 'the filled yellow "Detaylar" on the phone')
   assert.match(feed, /text-\[12\.5px\] font-extrabold text-\[#D93A3A\]/, 'the discounted price is red and extra bold')
   const links = view.find(n => n.type === 'a' && String(n.props.className).includes('w-[156px]'))
   assert.equal(links.length, 2)
@@ -250,7 +250,7 @@ test('profile: the "Çevrimdışı Mod" badge follows navigator.onLine; offline 
   assert.equal(badge.length, 1)
   assert.equal(badge[0].props.role, 'status')
   assert.equal(online.text(badge[0]), 'Çevrimdışı Mod')
-  assert.match(badge[0].props.className, /bg-\[#374151\]/, 'offlineBadge #374151 (ProfileTab.tsx:1098-1104)')
+  assert.match(badge[0].props.className, /bg-\[#5A5A5A\]/, 'offlineBadge #5A5A5A (ProfileTab.tsx:1098-1104)')
   assert.match(badge[0].props.className, /text-\[10px\] text-white/, 'offlineText 10 px white')
   online.navigator.onLine = true
   await online.fire('online')

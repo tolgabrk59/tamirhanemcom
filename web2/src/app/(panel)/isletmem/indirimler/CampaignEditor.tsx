@@ -266,7 +266,7 @@ function CampaignForm({ page, campaign, service }: { page: { title: string; subt
   const section = 'space-y-2 ' + panel + ' max-lg:[&>h2]:!text-base'
   const tile = 'relative flex min-h-14 items-center rounded-xl border px-3 py-1.5 text-sm lg:text-base font-semibold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-th-fg'
   // Important ink: the owner panel's own colour for label would win.
-  const radioTile = (checked: boolean | undefined) => tile + (checked ? ' border-[#FFC507] bg-[#FFF5CC] !text-mobile-ink max-lg:border-[1.5px]' : ' border-th-border/30 max-lg:border-[1.5px] max-lg:border-transparent max-lg:bg-[#F5F6FA] dark:border-th-border/30 dark:bg-transparent') + ' max-lg:rounded-[14px] max-lg:px-3.5'
+  const radioTile = (checked: boolean | undefined) => tile + (checked ? ' border-[#FBC300] bg-[#FFF5CC] !text-mobile-ink max-lg:border-[1.5px]' : ' border-th-border/30 max-lg:border-[1.5px] max-lg:border-transparent max-lg:bg-[#F5F6FA] dark:border-th-border/30 dark:bg-transparent') + ' max-lg:rounded-[14px] max-lg:px-3.5'
   /** The mark of a chosen tile: a plain tick from lg, on the yellow dot of the app below it. */
   const tick = 'ml-auto size-4 text-mobile-ink max-lg:absolute max-lg:right-2.5 max-lg:top-2.5 max-lg:size-5 max-lg:rounded-full max-lg:bg-mobile-brand max-lg:p-1'
   const hint = (checked: boolean) => 'text-xs lg:text-sm' + (checked ? '' : ' text-th-fg-sub')
@@ -282,7 +282,7 @@ function CampaignForm({ page, campaign, service }: { page: { title: string; subt
       <div className={panel + ' max-lg:rounded-[14px] max-lg:p-3.5 lg:p-5'} role="progressbar" aria-label="İndirim Hazırlığı" aria-valuenow={progress.done} aria-valuemax={progress.total} aria-valuemin={0}>
         <div className="flex items-center justify-between text-sm lg:text-base font-bold max-lg:text-[13px] max-lg:font-extrabold"><span>İndirim Hazırlığı</span><span>{progress.done}/{progress.total}</span></div>
         <div className="mt-1.5 h-2 max-lg:h-1.5 overflow-hidden rounded-full bg-th-border/20">
-          <div className="h-full rounded-full bg-[#FFC507]" style={{ width: Math.round(progress.done / progress.total * 100) + '%' }} />
+          <div className="h-full rounded-full bg-[#FBC300]" style={{ width: Math.round(progress.done / progress.total * 100) + '%' }} />
         </div>
       </div>
       <form className="space-y-4" onChange={change} onSubmit={submit} noValidate>

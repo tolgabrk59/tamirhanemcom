@@ -110,7 +110,7 @@ export default function PanelStaff({ people, counts, form, onForm, ...props }: P
                 className="absolute inset-0 z-10 rounded-2xl disabled:cursor-not-allowed"
                 onClick={() => edit(editing === p.id ? null : p.id)} />
               <div className="flex items-center gap-3 max-lg:gap-4">
-                <span className="grid size-14 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#FFD32E] to-[#FFC507] text-xl font-extrabold text-mobile-ink">
+                <span className="grid size-14 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#FFD32E] to-[#FBC300] text-xl font-extrabold text-mobile-ink">
                   {(p.name || 'T').charAt(0).toLocaleUpperCase('tr-TR')}
                 </span>
                 <span className="min-w-0 flex-1">

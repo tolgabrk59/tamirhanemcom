@@ -228,7 +228,7 @@ export default function ProfilimPage() {
 
         {/* Phone: full width, continuing the yellow bar. From md: a card. */}
         <section data-profile-header className="-mx-4 md:mx-0 md:overflow-hidden md:rounded-2xl md:border md:border-mobile-line md:bg-white md:pb-6 md:dark:border-th-border/20 md:dark:bg-th-overlay/[0.03]">
-          <div className="rounded-b-[50%_36px] bg-[#FFC507] px-4 pb-20 pt-2 text-mobile-text md:bg-gradient-to-b md:from-[#FFD32E] md:to-[#FFC507] md:pt-5">
+          <div className="rounded-b-[50%_36px] bg-[#FBC300] px-4 pb-20 pt-2 text-mobile-text md:bg-gradient-to-b md:from-[#FFD32E] md:to-[#FBC300] md:pt-5">
             <div className="grid grid-cols-[44px_minmax(0,1fr)_44px] items-center text-center">
               <div className="col-start-2">
                 <h1 className="text-xl lg:text-2xl font-bold tracking-tight">{owner ? 'İşletmem' : 'Profilim'}</h1>
@@ -254,7 +254,7 @@ export default function ProfilimPage() {
             </button>
             <p className="mt-3 max-w-full break-words text-xl lg:text-2xl font-extrabold text-th-fg">{displayName}</p>
             <p className="mt-0.5 text-[13px] lg:text-[15px] text-th-fg-sub">{subtitle}</p>
-            {offline && <p data-offline-badge role="status" className="mt-1.5 rounded bg-[#374151] px-2 py-0.5 text-[10px] text-white">Çevrimdışı Mod</p>}
+            {offline && <p data-offline-badge role="status" className="mt-1.5 rounded bg-[#5A5A5A] px-2 py-0.5 text-[10px] text-white">Çevrimdışı Mod</p>}
           </div>
         </section>
 
@@ -289,9 +289,9 @@ export default function ProfilimPage() {
                       const row = (
                         <>
                           <span data-icon-box className="flex h-9 w-9 flex-shrink-0 items-center justify-center max-lg:rounded-[10px] max-lg:bg-mobile-icon dark:max-lg:bg-brand-500/10">
-                            <Icon aria-hidden className="size-5 text-[#FFC507] lg:size-[26px] lg:text-th-fg" />
+                            <Icon aria-hidden className="size-5 text-[#FBC300] lg:size-[26px] lg:text-th-fg" />
                           </span>
-                          <span className="min-w-0 flex-1 text-[15px] lg:text-base font-semibold text-[#374151] dark:text-th-fg">{item.label}</span>
+                          <span className="min-w-0 flex-1 text-[15px] lg:text-base font-semibold text-[#5A5A5A] dark:text-th-fg">{item.label}</span>
                           <IonChevronForward aria-hidden className="size-[18px] flex-shrink-0 text-gray-300 dark:text-th-fg-muted lg:text-th-fg-muted" />
                         </>
                       )

@@ -34,7 +34,7 @@ export default function PanelSetup({ service, name, children }: { service: Busin
 
   return (
     <div data-setup className="grid gap-6 lg:grid-cols-2 lg:items-start">
-      <section data-setup-scene className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#FFE27A] via-[#FFC507] to-[#F7B500] px-6 py-8 text-center text-mobile-ink max-lg:-mx-4 max-lg:rounded-b-[34px] max-lg:rounded-t-none max-lg:px-7 max-lg:pb-[30px] max-lg:pt-5 md:max-lg:-mx-6 lg:sticky lg:top-6">
+      <section data-setup-scene className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#FFE27A] via-[#FBC300] to-[#FBC300] px-6 py-8 text-center text-mobile-ink max-lg:-mx-4 max-lg:rounded-b-[34px] max-lg:rounded-t-none max-lg:px-7 max-lg:pb-[30px] max-lg:pt-5 md:max-lg:-mx-6 lg:sticky lg:top-6">
         <span aria-hidden className="absolute -right-16 -top-20 size-56 rounded-full bg-white/20" />
         <div className="relative">
           <span className="block text-xs font-bold tracking-widest max-lg:text-[11px] max-lg:font-semibold max-lg:tracking-[2px]">İŞLETME KURULUMU</span>
@@ -72,7 +72,7 @@ export default function PanelSetup({ service, name, children }: { service: Busin
               const active = step.key === next
               const content = <StepContent step={step} number={i + 1} active={active} waiting={busy && step.key === 'foto'} />
               const look = cn('block cursor-pointer rounded-2xl border bg-white p-4 text-left transition-colors hover:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:bg-th-bg max-lg:rounded-[20px] max-lg:p-3.5',
-                active ? 'border-[#FFC507] shadow-lg max-lg:border-[1.5px] max-lg:border-[#FFDF6B]' : 'border-mobile-line dark:border-th-border/30')
+                active ? 'border-[#FBC300] shadow-lg max-lg:border-[1.5px] max-lg:border-[#FFDF6B]' : 'border-mobile-line dark:border-th-border/30')
               return (
                 <li key={step.key} data-step={step.key}>
                   {step.key === 'foto' ? (
@@ -105,7 +105,7 @@ function StepContent({ step, number, active, waiting }: { step: SetupStep; numbe
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-2 text-xs font-bold tracking-wide max-lg:gap-[7px] max-lg:text-[10px] max-lg:font-semibold max-lg:tracking-[1px]">
           {step.done ? <span className="text-emerald-700 dark:text-emerald-400">TAMAMLANDI</span> : <span className="text-th-fg-sub">{number}. ADIM</span>}
-          {active && <span className="rounded-full bg-[#FFC507] px-2 py-0.5 text-mobile-ink max-lg:rounded-[5px] max-lg:bg-[#FFF4CC] max-lg:px-1.5 max-lg:text-[9px] max-lg:font-bold max-lg:text-[#B45309]">SIRADAKİ</span>}
+          {active && <span className="rounded-full bg-[#FBC300] px-2 py-0.5 text-mobile-ink max-lg:rounded-[5px] max-lg:bg-[#FFF4CC] max-lg:px-1.5 max-lg:text-[9px] max-lg:font-bold max-lg:text-[#B45309]">SIRADAKİ</span>}
         </span>
         <strong className={cn('block text-base text-th-fg max-lg:text-[15px] max-lg:font-semibold max-lg:leading-5', step.done && 'max-lg:font-medium max-lg:text-th-fg-sub')}>{step.title}</strong>
         {!step.done && <span className="block text-sm font-normal text-th-fg-sub max-lg:mt-0.5 max-lg:text-[13px] max-lg:leading-[18px]">{step.text}</span>}

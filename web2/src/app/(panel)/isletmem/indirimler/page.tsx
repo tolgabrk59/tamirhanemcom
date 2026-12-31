@@ -45,7 +45,7 @@ export default function Discounts() {
       variant="list" title="Servis İndirimlerim" subtitle="İndirimlerinizi yönetin"
       actions={
         <button type="button" aria-label="Yenile" disabled={busy || reading || otherReading} onClick={reload}
-          className="grid size-11 place-items-center rounded-xl text-th-fg disabled:opacity-50 max-lg:rounded-full max-lg:bg-white/25 max-lg:text-[#4A4A4A]">
+          className="grid size-11 place-items-center rounded-xl text-th-fg disabled:opacity-50 max-lg:rounded-full max-lg:bg-white/25 max-lg:text-[#5A5A5A]">
           <MciRefresh aria-hidden className="size-5" />
         </button>
       }
@@ -73,7 +73,7 @@ function Campaigns({ promos, failed }: { promos: Promo[] | null; failed: boolean
     <section id="indirimler">
       {/* One link: a FAB under <lg, a plain button from lg. E09-03. */}
       <Link href={DISCOUNTS + '/yeni'} aria-label="İndirim Oluştur"
-        className="fixed right-5 bottom-[calc(env(safe-area-inset-bottom)+24px)] max-lg:[body:has([data-panel-bar])_&]:bottom-[calc(65px+env(safe-area-inset-bottom)+24px)] z-30 grid size-14 place-items-center rounded-full bg-gradient-to-br from-[#FFD32E] to-[#FFC507] text-mobile-ink shadow-lg lg:static lg:mb-3 lg:ml-auto lg:h-11 lg:w-fit lg:rounded-xl lg:px-4 lg:shadow-none">
+        className="fixed right-5 bottom-[calc(env(safe-area-inset-bottom)+24px)] max-lg:[body:has([data-panel-bar])_&]:bottom-[calc(65px+env(safe-area-inset-bottom)+24px)] z-30 grid size-14 place-items-center rounded-full bg-gradient-to-br from-[#FFD32E] to-[#FBC300] text-mobile-ink shadow-lg lg:static lg:mb-3 lg:ml-auto lg:h-11 lg:w-fit lg:rounded-xl lg:px-4 lg:shadow-none">
         <MciPlus aria-hidden className="size-7 lg:hidden" />
         <span className="hidden items-center gap-1.5 text-sm lg:text-base font-bold lg:inline-flex"><MciPlus aria-hidden className="size-4" /> İndirim Oluştur</span>
       </Link>
@@ -91,9 +91,9 @@ function Campaigns({ promos, failed }: { promos: Promo[] | null; failed: boolean
           const Icon = c.campaign_type === 'loyalty' ? MciCrown : c.campaign_type === 'happy_hours' ? MciClockOutline : c.campaign_type === 'vip_package' ? MciTagMultiple : MciPercent
           return (
             <article key={c.id} aria-label={c.title} className="overflow-hidden rounded-2xl border border-th-border/20 bg-th-border/5 max-lg:border-0 max-lg:bg-white max-lg:shadow-[0_4px_12px_rgba(90,90,90,0.08)] dark:border-solid dark:bg-th-overlay/[0.04]">
-              <div className="h-1.5 max-lg:h-[3px] max-lg:![background:#FFC507]" style={{ background: `linear-gradient(90deg, ${from}, ${to})` }} />
+              <div className="h-1.5 max-lg:h-[3px] max-lg:![background:#FBC300]" style={{ background: `linear-gradient(90deg, ${from}, ${to})` }} />
               <div className="p-3 max-lg:p-0">
-                <div className="max-lg:border-b max-lg:border-[#FFC507]/20 max-lg:bg-[#FFFBEE] max-lg:px-3.5 max-lg:py-3 dark:max-lg:bg-brand-500/10">
+                <div className="max-lg:border-b max-lg:border-[#FBC300]/20 max-lg:bg-[#FFFBEE] max-lg:px-3.5 max-lg:py-3 dark:max-lg:bg-brand-500/10">
                 <div className="flex items-center justify-between gap-2">
                   {info ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-th-overlay/5 px-2 py-0.5 text-xs lg:text-sm font-bold text-th-fg max-lg:rounded-md max-lg:text-[11px] max-lg:font-semibold">

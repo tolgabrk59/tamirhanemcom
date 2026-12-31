@@ -65,7 +65,7 @@ function SampleBadge({ show }: { show?: boolean }) {
 function Rating({ service, count, className, small }: { service: Pick<HomeService, 'rating' | 'reviewCount'>; count?: boolean; className?: string; small?: boolean }) {
   return (
     <span className={'inline-flex items-center gap-1 font-semibold lg:text-xs ' + (small ? 'max-lg:gap-0.5 text-[9px] ' : 'text-[11px] ') + 'text-th-fg ' + (className ?? '')}>
-      <MciStar className={(small ? 'size-2.5' : 'size-3') + ' text-[#FFB800] lg:size-3.5'} aria-hidden />
+      <MciStar className={(small ? 'size-2.5' : 'size-3') + ' text-[#FBC300] lg:size-3.5'} aria-hidden />
       {ratingText(service.rating, service.reviewCount)}
       {/* Phone cards give the room to the distance; the count in brackets is read from sm on. */}
       {count && service.reviewCount > 0 && <span className="hidden font-normal text-th-fg-muted sm:inline">({service.reviewCount})</span>}
@@ -74,20 +74,20 @@ function Rating({ service, count, className, small }: { service: Pick<HomeServic
 }
 
 // Mobile CarWashHome.tsx:1678: the outline of the pills, in this order.
-const CATEGORY_COLOURS = ['#00D4AA', '#FFB800', '#667eea', '#FF6B6B', '#11998e', '#F093FB', '#3B82F6', '#8B5CF6', '#EC4899', '#14B8A6', '#F59E0B', '#06B6D4', '#84CC16', '#0EA5E9', '#A855F7']
-const tint = (colour: string) => ({ '--c': colour, '--c-soft': colour + '30', '--c-pale': colour + '15' }) as React.CSSProperties
+const CATEGORY_COLOURS = ['#00D4AA', '#FBC300', '#667eea', '#FF6B6B', '#11998e', '#F093FB', '#3B82F6', '#8B5CF6', '#EC4899', '#14B8A6', '#F59E0B', '#06B6D4', '#84CC16', '#0EA5E9', '#A855F7']
+const tint = (colour: string) => ({ '--c': colour, '--c-soft': colour + '30', '--c-pale': colour + '15', '--c-line': colour + '59' }) as React.CSSProperties
 /** "Hizmetler": wash categories with the lowest active price among the listed businesses. */
 export function Categories({ categories }: { categories: HomeCategory[] }) {
   return (
     <section className="section-container mb-2 sm:mb-6 lg:mb-10">
-      <Header icon={<MciCarWash size={20} className="text-[#FFB800]" aria-hidden />} title="Hizmetler" badge={categories.length} solidBadge gap="mb-1.5 sm:mb-3" />
+      <Header icon={<MciCarWash size={20} className="text-[#FBC300]" aria-hidden />} title="Hizmetler" badge={categories.length} solidBadge gap="mb-1.5 sm:mb-3" />
       <div className={row + tiles}>
         {categories.map((c, index) => (
-          <Link key={c.id} style={tint(CATEGORY_COLOURS[index % CATEGORY_COLOURS.length])} href={`/servis-ara?tip=car_wash&hizmet=${c.key}`} className="shrink-0 snap-start sm:w-auto text-center group max-sm:scroll-ml-4">
+          <Link key={c.id} style={tint(CATEGORY_COLOURS[index % CATEGORY_COLOURS.length])} href={`/servis-ara?tip=car_wash&hizmet=${c.key}`} className="shrink-0 snap-start sm:w-auto text-center group rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--c)] max-sm:scroll-ml-4">
             {/* Only tablets stack the icon above the name. */}
-            <span className="mx-auto flex items-center rounded-full border border-mobile-line bg-th-bg py-2 pl-2 pr-3 shadow-[0_2px_8px_rgba(90,90,90,0.06)] dark:border-th-border/40 max-sm:border-[color:var(--c-soft)] max-sm:bg-white dark:max-sm:bg-th-bg sm:max-lg:block sm:max-lg:rounded-none sm:max-lg:border-0 sm:max-lg:bg-transparent sm:max-lg:p-0 sm:max-lg:shadow-none lg:bg-white dark:lg:bg-th-bg">
-            <span className="grid size-8 shrink-0 place-items-center rounded-full border border-mobile-brand bg-mobile-brand/10 max-sm:border-[color:var(--c)] max-sm:bg-[color:var(--c-pale)] sm:max-lg:mx-auto sm:max-lg:size-14 sm:max-lg:border-0 sm:max-lg:bg-transparent lg:border-[color:var(--c)] lg:bg-white">
-              {c.icon ? <img src={c.icon} alt="" loading="lazy" className="size-[22px] object-contain max-sm:opacity-65 max-sm:brightness-0 dark:max-sm:invert sm:max-lg:size-10 lg:opacity-65 lg:brightness-0" /> : <MciCarWash className="size-[18px] text-th-fg sm:max-lg:size-9 lg:text-[#5A5A5A]" aria-hidden />}
+            <span className="mx-auto flex items-center rounded-full border border-[color:var(--c-line)] bg-[color:var(--c-pale)] py-2 pl-2 pr-3 shadow-[0_2px_8px_rgba(90,90,90,0.06)] transition-colors group-hover:border-[color:var(--c)] group-hover:bg-[color:var(--c-soft)] dark:border-th-border/40 dark:bg-th-bg dark:group-hover:bg-th-bg-alt sm:max-lg:block sm:max-lg:rounded-2xl sm:max-lg:p-2.5 sm:max-lg:shadow-none">
+            <span className="grid size-8 shrink-0 place-items-center rounded-full border border-[color:var(--c)] bg-[color:var(--c-soft)] transition-colors group-hover:bg-[color:var(--c-line)] dark:bg-[color:var(--c-pale)] dark:lg:bg-th-bg sm:max-lg:mx-auto sm:max-lg:size-14">
+              {c.icon ? <img src={c.icon} alt="" loading="lazy" className="size-[22px] object-contain max-sm:opacity-65 max-sm:brightness-0 dark:max-sm:invert sm:max-lg:size-10 lg:opacity-65 lg:brightness-0 group-hover:opacity-100" /> : <MciCarWash className="size-[18px] text-th-fg sm:max-lg:size-9 lg:text-[#5A5A5A]" aria-hidden />}
             </span>
             <span className="ml-2 block max-w-[90px] text-left text-xs font-semibold leading-4 text-th-fg truncate group-hover:underline sm:max-lg:ml-0 sm:max-lg:mt-1.5 sm:max-w-none sm:max-lg:text-center lg:whitespace-normal">{c.name}</span>
             </span>
@@ -138,7 +138,7 @@ export function DiscountedWashes({ items, ctx, signedIn }: { items: Discounted[]
                 ) : null}
               </div>
             </Link>
-            <button type="button" aria-haspopup="dialog" onClick={() => show(item)} className="mx-2 mb-2 mt-1 min-h-11 rounded-xl bg-[#FFC107] py-1.5 text-xs font-extrabold text-[#5A5A5A] hover:brightness-95 sm:mx-2.5 sm:mb-0 sm:mt-0 sm:rounded-lg sm:border sm:border-th-border/40 sm:bg-transparent sm:text-th-fg sm:hover:bg-th-fg/5 sm:hover:brightness-100 lg:mx-0 lg:w-full lg:border-0 lg:bg-mobile-brand lg:text-mobile-ink lg:hover:bg-mobile-brand-light">Detaylar</button>
+            <button type="button" aria-haspopup="dialog" onClick={() => show(item)} className="mx-2 mb-2 mt-1 min-h-11 rounded-xl bg-[#FBC300] py-1.5 text-xs font-extrabold text-[#5A5A5A] hover:brightness-95 sm:mx-2.5 sm:mb-0 sm:mt-0 sm:rounded-lg sm:border sm:border-th-border/40 sm:bg-transparent sm:text-th-fg sm:hover:bg-th-fg/5 sm:hover:brightness-100 lg:mx-0 lg:w-full lg:border-0 lg:bg-mobile-brand lg:text-mobile-ink lg:hover:bg-mobile-brand-light">Detaylar</button>
           </div>
         ))}
       </div>
@@ -175,7 +175,7 @@ function ServiceCard({ service, nearby }: { service: HomeService; nearby?: boole
         <span className={'flex items-center gap-1 sm:text-xs text-th-fg-sub min-w-0 ' + (nearby ? 'text-[11px]' : 'text-[10px]')}><MciMapMarker className={(nearby ? 'size-3' : 'size-2.5') + ' shrink-0 text-[#8A8A8A] sm:size-3'} aria-hidden /><span className="truncate">{service.district || '—'}</span></span>
         <span className={'flex items-center justify-between gap-2' + (nearby ? '' : ' lg:flex-wrap')}>
           <Rating service={service} count={nearby} className={instead ? 'sm:hidden' : undefined} />
-          {service.distance != null && <span className={'inline-flex shrink-0 items-center gap-0.5 sm:rounded-full sm:bg-[#FFC507]/15 sm:px-2 sm:py-0.5 sm:text-[11px] sm:font-semibold sm:text-th-fg ' + (nearby ? 'rounded-full bg-[#FFC507]/[0.16] px-2 py-0.5 text-[11px] font-bold text-[#8A6A00] dark:text-brand-500' : 'text-[10px] font-medium text-th-fg-sub')}>{nearby && <MciNavigationVariant size={11} className="sm:hidden" aria-hidden />}{distanceText(service.distance, service.byRoad)}</span>}
+          {service.distance != null && <span className={'inline-flex shrink-0 items-center gap-0.5 sm:rounded-full sm:bg-[#FBC300]/15 sm:px-2 sm:py-0.5 sm:text-[11px] sm:font-semibold sm:text-th-fg ' + (nearby ? 'rounded-full bg-[#FBC300]/[0.16] px-2 py-0.5 text-[11px] font-bold text-[#8A6A00] dark:text-brand-500' : 'text-[10px] font-medium text-th-fg-sub')}>{nearby && <MciNavigationVariant size={11} className="sm:hidden" aria-hidden />}{distanceText(service.distance, service.byRoad)}</span>}
         </span>
         {/* Phone compactAmenityRow: round icon seats divided by hairlines, drawn only when the business told its amenities. */}
         <span className={(known ? 'flex' : 'hidden sm:flex') + ' items-center justify-center border-t border-th-border/30 pt-2 max-sm:border-[#5A5A5A]/[0.08] dark:max-sm:border-th-border/30 sm:justify-start sm:gap-2 sm:border-0 sm:pt-0.5'}>
@@ -226,7 +226,7 @@ export function Favorites({ services }: { services: HomeService[] }) {
             </Link>
           ))}
           <Link href="/servis-ara?tip=car_wash" className={card + ' w-[calc((100vw-56px)/3)] flex flex-col items-center justify-center gap-1.5 lg:gap-2 p-3 text-center max-sm:min-h-[116px] max-sm:!rounded-xl max-lg:!border-[1.5px] max-lg:!border-dashed max-lg:!border-[#D0D0D0] max-lg:!bg-[#FCFCFC] max-lg:!shadow-none dark:max-lg:!border-th-border/40 dark:max-lg:!bg-th-bg hover:border-brand-500/40'}>
-            <span className="w-9 h-9 flex items-center justify-center"><MciPlus size={28} className="text-[#FFB800]" aria-hidden /></span>
+            <span className="w-9 h-9 flex items-center justify-center"><MciPlus size={28} className="text-[#FBC300]" aria-hidden /></span>
             <span className="text-[10px] leading-[13px] lg:text-xs font-semibold text-th-fg-sub lg:text-th-fg">Daha fazla<br />servis keşfet</span>
           </Link>
         </div>
@@ -237,7 +237,7 @@ export function Favorites({ services }: { services: HomeService[] }) {
             <p className="text-[13px] leading-[18px] lg:text-sm font-semibold text-th-fg">Henüz favori servisiniz yok</p>
             <p className="mt-0.5 text-[11px] leading-[15px] text-[#6B6B6B] dark:text-th-fg-sub lg:mt-0 lg:text-xs lg:text-th-fg-sub">Beğendiğiniz servisleri favorilere ekleyin</p>
           </div>
-          <Link href="/servis-ara?tip=car_wash" className={ghostButton + ' gap-1 lg:gap-1.5 shrink-0 !min-h-9 !px-3 text-xs lg:text-sm max-lg:!rounded-lg max-lg:!border-0 max-lg:!bg-[#FFB800] max-lg:!text-[#505050] relative before:absolute before:inset-x-0 before:-inset-y-1 before:content-[""]'}><MciCompassOutline className="size-3.5 lg:size-4" aria-hidden />Keşfet</Link>
+          <Link href="/servis-ara?tip=car_wash" className={ghostButton + ' gap-1 lg:gap-1.5 shrink-0 !min-h-9 !px-3 text-xs lg:text-sm max-lg:!rounded-lg max-lg:!border-0 max-lg:!bg-[#FBC300] max-lg:!text-[#5A5A5A] relative before:absolute before:inset-x-0 before:-inset-y-1 before:content-[""]'}><MciCompassOutline className="size-3.5 lg:size-4" aria-hidden />Keşfet</Link>
         </div>
       )}
     </section>
@@ -279,13 +279,13 @@ export function Reviews() {
                 <p className="flex" aria-label={`${review.rating} / 5`}>
                   {[0, 1, 2, 3, 4].map((i) => {
                     const Icon = i < review.rating ? MciStar : MciStarOutline
-                    return <Icon key={i} className="size-2.5 lg:size-3 text-[#FFB800]" aria-hidden />
+                    return <Icon key={i} className="size-2.5 lg:size-3 text-[#FBC300]" aria-hidden />
                   })}
                 </p>
               </div>
               <span className="self-start text-[9px] leading-[18px] text-th-fg-sub lg:self-auto lg:text-[11px] lg:text-th-fg-muted shrink-0">{reviewAge(review.createdAt)}</span>
             </div>
-            <p className="text-[11px] leading-4 lg:text-sm lg:leading-5 text-[#4A4A4A] dark:text-th-fg-sub lg:text-th-fg-sub line-clamp-2 min-h-8 flex-1">{review.comment}</p>
+            <p className="text-[11px] leading-4 lg:text-sm lg:leading-5 text-[#5A5A5A] dark:text-th-fg-sub lg:text-th-fg-sub line-clamp-2 min-h-8 flex-1">{review.comment}</p>
             {review.serviceId ? (
               <Link href={`/servis-ara/${review.serviceId}`} className={badge + touch + ' lg:text-brand-500 hover:underline'}><MciCarWash className="size-2.5 lg:size-3 shrink-0" aria-hidden /><span className="truncate">{review.serviceName}</span></Link>
             ) : (
@@ -323,11 +323,11 @@ export function Tips() {
   }, [])
   return (
     <section className="section-container mb-6 lg:mb-12">
-      <Header icon={<MciLightbulbOnOutline size={20} className="text-[#FFB800]" aria-hidden />} title="Hızlı İpuçları" />
+      <Header icon={<MciLightbulbOnOutline size={20} className="text-[#FBC300]" aria-hidden />} title="Hızlı İpuçları" />
       <div className={row + spread}>
         {tips.map((tip) => {
           const Icon = (tip.icon && TIP_ICONS[tip.icon]) || MciLightbulbOnOutline
-          return <div key={tip.id} style={tint(tip.color || '#FFB800')} className={card + ' max-sm:-mr-1 max-sm:!rounded-xl max-lg:!border-0 max-lg:!border-l-[3px] max-lg:!border-l-[color:var(--c)] w-60 p-3 flex items-center gap-3'}>
+          return <div key={tip.id} style={tint(tip.color || '#FBC300')} className={card + ' max-sm:-mr-1 max-sm:!rounded-xl max-lg:!border-0 max-lg:!border-l-[3px] max-lg:!border-l-[color:var(--c)] w-60 p-3 flex items-center gap-3'}>
             <span className="size-10 flex items-center justify-center shrink-0 rounded-full max-lg:bg-[color:var(--c-soft)]"><Icon className="size-5 lg:size-7 text-[color:var(--c)]" aria-hidden /></span>
             <p className="text-[11px] leading-4 lg:text-sm lg:leading-5 text-th-fg lg:text-th-fg-sub line-clamp-2">{tip.tip}</p>
           </div>

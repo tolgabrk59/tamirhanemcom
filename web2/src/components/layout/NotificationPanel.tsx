@@ -19,11 +19,11 @@ export default function NotificationPanel({account, close}: {account:Account; cl
   const shown = {...list, busy: busy || leaving}
 
   return <dialog ref={ref} aria-labelledby="inbox-heading" data-notification-panel data-leaving={leaving}
-    className={styles.panel + ' m-auto overflow-hidden bg-[#F8FAFC] text-slate-900 dark:bg-th-bg dark:text-th-fg backdrop:bg-slate-950/50'}
+  className={styles.panel + ' m-auto overflow-hidden bg-[#F8FAFC] text-th-fg dark:bg-th-bg backdrop:bg-slate-950/50'}
     onCancel={e => { e.preventDefault(); if (confirmation) setConfirmation(null); else dismiss() }}
     onClick={e => { if (e.target === e.currentTarget) dismiss() }}>
     <div className="flex h-full min-h-0 flex-col" inert={leaving}>
-      <div className="flex items-center gap-2 bg-[#FFC507] px-3 pb-3 pt-[max(.75rem,env(safe-area-inset-top))] text-slate-900 max-lg:min-h-[88px] max-lg:bg-gradient-to-b max-lg:from-[#FFD32E] max-lg:to-[#FFC507] max-lg:px-5 max-lg:text-[#4A4A4A] max-lg:shadow-lg">
+      <div className="flex items-center gap-2 bg-[#FBC300] px-3 pb-3 pt-[max(.75rem,env(safe-area-inset-top))] text-mobile-text max-lg:min-h-[88px] max-lg:bg-gradient-to-b max-lg:from-[#FFD32E] max-lg:to-[#FBC300] max-lg:px-5 max-lg:text-[#5A5A5A] max-lg:shadow-lg">
         <button autoFocus type="button" aria-label="Geri" className="grid size-11 place-items-center rounded-full hover:bg-black/5 max-lg:border max-lg:border-white/30 max-lg:bg-white/25 max-lg:text-[#5A5A5A]" onClick={() => dismiss()}><MciArrowLeft /></button>
         <div className="flex-1 max-lg:text-center">
           <h2 id="inbox-heading" className="text-xl font-extrabold max-lg:font-bold max-lg:tracking-[-0.5px]">Bildirimler</h2>

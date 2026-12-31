@@ -1,9 +1,9 @@
 .pin {
   display: grid;
   place-items: center;
-  background: #ffc507;
+  background: #FBC300;
   font: 800 12px system-ui, sans-serif;
-  color: #242424;
+  color: #5A5A5A;
   border: 2px solid white;
   border-radius: 50%;
   box-shadow: 0 2px 6px #0005;

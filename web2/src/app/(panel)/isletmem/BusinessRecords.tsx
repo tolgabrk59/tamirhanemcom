@@ -94,7 +94,7 @@ function Reviews({ id, accountId, card }: { id: number; accountId?: number; card
         {card}
         <section aria-label="Puan özeti" className={cn(panel, 'space-y-4 max-lg:p-6 lg:p-5')}>
           <div className="flex flex-col items-center gap-1 max-lg:gap-2 max-lg:border-b max-lg:border-mobile-line max-lg:pb-5 dark:border-th-border/20">
-            <span className="font-display text-5xl font-extrabold text-amber-600 dark:text-[#FFC507]">{formatAverage(stats)}</span>
+            <span className="font-display text-5xl font-extrabold text-amber-600 dark:text-[#FBC300]">{formatAverage(stats)}</span>
             <Stars value={Math.round(stats.average)} size={22} />
             <span className="text-sm lg:text-base text-th-fg-sub max-lg:text-base max-lg:font-semibold">{stats.total} Değerlendirme</span>
           </div>
@@ -104,7 +104,7 @@ function Reviews({ id, accountId, card }: { id: number; accountId?: number; card
               <li key={n} className="flex items-center gap-2 text-sm lg:text-base">
                 <span className="flex w-8 shrink-0 items-center gap-1">{n}<IonStar aria-hidden size={13} className="text-amber-500" /></span>
                 <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-th-border/20">
-                  <span className="block h-full rounded-full bg-gradient-to-r from-[#FFD32E] to-[#FFC507]" style={{ width: (stats.total ? stats.distribution[n] / stats.total * 100 : 0) + '%' }} />
+                  <span className="block h-full rounded-full bg-gradient-to-r from-[#FFD32E] to-[#FBC300]" style={{ width: (stats.total ? stats.distribution[n] / stats.total * 100 : 0) + '%' }} />
                 </span>
                 <span className="w-9 shrink-0 text-right text-th-fg-sub">({stats.distribution[n]})</span>
               </li>
@@ -159,7 +159,7 @@ function ReviewCard({ row, children }: { row: Review; children: ReactNode }) {
         {avatar
           // eslint-disable-next-line @next/next/no-img-element
           ? <img src={mediaUrl({ id: 0, url: avatar })} alt="" className="size-12 shrink-0 rounded-full object-cover" />
-          : <span aria-hidden data-initial className="grid size-12 shrink-0 place-items-center rounded-full bg-gradient-to-r from-[#FFD32E] to-[#FFC507] text-lg font-bold text-mobile-ink">{upperTr(name.charAt(0))}</span>}
+          : <span aria-hidden data-initial className="grid size-12 shrink-0 place-items-center rounded-full bg-gradient-to-r from-[#FFD32E] to-[#FBC300] text-lg font-bold text-mobile-ink">{upperTr(name.charAt(0))}</span>}
         <div className="min-w-0 flex-1">
           <strong className="block break-words">{name}</strong>
           <span className="block text-xs lg:text-sm text-th-fg-sub max-lg:font-medium">{reviewTime(row.createdAt)}</span>

@@ -41,7 +41,7 @@ export default function RatingDialog({owner,id,service,user,name,given,received,
     {given?<div className="flex flex-wrap items-center gap-2 rounded-xl bg-slate-50 p-3 font-semibold text-slate-700">
       <Score value={given} blue={owner}/>{owner?'Müşteri Değerlendirildi':'Değerlendirildi'}
     </div>:allowed&&<>
-      <button type="button" disabled={disabled} aria-haspopup="dialog" className={'flex min-h-11 w-full items-center justify-center gap-2 rounded-xl font-semibold bg-[#FFC507] text-[#353535]'+(plain?'':' max-lg:gap-[5px] max-lg:border max-lg:border-[#F8E7A5] max-lg:bg-[#FFF8DB] max-lg:px-2.5 max-lg:text-[11px] max-lg:font-extrabold max-lg:text-[#7A5A00] dark:max-lg:border-amber-500/30 dark:max-lg:bg-amber-500/10 dark:max-lg:text-amber-200')} onClick={()=>{if(plain)flushSync(()=>setOpen(true));dialog.current?.showModal()}}>
+      <button type="button" disabled={disabled} aria-haspopup="dialog" className={'flex min-h-11 w-full items-center justify-center gap-2 rounded-xl font-semibold bg-[#FBC300] text-[#5A5A5A]'+(plain?'':' max-lg:gap-[5px] max-lg:border max-lg:border-[#F8E7A5] max-lg:bg-[#FFF8DB] max-lg:px-2.5 max-lg:text-[11px] max-lg:font-extrabold max-lg:text-[#7A5A00] dark:max-lg:border-amber-500/30 dark:max-lg:bg-amber-500/10 dark:max-lg:text-amber-200')} onClick={()=>{if(plain)flushSync(()=>setOpen(true));dialog.current?.showModal()}}>
         <IonStar size={16} className={plain?undefined:'max-lg:text-[#E5B000]'}/>{owner?title:'Değerlendir'}
       </button>
       <dialog ref={dialog} aria-label={heading} className="fixed inset-0 m-auto max-h-[90dvh] w-[92vw] max-w-sm rounded-3xl bg-th-bg p-0 text-th-fg backdrop:bg-slate-900/50"
@@ -63,12 +63,12 @@ export default function RatingDialog({owner,id,service,user,name,given,received,
           <fieldset disabled={busy}>
             <legend className="sr-only">Puan</legend>
             <div className="flex justify-center">{stars.map(n=><button type="button" key={n} aria-label={n+' yıldız'} aria-pressed={n===value}
-              onClick={()=>rate(n)} className="grid size-11 place-items-center">{n<=value?<IonStar size={36} color="#FFC507"/>:<IonStarOutline size={36} color="#94A3B8"/>}</button>)}</div>
+              onClick={()=>rate(n)} className="grid size-11 place-items-center">{n<=value?<IonStar size={36} color="#FBC300"/>:<IonStarOutline size={36} color="#94A3B8"/>}</button>)}</div>
             <p className="text-center font-medium" aria-live="polite">{labels[value-1]||'Puan vermek için yıldızlara dokunun'}</p>
           </fieldset>
           {!owner&&!offer&&<div className="flex flex-wrap justify-center gap-2">{QUICK_TAGS.map(t=><button type="button" key={t} disabled={busy} aria-pressed={tags.includes(t)}
             onClick={()=>setTags(v=>v.includes(t)?v.filter(x=>x!==t):[...v,t])}
-            className={'rounded-full border px-3 py-1 text-xs '+(tags.includes(t)?'border-[#FFD95A] bg-[#FFF4C7] text-[#353535]':'border-th-border/40')}>{t}</button>)}</div>}
+            className={'rounded-full border px-3 py-1 text-xs '+(tags.includes(t)?'border-[#FFD95A] bg-[#FFF4C7] text-[#5A5A5A]':'border-th-border/40')}>{t}</button>)}</div>}
           <div>{offer&&<p className="mb-1 text-sm font-medium">Yorumunuz (Opsiyonel)</p>}<textarea className={field} aria-label="Yorum" maxLength={500} disabled={busy} value={comment} onChange={e=>write(e.target.value)}
             placeholder={offer?'Deneyiminizi paylaşın...':owner?'Notunuzu yazın (isteğe bağlı)':'Yorumunuzu yazın (isteğe bağlı)'}/><small className="block text-right">{comment.length}/500</small></div>
           {!owner&&!offer&&<div className="space-y-2">
@@ -81,7 +81,7 @@ export default function RatingDialog({owner,id,service,user,name,given,received,
           {error&&<p role="alert" className="text-red-600">{error}</p>}
           <div className="grid grid-cols-2 gap-2">
             <button type="button" disabled={busy} onClick={()=>dialog.current?.close()}>{offer?'İptal':'Vazgeç'}</button>
-            <button type="submit" disabled={!value||busy||disabled} className="min-h-11 rounded-xl bg-[#FFC507] font-bold text-[#353535] disabled:opacity-50">{!busy&&<IonSend size={16} className="mr-1.5 inline lg:hidden" aria-hidden/>}{busy?'Gönderiliyor…':offer?'Değerlendir':'Gönder'}</button>
+            <button type="submit" disabled={!value||busy||disabled} className="min-h-11 rounded-xl bg-[#FBC300] font-bold text-[#5A5A5A] disabled:opacity-50">{!busy&&<IonSend size={16} className="mr-1.5 inline lg:hidden" aria-hidden/>}{busy?'Gönderiliyor…':offer?'Değerlendir':'Gönder'}</button>
           </div>
         </form>}
       </dialog>

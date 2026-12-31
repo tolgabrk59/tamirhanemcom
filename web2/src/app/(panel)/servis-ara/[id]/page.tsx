@@ -71,7 +71,7 @@ function Stars({ value, size = 13 }: { value: number; size?: number }) {
   return <span role="img" aria-label={value ? value.toFixed(1).replace('.', ',') + ' / 5' : 'Puan yok'} className="inline-flex gap-px">
     {[1, 2, 3, 4, 5].map(star => {
       const Icon = value >= star ? MciStar : value >= star - 0.5 ? MciStarHalfFull : MciStarOutline
-      return <Icon key={star} size={size} className="text-[#F5B300]" aria-hidden />
+      return <Icon key={star} size={size} className="text-[#FBC300]" aria-hidden />
     })}
   </span>
 }
@@ -547,7 +547,7 @@ export default function ServiceDetailPage() {
               {/* The app has no share button on the cover: below lg it keeps its place at the top left, clear of the white badges. */}
               <button type="button" aria-label="Paylaş" onClick={() => void shareService()} className="absolute left-3 top-3 grid size-11 place-items-center rounded-full bg-black/45 lg:left-auto lg:right-3"><MciShareVariant className="size-5" aria-hidden /></button>
               <div className="absolute right-3 top-3 flex gap-1.5 lg:hidden">
-                <span className={glassBadge}><IonStar className="size-3.5 text-[#FFC507]" aria-hidden />{average ? average.toFixed(1).replace('.', ',') : '—'}</span>
+                <span className={glassBadge}><IonStar className="size-3.5 text-[#FBC300]" aria-hidden />{average ? average.toFixed(1).replace('.', ',') : '—'}</span>
                 <span className={glassBadge}><IonCheckmarkCircle className="size-3.5 text-[#10B981]" aria-hidden />Onaylı</span>
               </div>
               <div className="absolute left-3 top-3 flex max-w-[70%] flex-wrap gap-2 text-xs lg:text-sm font-bold max-lg:top-[68px]">
@@ -557,7 +557,7 @@ export default function ServiceDetailPage() {
               <div className="relative space-y-2 p-4 pt-20 md:p-6 max-lg:px-[18px] max-lg:pt-12 max-lg:pb-8 max-lg:flex max-lg:flex-col max-lg:gap-1 max-lg:space-y-0">
                 {ornekIsletme && <span className="mb-0.5 inline-flex w-fit items-center gap-1 rounded-full border border-[#8A6A00]/35 bg-[#FFF8E1]/95 px-[7px] py-[3px] text-[10px] font-bold text-[#8A6A00] lg:hidden"><MciInformationOutline size={11} aria-hidden />Örnek İşletme</span>}
                 <h2 className="font-display text-2xl font-extrabold break-words md:text-3xl max-lg:truncate max-lg:text-[26px] max-lg:tracking-tight">{attrs.name}</h2>
-                <p className="flex items-center gap-1.5 text-sm lg:text-base max-lg:gap-1 max-lg:text-[13px] max-lg:font-semibold"><MciMapMarker className="size-4 shrink-0 max-lg:size-3.5 max-lg:text-[#FFC507]" aria-hidden /><span className="truncate">{locationText || 'Konum bilgisi yok'}</span></p>
+                <p className="flex items-center gap-1.5 text-sm lg:text-base max-lg:gap-1 max-lg:text-[13px] max-lg:font-semibold"><MciMapMarker className="size-4 shrink-0 max-lg:size-3.5 max-lg:text-[#FBC300]" aria-hidden /><span className="truncate">{locationText || 'Konum bilgisi yok'}</span></p>
                 <div className="hidden flex-wrap gap-2 text-xs lg:text-sm font-bold lg:flex">
                   <span className={heroBadge}><IonStar className="size-3.5 text-mobile-brand" aria-hidden />{ratingText(average, reviewCount)}</span>
                   <span className={heroBadge}><IonCheckmarkCircle className="size-3.5 text-emerald-400" aria-hidden />Onaylı</span>
@@ -565,7 +565,7 @@ export default function ServiceDetailPage() {
                   {attrs.provides_roadside_assistance && <span className={heroBadge}><MciTowTruck className="size-3.5" aria-hidden />Yol Yardımı</span>}
                 </div>
                 {vehicleChips.length > 0 && <div className="flex flex-wrap gap-2 text-xs lg:text-sm max-lg:-order-1 max-lg:mb-1 max-lg:flex-nowrap max-lg:gap-1.5 max-lg:overflow-x-auto max-lg:text-[11px] max-lg:font-semibold max-lg:[scrollbar-width:none]">
-                  {vehicleChips.map(chip => <a key={chip} href="#araclar" onClick={showVehicles} className={cn(heroBadge, 'min-h-8 max-lg:shrink-0 max-lg:border max-lg:border-white/25', chip === 'Tüm Markalar' && 'max-lg:border-emerald-500/40', chip.startsWith('+') && 'max-lg:border-[#FFC507]/40')}>{chip === 'Tüm Markalar' ? <IonCheckmarkCircle className="size-3.5 text-[#10B981]" aria-hidden /> : <IonCarSport className={cn('size-3 lg:size-3.5', chip.startsWith('+') && 'max-lg:hidden')} aria-hidden />}{chip}</a>)}
+                  {vehicleChips.map(chip => <a key={chip} href="#araclar" onClick={showVehicles} className={cn(heroBadge, 'min-h-8 max-lg:shrink-0 max-lg:border max-lg:border-white/25', chip === 'Tüm Markalar' && 'max-lg:border-emerald-500/40', chip.startsWith('+') && 'max-lg:border-[#FBC300]/40')}>{chip === 'Tüm Markalar' ? <IonCheckmarkCircle className="size-3.5 text-[#10B981]" aria-hidden /> : <IonCarSport className={cn('size-3 lg:size-3.5', chip.startsWith('+') && 'max-lg:hidden')} aria-hidden />}{chip}</a>)}
                 </div>}
               </div>
             </div>
@@ -602,7 +602,7 @@ export default function ServiceDetailPage() {
               <section aria-label="Özet" className={cn(panel, 'order-1 md:col-start-1 lg:order-none lg:p-5 max-lg:border-0 max-lg:p-3.5', phoneCard)}>
                 {/* Mobile ozetKart: a 96px score box, the status pill on one line, and a grey box with an icon for each figure. */}
                 <div className="flex items-center gap-4 max-lg:items-stretch max-lg:gap-3">
-                  <button type="button" onClick={() => setActiveTab('reviews')} className="shrink-0 rounded-2xl bg-mobile-icon px-4 py-3 text-center dark:bg-brand-500/15 max-lg:w-24 max-lg:rounded-[18px] max-lg:border max-lg:border-[#F5B300]/25 max-lg:bg-[#FFFBEF] max-lg:px-1 max-lg:py-2.5 dark:max-lg:border-brand-500/25 dark:max-lg:bg-brand-500/15">
+                  <button type="button" onClick={() => setActiveTab('reviews')} className="shrink-0 rounded-2xl bg-mobile-icon px-4 py-3 text-center dark:bg-brand-500/15 max-lg:w-24 max-lg:rounded-[18px] max-lg:border max-lg:border-[#FBC300]/25 max-lg:bg-[#FFFBEF] max-lg:px-1 max-lg:py-2.5 dark:max-lg:border-brand-500/25 dark:max-lg:bg-brand-500/15">
                     <span className="block text-2xl font-extrabold text-th-fg max-lg:text-[32px] max-lg:font-black max-lg:leading-9">{average ? average.toFixed(1).replace('.', ',') : '—'}</span>
                     <span className="hidden lg:block"><Stars value={average || 0} /></span>
                     <span className="max-lg:block lg:hidden"><Stars value={average || 0} size={12} /></span>
@@ -652,9 +652,9 @@ export default function ServiceDetailPage() {
                   <button type="button" onClick={() => setActiveTab('reviews')} className={more}>Tümü ({reviews.length}) ›</button>
                 </div>
                 <div className={cn('space-y-3 max-lg:space-y-0 max-lg:p-4', phoneCard)}>
-                <MciFormatQuoteOpen size={26} className="text-[#FFC507]" aria-hidden />
+                <MciFormatQuoteOpen size={26} className="text-[#FBC300]" aria-hidden />
                 <p className="line-clamp-3 break-words text-sm lg:text-base text-th-fg max-lg:mt-0.5 max-lg:italic max-lg:leading-[21px]">{lastReview.comment}</p>
-                <div className="flex items-center justify-between gap-2 text-sm lg:text-base font-semibold text-th-fg max-lg:!mt-3 max-lg:text-xs max-lg:font-bold"><span className="grid size-7 shrink-0 place-items-center rounded-full bg-[#FFC507] font-extrabold text-[#4A4A4A] lg:hidden" aria-hidden>{(lastReview.user?.name || 'Müşteri')[0].toLocaleUpperCase('tr-TR')}</span><span className="max-lg:mr-auto">{lastReview.user?.name || 'Müşteri'}</span><Stars value={Number(lastReview.value) || 0} /></div>
+                <div className="flex items-center justify-between gap-2 text-sm lg:text-base font-semibold text-th-fg max-lg:!mt-3 max-lg:text-xs max-lg:font-bold"><span className="grid size-7 shrink-0 place-items-center rounded-full bg-[#FBC300] font-extrabold text-[#5A5A5A] lg:hidden" aria-hidden>{(lastReview.user?.name || 'Müşteri')[0].toLocaleUpperCase('tr-TR')}</span><span className="max-lg:mr-auto">{lastReview.user?.name || 'Müşteri'}</span><Stars value={Number(lastReview.value) || 0} /></div>
                 </div>
               </section>}
             </>}
@@ -913,7 +913,7 @@ export default function ServiceDetailPage() {
             <div className="flex items-center gap-3 max-lg:gap-2.5 max-lg:p-3.5">
               <span className={cn('grid size-9 shrink-0 place-items-center rounded-xl lg:contents', phoneTile)}><MciMapMarker size={18} className="shrink-0 lg:size-5 lg:text-th-fg" aria-hidden /></span>
               <p className="min-w-0 flex-1 break-words text-[13px] max-lg:font-bold lg:text-base text-th-fg">{locationText || 'Haritada göster'}</p>
-              <a href={directions} target="_blank" rel="noopener noreferrer" aria-label="Yol tarifi al" className="inline-flex min-h-11 lg:min-h-12 shrink-0 items-center gap-1.5 rounded-full bg-mobile-brand px-4 text-xs lg:text-sm font-bold text-mobile-ink lg:px-5 max-lg:relative max-lg:min-h-[34px] max-lg:gap-1 max-lg:bg-gradient-to-b max-lg:from-[#FFD32E] max-lg:to-[#FFC507] max-lg:px-3 max-lg:font-extrabold max-lg:text-[#4A4A4A] max-lg:after:absolute max-lg:after:-inset-y-[5px] max-lg:after:inset-x-0"><MciNavigationVariant size={14} aria-hidden />Yol tarifi</a>
+              <a href={directions} target="_blank" rel="noopener noreferrer" aria-label="Yol tarifi al" className="inline-flex min-h-11 lg:min-h-12 shrink-0 items-center gap-1.5 rounded-full bg-mobile-brand px-4 text-xs lg:text-sm font-bold text-mobile-ink lg:px-5 max-lg:relative max-lg:min-h-[34px] max-lg:gap-1 max-lg:bg-gradient-to-b max-lg:from-[#FFD32E] max-lg:to-[#FBC300] max-lg:px-3 max-lg:font-extrabold max-lg:text-[#5A5A5A] max-lg:after:absolute max-lg:after:-inset-y-[5px] max-lg:after:inset-x-0"><MciNavigationVariant size={14} aria-hidden />Yol tarifi</a>
             </div>
             </div>
           </section>}

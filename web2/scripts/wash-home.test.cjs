@@ -491,7 +491,7 @@ async function sheet({ campaigns, rights = {}, now = '2026-12-23T12:00:00+03:00'
 const happy = { id: 1, title: 'Öğle', campaignType: 'happy_hours', discountType: 'percentage', discountValue: 20, happyHoursDays: [], happyHoursStart: '11:00', happyHoursEnd: '14:00' }
 const first = { id: 2, title: 'İlk', campaignType: 'first_wash', discountType: 'percentage', discountValue: 20 }
 test('discount sheet: the live suffix with its colour', async () => {
-  for (const [now, text, color] of [['12:00', ' · Şu an aktif', '#10B981'], ['09:00', ' · Yakında', '#FFB800'], ['15:00', null]]) {
+  for (const [now, text, color] of [['12:00', ' · Şu an aktif', '#10B981'], ['09:00', ' · Yakında', '#FBC300'], ['15:00', null]]) {
     const { r } = await sheet({ campaigns: [happy], now: '2026-12-23T' + now + ':00+03:00' })
     const marks = r.find(n => n.type === 'span' && n.props.style?.color)
     assert.deepEqual(marks.map(n => [r.text(n), n.props.style.color]), text ? [[text, color]] : [], now)

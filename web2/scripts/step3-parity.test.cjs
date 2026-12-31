@@ -47,7 +47,7 @@ test('E51: help categories carry no colour of their own and the panel alone draw
 
 test('E50: the code timer is a badge with a clock icon and stays a timer for screen readers', () => {
   const page = read(appPath('sifremi-unuttum/page.tsx'))
-  assert.match(page, /<span role="timer" aria-label="Kalan süre" className="inline-flex items-center gap-1 rounded-lg bg-\[#FFC107\]\/10 [^"]*">\s*<Clock size=\{14\} aria-hidden \/>\s*\{clock\.text\}\s*<\/span>/)
+  assert.match(page, /<span role="timer" aria-label="Kalan süre" className="inline-flex items-center gap-1 rounded-lg bg-\[#FBC300\]\/10 [^"]*">\s*<Clock size=\{14\} aria-hidden \/>\s*\{clock\.text\}\s*<\/span>/)
   // Mobile draws the four step dots as well (ForgetPassword.tsx renderStepIndicator): they stay.
   assert.ok(page.includes("aria-label={'Adım '+step+' / 4'}"))
   assert.ok(page.includes('<h2 className="font-semibold">Doğrulama Kodu</h2>'))

@@ -40,7 +40,7 @@ export default function Staff() {
   })
   const actions = <>
     <button type="button" aria-label="Yenile" disabled={busy || reading || serviceState === 'loading'} onClick={() => void refresh()}
-      className="grid size-11 place-items-center rounded-xl text-th-fg disabled:opacity-50 max-lg:rounded-full max-lg:bg-white/25 max-lg:text-[#4A4A4A]">
+      className="grid size-11 place-items-center rounded-xl text-th-fg disabled:opacity-50 max-lg:rounded-full max-lg:bg-white/25 max-lg:text-[#5A5A5A]">
       <MciRefresh aria-hidden className="size-5" />
     </button>
     <button type="button" aria-label={role + ' Ekle'} disabled={busy || loading || failed} onClick={() => openForm(true)}

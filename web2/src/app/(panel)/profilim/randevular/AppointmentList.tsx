@@ -327,7 +327,7 @@ function ExtendDuration({visit,busy,submit}:{visit:Appointment;busy:boolean;subm
     <form className="space-y-3 p-2" onSubmit={event=>{event.preventDefault();if(!busy && plan.valid)submit(extra)}}>
       <div className="flex flex-wrap gap-2">
         {[15,30,45,60].map(n=><button type="button" key={n} disabled={busy || n>plan.max} aria-pressed={extra===n}
-          className="min-h-11 lg:min-h-12 rounded-xl border px-3 aria-pressed:bg-amber-300 aria-pressed:text-black disabled:opacity-40"
+          className="min-h-11 lg:min-h-12 rounded-xl border px-3 aria-pressed:bg-amber-300 aria-pressed:text-mobile-text disabled:opacity-40"
           onClick={()=>setValue(String(n))}>+{n} dk</button>)}
       </div>
       <label className="block">Ek süre (dakika)
@@ -1898,7 +1898,7 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
     <div className="flex flex-wrap gap-2 max-lg:max-w-full max-lg:flex-nowrap max-lg:overflow-x-auto max-lg:[scrollbar-width:none] max-lg:[&::-webkit-scrollbar]:hidden" role="group" aria-label="Geçmiş filtresi">
       {pastFilters.map((f) => (
         <button key={f.key} type="button" aria-pressed={past === f.key} onClick={() => setPast(f.key)}
-          className={'rounded-full border px-3 py-1 text-sm lg:text-base ' + (past === f.key ? 'border-[#FFC507] bg-[#FFC507]/20 font-semibold max-lg:bg-[#FFC507] max-lg:text-[#5A5A5A]' : 'border-th-border/40 max-lg:border-[#F1EAD6] max-lg:bg-th-bg-alt dark:max-lg:border-white/15') + ' max-lg:min-h-11 max-lg:shrink-0 max-lg:whitespace-nowrap max-lg:text-xs max-lg:font-medium'}>
+          className={'rounded-full border px-3 py-1 text-sm lg:text-base ' + (past === f.key ? 'border-[#FBC300] bg-[#FBC300]/20 font-semibold max-lg:bg-[#FBC300] max-lg:text-[#5A5A5A]' : 'border-th-border/40 max-lg:border-[#F1EAD6] max-lg:bg-th-bg-alt dark:max-lg:border-white/15') + ' max-lg:min-h-11 max-lg:shrink-0 max-lg:whitespace-nowrap max-lg:text-xs max-lg:font-medium'}>
           {f.label} ({f.n})
         </button>
       ))}
@@ -1982,7 +1982,7 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
           <button type="button" id={'appointment-row-' + a.id} data-appointment={a.id}
             aria-current={a.id === chosen?.id ? 'true' : undefined} onClick={() => pick(a.id)}
             onKeyDown={event => move(event, index)}
-            className={panel + ' w-full text-left aria-[current=true]:border-[#FFC507] aria-[current=true]:bg-[#FFC507]/15 dark:aria-[current=true]:bg-[#FFC507]/10 aria-[current=true]:ring-2 aria-[current=true]:ring-[#FFC507] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-th-bg lg:p-4'}>
+            className={panel + ' w-full text-left aria-[current=true]:border-[#FBC300] aria-[current=true]:bg-[#FBC300]/15 dark:aria-[current=true]:bg-[#FBC300]/10 aria-[current=true]:ring-2 aria-[current=true]:ring-[#FBC300] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-th-bg lg:p-4'}>
             <span className="flex items-center justify-between gap-2">
               <strong className="min-w-0 break-words">{owner ? a.customerName || 'Müşteri #' + a.id : a.serviceName || 'Oto Yıkama Servisi'}</strong>
               <DurumHapi status={shownStatus(a, !!owner, now)} owner={!!owner} />
@@ -2067,7 +2067,7 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
           {offers.map(a => <li key={a.id}>
             <button type="button" id={'appointment-row-' + a.id} data-appointment={a.id}
               aria-current={a.id === chosenOffer.id ? 'true' : undefined} onClick={() => pick(a.id)}
-              className={panel + ' w-full text-left aria-[current=true]:border-[#FFC507] aria-[current=true]:bg-[#FFC507]/15 dark:aria-[current=true]:bg-[#FFC507]/10 aria-[current=true]:ring-2 aria-[current=true]:ring-[#FFC507] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 lg:p-4'}>
+              className={panel + ' w-full text-left aria-[current=true]:border-[#FBC300] aria-[current=true]:bg-[#FBC300]/15 dark:aria-[current=true]:bg-[#FBC300]/10 aria-[current=true]:ring-2 aria-[current=true]:ring-[#FBC300] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 lg:p-4'}>
               <span className="flex items-center justify-between gap-2">
                 <strong className="min-w-0 break-words">{a.customerName || 'Müşteri #' + a.id}</strong>
                 <b className="shrink-0 text-brand-500">{money(a.offerPrice)}</b>

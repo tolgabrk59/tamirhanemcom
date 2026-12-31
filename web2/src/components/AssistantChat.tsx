@@ -357,7 +357,7 @@ export default function AssistantChat({compact=false,onLogin}:{compact?:boolean;
                 className={
                   // Mobile Assistant.tsx messageBubble: at most 75% of the screen width, a long message wraps.
                   'max-w-[75%] rounded-2xl px-4 py-2 text-sm whitespace-pre-wrap break-words max-lg:max-w-[min(100%,75vw)] max-lg:rounded-[18px] max-lg:py-3 max-lg:text-[15px] max-lg:leading-[22px] ' +
-                  (m.type === 'user' ? 'bg-[#FFC507] text-[#353535] max-lg:font-medium' : m.isError ? 'bg-red-500/10 border border-red-500/30 text-th-fg' : 'bg-th-border/10 text-th-fg max-lg:border max-lg:border-[#FFC507]/20 max-lg:bg-mobile-line-soft dark:max-lg:bg-th-overlay/10')
+                  (m.type === 'user' ? 'bg-[#FBC300] text-[#5A5A5A] max-lg:font-medium' : m.isError ? 'bg-red-500/10 border border-red-500/30 text-th-fg' : 'bg-th-border/10 text-th-fg max-lg:border max-lg:border-[#FBC300]/20 max-lg:bg-mobile-line-soft dark:max-lg:bg-th-overlay/10')
                 }
               >
                 {m.text ? <p>{splitBold(m.text).map((part, i) => (part.bold ? <strong key={i}>{part.text}</strong> : <span key={i}>{part.text}</span>))}</p> : null}
@@ -371,7 +371,7 @@ export default function AssistantChat({compact=false,onLogin}:{compact?:boolean;
                 )}
               </div>
               {m.tool && (
-                <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-th-border/30 px-2 py-0.5 text-xs text-th-fg-sub max-lg:border-transparent max-lg:bg-[#FFC507] max-lg:px-2.5 max-lg:py-1 max-lg:text-[11px] max-lg:font-semibold max-lg:text-[#353535]">
+                <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-th-border/30 px-2 py-0.5 text-xs text-th-fg-sub max-lg:border-transparent max-lg:bg-[#FBC300] max-lg:px-2.5 max-lg:py-1 max-lg:text-[11px] max-lg:font-semibold max-lg:text-[#5A5A5A]">
                   <IonConstruct className="w-3 h-3" />
                   {m.tool}
                 </span>
@@ -388,9 +388,9 @@ export default function AssistantChat({compact=false,onLogin}:{compact?:boolean;
           {loading && (
             <div className="flex gap-2 md:gap-3" data-status>
               <Avatar className="size-10 bg-[#FFD32E] lg:mt-1 lg:size-9 lg:bg-transparent" />
-              <div className="flex items-center gap-3 rounded-2xl bg-th-border/10 px-4 py-3 text-sm text-th-fg-sub max-lg:flex-col max-lg:items-start max-lg:gap-2 max-lg:rounded-[18px] max-lg:border max-lg:border-[#FFC507]/20 max-lg:bg-mobile-line-soft max-lg:text-[13px] max-lg:italic dark:max-lg:bg-th-overlay/10">
+              <div className="flex items-center gap-3 rounded-2xl bg-th-border/10 px-4 py-3 text-sm text-th-fg-sub max-lg:flex-col max-lg:items-start max-lg:gap-2 max-lg:rounded-[18px] max-lg:border max-lg:border-[#FBC300]/20 max-lg:bg-mobile-line-soft max-lg:text-[13px] max-lg:italic dark:max-lg:bg-th-overlay/10">
                 <span aria-hidden className="flex gap-1">
-                  {[0, 1, 2].map((dot) => <span key={dot} className="size-2 animate-bounce rounded-full bg-th-fg-sub max-lg:bg-[#FFC507] motion-reduce:animate-none" style={{ animationDelay: dot * 150 + 'ms' }} />)}
+                  {[0, 1, 2].map((dot) => <span key={dot} className="size-2 animate-bounce rounded-full bg-th-fg-sub max-lg:bg-[#FBC300] motion-reduce:animate-none" style={{ animationDelay: dot * 150 + 'ms' }} />)}
                 </span>
                 {ASSISTANT_TYPING}
               </div>
@@ -401,7 +401,7 @@ export default function AssistantChat({compact=false,onLogin}:{compact?:boolean;
 
         {!compact && <div className="hidden md:flex flex-wrap gap-2">
           {quickMessages(mode).map((q) => (
-            <button key={q.id} type="button" disabled={busy} onClick={() => void quick(q.message)} className="rounded-full border border-th-border/40 px-3 py-1.5 text-sm text-th-fg disabled:opacity-50 hover:border-[#FFC507]">
+            <button key={q.id} type="button" disabled={busy} onClick={() => void quick(q.message)} className="rounded-full border border-th-border/40 px-3 py-1.5 text-sm text-th-fg disabled:opacity-50 hover:border-[#FBC300]">
               {q.text}
             </button>
           ))}
@@ -423,7 +423,7 @@ export default function AssistantChat({compact=false,onLogin}:{compact?:boolean;
         {converting && <Loader size="small" label="Medya hazırlanıyor…" />}
         {notice && <p role="alert" className="text-sm text-red-500">{notice}</p>}
 
-        <div className={'flex items-end gap-2' + (compact ? '' : ' max-md:-mx-4 max-md:-mb-4 max-md:gap-2.5 max-md:border-t-4 max-md:border-[#FFC507] max-md:bg-white max-md:px-3 max-md:py-3 dark:max-md:bg-th-bg')}>
+        <div className={'flex items-end gap-2' + (compact ? '' : ' max-md:-mx-4 max-md:-mb-4 max-md:gap-2.5 max-md:border-t-4 max-md:border-[#FBC300] max-md:bg-white max-md:px-3 max-md:py-3 dark:max-md:bg-th-bg')}>
           <input
             ref={picker}
             disabled={busy}
@@ -437,12 +437,12 @@ export default function AssistantChat({compact=false,onLogin}:{compact?:boolean;
               void pick(files)
             }}
           />
-          {!compact && <button type="button" aria-label="Görsel ekle" disabled={busy} onClick={() => {cancelQuick();picker.current?.click()}} className="p-3 rounded-xl border border-th-border/40 text-th-fg disabled:opacity-50 max-lg:grid max-lg:size-11 max-lg:shrink-0 max-lg:place-items-center max-lg:rounded-full max-lg:border-0 max-lg:bg-[#FFC507] max-lg:p-0 max-lg:text-[#353535]">
+          {!compact && <button type="button" aria-label="Görsel ekle" disabled={busy} onClick={() => {cancelQuick();picker.current?.click()}} className="p-3 rounded-xl border border-th-border/40 text-th-fg disabled:opacity-50 max-lg:grid max-lg:size-11 max-lg:shrink-0 max-lg:place-items-center max-lg:rounded-full max-lg:border-0 max-lg:bg-[#FBC300] max-lg:p-0 max-lg:text-[#5A5A5A]">
             <IonAttach className="size-[26px] lg:size-5" />
           </button>}
           <textarea
             aria-label="Mesajınız"
-            className="flex-1 min-w-0 rounded-xl border border-th-border/40 bg-th-bg text-th-fg p-3 resize-none max-lg:max-h-[100px] max-lg:min-h-11 max-lg:rounded-[22px] max-lg:border-2 max-lg:border-[#FFC507]/30 max-lg:px-4 max-lg:py-2 max-lg:text-[15px] max-lg:[field-sizing:content]"
+            className="flex-1 min-w-0 rounded-xl border border-th-border/40 bg-th-bg text-th-fg p-3 resize-none max-lg:max-h-[100px] max-lg:min-h-11 max-lg:rounded-[22px] max-lg:border-2 max-lg:border-[#FBC300]/30 max-lg:px-4 max-lg:py-2 max-lg:text-[15px] max-lg:[field-sizing:content]"
             rows={2}
             value={input}
             maxLength={MAX_TEXT}
@@ -457,7 +457,7 @@ export default function AssistantChat({compact=false,onLogin}:{compact?:boolean;
               }
             }}
           />
-          <button type="button" aria-label="Gönder" disabled={!canSend(input, media.length, busy)} onClick={() => void send()} className="grid size-11 shrink-0 place-items-center rounded-full bg-[#FFC507] text-[#353535] disabled:opacity-50 lg:rounded-xl">
+          <button type="button" aria-label="Gönder" disabled={!canSend(input, media.length, busy)} onClick={() => void send()} className="grid size-11 shrink-0 place-items-center rounded-full bg-[#FBC300] text-[#5A5A5A] disabled:opacity-50 lg:rounded-xl">
             {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <IonSend className="size-[22px] lg:size-5" />}
           </button>
         </div>
@@ -466,20 +466,20 @@ export default function AssistantChat({compact=false,onLogin}:{compact?:boolean;
 
       {quickOpen && <>
         <div className="md:hidden fixed inset-0 z-30 bg-black/40" onClick={closeQuick} />
-        <div id={QUICK_PANEL_ID} role="dialog" aria-labelledby="assistant-quick-title" className="md:hidden fixed inset-x-4 bottom-[calc(65px+env(safe-area-inset-bottom)+32px)] z-30 max-h-[60dvh] overflow-y-auto rounded-[20px] border-2 border-[#FFC507]/30 bg-white p-4 space-y-3 shadow-lg dark:bg-th-bg">
+        <div id={QUICK_PANEL_ID} role="dialog" aria-labelledby="assistant-quick-title" className="md:hidden fixed inset-x-4 bottom-[calc(65px+env(safe-area-inset-bottom)+32px)] z-30 max-h-[60dvh] overflow-y-auto rounded-[20px] border-2 border-[#FBC300]/30 bg-white p-4 space-y-3 shadow-lg dark:bg-th-bg">
           <div className="flex items-start gap-2">
             <span aria-hidden className="w-11" />
             <div className="flex-1 text-center">
               <h2 id="assistant-quick-title" className="text-[15px] font-bold text-th-fg">Hızlı Mesajlar</h2>
               <p className="text-[11px] font-medium text-th-fg-sub">Aşağıdaki seçeneklerden birini seçebilirsiniz</p>
             </div>
-            <button type="button" aria-label="Kapat" onClick={closeQuick} className="grid size-11 shrink-0 place-items-center rounded-full text-[#FFC507]"><span className="grid size-8 place-items-center rounded-full bg-[#FFC507]/[0.125]"><IonClose aria-hidden size={20} /></span></button>
+            <button type="button" aria-label="Kapat" onClick={closeQuick} className="grid size-11 shrink-0 place-items-center rounded-full text-[#FBC300]"><span className="grid size-8 place-items-center rounded-full bg-[#FBC300]/[0.125]"><IonClose aria-hidden size={20} /></span></button>
           </div>
           <div className="grid grid-cols-1 gap-2">
             {quickMessages(mode).map((q, i) => {
               const Icon = QUICK_ICONS[q.id]
-              return <button key={q.id} type="button" autoFocus={i === 0} disabled={busy} onClick={() => { closeQuick(); void quick(q.message) }} className="flex min-h-11 items-center gap-2.5 rounded-xl border-2 border-[#FFC507]/20 bg-mobile-bg px-2.5 py-2 text-[13px] font-semibold text-th-fg disabled:opacity-50 hover:border-[#FFC507] dark:bg-th-overlay/5">
-                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#FFC507]/[0.125]">{Icon ? <Icon size={18} className="text-[#FFC507]" /> : null}</span>
+              return <button key={q.id} type="button" autoFocus={i === 0} disabled={busy} onClick={() => { closeQuick(); void quick(q.message) }} className="flex min-h-11 items-center gap-2.5 rounded-xl border-2 border-[#FBC300]/20 bg-mobile-bg px-2.5 py-2 text-[13px] font-semibold text-th-fg disabled:opacity-50 hover:border-[#FBC300] dark:bg-th-overlay/5">
+                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#FBC300]/[0.125]">{Icon ? <Icon size={18} className="text-[#FBC300]" /> : null}</span>
                 <span className="text-left">{q.text}</span>
               </button>
             })}
@@ -489,13 +489,13 @@ export default function AssistantChat({compact=false,onLogin}:{compact?:boolean;
 
       {showLogin && (
         <div className={overlay} role="dialog" aria-modal="true" aria-labelledby="assistant-login-title">
-          <div className={dialog + ' text-center max-lg:rounded-3xl max-lg:border-0 max-lg:bg-gradient-to-b max-lg:from-[#FFD32E] max-lg:to-[#FFC507]'}>
-            <span aria-hidden className="mx-auto grid size-20 place-items-center rounded-full bg-white/30 text-[#4A4A4A] lg:hidden"><MciAccountLock size={40} /></span>
-            <h2 id="assistant-login-title" className="text-lg font-bold text-th-fg max-lg:text-[22px] max-lg:leading-7 max-lg:text-[#4A4A4A]">Giriş Yapmanız Gerekiyor</h2>
-            <p className="text-th-fg-sub max-lg:text-[15px] max-lg:font-medium max-lg:leading-[22px] max-lg:text-[#4A4A4A]">TamirHanem AI Asistan özelliğini kullanabilmek için giriş yapmalısınız.</p>
+          <div className={dialog + ' text-center max-lg:rounded-3xl max-lg:border-0 max-lg:bg-gradient-to-b max-lg:from-[#FFD32E] max-lg:to-[#FBC300]'}>
+            <span aria-hidden className="mx-auto grid size-20 place-items-center rounded-full bg-white/30 text-[#5A5A5A] lg:hidden"><MciAccountLock size={40} /></span>
+            <h2 id="assistant-login-title" className="text-lg font-bold text-th-fg max-lg:text-[22px] max-lg:leading-7 max-lg:text-[#5A5A5A]">Giriş Yapmanız Gerekiyor</h2>
+            <p className="text-th-fg-sub max-lg:text-[15px] max-lg:font-medium max-lg:leading-[22px] max-lg:text-[#5A5A5A]">TamirHanem AI Asistan özelliğini kullanabilmek için giriş yapmalısınız.</p>
             <div className="flex flex-col gap-2">
-              <button type="button" className="btn-gold px-6 py-3 text-sm justify-center max-lg:rounded-[20px] max-lg:!bg-white max-lg:!bg-none max-lg:text-base max-lg:font-bold max-lg:!text-[#4A4A4A]" onClick={() => { setShowLogin(false); onLogin?.(); login() }}>Giriş Yap</button>
-              <button type="button" className="btn-ghost px-6 py-3 text-sm justify-center max-lg:rounded-[20px] max-lg:!border-transparent max-lg:!bg-white/20 max-lg:text-[15px] max-lg:font-semibold max-lg:!text-[#4A4A4A]" onClick={() => setShowLogin(false)}>İptal</button>
+              <button type="button" className="btn-gold px-6 py-3 text-sm justify-center max-lg:rounded-[20px] max-lg:!bg-white max-lg:!bg-none max-lg:text-base max-lg:font-bold max-lg:!text-[#5A5A5A]" onClick={() => { setShowLogin(false); onLogin?.(); login() }}>Giriş Yap</button>
+              <button type="button" className="btn-ghost px-6 py-3 text-sm justify-center max-lg:rounded-[20px] max-lg:!border-transparent max-lg:!bg-white/20 max-lg:text-[15px] max-lg:font-semibold max-lg:!text-[#5A5A5A]" onClick={() => setShowLogin(false)}>İptal</button>
             </div>
           </div>
         </div>

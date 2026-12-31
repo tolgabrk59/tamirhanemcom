@@ -439,7 +439,7 @@ export default function Header() {
                         aria-expanded={bizOpen}
                         className={cn(
                           'flex items-center gap-1.5 px-3 h-10 rounded-xl text-sm font-semibold transition-all duration-300',
-                          'border border-gold/40 bg-gold/10 text-brand-950 hover:bg-gold/20',
+                          'border border-gold/40 bg-gold/10 text-mobile-text hover:bg-gold/20',
                           theme === 'dark' ? 'text-gold' : '',
                           bizOpen && 'ring-2 ring-gold/40'
                         )}

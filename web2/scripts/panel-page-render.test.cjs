@@ -87,7 +87,7 @@ test('a header with space-y on the box loses its own mb-4; without space-y it ke
 test('the title is cut by default; only wrapTitle lets it take a second line (from lg: on the phone bar it is always cut)', () => {
   const body = [React.createElement('p', { key: 'a' }, 'A')]
   const classes = props => /<h1 class="([^"]*)">T<\/h1>/.exec(render({ title: 'T', ...props }, body))[1].split(' ')
-  const phone = ['max-lg:text-xl', 'max-lg:leading-6', 'max-lg:font-bold', 'max-lg:tracking-[-0.5px]', 'max-lg:text-[#4A4A4A]', 'font-display', 'text-2xl', 'lg:text-3xl', 'font-extrabold', 'tracking-tight', 'text-th-fg']
+  const phone = ['max-lg:text-xl', 'max-lg:leading-6', 'max-lg:font-bold', 'max-lg:tracking-[-0.5px]', 'max-lg:text-[#5A5A5A]', 'font-display', 'text-2xl', 'lg:text-3xl', 'font-extrabold', 'tracking-tight', 'text-th-fg']
   const cut = (props, phoneCut, deskCut) => {
     const list = classes(props)
     for (const token of phone) assert.ok(list.includes(token), token)
@@ -116,7 +116,7 @@ assert.match(html, /<div data-panel-actions="" class="flex items-center gap-2 ml
   assert.match(backs[0], /^lg:hidden max-lg:col-start-1 max-lg:row-start-1 max-lg:self-center max-lg:flex shrink-0 items-center justify-center w-11 h-11 rounded-full border border-white\/30 bg-white\/25 /, 'the bar Geri: 44px, in the grid, hidden from lg')
   assert.match(backs[1], /^w-11 h-11 shrink-0 items-center justify-center text-th-fg hidden lg:flex$/, 'the page arrow waits for lg (it took onBack on the phone before)')
   assert.match(html, /<div class="min-w-0 flex-1 max-lg:col-start-2 max-lg:row-start-1 max-lg:self-center max-lg:py-2 max-lg:text-center"><h1 /, 'the title block is the centred second column of the grid, with 8px above and below')
-  assert.match(html, /<p class="text-sm lg:text-base text-th-fg-sub max-lg:line-clamp-2 max-lg:mt-0.5 max-lg:text-\[13px\] max-lg:font-medium max-lg:leading-\[18px\] max-lg:text-\[#4A4A4A\]">S<\/p>/, 'the subtitle keeps th-fg-sub from lg, two lines on the bar')
+  assert.match(html, /<p class="text-sm lg:text-base text-th-fg-sub max-lg:line-clamp-2 max-lg:mt-0.5 max-lg:text-\[13px\] max-lg:font-medium max-lg:leading-\[18px\] max-lg:text-\[#5A5A5A\]">S<\/p>/, 'the subtitle keeps th-fg-sub from lg, two lines on the bar')
   assert.equal((html.match(/<h1/g) || []).length, 1, 'one h1')
   assert.match(render({ title: 'T', onBack: () => {} }, body), /<button type="button" aria-label="Geri" class="lg:hidden[^"]*"><svg[^>]*lucide/, 'the bar Geri is drawn first')
   // The page box's own top padding, undone on the phone only; its defaults when the page names none.

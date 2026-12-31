@@ -135,7 +135,7 @@ test('E25: receipt facts follow the mobile FisKarti (GecmisRandevuParcalari.tsx 
   assert.equal(lib.altBilgi({ duration: 45, tur: 'iptal', paymentMethod: 'card' }), '45 dk · İptal edildi')
   assert.equal(lib.altBilgi({ duration: 0, tur: 'gelmedi', paymentMethod: 'cash' }), '')
   // 246-250: the date block colour per type.
-  assert.deepEqual(lib.TARIH_RENK, { tamam: ['#FFE680', '#FFC507'], iptal: ['#FFE6E6', '#FFC9C9'], gelmedi: ['#FFEEDC', '#FFD2A8'] })
+  assert.deepEqual(lib.TARIH_RENK, { tamam: ['#FFE680', '#FFD32E'], iptal: ['#FFE6E6', '#FFC9C9'], gelmedi: ['#FFEEDC', '#FFD2A8'] })
   // 68-75: the chip icon by the service name.
   assert.deepEqual(['İç Temizlik', 'Koltuk Yıkama', 'Pasta Cila', 'Motor Yıkama', 'Jant Temizliği', 'Dış Yıkama'].map(lib.hizmetIkonu),
     ['koltuk', 'koltuk', 'cila', 'motor', 'jant', 'su'])
@@ -155,7 +155,7 @@ test('E25: the history card is a receipt: date block, TR plate badge, chips with
   let text = r.text()
   // 302-309: day, month and time in a block coloured by the type.
   assert.match(text, /10ARA10:00/)
-  assert.match(block().props.style.background, /#FFE680.*#FFC507/)
+  assert.match(block().props.style.background, /#FFE680.*#FFD32E/)
   // 344-351: the TR strip and the plate.
   assert.match(text, /TR34ABC123/)
   assert.match(text, /Volkswagen Golf/)
@@ -246,7 +246,7 @@ test('E25 review: the status pill and the date block read 4.5:1 or more on the l
   // GecmisRandevuParcalari.tsx 287: iptal -> GR.gul, gelmedi -> GR.turuncu, Tamamlandı -> GR.yesil, every other status -> the colour of
   // its STATUS_CONFIG entry (constants/carwashStatus.ts 60-174; COLORS 12-36). One tone per status, as on the phone.
   const tones = {
-    Beklemede: '#FFC507', 'Tarih Belirlendi': '#3B82F6', Onaylandı: '#10B981', Tamamlandı: '#12A150', İptal: '#E5484D', Reddedildi: '#E5484D',
+    Beklemede: '#FBC300', 'Tarih Belirlendi': '#3B82F6', Onaylandı: '#10B981', Tamamlandı: '#12A150', İptal: '#E5484D', Reddedildi: '#E5484D',
     'İşlem Başladı': '#0EA5A5', 'Araç Hazır': '#0EA5E9', 'Tamamlama Bekleniyor': '#F59E0B', 'Kullanıcı Gelmedi': '#D9730D', 'Ödeme Bekliyor': '#059669',
     'İşlem Bekliyor': '#00695C', Gecikmeli: '#D98A00', Yaklaşıyor: '#4B83D1',
   }
@@ -267,7 +267,7 @@ test('E25 review: the status pill and the date block read 4.5:1 or more on the l
   }
   has(card, /<span title=\{etiket\} className=\{kalip \+ yaziAcik \+ ' ' \+ yaziKoyu\} style=\{\{ backgroundColor: renk \+ '17' \}\}/, 'the pill takes its text from the map and keeps the tint')
   // The date block (587-590: GR.metin #5A5A5A) on both ends of every gradient: #5A5A5A reads 4.35:1 on #FFC507.
-  assert.ok(contrast('#5A5A5A', '#FFC507') < 4.5)
+  assert.ok(contrast('#5A5A5A', '#FBC300') < 4.5)
   for (const [from, to] of Object.values(lib.TARIH_RENK)) for (const end of [from, to]) assert.ok(contrast(lib.TARIH_YAZI, end) >= 4.5, lib.TARIH_YAZI + ' on ' + end)
   has(card, /className="tarih-blok[^"]*" style=\{\{ background: `linear-gradient\(160deg, \$\{from\}, \$\{to\}\)`, color: TARIH_YAZI \}\}/, 'the block colours its day, month and time')
 })
@@ -332,7 +332,7 @@ test('E25 review: the photo stand-in is the mobile car-wash icon without a disc'
   // Mobile 314-320, 547: the business photo or its stand-in, the app's car-wash in its blue (#3B8FD9) without the blue disc.
   has(card, /<span aria-hidden className="grid size-\[30px\] shrink-0 place-items-center"><MciCarWash size=\{24\} className="text-\[#3B8FD9\]" \/><\/span>/, 'the 30px place without a disc')
   assert.ok(!card.includes('<Droplets'), 'no lucide stand-in is left')
-  assert.ok(!/bg-\[#FFC507\]\/60|#5FB3F9\]/.test(card), 'the gold and the blue stand-ins are gone')
+  assert.ok(!/bg-\[#FBC300\]\/60|#5FB3F9\]/.test(card), 'the gold and the blue stand-ins are gone')
 })
 
 test('E25 review: the receipt keeps the payment and refund words of the card line it replaced', async () => {
@@ -398,7 +398,7 @@ test('E42: the centre button has the rotating airound frame of the app, a still 
   has(tabs, /export const AIR_IMAGE = '\/airound\.webp'/, 'AIR_IMAGE')
   has(tabs, /export const AIR_STILL_IMAGE = '\/airound-still\.webp'/, 'AIR_STILL_IMAGE')
   // 202-204: the grey 59px circle with the 3px yellow ring (736-741: the circle is the positioned parent of the frame); 206-219: airound behind the robot, 65px, 80 % opaque; 221-227: the robot on top.
-  has(tabs, /<span className="relative flex shrink-0 items-center justify-center w-\[59px\] h-\[59px\] mb-1\.5 rounded-full bg-\[#5A5A5A\] ring-\[3px\] ring-\[#FFC507\] shadow-md">\s*<picture>\s*<source media="\(prefers-reduced-motion: reduce\)" srcSet=\{AIR_STILL_IMAGE\} \/>\s*<Image src=\{AIR_IMAGE\} alt="" width=\{65\} height=\{65\} unoptimized className="pointer-events-none absolute -inset-\[3px\] rounded-full object-cover opacity-80" \/>\s*<\/picture>\s*<Image src=\{ASSISTANT_IMAGE\} alt="" width=\{44\} height=\{44\} unoptimized className="relative z-\[2\]" \/>\s*<\/span>/, 'ring picture, then the robot, inside the circle')
+  has(tabs, /<span className="relative flex shrink-0 items-center justify-center w-\[59px\] h-\[59px\] mb-1\.5 rounded-full bg-\[#5A5A5A\] ring-\[3px\] ring-\[#FBC300\] shadow-md">\s*<picture>\s*<source media="\(prefers-reduced-motion: reduce\)" srcSet=\{AIR_STILL_IMAGE\} \/>\s*<Image src=\{AIR_IMAGE\} alt="" width=\{65\} height=\{65\} unoptimized className="pointer-events-none absolute -inset-\[3px\] rounded-full object-cover opacity-80" \/>\s*<\/picture>\s*<Image src=\{ASSISTANT_IMAGE\} alt="" width=\{44\} height=\{44\} unoptimized className="relative z-\[2\]" \/>\s*<\/span>/, 'ring picture, then the robot, inside the circle')
   // The file animates itself (expo-image plays it on the phone): no CSS spin on top, so reduced motion is one still frame.
   assert.ok(!tabs.includes('animate-spin'), 'no CSS rotation beside the animated file')
   assert.equal(count(tabs, /<picture>\s*<source/g), 1, 'one picture element: the browser loads one of the two files by the media query')
@@ -412,14 +412,14 @@ test('E42: the centre button has the rotating airound frame of the app, a still 
 test('E53: the master card is the golden gradient with a bell that swings on change, and every category card has its icon (NotificationSettings.tsx 224-229, 279-355)', () => {
   const page = read(appPath('profilim/tercihler/page.tsx'))
   // 302-306: enabled #FFD32E -> #FFC507; disabled grey. 331-339: the title and the line under it.
-  has(page, /className=\{'rounded-2xl p-4 bg-gradient-to-br ' \+ \(prefs\.masterEnabled \? 'from-\[#FFD32E\] to-\[#FFC507\] text-\[#1A1A1A\]' : 'from-\[#6B7280\] to-\[#4B5563\] text-white'\)\}/, 'the master card gradient')
+  has(page, /className=\{'rounded-2xl p-4 bg-gradient-to-br ' \+ \(prefs\.masterEnabled \? 'from-\[#FFE680\] to-\[#FFD32E\] text-\[#5A5A5A\]' : 'from-\[#6B7280\] to-\[#4B5563\] text-white'\)\}/, 'the master card gradient')
   has(page, /<span className=\{'grid size-12 shrink-0 place-items-center motion-safe:transition-transform motion-safe:duration-300 ' \+ \(prefs\.masterEnabled \? 'motion-safe:scale-110' : 'motion-safe:rotate-\[15deg\] motion-safe:scale-90'\)\}>/, 'the bell, without a disc')
   // The account panel paints every label text-th-fg-sub (globals.css:647-649), a rule the section's text utility cannot beat: the label sets its own colour.
-  has(page, /<label className="flex items-center gap-3 cursor-pointer" style=\{\{ color: prefs\.masterEnabled \? '#1A1A1A' : '#FFFFFF' \}\}>/, 'the label itself carries the card colour')
+  has(page, /<label className="flex items-center gap-3 cursor-pointer" style=\{\{ color: prefs\.masterEnabled \? '#5A5A5A' : '#FFFFFF' \}\}>/, 'the label itself carries the card colour')
   // The app's icons (components/icons/mobil): the bell 30px on the phone, 36px from lg.
   has(page, /\{prefs\.masterEnabled \? <MciBellRing className="size-\[30px\] lg:size-9" aria-hidden \/> : <MciBellOff className="size-\[30px\] lg:size-9" aria-hidden \/>\}/, 'bell on, bell off')
   // 224-229: the category icon; on the phone in the app's tinted disc (gold when on, grey when off), from lg without a disc as before.
-  has(page, /<span aria-hidden className=\{'grid size-\[38px\] shrink-0 place-items-center rounded-full ' \+ \(on \? 'text-\[#FFC507\] max-lg:bg-\[#FFC507\]\/15 lg:text-th-fg' : 'text-th-fg-sub max-lg:bg-mobile-line-soft dark:max-lg:bg-th-overlay\/10'\)\}>/, 'the category icon')
+  has(page, /<span aria-hidden className=\{'grid size-\[38px\] shrink-0 place-items-center rounded-full ' \+ \(on \? 'text-\[#FBC300\] max-lg:bg-\[#FBC300\]\/15 lg:text-th-fg' : 'text-th-fg-sub max-lg:bg-mobile-line-soft dark:max-lg:bg-th-overlay\/10'\)\}>/, 'the category icon')
   const icons = /const CATEGORY_ICONS: Record<string, LucideIcon> = \{([^}]+)\}/.exec(page)
   assert.ok(icons, 'the icon map')
   const { visibleCategories } = load(srcPath('src/lib/prefsRules.ts'))
@@ -435,10 +435,10 @@ test('E53: the master card is the golden gradient with a bell that swings on cha
 
 test('E53: the text of the master card reads at 4.5:1 or more on both ends of its gradient, in both states', () => {
   // Mobile puts white on gold (#FFFFFF on #FFC507) and on #9CA3AF: neither reaches 4.5, so those pairs were not copied.
-  assert.ok(contrast('#FFD32E', '#1A1A1A') >= 4.5 && contrast('#FFC507', '#1A1A1A') >= 4.5, 'enabled: dark text on gold')
+  assert.ok(contrast('#FFE680', '#5A5A5A') >= 4.5 && contrast('#FFD32E', '#5A5A5A') >= 4.5, 'enabled: dark text on gold')
   assert.ok(contrast('#6B7280', '#FFFFFF') >= 4.5 && contrast('#4B5563', '#FFFFFF') >= 4.5, 'disabled: white on the darker grey')
-  assert.ok(contrast('#FFC507', '#FFFFFF') < 4.5 && contrast('#9CA3AF', '#FFFFFF') < 4.5, 'the mobile pairs do not reach 4.5: this is why they were not copied')
+  assert.ok(contrast('#FBC300', '#FFFFFF') < 4.5 && contrast('#9CA3AF', '#FFFFFF') < 4.5, 'the mobile pairs do not reach 4.5: this is why they were not copied')
   const page = read(appPath('profilim/tercihler/page.tsx'))
-  has(page, /text-\[#1A1A1A\]/, 'dark text on gold')
+  has(page, /text-\[#5A5A5A\]/, 'dark text on gold')
   assert.ok(!page.includes('from-[#9CA3AF]'), 'the light grey of mobile is not used with white text')
 })

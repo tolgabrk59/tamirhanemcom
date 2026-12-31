@@ -117,7 +117,7 @@ function CampaignView({id}:{id:string}) {
     <PanelPage variant="split" className="space-y-4" aside={service ? (
       <div className="space-y-4">
         <Link className={panel + ' flex items-center gap-3 !space-y-0 max-lg:!p-3.5 lg:p-5'} href={'/servis-ara/' + service.id}>
-          <div className="grid size-12 shrink-0 place-items-center rounded-xl overflow-hidden bg-[#FFC507]">
+          <div className="grid size-12 shrink-0 place-items-center rounded-xl overflow-hidden bg-[#FBC300]">
             {logo ? <img className="w-full h-full object-cover" src={logo} alt="" /> : <MciStore size={22} className="text-[#5A5A5A]" aria-hidden/>}
           </div>
           <div className="min-w-0 flex-1">
@@ -135,15 +135,15 @@ function CampaignView({id}:{id:string}) {
       </button>
     }>
       {notice && <p role="alert">{notice}</p>}
-      <div className="relative h-[180px] lg:h-48 rounded-2xl overflow-hidden bg-[#FFC507]">
-        {image ? <img className="w-full h-full object-cover" src={image} alt="" /> : <span aria-hidden className="grid h-full place-items-center text-black/10"><MciSale size={48}/></span>}
+      <div className="relative h-[180px] lg:h-48 rounded-2xl overflow-hidden bg-[#FBC300]">
+        {image ? <img className="w-full h-full object-cover" src={image} alt="" /> : <span aria-hidden className="grid h-full place-items-center text-mobile-text/10"><MciSale size={48}/></span>}
         {!!campaign.discount_percentage && (
           <span className="absolute top-2.5 right-2.5 lg:top-2 lg:right-2 rounded-lg bg-red-600 lg:bg-red-500 text-white text-sm lg:text-base font-extrabold px-2.5 lg:px-2 py-1">%{campaign.discount_percentage}</span>
         )}
         <div className="absolute bottom-2.5 left-2.5 right-2.5 lg:bottom-2 lg:left-2 lg:right-2 flex justify-between gap-2 text-[11px] leading-[15px] lg:text-sm font-semibold">
           <span className="inline-flex items-center gap-1 rounded-lg lg:rounded-md bg-[#047857] lg:bg-black/60 text-white px-2.5 lg:px-2 py-[5px] lg:py-1"><IonPricetag size={12} className="lg:hidden" aria-hidden/>{campaign.campaign_category || 'Kampanya'}</span>
           {countdown && (
-            <span className={'inline-flex items-center gap-1 rounded-lg lg:rounded-md px-2.5 lg:px-2 py-[5px] lg:py-1 lg:bg-white ' + (countdown.urgent ? 'bg-[#FEE2E2] text-[#C81E1E] lg:text-red-600' : 'bg-white text-[#5A5A5A] lg:text-[#353535]')}>
+            <span className={'inline-flex items-center gap-1 rounded-lg lg:rounded-md px-2.5 lg:px-2 py-[5px] lg:py-1 lg:bg-white ' + (countdown.urgent ? 'bg-[#FEE2E2] text-[#C81E1E] lg:text-red-600' : 'bg-white text-[#5A5A5A] lg:text-[#5A5A5A]')}>
               {countdown.urgent ? <IonFlame size={12} className="lg:hidden" aria-hidden/> : <IonTimeOutline size={12} className="lg:hidden" aria-hidden/>}{countdown.text}</span>
           )}
         </div>
@@ -165,7 +165,7 @@ function CampaignView({id}:{id:string}) {
       </dl>
       {campaign.terms_conditions && (
         <section className={panel + ' lg:p-5'}>
-          <h2 className="flex items-center gap-2 text-sm lg:text-base font-semibold max-lg:border-b max-lg:border-[#F1F5F9] max-lg:pb-2.5 dark:max-lg:border-th-border/20"><IonDocumentTextOutline size={18} className="text-[#FFC507]" aria-hidden/>Kampanya Şartları</h2>
+          <h2 className="flex items-center gap-2 text-sm lg:text-base font-semibold max-lg:border-b max-lg:border-[#F1F5F9] max-lg:pb-2.5 dark:max-lg:border-th-border/20"><IonDocumentTextOutline size={18} className="text-[#FBC300]" aria-hidden/>Kampanya Şartları</h2>
           <div className="text-[13px] leading-5 lg:text-base lg:leading-normal text-th-fg-sub">
             {termsParts(campaign.terms_conditions).map((line, i) => (
               <p className="min-h-[1em]" key={i}>

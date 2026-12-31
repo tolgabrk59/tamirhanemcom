@@ -123,7 +123,7 @@ function Window({ busy, close, children }: { busy: boolean; close: () => void; c
       <div className="p-4 lg:p-5">
         <div className="flex items-center justify-between gap-3">
           <h2 id="profile-photo-title" className="flex items-center gap-2 text-lg font-bold">
-            <MciAccountCircle aria-hidden className="size-5 text-[#FFC507] lg:text-th-fg" />
+            <MciAccountCircle aria-hidden className="size-5 text-[#FBC300] lg:text-th-fg" />
             Profil Fotoğrafı
           </h2>
           <button type="button" aria-label="Kapat" disabled={busy} onClick={close} className="-mr-2 grid size-11 place-items-center text-th-fg-sub disabled:opacity-50">

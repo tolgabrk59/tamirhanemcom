@@ -68,7 +68,7 @@ export default function CustomerTrust({service,profile:p}:{service:number;profil
               <div className="flex items-center gap-2"><IonStar size={16} color="#F59E0B"/><strong>{reviews.average}</strong> ({reviews.count} değerlendirme)</div>
               {reviews.comment&&<blockquote className="mt-2 break-words italic">“{reviews.comment}”</blockquote>}
             </div>:null}
-          <button type="button" className="min-h-11 w-full rounded-xl bg-[#FFC507] font-bold" onClick={()=>dialog.current?.close()}>Kapat</button>
+          <button type="button" className="min-h-11 w-full rounded-xl bg-[#FBC300] font-bold" onClick={()=>dialog.current?.close()}>Kapat</button>
         </div>
       </dialog>
     </>}

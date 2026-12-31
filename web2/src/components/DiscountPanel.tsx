@@ -28,7 +28,7 @@ type Props = {
 const TYPE_TONES:Record<string,[pill:string,badge:string]>={
   first_wash:['max-lg:bg-[#00D4AA]/10 max-lg:text-teal-700 dark:max-lg:text-teal-300','max-lg:bg-teal-700'],
   loyalty:['max-lg:bg-[#667EEA]/10 max-lg:text-indigo-700 dark:max-lg:text-indigo-300','max-lg:bg-indigo-600'],
-  happy_hours:['max-lg:bg-[#FFB800]/10 max-lg:text-amber-800 dark:max-lg:text-amber-300','max-lg:bg-amber-700'],
+  happy_hours:['max-lg:bg-[#FBC300]/10 max-lg:text-amber-800 dark:max-lg:text-amber-300','max-lg:bg-amber-700'],
 }
 const OTHER_TONE:[string,string]=['max-lg:bg-[#FF6B6B]/10 max-lg:text-red-700 dark:max-lg:text-red-300','max-lg:bg-red-600']
 const vehicleLabels:Record<string,string>={otomobil:'Otomobil',suv:'SUV',minibus:'Minibüs',pickup:'Pickup'}
@@ -113,7 +113,7 @@ export default function DiscountPanel({id,name,subtitle,sample,campaigns,signedI
           {!selected && !!c.applicableServices?.length && <p className="text-sm text-th-fg-sub max-lg:mt-[3px] max-lg:truncate max-lg:text-xs">{serviceNames(c.applicableServices)}</p>}
         </div>
       </div>
-      {windowText && <p className="flex items-center gap-2 text-sm max-lg:gap-1 max-lg:text-[11px] max-lg:font-semibold"><IonTimeOutline size={16} className="shrink-0 max-lg:size-[11px]" aria-hidden/><span>{windowText}{live && <span className="font-semibold" style={{color:live==='active'?'#10B981':'#FFB800'}}>{live==='active'?' · Şu an aktif':' · Yakında'}</span>}</span></p>}
+      {windowText && <p className="flex items-center gap-2 text-sm max-lg:gap-1 max-lg:text-[11px] max-lg:font-semibold"><IonTimeOutline size={16} className="shrink-0 max-lg:size-[11px]" aria-hidden/><span>{windowText}{live && <span className="font-semibold" style={{color:live==='active'?'#10B981':'#FBC300'}}>{live==='active'?' · Şu an aktif':' · Yakında'}</span>}</span></p>}
       {selected && <div className="space-y-2 text-sm">
         <p>{termsText(c.campaignType)}</p>
         {!!c.applicableServices?.length && <p><strong className="block">Geçerli Hizmetler</strong>{serviceNames(c.applicableServices)}</p>}

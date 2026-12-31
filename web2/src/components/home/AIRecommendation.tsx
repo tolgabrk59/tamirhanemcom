@@ -575,7 +575,7 @@ export default function AIRecommendation() {
                     className={cn(
                       'w-10 h-10 rounded-xl flex items-center justify-center transition-all shrink-0',
                       chatInput.trim() && !chatLoading
-                        ? 'bg-brand-500 text-brand-950 hover:bg-brand-400'
+                        ? 'bg-brand-500 text-mobile-text hover:bg-brand-400'
                         : 'bg-th-overlay/[0.05] text-th-fg-muted border border-th-border/[0.08]'
                     )}
                   >

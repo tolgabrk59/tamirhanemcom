@@ -93,7 +93,7 @@ test('phone view: the cover is full-bleed with white badges, the sheet and the a
 
 test('phone view: score box, status pill on one line, a grey box with an icon per figure, and the bottom bar (ozetKart, durumHap, metrikKutu, fabContainer)', () => {
   const page = read(PAGE)
-  assert.match(page, /shrink-0 rounded-2xl bg-mobile-icon px-4 py-3 text-center dark:bg-brand-500\/15 max-lg:w-24 max-lg:rounded-\[18px\] max-lg:border max-lg:border-\[#F5B300\]\/25 max-lg:bg-\[#FFFBEF\]/, 'the score box: 96px, radius 18')
+  assert.match(page, /shrink-0 rounded-2xl bg-mobile-icon px-4 py-3 text-center dark:bg-brand-500\/15 max-lg:w-24 max-lg:rounded-\[18px\] max-lg:border max-lg:border-\[#FBC300\]\/25 max-lg:bg-\[#FFFBEF\]/, 'the score box: 96px, radius 18')
   assert.match(page, /max-lg:text-\[32px\] max-lg:font-black max-lg:leading-9/, 'the score: 32px')
   assert.match(page, /inline-flex max-w-full items-center gap-2 rounded-full px-3 py-1\.5 text-xs lg:text-sm font-bold max-lg:gap-1\.5 max-lg:px-2\.5 max-lg:whitespace-nowrap/, 'the status pill never wraps')
   assert.match(page, /max-lg:bg-\[#ECFDF5\] max-lg:text-\[#047857\]/, 'open: green on pale green, as mobile')

@@ -184,7 +184,7 @@ function QuestionList({selected, accountId}: {selected: Business | null; account
   return <AccountPage title="Soru ve Yanıtlarım" mobileTitle
     subtitle={!type ? '\u00a0' : carWash ? 'Oto yıkama soru ve yanıtlarınız' : 'Tüm soru ve yanıtlarınız'}
     actions={<div className="flex items-center gap-2">
-      <button type="button" aria-label="Yenile" title="Yenile" className={cn(iconButton, 'max-lg:text-[#4A4A4A]')} disabled={loading || sending} onClick={refresh}><MciRefresh aria-hidden className={cn('size-[22px] lg:size-5', loading && 'animate-spin')} /></button>
+      <button type="button" aria-label="Yenile" title="Yenile" className={cn(iconButton, 'max-lg:text-[#5A5A5A]')} disabled={loading || sending} onClick={refresh}><MciRefresh aria-hidden className={cn('size-[22px] lg:size-5', loading && 'animate-spin')} /></button>
       {canAsk && <button type="button" className={cn(btn, 'hidden gap-2 md:inline-flex')} disabled={sending} onClick={() => open(null)}><MciPencilPlusOutline aria-hidden className="size-5" />Soru Sor</button>}
     </div>}>
     {broken ? <div role="alert" className="mx-auto max-w-lg rounded-3xl border border-th-border/10 bg-white p-8 text-center dark:bg-th-bg">
@@ -203,7 +203,7 @@ function QuestionList({selected, accountId}: {selected: Business | null; account
             icon={owner ? CarFront : UserRound}
             subtitle={owner ? 'Servisime Gelen Sorular' : 'Sorularım ve Yanıtlarım'}
             stats={[
-              {icon: MciHelpCircle, tone: 'text-[#FFC507]', value: counts.total, label: 'Soru'},
+              {icon: MciHelpCircle, tone: 'text-[#FBC300]', value: counts.total, label: 'Soru'},
               {icon: MciCheckCircle, tone: 'text-emerald-500', value: counts.answered, label: 'Yanıtlandı'},
               {icon: MciClock, tone: 'text-amber-500', value: counts.pending, label: 'Bekliyor'},
             ]} />
@@ -226,7 +226,7 @@ function QuestionList({selected, accountId}: {selected: Business | null; account
         <div className="min-w-0 lg:col-span-2">
           <ListSection title="Soru ve Yanıtlar">
             {!visible.length ? <div className="flex flex-col items-center px-6 py-9 text-center">
-              <span aria-hidden className="mb-3 flex size-16 items-center justify-center rounded-full max-lg:bg-[#FFC507]/10"><MciHelpCircleOutline className="size-12 text-[#FFC507] lg:text-th-fg" /></span>
+              <span aria-hidden className="mb-3 flex size-16 items-center justify-center rounded-full max-lg:bg-[#FBC300]/10"><MciHelpCircleOutline className="size-12 text-[#FBC300] lg:text-th-fg" /></span>
               <p className="!text-[15px] !font-bold !text-th-fg">{empty.title}</p>
               {empty.subtitle && <p className="mt-1 !text-xs !text-th-fg-sub"><span className="md:hidden">{empty.subtitle}</span><span className="hidden md:inline">{empty.wide}</span></p>}
             </div> : <div className="grid gap-2.5 md:grid-cols-2 md:items-start lg:grid-cols-1 xl:grid-cols-2">
@@ -265,7 +265,7 @@ function QuestionList({selected, accountId}: {selected: Business | null; account
     {/* Not direct children of the page box: its space-y margin would push the windows to the top. */}
     <div className="contents">
     {canAsk && <button type="button" data-ask-button disabled={sending} onClick={() => open(null)}
-      className="fixed bottom-[calc(env(safe-area-inset-bottom)+20px)] max-lg:[body:has([data-panel-bar])_&]:bottom-[calc(65px+env(safe-area-inset-bottom)+20px)] right-5 z-30 flex h-14 items-center gap-2 rounded-full bg-gradient-to-br from-mobile-brand-light to-mobile-brand px-[18px] text-sm font-bold text-mobile-text shadow-[0_6px_12px_rgba(255,197,7,0.3)] disabled:opacity-50 md:hidden">
+      className="fixed bottom-[calc(env(safe-area-inset-bottom)+20px)] max-lg:[body:has([data-panel-bar])_&]:bottom-[calc(65px+env(safe-area-inset-bottom)+20px)] right-5 z-30 flex h-14 items-center gap-2 rounded-full bg-gradient-to-br from-mobile-brand-light to-mobile-brand px-[18px] text-sm font-bold text-mobile-text shadow-[0_6px_12px_rgba(251,195,0,0.3)] disabled:opacity-50 md:hidden">
       <MciPencilPlusOutline aria-hidden className="size-[22px]" />Soru Sor
     </button>}
     {owner ? <dialog ref={dialog} aria-labelledby="answer-title" onCancel={e => { if (sending) e.preventDefault() }} {...backdrop}
@@ -322,7 +322,7 @@ function QuestionList({selected, accountId}: {selected: Business | null; account
               <span className="my-0.5 flex items-center gap-1 text-xs font-medium text-th-fg-sub"><MciStar aria-hidden className="size-3 text-brand-500" />{(item.rating || 0).toFixed(1).replace('.', ',')}{!!item.ratingCount && <span className="text-[11px]">({item.ratingCount})</span>}</span>
               {item.location && <span className="flex items-center gap-1 text-[11px] text-th-fg-sub"><MciMapMarker aria-hidden className="size-2.5 shrink-0" /><span className="truncate">{item.location}</span></span>}
             </span>
-            {chosen?.id === item.id && <MciCheckCircle aria-hidden className="size-5 shrink-0 text-[#FFC507] lg:text-th-fg" />}
+            {chosen?.id === item.id && <MciCheckCircle aria-hidden className="size-5 shrink-0 text-[#FBC300] lg:text-th-fg" />}
           </button>)}
           {!options.length && <div className="flex flex-col items-center p-6 text-center text-sm font-medium text-th-fg-sub"><MciMagnify aria-hidden className="mb-2 size-8 text-th-fg-muted" />
             <p>{term ? `"${term}" için sonuç bulunamadı` : 'Henüz servis bulunamadı'}</p>

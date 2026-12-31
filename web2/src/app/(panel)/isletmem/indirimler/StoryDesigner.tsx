@@ -34,7 +34,7 @@ export default function StoryDesigner({ open, initial, text, description, rows, 
     }
   }, [])
   const option = (checked: boolean) => 'min-h-11 flex-1 rounded-xl border px-3 py-2 text-sm font-bold ' +
-    (checked ? 'border-[#FFC507] bg-[#FFF5CC] text-mobile-ink' : 'border-th-border/40')
+    (checked ? 'border-[#FBC300] bg-[#FFF5CC] text-mobile-ink' : 'border-th-border/40')
   return (
     <dialog ref={dialog} aria-labelledby="story-designer-title"
       className="!mx-0 !mb-0 !mt-auto max-h-[90dvh] w-full max-w-full overflow-hidden rounded-t-3xl bg-white p-0 text-th-fg shadow-xl backdrop:bg-black/50 dark:bg-th-bg md:!m-auto md:max-w-md md:rounded-2xl"
@@ -59,7 +59,7 @@ export default function StoryDesigner({ open, initial, text, description, rows, 
             <div className="grid grid-cols-5 gap-2">
               {Array.from({ length: 10 }, (_, i) => 'bg_' + (i + 1)).map((bg, i) => (
                 <button type="button" key={bg} aria-label={'Arka plan ' + (i + 1)} aria-pressed={draft.bg === bg}
-                  className={'overflow-hidden rounded border-2 ' + (draft.bg === bg ? 'border-[#FFC507]' : 'border-transparent')}
+                  className={'overflow-hidden rounded border-2 ' + (draft.bg === bg ? 'border-[#FBC300]' : 'border-transparent')}
                   onClick={() => setDraft(v => ({ ...v, bg }))}>
                   <Image alt={'Arka plan ' + (i + 1)} width={90} height={160} src={'/discount-backgrounds/' + (i + 1) + '.webp'} className="aspect-[9/16] w-full object-cover" />
                 </button>

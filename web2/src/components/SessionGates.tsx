@@ -242,7 +242,7 @@ export default function SessionGates({children}:{children:React.ReactNode}) {
               type="button"
               disabled={!agreed || busy}
               onClick={accept}
-              className="h-12 w-full rounded-full bg-[#FFC507] font-semibold text-gray-800 disabled:opacity-50"
+              className="h-12 w-full rounded-full bg-[#FBC300] font-semibold text-gray-800 disabled:opacity-50"
             >
               Onayla ve Devam Et
             </button>

@@ -102,7 +102,7 @@ export function AppAlert({ alert, onClose }: { alert: AlertState; onClose: () =>
                   ? 'bg-red-600 text-white'
                   : b.style === 'cancel'
                     ? 'border border-th-border/40 ' + SOFT
-                    : 'bg-[#FFC507] text-[#353535] ' + (i < buttons.length - 1 ? SOFT : tone ? tone.button : ''))
+                    : 'bg-[#FBC300] text-[#5A5A5A] ' + (i < buttons.length - 1 ? SOFT : tone ? tone.button : ''))
               }
               onClick={() => {
                 onClose()

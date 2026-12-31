@@ -122,7 +122,7 @@ function FullMap({ pins, origin, close, tipOf, washKey }: {pins:Pin[]; origin:La
   return <dialog ref={dialog} aria-label="Servis haritası" className="m-auto h-[100dvh] max-h-[100dvh] w-full max-w-5xl overflow-hidden bg-th-bg text-th-fg backdrop:bg-black/50 sm:h-[86dvh] sm:rounded-2xl"
     onCancel={close} onClick={e=>{if(e.target===e.currentTarget)close()}}>
     <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between bg-[#FFC507] px-4 py-2 text-slate-900 max-lg:border-b max-lg:border-[#E8E8E8] max-lg:bg-white max-lg:text-[#5A5A5A] dark:max-lg:border-th-border/20 dark:max-lg:bg-th-bg dark:max-lg:text-th-fg">
+      <div className="flex items-center justify-between bg-[#FBC300] px-4 py-2 text-mobile-text max-lg:border-b max-lg:border-[#E8E8E8] max-lg:bg-white max-lg:text-[#5A5A5A] dark:max-lg:border-th-border/20 dark:max-lg:bg-th-bg dark:max-lg:text-th-fg">
         <h2 className="text-lg font-bold">Harita · {pins.length}</h2>
         <button autoFocus className="grid size-11 place-items-center max-lg:rounded-full max-lg:bg-[#F0F2F5] dark:max-lg:bg-th-overlay/10" onClick={close} aria-label="Haritayı kapat"><MciClose size={24} aria-hidden/></button>
       </div>
@@ -167,7 +167,7 @@ export default function ServiceMap({services, origin=null, single=false, tipOf, 
         <span className="whitespace-nowrap">Haritada görüntüle</span>
         <span className="whitespace-nowrap text-xs font-normal">{summary ?? pins.length+' servis'}</span>
       </span>
-      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#FFC507] text-[#5A5A5A] lg:hidden" aria-hidden><MciArrowExpand size={16}/></span>
+      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#FBC300] text-[#5A5A5A] lg:hidden" aria-hidden><MciArrowExpand size={16}/></span>
     </button>}
     {open && <FullMap pins={pins} origin={origin} close={()=>show(false)} tipOf={tipOf} washKey={washKey}/>}
   </div>

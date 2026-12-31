@@ -43,7 +43,7 @@ export default function OfferDialog({ title, icon, message, confirmLabel, cancel
       {message && <p className="text-sm">{message}</p>}
       {children}
       <div className={cancelLabel ? 'grid grid-cols-2 gap-2' : 'grid'}>
-        {cancelLabel && <button type="button" disabled={busy} onClick={onClose} className="max-lg:min-h-11 max-lg:rounded-[14px] max-lg:border max-lg:border-[#FFC507] max-lg:bg-[#FFC507]/[0.06] max-lg:text-sm max-lg:font-bold">{cancelLabel}</button>}
+        {cancelLabel && <button type="button" disabled={busy} onClick={onClose} className="max-lg:min-h-11 max-lg:rounded-[14px] max-lg:border max-lg:border-[#FBC300] max-lg:bg-[#FBC300]/[0.06] max-lg:text-sm max-lg:font-bold">{cancelLabel}</button>}
         <button type="submit" disabled={busy || disabled}
           className={'min-h-11 rounded-xl font-bold disabled:opacity-50 max-lg:rounded-[14px] max-lg:text-sm ' +
             (destructive ? 'bg-red-500 text-white max-lg:bg-red-600' : 'bg-mobile-brand text-mobile-ink')}>

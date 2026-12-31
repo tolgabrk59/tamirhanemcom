@@ -146,7 +146,7 @@ export default function Earnings() {
 
   return (
     <BusinessPage variant="list" title="Kazanç" subtitle={mode === 'lead_gen' ? 'Online ödeme kapalı' : 'Kazanç ve alacak takibi'} back={false}
-      actions={<button type="button" aria-label="Kazançları yenile" onClick={reload} className={cn(focus, 'grid size-11 place-items-center rounded-xl hover:bg-th-overlay/5 max-lg:rounded-full max-lg:bg-white/25 max-lg:text-[#4A4A4A]')}><MciRefresh aria-hidden size={20} /></button>}>
+      actions={<button type="button" aria-label="Kazançları yenile" onClick={reload} className={cn(focus, 'grid size-11 place-items-center rounded-xl hover:bg-th-overlay/5 max-lg:rounded-full max-lg:bg-white/25 max-lg:text-[#5A5A5A]')}><MciRefresh aria-hidden size={20} /></button>}>
       {mode === 'loading' && <Loader label="Ödeme ayarları kontrol ediliyor…" className="flex justify-center" />}
       {(mode === 'error' || (on && modeFailed)) && failure('Ödeme ayarları doğrulanamadı. Kazançları yenileyin.')}
       {mode === 'lead_gen' && (
@@ -205,7 +205,7 @@ function Summary({ pending, records, onPending }: { pending: PendingRow[]; recor
   ]
   return (
     <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
-      <section aria-label="Beklenen kazanç" className="relative space-y-5 overflow-hidden rounded-3xl bg-gradient-to-br from-[#FFDD55] via-[#FFC507] to-[#F5A300] p-5 text-mobile-ink max-lg:space-y-4 max-lg:rounded-[26px]">
+      <section aria-label="Beklenen kazanç" className="relative space-y-5 overflow-hidden rounded-3xl bg-gradient-to-br from-[#FFDD55] via-[#FBC300] to-[#FBC300] p-5 text-mobile-ink max-lg:space-y-4 max-lg:rounded-[26px]">
         <div className="relative flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <span className="block text-sm lg:text-base font-semibold max-lg:text-xs max-lg:font-bold">Beklenen kazanç</span>

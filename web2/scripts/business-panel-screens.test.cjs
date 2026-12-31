@@ -450,7 +450,7 @@ test('P21 panel: no gradient or tinted box behind an icon, no decorative icon na
     assert.doesNotMatch(source, /bg-gradient-to-\w+[^\n]*text-white/, file)
     assert.doesNotMatch(source, /(violet|purple|pink|fuchsia)-\d|#8B5CF6|#EC4899/, file)
     // Yellow reads 1.5:1 on the panel ground; the hero keeps its logo placeholder.
-    if (!file.endsWith('PanelHero.tsx')) assert.doesNotMatch(source, /<[A-Z]\w+ aria-hidden[^>]*text-\[#FFC507\]/, file)
+    if (!file.endsWith('PanelHero.tsx')) assert.doesNotMatch(source, /<[A-Z]\w+ aria-hidden[^>]*text-\[#FBC300\]/, file)
     assert.doesNotMatch(source, /rounded-(?:xl|lg)[^"'\n]*bg-mobile-icon text-mobile-ink"><Icon/, file)
   }
 })

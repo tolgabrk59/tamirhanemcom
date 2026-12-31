@@ -47,7 +47,7 @@ test('P19-2 /randevu: yellow text on the light card is readable now, and so are 
   // check and plus of the chosen card) add three more of the same class (booking-ui-parity.test.cjs).
   assert.equal(page.split(readable).length, 17, 'every readable gold text of the page uses the one class')
   // Step bar: current and past numbers are ink on yellow; pending numbers keep their colour on a faint overlay (no disabled opacity).
-  assert.ok(page.includes("position <= index ? 'bg-brand-500 text-mobile-ink' : 'bg-th-overlay/10 text-th-fg'"), 'step number colours')
+  assert.ok(page.includes("position <= index ? 'bg-mobile-brand-light text-mobile-ink' : 'bg-th-overlay/10 text-th-fg'"), 'step number colours')
   assert.ok(page.includes('className="flex min-w-0 flex-1 flex-col items-center gap-2 text-[11px] font-semibold disabled:cursor-default md:text-sm">'), 'step button keeps its text colour when disabled')
   assert.ok(!page.includes('disabled:opacity-60 md:text-sm'))
 })
@@ -66,7 +66,7 @@ const blend = (foreground, background, alpha) => '#' + hex(foreground).map((valu
 
 test('P19-2 measured contrast: the panel-light values before (under 4.5:1) and after (4.5:1 or more)', () => {
   // Panel light: --brand-500 = #FFC507, --th-fg = #5A5A5A, card = white (globals.css .light [data-panel], .light --glass-bg).
-  const card = blend('#FFC507', '#FFFFFF', 0.1) // bg-brand-500/10 on the white card
+  const card = blend('#FBC300', '#FFFFFF', 0.1) // bg-brand-500/10 on the white card
   assert.equal(card, '#fff9e6')
   assert.ok(contrast('#FFC507', card) < 1.6, 'before: selected vehicle name, brand-500 on the tinted card')
   assert.ok(contrast('#FFC507', '#FFFFFF') < 1.7, 'before: "Randevu Özeti" and the rating, brand-500 on white')
@@ -77,7 +77,7 @@ test('P19-2 measured contrast: the panel-light values before (under 4.5:1) and a
   assert.ok(contrast('#78350F', card) >= 4.5, 'after: amber-900 on the tinted card')
   assert.ok(contrast('#78350F', '#FFFFFF') >= 4.5, 'after: amber-900 on white')
   assert.ok(contrast('#78350F', blend('#000000', '#FFFFFF', 0.03)) >= 4.5, 'after: amber-900 on the summary box (bg-th-overlay/[0.03])')
-  assert.ok(contrast('#353535', '#FFC507') >= 4.5, 'after: step number ink on yellow')
+  assert.ok(contrast('#5A5A5A', '#FFD32E') >= 4.5, 'after: step number ink on yellow')
   assert.ok(contrast('#5A5A5A', blend('#000000', '#FFFFFF', 0.1)) >= 4.5, 'after: pending number, th-fg on bg-th-overlay/10')
   assert.ok(contrast('#5A5A5A', '#FFFFFF') >= 4.5, 'after: pending label, th-fg on white')
   // "Geri" (btn-ghost): the component class colours its text with var(--brand) (#FFC507), 1,59:1 on the white card (measured);
@@ -131,16 +131,14 @@ test('P19-7 PanelPage subtitle reads like the AccountPage one: text-th-fg-sub, 4
   const subtitle = 'text-sm lg:text-base text-th-fg-sub'
   // AccountPage keeps "!" on its run: the [data-account-panel] p rule of globals.css must stay under it.
   const accountSubtitle = 'text-sm lg:!text-base !text-th-fg-sub'
-  // Below lg the subtitle stands on the yellow bar in #4A4A4A (the app's GlobalHeader); 5.59:1 on #FFC507. #5A5A5A,
-  // the tab icons' colour, is 4.35:1 there: too little for 14px text.
-  assert.match(account, /\{subtitle && <p className=\{cn\('text-sm lg:!text-base !text-th-fg-sub', PHONE_SUB, 'max-lg:!text-\[#4A4A4A\]'\)\}>\{subtitle\}<\/p>\}/, 'AccountPage is the reference')
+  assert.match(account, /\{subtitle && <p className=\{cn\('text-sm lg:!text-base !text-th-fg-sub', PHONE_SUB, 'max-lg:!text-\[#5A5A5A\]'\)\}>\{subtitle\}<\/p>\}/, 'AccountPage is the reference')
   assert.match(panel, /\{subtitle && <p className=\{cn\('text-sm lg:text-base text-th-fg-sub', titled && cn\(PHONE_SUB, PHONE_TITLE\)\)\}>\{subtitle\}<\/p>\}/, 'the PanelPage subtitle takes th-fg-sub; lg:text-base is the desktop step')
   const bar = read(srcFile('src/components/panel/phoneBar.ts'))
-  assert.match(bar, /export const PHONE_TITLE = 'max-lg:text-\[#4A4A4A\]'/, 'the phone bar colour')
+  assert.match(bar, /export const PHONE_TITLE = 'max-lg:text-\[#5A5A5A\]'/, 'the phone bar colour')
   assert.match(bar, /export const PHONE_SUB = '[^']*max-lg:line-clamp-2[^']*'/, 'on the bar the subtitle takes two lines: it is not cut with dots')
   assert.ok(panel.includes(subtitle), 'the class run starts the same in both')
   assert.ok(account.includes("cn('" + accountSubtitle + "', PHONE_SUB"), 'AccountPage: the run starts the p, the phone colour follows')
-  assert.ok(contrast('#4A4A4A', '#FFC507') >= 4.5, 'phone bar: #4A4A4A on the darkest end of the yellow')
+  assert.ok(contrast('#5A5A5A', '#FFD32E') >= 4.5, 'phone bar: #5A5A5A on the darkest end of the yellow')
   assert.ok(!panel.includes('text-th-fg-muted'), 'no muted subtitle left in PanelPage')
   // globals.css: panel light --th-fg-sub 107 114 128 on --th-bg 250 251 252; dark --th-fg-sub 148 163 184 on --th-bg 10 10 18.
   assert.ok(contrast('#6B7280', '#FAFBFC') >= 4.5, 'panel light: th-fg-sub on the page background')

@@ -4,7 +4,7 @@ import { useState, useRef, useEffect, useCallback } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { motion, AnimatePresence } from 'framer-motion'
-import { MciCarWash, MciEngineOutline, MciEvStation } from '@/components/icons/mobil'
+import { IonLogoApple, MciCarWash, MciEngineOutline, MciEvStation } from '@/components/icons/mobil'
 import { ArrowRight, BookOpen, LocateFixed, Search, MapPin, Droplets, Factory, ShieldCheck, CarFront, Recycle, Clock, Wrench, Tag, Loader2 } from '@/components/icons'
 import { cn } from '@/lib/utils'
 import { useRouter } from 'next/navigation'
@@ -28,6 +28,37 @@ const guides = [
   { href: '/arac', label: 'Araç Ansiklopedisi', icon: BookOpen },
   { href: '/ariza-bul', label: 'Arıza Teşhis', icon: MciEngineOutline },
   { href: '/sarj-istasyonlari', label: 'Şarj İstasyonları', icon: MciEvStation },
+]
+
+const stores = [
+  {
+    name: 'Google Play',
+    href: 'https://play.google.com/store/apps/details?id=com.tamirhanemnet.app&pcampaignid=web_share',
+    icon: (
+      <svg viewBox="0 0 24 24" className="size-5 shrink-0 sm:size-6" aria-hidden>
+        <path fill="#4285F4" d="M3 2 13 12 3 22Z" />
+        <path fill="#34A853" d="M3 2Q4 1 6 2L17 8 13 12Z" />
+        <path fill="#FBBC04" d="m13 12 4-4 5 3q1 1 0 2l-5 3Z" />
+        <path fill="#EA4335" d="m3 22 10-10 4 4-11 6q-2 1-3 0" />
+      </svg>
+    ),
+  },
+  {
+    name: 'App Store',
+    href: 'https://apps.apple.com/tr/app/tamirhanem-oto-y%C4%B1kama/id6845566247?l=tr',
+    icon: <IonLogoApple className="size-5 shrink-0 sm:size-6" aria-hidden />,
+  },
+  {
+    name: 'AppGallery',
+    href: 'https://appgallery.huawei.com/search/TamirHanem',
+    icon: (
+      <svg viewBox="0 0 24 24" className="size-5 shrink-0 sm:size-6" aria-hidden>
+        <rect x="1" y="1" width="22" height="22" rx="5" fill="#D82835" />
+        <path d="M7 5a5 5 0 0 0 10 0" stroke="white" strokeWidth="1.5" fill="none" />
+        <text x="12" y="17" fontSize="4.3" fontWeight="bold" fill="white" textAnchor="middle">HUAWEI</text>
+      </svg>
+    ),
+  },
 ]
 
 interface SuggestionService {
@@ -455,7 +486,7 @@ export default function Hero() {
   return (
     <section className="bg-white dark:bg-th-bg">
       <div className="mx-auto max-w-[1680px] px-4 sm:px-8 lg:px-[4vw]">
-        <div className="flex min-h-[calc(100svh-7.5rem-env(safe-area-inset-bottom))] flex-col justify-center gap-3 pb-6 pt-5 sm:gap-8 sm:py-10 lg:min-h-[calc(100svh-8rem)] lg:gap-5 lg:pb-[5vh] lg:pt-6">
+        <div className="flex min-h-[calc(100svh-7.5rem-env(safe-area-inset-bottom))] flex-col justify-center gap-2 pb-6 pt-4 sm:gap-4 sm:py-6 lg:min-h-[calc(100svh-8rem)] lg:gap-5 lg:pb-[5vh] lg:pt-6">
           <div className="grid grid-cols-1 items-center gap-y-2 sm:gap-y-6 lg:grid-cols-2 lg:grid-rows-[1.5fr_1fr] lg:gap-x-4">
             <div className="text-center lg:self-end lg:text-left">
               <h1 className="font-display text-[clamp(2rem,10.5vw,3rem)] font-extrabold tracking-[-0.025em] text-th-fg [word-spacing:0.05em] sm:text-6xl lg:text-[clamp(3rem,5.85vw,6rem)]">
@@ -473,8 +504,8 @@ export default function Hero() {
             </div>
 
             <Image
-              src="/hero-oto-yikama.webp"
-              alt=""
+              src="/hero-oto-yikama.webp?v=59next59-2"
+              alt="TamirHanem logosu önünde 59 NEXT 59 plakalı araç"
               width={1448}
               height={1086}
               priority
@@ -525,6 +556,9 @@ export default function Hero() {
                         autoComplete="off"
                         className="w-full min-w-0 bg-transparent py-3 text-base font-medium text-th-fg outline-none placeholder:text-th-fg-sub sm:text-sm xl:text-base"
                       />
+                      <button type="button" onClick={searchNearby} aria-label="Konumumu kullan" className="-mr-2 grid size-11 shrink-0 place-items-center rounded-full text-th-fg hover:bg-brand-500/15 sm:hidden">
+                        <LocateFixed className="size-5" aria-hidden />
+                      </button>
                     </div>
                     <button type="submit" className="mt-1 flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-brand-500 px-5 font-bold text-mobile-text transition-colors hover:bg-brand-400 focus-visible:outline-offset-4 sm:mt-0 sm:text-sm xl:px-8 xl:text-base">
                       <Search className="size-4 sm:hidden" aria-hidden />
@@ -662,7 +696,7 @@ export default function Hero() {
                   </AnimatePresence>
                 </div>
               </form>
-              <button type="button" onClick={searchNearby} className="mx-auto mt-1 flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-th-fg hover:underline focus-visible:outline-offset-2 lg:mx-0 lg:mt-2 lg:text-base">
+              <button type="button" onClick={searchNearby} className="mx-auto mt-1 hidden min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-th-fg hover:underline focus-visible:outline-offset-2 sm:flex lg:mx-0 lg:mt-2 lg:text-base">
                 <LocateFixed className="size-5" aria-hidden />
                 Konumumu kullan
               </button>
@@ -678,6 +712,16 @@ export default function Hero() {
               </Link>
             ))}
           </nav>
+          <div className="mx-auto grid w-full max-w-md grid-cols-3 gap-1.5 sm:gap-3" role="group" aria-label="TamirHanem mobil uygulaması">
+            {stores.map(store => (
+              <a key={store.name} href={store.href} target="_blank" rel="noopener noreferrer"
+                aria-label={`${store.name} mağazasında TamirHanem’i ${store.name === 'AppGallery' ? 'ara' : 'aç'} (yeni sekme)`}
+                className="flex min-h-12 items-center justify-center gap-1 rounded-xl border border-th-border/15 bg-th-bg-alt px-1 text-[11px] font-bold text-th-fg transition-colors hover:border-brand-500 focus-visible:outline-offset-4 max-[359px]:flex-col max-[359px]:py-1.5 sm:gap-2 sm:text-sm">
+                {store.icon}
+                <span>{store.name}</span>
+              </a>
+            ))}
+          </div>
         </div>
 
         <div className="flex flex-wrap justify-center gap-2 py-6" aria-label="Hizmetler">

@@ -47,7 +47,7 @@ const PROVIDERS:Record<string,string>={google:'Google',facebook:'Facebook',apple
 const LOGOS={google:<IonLogoGoogle aria-hidden size={16} color="#DB4437"/>,facebook:<IonLogoFacebook aria-hidden size={16} color="#1877F2"/>,apple:<IonLogoApple aria-hidden size={16} color="#5A5A5A"/>}
 /** What /api/auth/social returns about a first Google/Facebook sign-in; kept in React state only. */
 export type SocialProfile={fullName:string;email:string;picture:string}
-const input='w-full px-3 py-2.5 bg-th-overlay/5 border border-th-border/15 rounded-xl text-sm text-th-fg placeholder:text-th-fg-muted focus:outline-none focus:border-brand-500/40 max-lg:h-12 max-lg:font-normal max-lg:border-[1.5px] max-lg:bg-[#F9FAFB] max-lg:pr-10 max-lg:focus:border-[#FFC107] max-lg:focus:bg-white dark:max-lg:bg-th-overlay/5 dark:max-lg:focus:bg-th-overlay/5 max-lg:placeholder:text-gray-500 dark:max-lg:placeholder:text-th-fg-sub'
+const input='w-full px-3 py-2.5 bg-th-overlay/5 border border-th-border/15 rounded-xl text-sm text-th-fg placeholder:text-th-fg-muted focus:outline-none focus:border-brand-500/40 max-lg:h-12 max-lg:font-normal max-lg:border-[1.5px] max-lg:bg-[#F9FAFB] max-lg:pr-10 max-lg:focus:border-[#FBC300] max-lg:focus:bg-white dark:max-lg:bg-th-overlay/5 dark:max-lg:focus:bg-th-overlay/5 max-lg:placeholder:text-gray-500 dark:max-lg:placeholder:text-th-fg-sub'
 const field='block text-xs font-medium text-th-fg-sub space-y-1.5 max-lg:space-y-2 max-lg:text-[13px] max-lg:font-semibold max-lg:text-th-fg'
 
 /** Profile completion of a first social sign-in, as mobile CompleteGoogleProfile: form, then phone verification. */
@@ -120,8 +120,8 @@ export default function SocialRegistration({onSubmit,onCancel,busy,provider,prof
     {provider&&PROVIDERS[provider]&&<div className="flex items-center gap-3 rounded-xl border border-th-border/15 bg-th-overlay/5 p-3 max-lg:rounded-2xl max-lg:bg-transparent max-lg:p-4">
       {profile?.picture&&!photoFailed
         // eslint-disable-next-line @next/next/no-img-element -- provider hosts, shown once and never optimised or cached by us
-        ?<img src={profile.picture} alt="" referrerPolicy="no-referrer" onError={()=>setPhotoFailed(true)} className="h-12 w-12 shrink-0 rounded-full object-cover max-lg:border-2 max-lg:border-[#FFC107]/30"/>
-        :<span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-th-overlay/10 text-th-fg-muted max-lg:bg-[#FFC107]/15 max-lg:text-[#FFC107]"><IonPerson className="h-6 w-6"/></span>}
+        ?<img src={profile.picture} alt="" referrerPolicy="no-referrer" onError={()=>setPhotoFailed(true)} className="h-12 w-12 shrink-0 rounded-full object-cover max-lg:border-2 max-lg:border-[#FBC300]/30"/>
+        :<span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-th-overlay/10 text-th-fg-muted max-lg:bg-[#FBC300]/15 max-lg:text-[#FBC300]"><IonPerson className="h-6 w-6"/></span>}
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold text-th-fg max-lg:text-[15px] max-lg:font-bold">{profile?.fullName||PROVIDERS[provider]+' Kullanıcısı'}</p>
         {profile?.email&&<p className="truncate text-xs text-th-fg-muted max-lg:text-th-fg-sub">{profile.email}</p>}
@@ -162,7 +162,7 @@ export default function SocialRegistration({onSubmit,onCancel,busy,provider,prof
     </div>
     </fieldset>
     {(localError||error)&&<p role="alert" className="text-xs text-red-600 dark:text-red-400 max-lg:text-[13px] max-lg:font-medium">{localError||error}</p>}
-    <button type="button" className="w-full btn-gold py-2.5 text-sm rounded-xl disabled:opacity-60 disabled:cursor-not-allowed max-lg:h-12 max-lg:gap-2 max-lg:!text-[#353535] max-lg:rounded-[14px] max-lg:text-base max-lg:font-bold" disabled={busy||sending||!canContinue} onClick={proceed}>{!sending&&<IonCheckmarkCircle aria-hidden size={20} className="lg:hidden"/>}{sending?'Kod gönderiliyor...':'Devam Et'}</button>
+    <button type="button" className="w-full btn-gold py-2.5 text-sm rounded-xl disabled:opacity-60 disabled:cursor-not-allowed max-lg:h-12 max-lg:gap-2 max-lg:!text-[#5A5A5A] max-lg:rounded-[14px] max-lg:text-base max-lg:font-bold" disabled={busy||sending||!canContinue} onClick={proceed}>{!sending&&<IonCheckmarkCircle aria-hidden size={20} className="lg:hidden"/>}{sending?'Kod gönderiliyor...':'Devam Et'}</button>
     <button type="button" className="w-full text-xs text-th-fg-muted hover:text-th-fg max-lg:min-h-11 max-lg:text-sm max-lg:text-th-fg-sub" disabled={busy||sending} onClick={onCancel}>Vazgeç</button>
   </div>
 }

@@ -41,7 +41,7 @@ export default function GlobalError({
           </p>
           <button
             onClick={reset}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#FBC91D] px-6 py-3 text-sm font-semibold text-[#0a0a12] transition-transform hover:-translate-y-0.5"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#FBC300] px-6 py-3 text-sm font-semibold text-[#0a0a12] transition-transform hover:-translate-y-0.5"
           >
             Tekrar Dene
           </button>

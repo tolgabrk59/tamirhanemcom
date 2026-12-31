@@ -197,7 +197,7 @@ export function PaymentRow({ a }: { a: PaymentCard }) {
 function Steps({ steps, row }: { steps: PaymentStep[]; row?: boolean }) {
   if (!steps.length) return null
   const dot = (d: PaymentStep['durum']) =>
-    d === 'tamam' ? 'bg-emerald-500 text-white' : d === 'aktif' ? 'border-2 border-[#FFC107] bg-th-bg' : d === 'durdu' ? 'bg-red-500 text-white' : 'border border-th-border/50 bg-th-bg'
+    d === 'tamam' ? 'bg-emerald-500 text-white' : d === 'aktif' ? 'border-2 border-[#FBC300] bg-th-bg' : d === 'durdu' ? 'bg-red-500 text-white' : 'border border-th-border/50 bg-th-bg'
   return (
     <ol className={row ? 'grid gap-2' : 'space-y-3'} style={row ? { gridTemplateColumns: 'repeat(' + steps.length + ',minmax(0,1fr))' } : undefined}>
       {steps.map((s) => {
@@ -205,7 +205,7 @@ function Steps({ steps, row }: { steps: PaymentStep[]; row?: boolean }) {
         return (
           <li key={s.key} aria-label={s.label + ', ' + stepState(s.durum) + (time ? ', ' + time : '')} className={row ? 'text-center' : 'flex gap-3'}>
             <span className={'inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] ' + dot(s.durum)}>
-              {s.durum === 'tamam' ? <IonCheckmark size={12} aria-hidden /> : s.durum === 'durdu' ? <IonPause size={10} aria-hidden /> : s.durum === 'aktif' ? <span className="h-2 w-2 animate-pulse rounded-full bg-[#FFC107]" /> : ''}
+              {s.durum === 'tamam' ? <IonCheckmark size={12} aria-hidden /> : s.durum === 'durdu' ? <IonPause size={10} aria-hidden /> : s.durum === 'aktif' ? <span className="h-2 w-2 animate-pulse rounded-full bg-[#FBC300]" /> : ''}
             </span>
             <span className="min-w-0">
               <span className={'block text-sm ' + (s.durum === 'aktif' ? 'font-bold' : s.durum === 'bekliyor' ? 'text-th-fg-sub' : s.durum === 'durdu' ? 'text-red-500' : '')}>{s.label}</span>
@@ -246,7 +246,7 @@ function CancelScale({ p }: { p: CancelPreview }) {
       {p.dilim !== 'telafi' && (
         <div className="grid grid-cols-4 gap-1">
           {CANCEL_BANDS.map((b) => (
-            <div key={b.key} className={'rounded-xl border p-2 text-center text-xs ' + (b.key === active ? 'border-[#FFC107] bg-[#FFC107]/15 font-bold' : 'border-th-border/30 text-th-fg-sub')}>
+            <div key={b.key} className={'rounded-xl border p-2 text-center text-xs ' + (b.key === active ? 'border-[#FBC300] bg-[#FBC300]/15 font-bold' : 'border-th-border/30 text-th-fg-sub')}>
               {b.key === active && <span className="block text-[10px]">ŞU AN</span>}
               <span className="block">{b.ust}</span>
               <span className="block">{b.alt}</span>
@@ -379,7 +379,7 @@ export function PaymentDialog({ a, role, onClose, band = '' }: { a: PaymentCard;
         )}
         {data && field && (
           <>
-            <div className="space-y-2 rounded-2xl bg-[#FFC507] p-4 text-[#353535]">
+            <div className="space-y-2 rounded-2xl bg-[#FBC300] p-4 text-[#5A5A5A]">
               {!customer && Number(a.price) > 0 && (
                 <div className="flex items-start justify-between gap-3">
                   <div>
@@ -458,7 +458,7 @@ export function PaymentDialog({ a, role, onClose, band = '' }: { a: PaymentCard;
               <Section title="TAMAMLANMA KURALLARI">
                 <ul className="space-y-1">
                   {completionRules(a).map((r) => (
-                    <li key={r.title} className={'flex items-center justify-between gap-3 rounded-xl border p-2 text-sm ' + (r.now ? 'border-[#FFC107] font-bold' : 'border-th-border/30 text-th-fg-sub')}>
+                    <li key={r.title} className={'flex items-center justify-between gap-3 rounded-xl border p-2 text-sm ' + (r.now ? 'border-[#FBC300] font-bold' : 'border-th-border/30 text-th-fg-sub')}>
                       <span>{r.title}<span className="block text-xs">{r.time}</span></span>
                       {r.now && <span className="text-[10px]">ŞU AN</span>}
                     </li>
@@ -470,7 +470,7 @@ export function PaymentDialog({ a, role, onClose, band = '' }: { a: PaymentCard;
             <p className="text-xs text-th-fg-sub">Müşteri sorun ya da hasar bildirirse ödeme, karar verilene kadar bekletilir.</p>
           </>
         )}
-        <button type="button" className="min-h-11 w-full rounded-xl bg-[#FFC507] font-semibold text-[#353535]" onClick={onClose}>Kapat</button>
+        <button type="button" className="min-h-11 w-full rounded-xl bg-[#FBC300] font-semibold text-[#5A5A5A]" onClick={onClose}>Kapat</button>
       </div>
     </dialog>
   )

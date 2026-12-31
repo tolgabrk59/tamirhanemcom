@@ -19,7 +19,7 @@ import type { PriceRow } from './ServiceChoices'
 /** One look for the three quick actions under the hero (mobile service-detail). */
 export const quickAction = 'flex min-w-0 flex-col items-center gap-1.5 px-1 py-1 text-xs font-bold text-th-fg disabled:opacity-50'
 export const quickIcon = 'grid size-11 place-items-center rounded-full shadow-md '
-export const quickGold = 'bg-gradient-to-b from-[#FFE27A] to-[#FFC507] text-[#5A5A5A]'
+export const quickGold = 'bg-gradient-to-b from-[#FFE27A] to-[#FBC300] text-[#5A5A5A]'
 
 // Mobile windows (modalContent, campaignModalContent): below lg a sheet at the bottom edge, radius 24; the round close button is 44px.
 const bottomSheet = 'max-lg:!mb-0 max-lg:w-full max-lg:rounded-b-none max-lg:bg-white dark:max-lg:bg-th-bg'
@@ -61,7 +61,7 @@ function CampaignPanel({name,result,close}:{name:string; result:ReturnType<typeo
         {loading ? <Loader label="Kampanyalar yükleniyor…" className="flex justify-center" />
           : error ? <div className="space-y-3"><p role="alert">{error}</p><button type="button" onClick={refresh} className={mobileButton}>Tekrar dene</button></div>
           : !campaigns.length ? <div className="space-y-3 text-center py-6 max-lg:px-6">
-            <span className="mx-auto !mb-4 grid size-[92px] place-items-center rounded-full border border-[#FFC507]/25 bg-[#FFC507]/10 text-[#FFC507] lg:hidden" aria-hidden><IonPricetagsOutline size={48}/></span>
+            <span className="mx-auto !mb-4 grid size-[92px] place-items-center rounded-full border border-[#FBC300]/25 bg-[#FBC300]/10 text-[#FBC300] lg:hidden" aria-hidden><IonPricetagsOutline size={48}/></span>
             <h3 className="font-bold max-lg:text-lg">Aktif Kampanya Yok</h3>
             <p className="text-sm text-th-fg-sub max-lg:text-[13px] max-lg:leading-5">Bu servis şu anda aktif bir kampanya sunmuyor. Yeni kampanyalar eklendiğinde bildirim alabilirsiniz.</p>
             <button type="button" onClick={()=>dismiss()} className={mobileButton+' max-lg:!mt-5 max-lg:rounded-3xl max-lg:px-9 max-lg:text-[15px] max-lg:font-bold'}>Tamam</button>
@@ -71,12 +71,12 @@ function CampaignPanel({name,result,close}:{name:string; result:ReturnType<typeo
             const discount=percentText(c)
             return <button type="button" key={c.id} className={panel+' block w-full text-left overflow-hidden !p-0 max-lg:rounded-[20px] max-lg:border-0 max-lg:shadow-[0_6px_16px_rgba(90,90,90,0.12)] dark:max-lg:border'}
               onClick={()=>dismiss('/firsatlar/kampanya/'+c.id)}>
-              <span className={cn('relative flex min-h-32 flex-col justify-between gap-6 bg-slate-800 text-white p-4 max-lg:h-[180px] max-lg:p-3', !image && 'max-lg:bg-gradient-to-br max-lg:from-[#FFE082] max-lg:to-[#FFC507]')}>
+              <span className={cn('relative flex min-h-32 flex-col justify-between gap-6 bg-slate-800 text-white p-4 max-lg:h-[180px] max-lg:p-3', !image && 'max-lg:bg-gradient-to-br max-lg:from-[#FFE082] max-lg:to-[#FBC300]')}>
                 {image && <img src={image} alt="" loading="lazy" className="absolute inset-0 size-full object-cover opacity-50 max-lg:opacity-100"/>}
                 {!image && <IonMegaphone size={48} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-[#5A5A5A]/40 lg:hidden" aria-hidden/>}
                 <span className="absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-b from-transparent to-black/75 lg:hidden" aria-hidden/>
                 <span className="relative flex items-center justify-between gap-2 max-lg:flex-row-reverse max-lg:items-start">
-                  {discount && <strong className="rounded-full bg-[#FFC507] px-3 py-1 text-slate-950 max-lg:rounded-xl max-lg:bg-red-600 max-lg:py-1.5 max-lg:text-center max-lg:font-extrabold max-lg:leading-5 max-lg:text-white">{discount}<span className="block text-[9px] font-semibold leading-[10px] lg:hidden" aria-hidden>İNDİRİM</span></strong>}
+                  {discount && <strong className="rounded-full bg-[#FBC300] px-3 py-1 text-mobile-text max-lg:rounded-xl max-lg:bg-red-600 max-lg:py-1.5 max-lg:text-center max-lg:font-extrabold max-lg:leading-5 max-lg:text-white">{discount}<span className="block text-[9px] font-semibold leading-[10px] lg:hidden" aria-hidden>İNDİRİM</span></strong>}
                   {countdown?.urgent && <span className="rounded-full bg-red-700 px-3 py-1 text-sm max-lg:mr-auto max-lg:inline-flex max-lg:items-center max-lg:gap-1 max-lg:rounded-[10px] max-lg:px-2.5 max-lg:text-[11px] max-lg:font-bold"><IonTimeOutline size={12} className="lg:hidden" aria-hidden/>{countdown.text}</span>}
                 </span>
                 <strong className="relative text-lg line-clamp-2 break-words max-lg:font-extrabold max-lg:leading-6">{c.title}</strong>
@@ -149,7 +149,7 @@ export function ServiceDiscounts({row,onClose,state,onBook,onLogin}:{
           <div className="flex items-start gap-3 max-lg:items-center max-lg:gap-2.5">
             <span className={'grid size-10 shrink-0 place-items-center rounded-xl lg:hidden '+tone.tint} aria-hidden><Icon size={20}/></span>
             <div className="min-w-0 flex-1 space-y-1">
-              {index===0 && <span className="inline-block rounded-full bg-[#FFC507] px-2 py-0.5 text-[10px] font-bold text-slate-900 max-lg:absolute max-lg:-top-2.5 max-lg:left-[18px] max-lg:inline-flex max-lg:items-center max-lg:gap-[3px] max-lg:rounded-lg max-lg:bg-pink-600 max-lg:text-[9px] max-lg:font-extrabold max-lg:tracking-wide max-lg:text-white"><MciFire size={10} className="lg:hidden" aria-hidden/>EN UYGUN</span>}
+              {index===0 && <span className="inline-block rounded-full bg-[#FBC300] px-2 py-0.5 text-[10px] font-bold text-mobile-text max-lg:absolute max-lg:-top-2.5 max-lg:left-[18px] max-lg:inline-flex max-lg:items-center max-lg:gap-[3px] max-lg:rounded-lg max-lg:bg-pink-600 max-lg:text-[9px] max-lg:font-extrabold max-lg:tracking-wide max-lg:text-white"><MciFire size={10} className="lg:hidden" aria-hidden/>EN UYGUN</span>}
               <h3 className="font-bold break-words max-lg:text-sm max-lg:font-semibold">{campaign.title}</h3>
               <p className="flex flex-wrap items-center gap-2 text-xs text-th-fg-sub">
                 <strong className={'rounded-lg bg-th-overlay/10 px-2 py-0.5 text-th-fg max-lg:rounded-md max-lg:font-extrabold '+tone.tint}>{amountText(campaign)}</strong>

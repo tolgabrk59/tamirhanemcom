@@ -25,7 +25,7 @@ export const RAIL_WIDTH = 'w-20'
 /** Desktop rail: the five tabs with their labels, plus bell, theme and account at the bottom. From lg only. */
 export default function PanelRail() {
   return (
-    <Suspense fallback={<nav aria-hidden className={cn('hidden lg:flex fixed top-0 left-0 bottom-0', RAIL_WIDTH, 'bg-gradient-to-b from-[#FFD32E] to-[#FFC507]')} />}>
+    <Suspense fallback={<nav aria-hidden className={cn('hidden lg:flex fixed top-0 left-0 bottom-0', RAIL_WIDTH, 'bg-gradient-to-b from-[#FFD32E] to-[#FBC300]')} />}>
       <Rail />
     </Suspense>
   )
@@ -42,7 +42,7 @@ function Rail() {
   const brand = <Image src="/brand-logo.png" alt="TamirHanem" width={40} height={40} className="h-10 w-10 object-contain" />
   const button = 'flex flex-col items-center justify-center gap-1 w-16 h-14 rounded-2xl transition-colors'
   return (
-    <nav aria-label="Uygulama" className={cn('hidden lg:flex fixed top-0 left-0 bottom-0 z-40 flex-col items-center py-4 bg-gradient-to-b from-[#FFD32E] to-[#FFC507] shadow-lg', RAIL_WIDTH)}>
+    <nav aria-label="Uygulama" className={cn('hidden lg:flex fixed top-0 left-0 bottom-0 z-40 flex-col items-center py-4 bg-gradient-to-b from-[#FFD32E] to-[#FBC300] shadow-lg', RAIL_WIDTH)}>
       {checking || error ? (
         // The role is not known: the same logo without a link.
         <span className="flex items-center justify-center w-16 h-12 mb-3">{brand}</span>
@@ -66,13 +66,13 @@ function Rail() {
                   data-tour={owner ? undefined : tab.tour}
                   aria-current={selected ? 'page' : undefined}
                   aria-label={tabLabel(tab.title, i === 1 ? count : 0)}
-                  className={cn(button, 'relative', i === 2 ? 'bg-[#5A5A5A] ring-2 ring-[#FFC507]' : selected ? 'bg-white/35' : 'hover:bg-white/20')}
+                  className={cn(button, 'relative', i === 2 ? 'bg-[#5A5A5A] ring-2 ring-[#FBC300]' : selected ? 'bg-white/35' : 'hover:bg-white/20')}
                 >
                   {/* The assistant shows the short label of the phone bar (MobileTabs.tsx); its full name stays in aria-label. */}
                   {i === 2
                     ? <Image src={ASSISTANT_IMAGE} alt="" width={28} height={28} unoptimized />
                     : <tab.Icon size={20} color={selected ? ACTIVE_ICON : INACTIVE_ICON} />}
-                  <span className={cn('text-[11px] font-semibold leading-none whitespace-nowrap', i === 2 ? 'text-[#FFC507]' : selected ? 'text-mobile-ink' : 'text-mobile-text')}>{i === 2 ? 'Asistan' : tab.title}</span>
+                  <span className={cn('text-[11px] font-semibold leading-none whitespace-nowrap', i === 2 ? 'text-[#FBC300]' : selected ? 'text-mobile-ink' : 'text-mobile-text')}>{i === 2 ? 'Asistan' : tab.title}</span>
                   {i === 1 && count > 0 && (
                     <TabBadge count={count} className="top-0.5 right-2" />
                   )}

@@ -16,7 +16,7 @@ export default function NotificationBell({ account, compact }: { account: Accoun
   const count = useUnreadCount(business)
   const limit = business ? 9 : 99
   const badge = count > limit ? limit + '+' : count || ''
-  const style = compact ? 'relative p-2 text-brand-950'
+  const style = compact ? 'relative p-2 text-mobile-text'
     : 'relative w-10 h-10 rounded-xl flex items-center justify-center border border-th-border/10 hover:border-brand-500/30 bg-th-overlay/[0.04] hover:bg-th-overlay/[0.08] text-th-fg-sub hover:text-brand-500 transition-all duration-300'
   const icon = <>
     <MciBellOutline size={compact ? 20 : 18} className={compact ? 'max-lg:size-[22px]' : undefined} />

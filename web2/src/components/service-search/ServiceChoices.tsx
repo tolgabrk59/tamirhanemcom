@@ -29,7 +29,7 @@ export default function ServiceChoices({ rows, choices, bookable, onChange, onDi
         const name=SERVICE_LABELS[row.key] || row.key
         const active=bookable && selected.includes(row.key)
         const conflict=bookable && !active && conflictsWithSelection(row.key,selected)
-        return <li key={row.key} className={'flex items-center gap-3 rounded-2xl border bg-th-bg p-3 max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent max-lg:px-4 max-lg:py-3.5 '+(active?'border-mobile-brand max-lg:!border-l-[3px] max-lg:!border-l-mobile-brand max-lg:!bg-[#FFC507]/10':'border-th-border/20')}>
+        return <li key={row.key} className={'flex items-center gap-3 rounded-2xl border bg-th-bg p-3 max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent max-lg:px-4 max-lg:py-3.5 '+(active?'border-mobile-brand max-lg:!border-l-[3px] max-lg:!border-l-mobile-brand max-lg:!bg-[#FBC300]/10':'border-th-border/20')}>
           <div className="min-w-0 flex-1">
             <p className={'font-semibold text-th-fg break-words max-lg:text-[15px] '+(active?'':'max-lg:font-medium')}>{name}</p>
             <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-th-fg-sub max-lg:text-xs">

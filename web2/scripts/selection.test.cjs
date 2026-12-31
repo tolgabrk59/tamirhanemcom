@@ -260,7 +260,7 @@ test('hizmet-sec: band, kept chat, search texts, result headings and the waiting
   assert.ok(sec.includes('aria-label="Hizmetlerimiz"') && sec.includes('aria-label="Hizmet arama sonuçları"'),'the two result region names are unchanged')
   assert.ok(sec.includes('aria-label="Hizmet ara"') && sec.includes('placeholder="Hizmet, Servis veya Kampanya Ara..."'),'search keeps its name and uses the new placeholder')
   // Band
-  assert.ok(sec.includes('from-[#FFD32E] to-[#FFC507]') && sec.includes('/brand-logo.png') && sec.includes('Merhaba 👋') && /<h1 className="font-display text-\[clamp\(13px,[^"]*,24px\)\][^"]*font-extrabold">Hangi hizmeti arıyorsunuz\?<\/h1>/.test(sec),'gradient band with logo, greeting and the new h1')
+  assert.ok(sec.includes('from-[#FFD32E] to-[#FBC300]') && sec.includes('/brand-logo.png') && sec.includes('Merhaba 👋') && /<h1 className="font-display text-\[clamp\(13px,[^"]*,24px\)\][^"]*font-extrabold">Hangi hizmeti arıyorsunuz\?<\/h1>/.test(sec),'gradient band with logo, greeting and the new h1')
   const logo=sec.match(/src="\/brand-logo\.png" className="([^"]+)"/)?.[1].split(' ')??[]
   assert.ok(logo.includes('lg:hidden') && !logo.includes('hidden'),'the band logo is visible below lg only')
   assert.ok(sec.includes('aria-label="Asistan"') && sec.includes('Nasıl yardımcı olabilirim?') && !sec.includes('<Bot size={19}/>Asistan'),'icon-only assistant button with its bubble')
@@ -341,7 +341,7 @@ test('hizmet-sec phone layout: the mobile measures fit the six cards on the firs
   // The text column takes no row (absolute over the cut-out corner) and ends 4 px above the indicator, whose 24 px
   // target hangs 16 px below the box (-bottom-4).
   const text=one(/className="pointer-events-none absolute inset-x-5 top-\[calc\(100%-(\d+)px\)\] z-10 flex flex-col items-end gap-1[^"]*sm:relative/,'the badge, title and text are one absolute column (ServiceTypeSelection.tsx:2666-2673)')
-  assert.match(sec,/rounded-2xl border-\[1\.5px\] border-\[#FFC507\] bg-white px-2\.5 py-1 text-\[9px\] font-bold leading-3 tracking-\[0\.3px\]/,'the badge is 23 px on the phone: 4 + 12 + 4 and a 1.5 px border (:2681-2703)')
+  assert.match(sec,/rounded-2xl border-\[1\.5px\] border-\[#FBC300\] bg-white px-2\.5 py-1 text-\[9px\] font-bold leading-3 tracking-\[0\.3px\]/,'the badge is 23 px on the phone: 4 + 12 + 4 and a 1.5 px border (:2681-2703)')
   const textTop=picture-Number(text[1]),textHeight=23+4+18+4+15
   assert.ok(textTop+textHeight+4<=picture+16-24,`the text ends at ${(textTop+textHeight).toFixed(1)}, 4 px above the indicator (${(picture-8).toFixed(1)})`)
   // The badge starts below the oval edge under its left end: the mask runs from y 0.615 at the right to 0.923 at the
@@ -377,14 +377,14 @@ test('tips are read without the visitor token; services and favorites still carr
   const calls=[]
   const {GET}=load(appPath('api/home/route'),async(url,init)=>{
     const u=new URL(url);calls.push({u,init})
-    return Response.json({data:u.pathname==='/api/ipuclari'?[{id:1,attributes:{renk:'#FFB800',metin:'Kopukle'}}]:[]})
+    return Response.json({data:u.pathname==='/api/ipuclari'?[{id:1,attributes:{renk:'#FBC300',metin:'Kopukle'}}]:[]})
   })
   const get=(kind,auth=false)=>GET(new NextRequest('https://web.invalid/api/home?kind='+kind,{headers:auth?{authorization:'Bearer fixture-a'}:{}}))
   // The tips list is the same for everyone and Strapi's authenticated role may not read it: no token, signed in or not.
   for(const auth of [false,true]){
     const r=await get('tips',auth)
     assert.equal(r.status,200)
-    assert.deepEqual((await r.json()).data,[{id:1,color:'#FFB800',tip:'Kopukle'}])
+    assert.deepEqual((await r.json()).data,[{id:1,color:'#FBC300',tip:'Kopukle'}])
     assert.equal(calls.at(-1).u.pathname,'/api/ipuclari')
     assert.ok(!('Authorization' in calls.at(-1).init.headers),JSON.stringify(calls.at(-1).init.headers))
     assert.equal(calls.at(-1).init.headers['Content-Type'],'application/json')

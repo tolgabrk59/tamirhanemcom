@@ -90,7 +90,7 @@ function CampaignFeed({type}:{type:ServiceMode}) {
             const soon = isEndingSoon(c.end_date)
             return (
               <Link className={panel + ' flex gap-3 !space-y-0 max-lg:!p-3 max-lg:!border-[#F1F5F9] max-lg:!shadow-[0_3px_10px_rgba(0,0,0,0.06)] dark:max-lg:!border-th-border/30 lg:p-5'} href={'/firsatlar/kampanya/' + c.id} key={c.id}>
-                <div className="relative grid place-items-center size-[88px] lg:size-24 shrink-0 rounded-xl overflow-hidden bg-[#F1F5F9] dark:bg-th-fg/10 lg:bg-[#FFC507]/30 dark:lg:bg-[#FFC507]/30">
+                <div className="relative grid place-items-center size-[88px] lg:size-24 shrink-0 rounded-xl overflow-hidden bg-[#F1F5F9] dark:bg-th-fg/10 lg:bg-[#FBC300]/30 dark:lg:bg-[#FBC300]/30">
                   {image ? <img className="w-full h-full object-cover" src={image} alt="" loading="lazy" /> :
                     <MciSale aria-hidden className="size-7 text-[#CBD5E1] lg:size-9 lg:text-amber-900/60 dark:text-amber-200"/>}
                   {percent && (
@@ -99,7 +99,7 @@ function CampaignFeed({type}:{type:ServiceMode}) {
                 </div>
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex gap-1.5 lg:gap-1 flex-wrap text-[10px] leading-[14px] lg:text-sm font-semibold">
-                    {c.campaign_category && <span className="rounded-md bg-[#FFC507]/[0.13] px-2 py-0.5 text-[#7A5D00] dark:text-amber-200 lg:bg-[#FFC507]/20 lg:px-1.5 lg:text-inherit dark:lg:text-inherit">{c.campaign_category}</span>}
+                    {c.campaign_category && <span className="rounded-md bg-[#FBC300]/[0.13] px-2 py-0.5 text-[#7A5D00] dark:text-amber-200 lg:bg-[#FBC300]/20 lg:px-1.5 lg:text-inherit dark:lg:text-inherit">{c.campaign_category}</span>}
                     {soon && (
                       <span className="inline-flex items-center gap-[3px] lg:gap-1 rounded-md bg-red-500/[0.07] lg:bg-red-500/10 text-[#C81E1E] lg:text-red-600 dark:text-red-400 px-2 lg:px-1.5 py-0.5">
                         <IonFlame className="size-2.5 lg:size-3" aria-hidden/>Son Günler

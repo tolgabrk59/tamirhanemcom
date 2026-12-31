@@ -205,7 +205,7 @@ test('PanelHeader: no h1, no repeated brand in the middle, a back button on sub 
   // The bar is three fixed layers under one header that shows at every width (the titled row of a page paints over the ground, the
   // buttons stay above it): the ground, the left side (brand or Geri), the right side (bell, theme, login).
   assert.match(header, /<header data-panel-header>/, 'the bar shows at every width (from lg it stands above the rail)')
-  assert.match(header, /<div aria-hidden className=\{cn\('fixed top-0 inset-x-0 z-40 h-14 lg:left-20', washHome \? 'bg-mobile-brand' : 'bg-gradient-to-b from-\[#FFD32E\] to-\[#FFC507\]', !washHome && shadow, TITLED_BAR\)\} \/>/, 'the wash ground is flat, the other gradients stay; from lg the ground starts after the w-20 rail')
+  assert.match(header, /<div aria-hidden className=\{cn\('fixed top-0 inset-x-0 z-40 h-14 lg:left-20', washHome \? 'bg-mobile-brand' : 'bg-gradient-to-b from-\[#FFE680\] to-\[#FFD32E\]', !washHome && shadow, TITLED_BAR\)\} \/>/, 'the wash ground is flat, the other gradients stay; from lg the ground starts after the w-20 rail')
   // Each class is written out in full: Tailwind only makes the classes it can read in the source, never a joined one.
   for (const [name, end] of [['TITLED_BAR', ':h-\\[88px\\]'], ['TITLED_HIDDEN', ':hidden']])
     assert.match(header, new RegExp("const " + name + " = 'max-lg:\\[body:has\\(\\[data-panel-title\\]\\)_&\\]" + end + "'"), name + ': the titled-row rule, below lg only')
@@ -397,7 +397,7 @@ test('PanelPage: no form variant without an aside is left on a panel page', () =
 test('rail and bar use the mobile colours; the public bar is unchanged and hidden from lg', () => {
   const nav = read(srcPath('src/components/panel/PanelNav.tsx'))
   const tabs = read(srcPath('src/components/layout/MobileTabs.tsx'))
-  for (const token of ['from-[#FFD32E] to-[#FFC507]', 'from-[#FFD32E] to-[#FFCC1B]', 'from-[#FFCC1B] to-[#FFC507]', 'bg-white/35', 'color="#5A5A5A"', 'bg-[#5A5A5A]', 'ring-[3px] ring-[#FFC507]']) assert.ok(tabs.includes(token) || nav.includes(token), 'mobile colour ' + token)
+  for (const token of ['from-[#FFD32E] to-[#FBC300]', 'from-[#FFD32E] to-[#FBC300]', 'from-[#FBC300] to-[#FBC300]', 'bg-white/35', 'color="#5A5A5A"', 'bg-[#5A5A5A]', 'ring-[3px] ring-[#FBC300]']) assert.ok(tabs.includes(token) || nav.includes(token), 'mobile colour ' + token)
   assert.match(tabs, /h-\[65px\]/, 'bar height 65')
   assert.match(tabs, /env\(safe-area-inset-bottom\)/, 'safe area kept')
   assert.match(tabs, /aria-label="Uygulama"/)
@@ -407,7 +407,7 @@ test('rail and bar use the mobile colours; the public bar is unchanged and hidde
   assert.match(tabs, /'lg:hidden fixed bottom-0 inset-x-0 z-40 '/, 'panel bar below lg only; its yellow is drawn behind the links, so the notch stays open')
   assert.doesNotMatch(tabs, /clip-path:|clipPath|\[mask|mask-/, 'nothing cuts the raised button')
   assert.match(tabs, /'fixed bottom-0 inset-x-0 lg:hidden z-40 bg-th-bg border-t/, 'site bar: same classes as before plus lg:hidden')
-  assert.match(tabs, /bg-\[#FFC507\] text-\[#353535\] rounded-full p-2 -mt-3/, 'site centre button unchanged')
+  assert.match(tabs, /bg-\[#FBC300\] text-\[#5A5A5A\] rounded-full p-2 -mt-3/, 'site centre button unchanged')
 })
 
 test('the panel layout draws PanelShell only; the public chrome is gone from the panel', () => {
@@ -627,7 +627,7 @@ test('gorsel 4: from lg every sub page has the PanelPage title row (44px arrow, 
   }
   for (const file of ['araclar', 'bildirimler', 'teklifler']) assert.match(read(path.join(profile, '(hesap)', file, 'page.tsx')), /<PanelPage variant="list"[^>]*\btitle=/, file + ': one h1, drawn by PanelPage')
   const favorites = read(path.join(profile, 'favoriler', 'FavoritePanel.tsx'))
-  assert.match(favorites, /<Heading id="favorite-title" className=\{dismiss \? 'text-lg font-extrabold tracking-tight sm:text-xl' : cn\('tracking-tight lg:font-display lg:text-3xl lg:font-extrabold', PHONE_H1, PHONE_TITLE, 'max-lg:whitespace-nowrap max-lg:!text-lg max-\[379px\]:!text-\[15px\]'\)\}>/, 'favourites: the page title is the phone bar title (#4A4A4A; one line: 18px, 15px under 380), the window keeps its own')
+  assert.match(favorites, /<Heading id="favorite-title" className=\{dismiss \? 'text-lg font-extrabold tracking-tight sm:text-xl' : cn\('tracking-tight lg:font-display lg:text-3xl lg:font-extrabold', PHONE_H1, PHONE_TITLE, 'max-lg:whitespace-nowrap max-lg:!text-lg max-\[379px\]:!text-\[15px\]'\)\}>/, 'favourites: the page title is the phone bar title (#5A5A5A; one line: 18px, 15px under 380), the window keeps its own')
   assert.match(favorites, /<MciArrowLeft size=\{dismiss \? 24 : 20\} aria-hidden\/>/, 'favourites: the window keeps its arrow')
   const legal = read(srcPath('src/components/legal/LegalDocument.tsx'))
   assert.match(legal, /panel \? 'text-center mt-4 mb-6 lg:mt-0 lg:flex lg:items-center lg:gap-3 lg:text-left' : 'text-center mb-10'/, 'legal text: one row from lg, the public page unchanged')
@@ -664,7 +664,7 @@ test('gorsel 4: from lg every sub page has the PanelPage title row (44px arrow, 
       assert.ok(!classes(row).some(name => /^-mt-|^md:-mt-/.test(name)), 'no bare negative margin: it would lift the desktop title row')
       assert.ok(h1.parents.includes(row), 'the h1 is in the row')
       // 20px bold #4A4A4A on the phone, two lines at most (no dotted cut); `truncate` is the desktop's only (lg:truncate).
-      for (const name of ['max-lg:text-xl', 'max-lg:font-bold', 'max-lg:line-clamp-2', 'max-lg:text-[#4A4A4A]']) assert.ok(classes(h1).includes(name), name)
+      for (const name of ['max-lg:text-xl', 'max-lg:font-bold', 'max-lg:line-clamp-2', 'max-lg:text-[#5A5A5A]']) assert.ok(classes(h1).includes(name), name)
       assert.equal(classes(h1).includes('truncate'), false, 'no single-line cut on the phone')
       if (!arrow) continue
       for (const name of ['lg:size-11', 'hidden']) assert.ok(classes(page).includes(name), name)
@@ -779,7 +779,7 @@ test('no panel link leads a signed-in user to "/"; "Normal Site" is for guests; 
   const header = phone.r.find(node => node.type === 'header')[0]
   assert.equal(header.props.className, undefined, 'the header itself shows at every width (the bar is no longer phone-only)')
   const classes = phone.r.find(node => node.type === 'div' && /inset-x-0/.test(node.props.className || ''))[0].props.className.split(' ')
-  for (const token of ['fixed', 'top-0', 'inset-x-0', 'z-40', 'h-14', 'bg-gradient-to-b', 'from-[#FFD32E]', 'to-[#FFC507]'])
+  for (const token of ['fixed', 'top-0', 'inset-x-0', 'z-40', 'h-14', 'bg-gradient-to-b', 'from-[#FFE680]', 'to-[#FFD32E]'])
     assert.ok(classes.includes(token), 'phone header: ' + token)
   for (const [session, home] of [[MEMBER, '/hizmet-sec'], [BUSINESS, '/isletmem'], [GUEST, '/']]) {
     const w = panel(['header', 'rail', 'bar', 'site'])
@@ -968,7 +968,7 @@ test('rail: brand logo, robot and the count in the link name; the bar fallback h
   assert.deepEqual(shown('/firsatlar').map(node => w.r.text(node)), ['Fırsatlar'], 'the other tabs keep their title')
   const size = href => shown(href)[0].props.className.split(' ').filter(name => /^text-\[\d+px\]$/.test(name))
   assert.deepEqual([size('/asistan'), size('/firsatlar')], [['text-[11px]'], ['text-[11px]']])
-  assert.ok(shown('/asistan')[0].props.className.split(' ').includes('text-[#FFC507]'), 'the assistant label stays yellow')
+  assert.ok(shown('/asistan')[0].props.className.split(' ').includes('text-[#FBC300]'), 'the assistant label stays yellow')
   assert.match(read(srcPath('src/components/panel/PanelNav.tsx')), /fallback=\{<div aria-hidden className="[^"]*h-\[65px\] rounded-t-\[20px\] bg-gradient-to-r /)
 })
 

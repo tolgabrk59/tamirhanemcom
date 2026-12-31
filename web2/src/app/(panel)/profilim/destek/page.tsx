@@ -237,7 +237,7 @@ export default function Support() {
       actions={
         <>
           {(view !== 'chat' || conversation) && (
-            <button type="button" className="min-h-11 lg:min-h-12 px-2 text-sm lg:text-base font-semibold text-th-fg underline decoration-[#FFC507] underline-offset-4" onClick={refresh}>Yenile</button>
+            <button type="button" className="min-h-11 lg:min-h-12 px-2 text-sm lg:text-base font-semibold text-th-fg underline decoration-[#FBC300] underline-offset-4" onClick={refresh}>Yenile</button>
           )}
           {view === 'conversations' && <button type="button" className={btn + ' max-lg:hidden'} onClick={startNew}><IonAdd aria-hidden className="mr-1 size-4" />Yeni</button>}
         </>
@@ -251,7 +251,7 @@ export default function Support() {
       {view === 'categories' && (
         <>
           <div className="text-center space-y-1 max-lg:space-y-2">
-            <MciHeadset aria-hidden className="mx-auto mb-2 size-12 text-[#FFC507] lg:hidden" />
+            <MciHeadset aria-hidden className="mx-auto mb-2 size-12 text-[#FBC300] lg:hidden" />
             <h2 className="text-lg font-bold max-lg:!text-xl">Size Nasıl Yardımcı Olabiliriz?</h2>
             <p className="text-sm lg:text-base opacity-70">Lütfen destek almak istediğiniz konuyu seçin</p>
             {totalUnread > 0 && <p role="status" className="font-semibold max-lg:mx-auto max-lg:w-fit max-lg:rounded-2xl max-lg:bg-red-600 max-lg:px-3 max-lg:py-1.5 max-lg:!text-xs max-lg:!text-white">{totalUnread} okunmamış mesaj</p>}
@@ -261,7 +261,7 @@ export default function Support() {
             const s = stats[c.id]
             return (
               <button type="button" key={c.id} className={panel + ' flex w-full items-center gap-3.5 text-left space-y-0 max-lg:space-y-0 max-lg:border-[#E5E7EB] max-lg:shadow-none dark:max-lg:border-th-border/30 lg:gap-3 hover:border-brand-500/40 transition-colors lg:p-5'} onClick={() => selectCategory(c)}>
-                <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-full bg-[#FFC507]/15 text-[#FFC507] lg:hidden"><c.icon className="size-6" /></span>
+                <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-full bg-[#FBC300]/15 text-[#FBC300] lg:hidden"><c.icon className="size-6" /></span>
                 <span className="flex-1 min-w-0">
                   <span className="block font-semibold max-lg:text-[15px]">{c.title}</span>
                   <span className="mt-0.5 block text-xs opacity-70 lg:mt-0 lg:text-base">{c.subtitle}</span>
@@ -283,8 +283,8 @@ export default function Support() {
 
       {view === 'conversations' && (
         <>
-          <div className="flex items-center gap-2 max-lg:rounded-xl max-lg:bg-[#FFC507]/10 max-lg:px-4 max-lg:py-2">
-            <CategoryIcon aria-hidden className="size-5 shrink-0 text-[#FFC507] lg:hidden" />
+          <div className="flex items-center gap-2 max-lg:rounded-xl max-lg:bg-[#FBC300]/10 max-lg:px-4 max-lg:py-2">
+            <CategoryIcon aria-hidden className="size-5 shrink-0 text-[#FBC300] lg:hidden" />
             <p className="min-w-0 flex-1 font-semibold text-th-fg-sub">{category?.title}</p>
             <button type="button" className="inline-flex min-h-11 items-center gap-1 rounded-full bg-mobile-brand px-3 text-xs font-semibold text-mobile-ink lg:hidden" onClick={startNew}><IonAdd aria-hidden className="size-4" />Yeni</button>
           </div>
@@ -304,8 +304,8 @@ export default function Support() {
               const unread = c.unreadByUser > 0
               const dot = c.status === 'responded' ? 'bg-emerald-500' : c.status === 'waiting_response' ? 'bg-amber-500' : 'bg-gray-400'
               return (
-                <div key={c.id} className={panel + ' flex items-center gap-3 space-y-0 max-lg:space-y-0 max-lg:!mt-2.5 max-lg:rounded-xl max-lg:p-3.5 max-lg:shadow-none lg:p-5' + (unread ? ' max-lg:border-[#FFC507] max-lg:bg-[#FFFDF5]' : ' max-lg:border-[#E5E7EB] dark:max-lg:border-th-border/30')}>
-                  <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-mobile-bg text-[#FFC507] dark:bg-th-overlay/10 lg:hidden"><CategoryIcon className="size-5" /></span>
+                <div key={c.id} className={panel + ' flex items-center gap-3 space-y-0 max-lg:space-y-0 max-lg:!mt-2.5 max-lg:rounded-xl max-lg:p-3.5 max-lg:shadow-none lg:p-5' + (unread ? ' max-lg:border-[#FBC300] max-lg:bg-[#FFFDF5]' : ' max-lg:border-[#E5E7EB] dark:max-lg:border-th-border/30')}>
+                  <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-mobile-bg text-[#FBC300] dark:bg-th-overlay/10 lg:hidden"><CategoryIcon className="size-5" /></span>
                   <button type="button" className="flex-1 min-w-0 text-left" onClick={() => selectConversation(c)}>
                     <span className="flex justify-between gap-2">
                       <span className={'truncate max-lg:text-sm ' + (unread ? 'font-bold' : 'font-medium')}>{c.title || 'Konuşma'}</span>
@@ -334,7 +334,7 @@ export default function Support() {
       {view === 'chat' && (
         <>
           <div className="flex items-center justify-between gap-3 text-sm lg:text-base">
-            <span className="inline-flex items-center gap-1.5 font-semibold max-lg:rounded-xl max-lg:bg-[#FFC507]/15 max-lg:px-2.5 max-lg:py-1 max-lg:text-xs"><CategoryIcon aria-hidden className="size-3.5 lg:hidden" />{category?.title}</span>
+            <span className="inline-flex items-center gap-1.5 font-semibold max-lg:rounded-xl max-lg:bg-[#FBC300]/15 max-lg:px-2.5 max-lg:py-1 max-lg:text-xs"><CategoryIcon aria-hidden className="size-3.5 lg:hidden" />{category?.title}</span>
             {conversation && (
               <span className="opacity-70 max-lg:text-[11px] max-lg:font-medium max-lg:!text-emerald-700 dark:max-lg:!text-emerald-400">
                 {conversation.status === 'responded' ? 'Yanıt geldi' : conversation.status === 'waiting_response' ? 'Yanıt bekleniyor' : ''}
@@ -351,8 +351,8 @@ export default function Support() {
                 <p key={m.id} className="text-center text-xs lg:text-sm opacity-70">{m.text}</p>
               ) : (
                 <div key={m.id} className={'flex ' + (m.sender === 'user' ? 'justify-end' : 'items-end justify-start')}>
-                  {m.sender !== 'user' && <span aria-hidden className="mr-2 grid size-7 shrink-0 place-items-center rounded-full border border-[#E5E7EB] bg-white text-[#FFC507] dark:border-th-border/30 dark:bg-th-bg lg:hidden"><MciHeadset className="size-4" /></span>}
-                  <div className={'max-w-[80%] rounded-xl p-3 max-lg:max-w-[75%] max-lg:rounded-[18px] max-lg:px-3.5 max-lg:py-2.5 ' + (m.sender === 'user' ? 'bg-[#FFC507] text-[#5A5A5A] max-lg:rounded-br max-lg:text-[#4A4A4A]' : 'border border-th-border/40 max-lg:rounded-bl max-lg:border-0 max-lg:bg-mobile-line-soft dark:max-lg:bg-th-overlay/10')}>
+                  {m.sender !== 'user' && <span aria-hidden className="mr-2 grid size-7 shrink-0 place-items-center rounded-full border border-[#E5E7EB] bg-white text-[#FBC300] dark:border-th-border/30 dark:bg-th-bg lg:hidden"><MciHeadset className="size-4" /></span>}
+                  <div className={'max-w-[80%] rounded-xl p-3 max-lg:max-w-[75%] max-lg:rounded-[18px] max-lg:px-3.5 max-lg:py-2.5 ' + (m.sender === 'user' ? 'bg-[#FBC300] text-[#5A5A5A] max-lg:rounded-br max-lg:text-[#5A5A5A]' : 'border border-th-border/40 max-lg:rounded-bl max-lg:border-0 max-lg:bg-mobile-line-soft dark:max-lg:bg-th-overlay/10')}>
                     <p className="whitespace-pre-wrap break-words max-lg:leading-5">{m.text}</p>
                     <small className="block text-right opacity-70 max-lg:mt-1 max-lg:text-[10px]">
                       {new Date(m.timestamp).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}

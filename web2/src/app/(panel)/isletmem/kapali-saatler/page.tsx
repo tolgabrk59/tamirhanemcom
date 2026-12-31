@@ -27,7 +27,7 @@ export default function ClosedHours() {
   const loading = serviceState === 'loading' || reading
   const refreshButton = (
     <button type="button" aria-label="Yenile" disabled={busy || loading} onClick={() => { say(''); void refresh() }}
-      className="grid size-11 place-items-center rounded-xl text-th-fg disabled:opacity-50 max-lg:rounded-full max-lg:bg-white/25 max-lg:text-[#4A4A4A]">
+      className="grid size-11 place-items-center rounded-xl text-th-fg disabled:opacity-50 max-lg:rounded-full max-lg:bg-white/25 max-lg:text-[#5A5A5A]">
       <MciRefresh aria-hidden className="size-5" />
     </button>
   )

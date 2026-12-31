@@ -38,8 +38,8 @@ export default function LegalPolicies() {
   return (
     <AccountPage title="Yasal Dokümanlar" subtitle="Sözleşme ve politika metinleri">
       <div className="grid gap-4 lg:gap-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[auto_1fr] lg:items-start xl:grid-cols-[minmax(0,1fr)_360px]">
-        <section className={cn(panel, 'flex gap-3 space-y-0 max-lg:rounded-[14px] max-lg:border-[#FFC107]/25 max-lg:bg-[#FFC107]/[0.12] max-lg:p-3.5 max-lg:shadow-none lg:col-start-2 lg:row-start-1')}>
-          <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full max-lg:bg-white dark:max-lg:bg-th-bg lg:size-6"><IonInformationCircle className="size-[22px] text-[#FFC107] lg:size-6 lg:text-th-fg" /></span>
+        <section className={cn(panel, 'flex gap-3 space-y-0 max-lg:rounded-[14px] max-lg:border-[#FBC300]/25 max-lg:bg-[#FBC300]/[0.12] max-lg:p-3.5 max-lg:shadow-none lg:col-start-2 lg:row-start-1')}>
+          <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full max-lg:bg-white dark:max-lg:bg-th-bg lg:size-6"><IonInformationCircle className="size-[22px] text-[#FBC300] lg:size-6 lg:text-th-fg" /></span>
           <div className="min-w-0 space-y-1">
             <h2 className="max-lg:!text-sm max-lg:tracking-tight">Yasal Dokümanlar Merkezi</h2>
             <p className="max-lg:!text-xs max-lg:!leading-[18px]">Aşağıda TamirHanem platformu için geçerli tüm sözleşme ve politika metinleri yer almaktadır. Sürüm ve yürürlük tarihleriyle birlikte her zaman güncel metne erişebilirsiniz.</p>
@@ -51,8 +51,8 @@ export default function LegalPolicies() {
             return (
               <li key={doc.slug}>
                 <Link href={LEGAL_HREF + '/' + doc.slug} className="flex min-h-11 items-center gap-3 px-3.5 py-3.5 text-th-fg lg:px-4 transition-colors hover:bg-brand-500/[0.04]">
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] max-lg:bg-[#FFC107]/[0.12]">
-                    <Icon aria-hidden className="size-5 text-[#FFC107] lg:size-[26px] lg:text-th-fg" />
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] max-lg:bg-[#FBC300]/[0.12]">
+                    <Icon aria-hidden className="size-5 text-[#FBC300] lg:size-[26px] lg:text-th-fg" />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-semibold">{doc.title}</span>

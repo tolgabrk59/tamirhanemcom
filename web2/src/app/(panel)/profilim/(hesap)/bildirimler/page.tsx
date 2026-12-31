@@ -35,7 +35,7 @@ function Inbox({owner}: {owner:boolean}) {
       <PanelPage variant="list" className="max-lg:[&_[data-panel-actions]]:contents max-lg:[&_h1]:text-base" title="Bildirimler" subtitle={inboxSubtitle(total, unreadCount)} back onBack={back}
         actions={
           <button type="button" aria-label="Yenile" title="Yenile" disabled={locked || selecting} onClick={reload}
-            className="flex items-center gap-1.5 min-h-11 px-3 py-2 rounded-full border border-th-border/10 text-th-fg-sub hover:text-th-fg hover:border-th-border/20 text-xs font-semibold transition-all duration-200 max-lg:absolute max-lg:right-[52px] max-lg:top-[22px] max-lg:w-11 max-lg:justify-center max-lg:px-0 max-lg:border-transparent max-lg:bg-white/25 max-lg:text-[#4A4A4A]">
+            className="flex items-center gap-1.5 min-h-11 px-3 py-2 rounded-full border border-th-border/10 text-th-fg-sub hover:text-th-fg hover:border-th-border/20 text-xs font-semibold transition-all duration-200 max-lg:absolute max-lg:right-[52px] max-lg:top-[22px] max-lg:w-11 max-lg:justify-center max-lg:px-0 max-lg:border-transparent max-lg:bg-white/25 max-lg:text-[#5A5A5A]">
             <IonRefresh aria-hidden className="w-3.5 h-3.5" />
             <span className="max-lg:sr-only">Yenile</span>
           </button>

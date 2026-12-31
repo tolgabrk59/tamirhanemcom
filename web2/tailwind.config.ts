@@ -35,9 +35,9 @@ const config: Config = {
         // Mobile app palette (docs/panel-parity/DESIGN-SYSTEM.md). Fixed values so a token used on the
         // public site renders the same there; the panel routes them through the mobile CSS variables.
         mobile: {
-          brand: '#FFC507',
+          brand: '#FBC300',
           'brand-light': '#FFD32E',
-          ink: '#353535',
+          ink: '#5A5A5A',
           text: '#5A5A5A',
           sub: '#6B7280',
           muted: '#9CA3AF',

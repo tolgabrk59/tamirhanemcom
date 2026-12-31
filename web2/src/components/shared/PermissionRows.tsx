@@ -10,7 +10,7 @@ import {
 
 // Below lg the checkbox is drawn as the app's switch; from lg it stays the browser's checkbox.
 export const phoneSwitch = "max-lg:relative max-lg:h-[26px] max-lg:w-11 max-lg:cursor-pointer max-lg:appearance-none max-lg:rounded-full max-lg:bg-gray-400 max-lg:transition-colors max-lg:before:absolute max-lg:before:left-0.5 max-lg:before:top-0.5 max-lg:before:size-[22px] max-lg:before:rounded-full max-lg:before:bg-white max-lg:before:shadow max-lg:before:transition-transform max-lg:before:content-[''] max-lg:checked:before:translate-x-[18px] motion-reduce:before:transition-none"
-export const switchCls = 'w-5 h-5 shrink-0 accent-[#FFC507] max-lg:checked:bg-[#FFC507] ' + phoneSwitch
+export const switchCls = 'w-5 h-5 shrink-0 accent-[#FBC300] max-lg:checked:bg-[#FBC300] ' + phoneSwitch
 
 const row = 'flex items-center gap-3 border-t border-th-border/10 py-3 first:border-t-0'
 const disc = 'grid size-10 shrink-0 place-items-center'
@@ -147,7 +147,7 @@ export function PermissionRows({ id, jwt = token(), mode = 'settings' }: { id: n
         <p className="text-sm text-th-fg-sub">{pushOn ? 'Bu cihazda açık' : 'Randevu ve kampanya haberleri bu cihaza gelsin'}</p>
         {pushNote && <p role="status" className="text-sm">{pushNote}</p>}
         {pushOn && <label className="mt-2 flex items-start gap-3 text-sm">
-          <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-[#FFC507]" checked={campaign} disabled={!!busy} onChange={e => toggleCampaign(e.target.checked)} />
+          <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-[#FBC300]" checked={campaign} disabled={!!busy} onChange={e => toggleCampaign(e.target.checked)} />
           <span>
             <span className="block font-medium">Kampanya ve indirim bildirimleri gelsin</span>
             <span className="block text-xs text-th-fg-sub">Ticari elektronik ileti için onayım; istediğim zaman kapatabilirim.</span>

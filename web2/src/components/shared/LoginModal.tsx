@@ -71,16 +71,16 @@ const TITLE_ID = 'login-modal-title'
 const USERNAME_ERROR_ID = 'register-username-error'
 const PHONE_ERROR_ID = 'register-phone-error'
 // The form's own button (brand yellow) and the one that goes to the other tab (grey); the box is globals.css .auth-button.
-const SUBMIT = 'auth-button auth-stripe bg-[#FFC507] text-[#353535]'
+const SUBMIT = 'auth-button auth-stripe bg-[#FBC300] text-[#5A5A5A]'
 const SWITCH = 'auth-button auth-stripe bg-[#555] text-white'
 
 // Phone look (below lg) of the app's GlobalHeader and of the fields of SignIn.tsx (inputWrapper) and SignUp.tsx (inputRowModern).
 // The yellow of the app is too pale for text on white: links take amber-800, placeholders a grey of 4.5:1.
-const PHONE_HEAD = 'lg:hidden sticky top-0 z-10 flex min-h-[88px] flex-col items-center justify-center bg-gradient-to-b from-[#FFD32E] to-[#FFC507] px-[74px] py-2 text-center text-[#4A4A4A] shadow-lg'
-const PHONE_LOGIN = 'max-lg:h-12 max-lg:border-[1.5px] max-lg:bg-[#F9FAFB] max-lg:pl-11 max-lg:focus:border-[#FFC107] max-lg:focus:bg-white dark:max-lg:bg-th-overlay/5 dark:max-lg:focus:bg-th-overlay/5 max-lg:placeholder:text-gray-500 dark:max-lg:placeholder:text-th-fg-sub'
+const PHONE_HEAD = 'lg:hidden sticky top-0 z-10 flex min-h-[88px] flex-col items-center justify-center bg-gradient-to-b from-[#FFD32E] to-[#FBC300] px-[74px] py-2 text-center text-[#5A5A5A] shadow-lg'
+const PHONE_LOGIN = 'max-lg:h-12 max-lg:border-[1.5px] max-lg:bg-[#F9FAFB] max-lg:pl-11 max-lg:focus:border-[#FBC300] max-lg:focus:bg-white dark:max-lg:bg-th-overlay/5 dark:max-lg:focus:bg-th-overlay/5 max-lg:placeholder:text-gray-500 dark:max-lg:placeholder:text-th-fg-sub'
 const PHONE_REGISTER = 'max-lg:h-12 max-lg:bg-[#F3F4F6] dark:max-lg:bg-th-overlay/5 max-lg:placeholder:text-[#676E7C] dark:max-lg:placeholder:text-th-fg-sub'
-const LOGIN_ICON = 'absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-th-fg-muted pointer-events-none max-lg:left-3.5 max-lg:size-5 max-lg:text-gray-500 dark:max-lg:text-th-fg-sub max-lg:[div:focus-within>&]:text-[#FFC107]'
-const REGISTER_ICON = 'absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-th-fg-muted pointer-events-none max-lg:size-[18px] max-lg:text-[#FFC107]'
+const LOGIN_ICON = 'absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-th-fg-muted pointer-events-none max-lg:left-3.5 max-lg:size-5 max-lg:text-gray-500 dark:max-lg:text-th-fg-sub max-lg:[div:focus-within>&]:text-[#FBC300]'
+const REGISTER_ICON = 'absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-th-fg-muted pointer-events-none max-lg:size-[18px] max-lg:text-[#FBC300]'
 const EYE = 'absolute right-3 top-1/2 -translate-y-1/2 text-th-fg-muted hover:text-th-fg transition-colors max-lg:right-0 max-lg:flex max-lg:size-11 max-lg:items-center max-lg:justify-center max-lg:text-gray-500 dark:max-lg:text-th-fg-sub'
 const LOGIN_LABEL = 'text-xs font-medium text-th-fg-sub max-lg:block max-lg:text-[13px] max-lg:font-semibold max-lg:text-th-fg'
 
@@ -855,7 +855,7 @@ export default function LoginModal({
 
             {choice ? (
               <div className="p-6 space-y-4 max-lg:space-y-3 max-lg:px-5 max-lg:pb-8 max-lg:pt-0">
-                <div className="space-y-4 max-lg:-mx-5 max-lg:flex max-lg:min-h-[88px] max-lg:flex-col max-lg:items-center max-lg:justify-center max-lg:space-y-1 max-lg:border-b-2 max-lg:border-[#FFC507] max-lg:bg-gradient-to-b max-lg:from-[#FFD32E] max-lg:to-[#FFC507] max-lg:px-[74px] max-lg:py-3 max-lg:text-center max-lg:text-[#4A4A4A]">
+                <div className="space-y-4 max-lg:-mx-5 max-lg:flex max-lg:min-h-[88px] max-lg:flex-col max-lg:items-center max-lg:justify-center max-lg:space-y-1 max-lg:border-b-2 max-lg:border-[#FBC300] max-lg:bg-gradient-to-b max-lg:from-[#FFD32E] max-lg:to-[#FBC300] max-lg:px-[74px] max-lg:py-3 max-lg:text-center max-lg:text-[#5A5A5A]">
                 <p className="max-lg:text-sm max-lg:font-medium">{pickerName ? `Hoş Geldiniz, ${pickerName}!` : 'Hoş Geldiniz!'}</p>
                 <h2 id={TITLE_ID} className="text-xl font-bold">Servisinizi Seçin</h2>
                 </div>
@@ -863,10 +863,10 @@ export default function LoginModal({
                   <button type="button" key={service.id}
                     className="flex w-full items-center gap-3 rounded-xl border border-th-border/20 p-3 text-left hover:border-brand-500 max-lg:rounded-2xl max-lg:border-[1.5px] max-lg:bg-white max-lg:p-4 dark:max-lg:bg-th-overlay/5"
                     onClick={() => finishLogin(choice.user, choice.previous, {account: choice.account, id: service.id})}>
-                    <span aria-hidden className="lg:hidden h-14 w-1 shrink-0 rounded-sm bg-[#FFC107]" />
+                    <span aria-hidden className="lg:hidden h-14 w-1 shrink-0 rounded-sm bg-[#FBC300]" />
                     {service.picture
                       // eslint-disable-next-line @next/next/no-img-element -- small Strapi photo, as in the other lists
-                      ? <img src={service.picture} alt="" className="h-12 w-12 shrink-0 rounded-xl object-cover max-lg:size-14 max-lg:rounded-2xl max-lg:border-2 max-lg:border-[#FFC107]/20" />
+                      ? <img src={service.picture} alt="" className="h-12 w-12 shrink-0 rounded-xl object-cover max-lg:size-14 max-lg:rounded-2xl max-lg:border-2 max-lg:border-[#FBC300]/20" />
                       : <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand-500/15 text-brand-500 max-lg:size-14 max-lg:rounded-2xl"><IonBusiness className="h-6 w-6" /></span>}
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold max-lg:font-bold">{service.name}</span>
@@ -875,7 +875,7 @@ export default function LoginModal({
                         {service.location && <span className="flex min-w-0 items-center gap-1"><IonLocationOutline className="h-3 w-3 shrink-0" /><span className="truncate">{service.location}</span></span>}
                       </span>
                     </span>
-                    <span className="grid shrink-0 place-items-center text-brand-500 max-lg:size-9 max-lg:rounded-xl max-lg:bg-[#FFC107]/10"><IonChevronForward className="h-5 w-5" /></span>
+                    <span className="grid shrink-0 place-items-center text-brand-500 max-lg:size-9 max-lg:rounded-xl max-lg:bg-[#FBC300]/10"><IonChevronForward className="h-5 w-5" /></span>
                   </button>
                 ))}
               </div>
@@ -892,7 +892,7 @@ export default function LoginModal({
                   <button type="button" onClick={closeWelcome} className="flex-1 py-2.5 px-3 text-sm rounded-xl border border-th-border/20 text-th-fg-sub hover:text-th-fg transition-colors">
                     Şimdilik Geç
                   </button>
-                  <button type="button" onClick={createAccount} className="flex-1 btn-gold py-2.5 text-sm rounded-xl max-lg:!text-[#353535]">
+                  <button type="button" onClick={createAccount} className="flex-1 btn-gold py-2.5 text-sm rounded-xl max-lg:!text-[#5A5A5A]">
                     Hesap Oluştur
                   </button>
                 </div>
@@ -927,7 +927,7 @@ export default function LoginModal({
               {!socialPending && <img src="/brand-logo.png" alt="" className={cn('mx-auto mt-6 lg:hidden', tab === 'login' ? 'mb-6 size-[72px]' : 'mb-2.5 size-16')} />}
               <div className="flex items-center gap-2 max-lg:hidden">
                 <div className="w-8 h-8 rounded-lg bg-brand-500 flex items-center justify-center shadow-md shadow-brand-500/30">
-                  <span className="text-brand-950 font-display font-black text-sm leading-none">t</span>
+                  <span className="text-mobile-text font-display font-black text-sm leading-none">t</span>
                 </div>
                 <span className="font-display font-bold text-th-fg">TamirHanem</span>
               </div>
@@ -955,7 +955,7 @@ export default function LoginModal({
                   className={cn(
                     'flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-sm font-medium transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed',
                     tab === 'login'
-                      ? 'bg-brand-500 text-brand-950 shadow-sm'
+                      ? 'bg-brand-500 text-mobile-text shadow-sm'
                       : 'text-th-fg-sub hover:text-th-fg'
                   )}
                 >
@@ -969,7 +969,7 @@ export default function LoginModal({
                   className={cn(
                     'flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-sm font-medium transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed',
                     tab === 'register'
-                      ? 'bg-brand-500 text-brand-950 shadow-sm'
+                      ? 'bg-brand-500 text-mobile-text shadow-sm'
                       : 'text-th-fg-sub hover:text-th-fg'
                   )}
                 >

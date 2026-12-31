@@ -156,9 +156,9 @@ test('B14 the step heading carries the step icon (mobile stepIcons :8076-8080: d
 
 test('B1 a thin progress bar and a shorter step bar (mobile progressBar 3 px, stepDot 29 px: CarWashAppointment.styles.ts:100-157, :8050-8063)', () => {
   assert.ok(page.includes('<nav aria-label="Randevu adımları" className="mb-4">'), 'less space under the step bar')
-  assert.match(page, /<div aria-hidden="true" className="h-\[3px\] overflow-hidden rounded-full bg-brand-500\/15"><div className="h-full rounded-full bg-gradient-to-r from-\[#FFF4D1\] via-\[#FFD968\] to-\[#FFC507\]" style=\{\{ width: `\$\{index < 0 \? 0 : Math\.round\(\(\(index \+ 1\) \/ visibleSteps\.length\) \* 100\)\}%` \}\} \/><\/div>/)
+  assert.match(page, /<div aria-hidden="true" className="h-\[3px\] overflow-hidden rounded-full bg-brand-500\/15"><div className="h-full rounded-full bg-gradient-to-r from-\[#FFF4D1\] via-\[#FFD968\] to-\[#FBC300\]" style=\{\{ width: `\$\{index < 0 \? 0 : Math\.round\(\(\(index \+ 1\) \/ visibleSteps\.length\) \* 100\)\}%` \}\} \/><\/div>/)
   assert.match(page, /grid size-7 place-items-center rounded-full/, 'smaller step dots')
-  assert.ok(page.includes("position <= index ? 'bg-brand-500 text-mobile-ink' : 'bg-th-overlay/10 text-th-fg'"), 'P19 step colours kept')
+  assert.ok(page.includes("position <= index ? 'bg-mobile-brand-light text-mobile-ink' : 'bg-th-overlay/10 text-th-fg'"), 'P19 step colours kept')
 })
 
 test('B6 with a business already chosen the provider step shows "name · Değiştir" (mobile has no provider step for a fixed service, :8071-8075)', () => {
@@ -182,7 +182,7 @@ test('B10 the hours come as a grid of chips, closed ones dimmed (mobile :5610-57
 // "kapalı", the rest stay bare. A chosen slot stays green (with the amber ground under it when the slot is a campaign one).
 assert.match(page, /aria-pressed=\{on\} aria-label=\{off \? `\$\{t\}, kapalı` : deal \? `\$\{t\}, indirimli saat` : t\} disabled=\{off\}/)
 assert.match(page, /: deal \? 'border-\[#FBC300\] bg-\[#FFF3C4\] text-\[#5A4500\][^']*dark:bg-brand-500\/15 dark:text-amber-200'/)
-assert.match(page, /\{deal && !on && <span aria-hidden className="absolute right-1 top-1[^"]*bg-\[#FFC507\][^"]*"><IonTimeOutline size=\{9\} \/>\{shortRate\}<\/span>\}/)
+assert.match(page, /\{deal && !on && <span aria-hidden className="absolute right-1 top-1[^"]*bg-\[#FBC300\][^"]*"><IonTimeOutline size=\{9\} \/>\{shortRate\}<\/span>\}/)
   assert.ok(!page.includes('<option value="" className="bg-th-bg-alt">Saat seçin</option>'), 'no hour select')
 assert.match(page, /\? cn\('border-green-600 text-green-800 dark:text-green-300', deal \? 'bg-\[#FFF3C4\] dark:bg-brand-500\/15' : 'bg-green-500\/15'\)/)
 })

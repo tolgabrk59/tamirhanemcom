@@ -83,7 +83,7 @@
     --th-bg: 248 250 252;
     --th-bg-alt: 255 255 255;
     --th-fg: 90 90 90;
-    --th-fg-sub: 71 85 105;
+    --th-fg-sub: 90 90 90;
     --th-fg-muted: 148 163 184;
     --th-fg-invert: 255 255 255;
     --th-overlay: 0 0 0;
@@ -121,7 +121,7 @@
     --ghost-hover-border: #FBC300;
 
     --selection-bg: rgba(251, 195, 0, 0.25);
-    --selection-color: #0f172a;
+    --selection-color: #5A5A5A;
     --scrollbar-track: #f1f5f9;
     --scrollbar-thumb: #94a3b8;
     --scrollbar-thumb-hover: #64748b;
@@ -135,35 +135,35 @@
   /* Panel (route group (panel), marked with data-panel): the mobile palette in light mode only.
      Only variables change here; the public :root/.light/.dark values above stay as they are. */
   .light [data-panel] {
-    --brand-500: 255 197 7;
+    --brand-500: 251 195 0;
     --brand-400: 255 211 46;
     --th-fg: 90 90 90;
     --th-fg-sub: 107 114 128;
     --th-fg-muted: 156 163 175;
     --th-bg: 250 251 252;
-    --brand: #FFC507;
+    --brand: #FBC300;
     --brand-light: #FFD32E;
-    --brand-dark: #FFC507;
-    --glass-hover-border: rgba(255, 197, 7, 0.4);
-    --glass-gradient-from: rgba(255, 197, 7, 0.08);
-    --glass-gradient-to: rgba(255, 197, 7, 0.03);
-    --input-focus-border: #FFC507;
-    --input-focus-ring: rgba(255, 197, 7, 0.15);
-    --badge-border: rgba(255, 197, 7, 0.3);
-    --ghost-border: rgba(255, 197, 7, 0.4);
-    --ghost-hover-bg: rgba(255, 197, 7, 0.08);
-    --ghost-hover-border: #FFC507;
-    --selection-bg: rgba(255, 197, 7, 0.25);
-    --glow-color: rgba(255, 197, 7, 0.2);
-    --divider-color: rgba(255, 197, 7, 0.15);
-    --divider-center: rgba(255, 197, 7, 0.3);
-    --shimmer-color: rgba(255, 197, 7, 0.06);
+    --brand-dark: #FBC300;
+    --glass-hover-border: rgba(251, 195, 0, 0.4);
+    --glass-gradient-from: rgba(251, 195, 0, 0.08);
+    --glass-gradient-to: rgba(251, 195, 0, 0.03);
+    --input-focus-border: #FBC300;
+    --input-focus-ring: rgba(251, 195, 0, 0.15);
+    --badge-border: rgba(251, 195, 0, 0.3);
+    --ghost-border: rgba(251, 195, 0, 0.4);
+    --ghost-hover-bg: rgba(251, 195, 0, 0.08);
+    --ghost-hover-border: #FBC300;
+    --selection-bg: rgba(251, 195, 0, 0.25);
+    --glow-color: rgba(251, 195, 0, 0.2);
+    --divider-color: rgba(251, 195, 0, 0.15);
+    --divider-center: rgba(251, 195, 0, 0.3);
+    --shimmer-color: rgba(251, 195, 0, 0.06);
     --glass-border: #E7E7E7;
     --input-border: #E3E3E3;
   }
   .light [data-panel] .btn-gold {
-    background: #FFC507;
-    color: #353535;
+    background: #FBC300;
+    color: #5A5A5A;
     box-shadow: 0 1px 2px rgba(53, 53, 53, 0.12);
   }
   .light [data-panel] .btn-gold:hover {
@@ -292,21 +292,17 @@
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(251, 195, 0, 0.15);
   }
 
-  /* Gold Text Gradient */
   .text-gold {
-    background: linear-gradient(135deg, var(--brand) 0%, var(--brand-light) 40%, var(--brand) 60%, var(--brand-dark) 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
+    color: var(--brand);
   }
 
   /* Gold Button */
   .btn-gold {
     @apply relative inline-flex items-center justify-center gap-2 font-display font-semibold
            px-8 py-4 rounded-xl transition-all duration-300;
-    background: linear-gradient(135deg, var(--brand) 0%, var(--brand-dark) 100%);
+    background: var(--brand);
     box-shadow: 0 4px 20px rgba(251, 195, 0, 0.25);
-    color: rgb(var(--th-fg-invert));
+    color: #5A5A5A;
   }
 
   .btn-gold:hover {
@@ -319,8 +315,8 @@
   }
 
   .light .btn-gold {
-    color: #ffffff;
-    background: linear-gradient(135deg, #e6b519 0%, #d4a800 100%);
+    color: #5A5A5A;
+    background: var(--brand);
     box-shadow: 0 4px 16px rgba(251, 195, 0, 0.35);
   }
 
@@ -523,13 +519,6 @@
     color: #a47a0b;
   }
 
-  /* Light mode: text-gold daha koyu/kontrastlı */
-  .light .text-gold {
-    background: linear-gradient(135deg, #d4a800 0%, #FBC300 40%, #e6b519 60%, #c99a0e 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
 
   /* Light mode: glow-dot daha sıcak */
   .light .glow-dot {
@@ -595,7 +584,7 @@
 
 @layer utilities {
   /* Two-tone icons (components/icons): the second layer in brand yellow; the main layer keeps the text color */
-  .icon-accent { --icon-accent: #FFC507; --icon-accent-opacity: 1; }
+  .icon-accent { --icon-accent: #FBC300; --icon-accent-opacity: 1; }
 
   .text-balance {
     text-wrap: balance;
@@ -650,7 +639,7 @@ body { font-feature-settings: 'cv11', 'ss01'; }
 /* Birincil düğme: düz sarı, pill, yumuşak gölge */
 .btn-gold {
   border-radius: 9999px;
-  background: linear-gradient(180deg, #ffd84a 0%, #FBC300 100%);
+  background: var(--brand);
   box-shadow: 0 8px 24px -10px rgba(251, 195, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.35);
   font-weight: 600;
 }
@@ -702,13 +691,13 @@ main > section:first-child h1 { line-height: 1.18 !important; padding-bottom: 0.
   }
   [data-owner-panel] a:not([class]),
   [data-account-panel] a:not([class]) {
-    @apply font-semibold text-th-fg underline decoration-[#FFC507] underline-offset-4 hover:text-brand-950 dark:hover:text-gold;
+    @apply font-semibold text-th-fg underline decoration-[#FBC300] underline-offset-4 hover:text-mobile-text dark:hover:text-gold;
   }
   [data-owner-panel] button.underline,
   [data-owner-panel] button:not([class]),
   [data-account-panel] button.underline,
   [data-account-panel] button:not([class]) {
-    @apply font-semibold text-brand-950 dark:text-gold no-underline;
+    @apply font-semibold text-mobile-text dark:text-gold no-underline;
   }
 }
 

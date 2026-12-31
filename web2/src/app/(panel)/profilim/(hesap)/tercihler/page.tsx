@@ -150,10 +150,10 @@ function PreferenceForm({account}: {account: NonNullable<ReturnType<typeof useAc
       {/* mobile 279-355: the master card is a golden gradient with a bell that swings when the switch changes (grey when off).
           The white text of the mobile card reads 1.63:1 on gold and 2.54:1 on its light grey, so here the enabled card carries
           dark text and the grey of the disabled card is darker: both reach 4.5:1 at either end of the gradient. */}
-      <section className={'rounded-2xl p-4 bg-gradient-to-br ' + (prefs.masterEnabled ? 'from-[#FFD32E] to-[#FFC507] text-[#1A1A1A]' : 'from-[#6B7280] to-[#4B5563] text-white')}>
+      <section className={'rounded-2xl p-4 bg-gradient-to-br ' + (prefs.masterEnabled ? 'from-[#FFE680] to-[#FFD32E] text-[#5A5A5A]' : 'from-[#6B7280] to-[#4B5563] text-white')}>
         {/* The colour is set here, not only on the section: the account panel paints every label text-th-fg-sub (globals.css:647-649),
             a rule the section's text utility cannot beat, so the title came out grey on gold (3.05:1) in the browser. */}
-        <label className="flex items-center gap-3 cursor-pointer" style={{ color: prefs.masterEnabled ? '#1A1A1A' : '#FFFFFF' }}>
+        <label className="flex items-center gap-3 cursor-pointer" style={{ color: prefs.masterEnabled ? '#5A5A5A' : '#FFFFFF' }}>
           <span className={'grid size-12 shrink-0 place-items-center motion-safe:transition-transform motion-safe:duration-300 ' + (prefs.masterEnabled ? 'motion-safe:scale-110' : 'motion-safe:rotate-[15deg] motion-safe:scale-90')}>
             {prefs.masterEnabled ? <MciBellRing className="size-[30px] lg:size-9" aria-hidden /> : <MciBellOff className="size-[30px] lg:size-9" aria-hidden />}
           </span>
@@ -174,7 +174,7 @@ function PreferenceForm({account}: {account: NonNullable<ReturnType<typeof useAc
         </label>
       </section>
       <h2 className="flex items-center gap-2.5 font-bold max-lg:!text-[17px]">
-        <span aria-hidden className="grid size-8 place-items-center rounded-full bg-[#FFC507]/15 text-[#FFC507] lg:hidden"><MciTuneVertical size={18} /></span>
+        <span aria-hidden className="grid size-8 place-items-center rounded-full bg-[#FBC300]/15 text-[#FBC300] lg:hidden"><MciTuneVertical size={18} /></span>
         Bildirim Kategorileri
       </h2>
       {cats.map((c) => {
@@ -189,7 +189,7 @@ function PreferenceForm({account}: {account: NonNullable<ReturnType<typeof useAc
                 onClick={() => setOpen({ ...open, [c.id]: !open[c.id] })}
               >
                 {/* mobile 224-229: the category icon; no disc here: dark with the gold layer when on, grey when off. */}
-                <span aria-hidden className={'grid size-[38px] shrink-0 place-items-center rounded-full ' + (on ? 'text-[#FFC507] max-lg:bg-[#FFC507]/15 lg:text-th-fg' : 'text-th-fg-sub max-lg:bg-mobile-line-soft dark:max-lg:bg-th-overlay/10')}>
+                <span aria-hidden className={'grid size-[38px] shrink-0 place-items-center rounded-full ' + (on ? 'text-[#FBC300] max-lg:bg-[#FBC300]/15 lg:text-th-fg' : 'text-th-fg-sub max-lg:bg-mobile-line-soft dark:max-lg:bg-th-overlay/10')}>
                   {(() => { const Icon = CATEGORY_ICONS[c.id]; return Icon ? <Icon className="size-5 lg:size-[26px]" /> : null })()}
                 </span>
                 <span className="min-w-0">

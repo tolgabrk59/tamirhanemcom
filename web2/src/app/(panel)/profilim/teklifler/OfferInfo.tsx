@@ -29,7 +29,7 @@ export default function OfferInfo({ info, name, owner = false, category, note }:
   function section(title: string, entries: Entry[]) {
     const open = active === title
     const Icon = SECTION_ICONS[title], Chevron = open ? MciChevronUp : MciChevronDown
-    return <div className={'border-t border-th-border/15 max-lg:mb-2 max-lg:rounded-[14px] max-lg:border max-lg:px-3 ' + (open ? 'max-lg:border-[#FFC507] max-lg:bg-white dark:max-lg:bg-th-overlay/5' : 'max-lg:border-transparent max-lg:bg-[#FCFAF7]/60 dark:max-lg:bg-th-overlay/5')}>
+    return <div className={'border-t border-th-border/15 max-lg:mb-2 max-lg:rounded-[14px] max-lg:border max-lg:px-3 ' + (open ? 'max-lg:border-[#FBC300] max-lg:bg-white dark:max-lg:bg-th-overlay/5' : 'max-lg:border-transparent max-lg:bg-[#FCFAF7]/60 dark:max-lg:bg-th-overlay/5')}>
       <button type="button" className="flex min-h-12 w-full items-center gap-2 text-left font-bold max-lg:text-sm max-lg:font-semibold"
         aria-expanded={open} onClick={() => expand(open ? '' : title)}>
         {Icon && <Icon aria-hidden size={16} className="shrink-0 text-th-fg-sub lg:hidden" />}<span className="flex-1">{title}</span><Chevron aria-hidden size={18} className="shrink-0 text-th-fg-sub" />

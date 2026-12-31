@@ -17,8 +17,8 @@ type State = 'done' | 'ongoing' | 'due' | 'next' | 'future' | 'closed'
 const STATES: Record<State, { icon: string; solid: string; pill: string; border: string; Icon: LucideIcon }> = {
   done: { icon: 'text-emerald-600 dark:text-emerald-400', solid: 'bg-[#10B981]', pill: '', border: '', Icon: MciCheckBold },
   ongoing: { icon: 'text-sky-600 dark:text-sky-400', solid: 'bg-[#0EA5E9]', pill: 'bg-sky-50 text-sky-800 dark:bg-sky-500/15 dark:text-sky-300', border: 'border-sky-500', Icon: MciCarWash },
-  due: { icon: 'text-amber-700 dark:text-amber-400', solid: 'bg-[#F59E0B]', pill: 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300', border: 'border-amber-500', Icon: MciBellRing },
-  next: { icon: 'text-amber-600 dark:text-brand-500', solid: 'bg-[#FFC507]', pill: 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300', border: 'border-[#FFC507]', Icon: MciClockFast },
+  due: { icon: 'text-amber-700 dark:text-amber-400', solid: 'bg-[#FFE0A3]', pill: 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300', border: 'border-amber-500', Icon: MciBellRing },
+  next: { icon: 'text-amber-600 dark:text-brand-500', solid: 'bg-[#FFD32E]', pill: 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300', border: 'border-[#FBC300]', Icon: MciClockFast },
   future: { icon: 'text-blue-600 dark:text-blue-400', solid: '', pill: 'bg-blue-50 text-blue-800 dark:bg-blue-500/15 dark:text-blue-300', border: 'border-mobile-line dark:border-th-border/30', Icon: MciClockOutline },
   closed: { icon: 'text-th-fg-sub', solid: '', pill: '', border: 'border-mobile-line dark:border-th-border/30', Icon: MciLock },
 }
@@ -41,7 +41,7 @@ function waitText(ms: number) {
 export function Plate({ plate, muted }: { plate?: string | null; muted?: boolean }) {
   if (!plate) return null
   return (
-    <span className={cn('inline-flex shrink-0 items-stretch overflow-hidden rounded border border-gray-400 bg-white text-xs font-bold text-gray-900 max-lg:rounded-md max-lg:border-[1.5px] max-lg:border-mobile-text max-lg:text-[10px] max-lg:tracking-wide max-lg:text-mobile-text', muted && 'opacity-60')}>
+  <span className={cn('inline-flex shrink-0 items-stretch overflow-hidden rounded border border-gray-400 bg-white text-xs font-bold text-[#5A5A5A] max-lg:rounded-md max-lg:border-[1.5px] max-lg:border-mobile-text max-lg:text-[10px] max-lg:tracking-wide max-lg:text-mobile-text', muted && 'opacity-60')}>
       <span aria-hidden className="flex items-center bg-blue-800 px-1 text-[9px] text-white max-lg:bg-[#2F5BD3] max-lg:px-[3px] max-lg:text-[7px]">TR</span>
       <span className="px-1.5 py-0.5 max-lg:px-[5px]">{plate.toUpperCase()}</span>
     </span>
@@ -62,7 +62,7 @@ export default function PanelFlow({ flow, now, hoursState }: { flow: Flow; now: 
         <div className="space-y-3 bg-gradient-to-br from-[#FFF4CC] to-white p-4 dark:from-brand-500/15 dark:to-transparent max-lg:space-y-2.5 max-lg:px-3.5 max-lg:pb-3 max-lg:pt-[13px]">
           <div className="flex items-center gap-3 max-lg:gap-[11px]">
             <span className="w-12 shrink-0 overflow-hidden rounded-xl bg-white text-center text-mobile-ink shadow-sm max-lg:w-11 max-lg:rounded-[13px] max-lg:border max-lg:border-[#FDE68A]">
-              <span className="block bg-[#FFC507] text-[11px] font-bold max-lg:text-[9px] max-lg:leading-4 max-lg:tracking-wider">{now.toLocaleDateString('tr-TR', { month: 'short' }).toLocaleUpperCase('tr-TR')}</span>
+              <span className="block bg-[#FBC300] text-[11px] font-bold max-lg:text-[9px] max-lg:leading-4 max-lg:tracking-wider">{now.toLocaleDateString('tr-TR', { month: 'short' }).toLocaleUpperCase('tr-TR')}</span>
               <span className="block py-0.5 text-xl font-extrabold max-lg:text-[19px] max-lg:leading-[26px]">{now.getDate()}</span>
             </span>
             <div className="min-w-0 flex-1">
@@ -102,9 +102,9 @@ export default function PanelFlow({ flow, now, hoursState }: { flow: Flow; now: 
               <Fragment key={'block' in item ? 'k' + item.block.id : item.appointment.id}>
                 {i > 0 && i === upcoming && (
                   <li data-now className="mb-3 flex items-center gap-2 max-lg:mb-[9px] max-lg:gap-0">
-                    <span aria-hidden className="ml-[54px] mr-2.5 size-2.5 shrink-0 rounded-full border-2 border-white bg-[#FFC507] shadow-[0_0_6px_rgba(255,197,7,0.8)] dark:border-th-bg lg:hidden" />
-                    <span aria-hidden className="h-0.5 flex-1 bg-[#FFC507] max-lg:bg-gradient-to-r max-lg:from-[#FFC507] max-lg:to-[#FFC507]/0 max-lg:bg-transparent" />
-                    <span className="rounded-full bg-[#FFC507] px-2.5 py-0.5 text-xs lg:text-sm font-bold tabular-nums text-mobile-ink max-lg:rounded-lg max-lg:border max-lg:border-[#FDE68A] max-lg:bg-[#FFF8E1] max-lg:px-2 max-lg:text-[10px] max-lg:tracking-wide max-lg:text-[#B45309]">ŞİMDİ {time(now)}</span>
+                    <span aria-hidden className="ml-[54px] mr-2.5 size-2.5 shrink-0 rounded-full border-2 border-white bg-[#FBC300] shadow-[0_0_6px_rgba(251,195,0,0.8)] dark:border-th-bg lg:hidden" />
+                    <span aria-hidden className="h-0.5 flex-1 bg-[#FBC300] max-lg:bg-gradient-to-r max-lg:from-[#FBC300] max-lg:to-[#FBC300]/0 max-lg:bg-transparent" />
+                    <span className="rounded-full bg-[#FBC300] px-2.5 py-0.5 text-xs lg:text-sm font-bold tabular-nums text-mobile-ink max-lg:rounded-lg max-lg:border max-lg:border-[#FDE68A] max-lg:bg-[#FFF8E1] max-lg:px-2 max-lg:text-[10px] max-lg:tracking-wide max-lg:text-[#B45309]">ŞİMDİ {time(now)}</span>
                   </li>
                 )}
                 <Row item={item} state={states[i]} now={now} priority={!('block' in item) && item.appointment.id === flow.priorityId} last={i === flow.items.length - 1} />

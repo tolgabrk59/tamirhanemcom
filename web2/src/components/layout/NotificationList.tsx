@@ -22,7 +22,7 @@ export const INBOX_EMPTY_TEXT = 'Yeni bildirimler burada görünecek'
 const kinds = {
   appointment: [IonCalendar, 'Randevu', 'text-[#3B82F6]', 'max-lg:bg-[#3B82F6]/[0.08]', 'max-lg:bg-[#3B82F6]/[0.06] max-lg:text-blue-700 dark:max-lg:text-blue-300'],
   offer: [IonPricetag, 'Teklif', 'text-[#10B981]', 'max-lg:bg-[#10B981]/[0.08]', 'max-lg:bg-[#10B981]/[0.06] max-lg:text-emerald-700 dark:max-lg:text-emerald-300'],
-  message: [IonChatbubble, 'Mesaj', 'text-[#FFC507]', 'max-lg:bg-[#FFC507]/[0.08]', 'max-lg:bg-[#FFC507]/[0.06] max-lg:text-amber-800 dark:max-lg:text-brand-500'],
+  message: [IonChatbubble, 'Mesaj', 'text-[#FBC300]', 'max-lg:bg-[#FBC300]/[0.08]', 'max-lg:bg-[#FBC300]/[0.06] max-lg:text-amber-800 dark:max-lg:text-brand-500'],
   transaction: [IonWallet, 'İşlem', 'text-[#F59E0B]', 'max-lg:bg-[#F59E0B]/[0.08]', 'max-lg:bg-[#F59E0B]/[0.06] max-lg:text-amber-800 dark:max-lg:text-amber-300'],
   system: [IonSettings, 'Sistem', 'text-[#64748B]', 'max-lg:bg-[#64748B]/[0.08]', 'max-lg:bg-[#64748B]/[0.06] max-lg:text-slate-600 dark:max-lg:text-slate-300'],
   other: [IonNotifications, 'Bildirim', 'text-[#64748B]', 'max-lg:bg-[#64748B]/[0.08]', 'max-lg:bg-[#64748B]/[0.06] max-lg:text-slate-600 dark:max-lg:text-slate-300'],
@@ -60,7 +60,7 @@ export function NoticeCard({ item, list }: { item: InboxItem; list: NoticeList }
   useEffect(() => cancel, [])
   return <article className={'relative rounded-2xl border shadow-sm max-lg:overflow-hidden ' +
     (selected ? 'border-blue-500 bg-[#EBF5FF] ring-1 ring-blue-500' : 'border-slate-200 bg-white dark:border-th-border/30 dark:bg-th-bg')}>
-    {!item.read && <span aria-hidden className="absolute left-0 inset-y-3 w-1 rounded-r bg-[#FFC507] max-lg:inset-y-0 max-lg:rounded-none" />}
+    {!item.read && <span aria-hidden className="absolute left-0 inset-y-3 w-1 rounded-r bg-[#FBC300] max-lg:inset-y-0 max-lg:rounded-none" />}
     <button type="button" disabled={locked} aria-label={item.title} aria-pressed={list.selecting ? selected : undefined}
       className="flex w-full select-none items-start gap-2 rounded-2xl p-3 pl-4 text-left touch-pan-y sm:gap-3 sm:p-4 max-lg:gap-3 max-lg:p-3.5"
       onPointerDown={event => {
@@ -88,7 +88,7 @@ export function NoticeCard({ item, list }: { item: InboxItem; list: NoticeList }
         <Icon size={26} className="max-lg:size-5" />
         {!item.read && <span className="absolute right-0.5 top-0.5 size-2.5 rounded-full bg-red-500 ring-2 ring-white max-lg:-right-0.5 max-lg:-top-0.5 max-lg:size-2" />}
       </span>
-      <span className={'min-w-0 flex-1 ' + (selected ? 'text-slate-900' : 'text-slate-900 dark:text-th-fg')}>
+          <span className={'min-w-0 flex-1 text-th-fg ' + (selected ? 'dark:text-mobile-text' : '')}>
         <span className={'flex items-start justify-between gap-2 ' + (!list.selecting ? 'pr-8' : '')}>
           <span className={'min-w-0 break-words text-sm ' + (item.read ? 'font-medium ' : 'font-bold ') +
             (expanded ? '' : 'line-clamp-2')}>{item.title}</span>

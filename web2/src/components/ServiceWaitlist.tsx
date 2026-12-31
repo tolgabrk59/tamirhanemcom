@@ -7,9 +7,9 @@ import type { ServiceMode } from '@/lib/serviceMode'
 
 // Mobile ServiceTypeSelection.tsx SERVICE_TYPE_CONFIGS: the service's own icon and colour in a pale tile.
 const LOOKS:Record<ServiceMode,[LucideIcon,string]>={
-  all:[MciViewGrid,'bg-[#FFC507]/10 text-[#FFC507]'],
+  all:[MciViewGrid,'bg-[#FBC300]/10 text-[#FBC300]'],
   industrial:[MciCarWrench,'bg-[#3B82F6]/10 text-[#3B82F6]'],
-  car_wash:[MciCarWash,'bg-[#FFC507]/10 text-[#FFC507]'],
+  car_wash:[MciCarWash,'bg-[#FBC300]/10 text-[#FBC300]'],
   roadside:[MciTowTruck,'bg-[#EF4444]/10 text-[#EF4444]'],
   car_rental:[MciCarKey,'bg-[#8B5CF6]/10 text-[#8B5CF6]'],
   insurance:[MciShieldCheck,'bg-[#F59E0B]/10 text-[#F59E0B]'],
@@ -94,7 +94,7 @@ export function ServiceWaitlist({mode,userId,close}:{
       <button className="absolute right-2 top-2 grid size-11 place-items-center" aria-label="Pencereyi kapat" onClick={close}><span className="grid place-items-center max-lg:size-7 max-lg:rounded-full max-lg:bg-[#5A5A5A]/5"><IonClose size={18} className="max-lg:size-[15px]" aria-hidden/></span></button>
       <div className={'mx-auto grid place-items-center size-16 rounded-[20px] '+look}><Icon size={32} aria-hidden/></div>
       <h2 className="font-bold text-lg lg:text-xl" id="waiting-title">{serviceNames[mode]}</h2>
-      <p className="inline-flex items-center gap-1 rounded-full bg-[#FFC507] px-3 py-0.5 text-xs font-bold text-slate-950 max-lg:gap-[5px] max-lg:rounded-xl max-lg:bg-[#FFC507]/10 max-lg:py-[5px] max-lg:tracking-wide max-lg:text-th-fg"><MciClockOutline size={12} aria-hidden/>Yakında Aktif</p>
+      <p className="inline-flex items-center gap-1 rounded-full bg-[#FBC300] px-3 py-0.5 text-xs font-bold text-mobile-text max-lg:gap-[5px] max-lg:rounded-xl max-lg:bg-[#FBC300]/10 max-lg:py-[5px] max-lg:tracking-wide max-lg:text-th-fg"><MciClockOutline size={12} aria-hidden/>Yakında Aktif</p>
       {joined?<p role="status" className="text-sm text-th-fg-sub max-lg:text-[13px] max-lg:leading-[19px]">Listedesiniz. Bu hizmet açıldığında size bildirim göndereceğiz.</p>
         :<p role="status" className="text-sm text-th-fg-sub max-lg:text-[13px] max-lg:leading-[19px]">Hizmet açıldığında bildirim alın.</p>}
       {message && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{message}</p>}

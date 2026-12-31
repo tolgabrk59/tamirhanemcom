@@ -131,7 +131,7 @@ const always = !!allDay
       const keys = row?.applicable_car_wash_services || []
       const scoped = !!labels && !!row && id > 0 && !(disabled && subtitle === validFor?.(row))
       const saving = pay ? Math.round((pay.original - pay.payable) * 100) / 100 : 0
-      return <label key={id} className={`block rounded-[20px] border-2 p-4 ${on ? 'border-[#FFC507] bg-[#FFFCF3] dark:bg-brand-500/10' : disabled ? 'border-th-border/15 bg-th-bg-alt/60' : 'border-th-border/15 bg-th-bg hover:border-[#FFC507]/60'} ${disabled ? '' : 'cursor-pointer'}`}>
+      return <label key={id} className={`block rounded-[20px] border-2 p-4 ${on ? 'border-[#FBC300] bg-[#FFFCF3] dark:bg-brand-500/10' : disabled ? 'border-th-border/15 bg-th-bg-alt/60' : 'border-th-border/15 bg-th-bg hover:border-[#FBC300]/60'} ${disabled ? '' : 'cursor-pointer'}`}>
         <span className="flex items-start gap-3">
         <span aria-hidden className={`grid size-11 shrink-0 place-items-center rounded-xl ${disabled ? 'bg-th-border/15 text-th-fg-sub' : 'bg-[#FFF1CC] text-[#D97706] dark:bg-brand-500/15 dark:text-amber-300'}`}><Icon size={22} /></span>
         <span className="min-w-0 flex-1 space-y-1.5 break-words">

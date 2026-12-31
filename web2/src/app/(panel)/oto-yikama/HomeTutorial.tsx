@@ -132,7 +132,7 @@ function Guide({step,steps,update}:{step:number;steps:typeof common;update:(step
   },[item])
   return <dialog ref={ref} data-home-guide aria-label="Ana sayfa rehberi" className="fixed inset-0 m-0 h-dvh w-screen max-w-none max-h-none bg-transparent text-th-fg overflow-hidden backdrop:bg-transparent"
     onCancel={e=>{e.preventDefault();update(null)}}>
-    {rect && <div aria-hidden data-tour-highlight={item.target} className="absolute rounded-2xl border-2 border-[#FFC507] shadow-[0_0_0_200vmax_rgba(0,0,0,.68)]"
+    {rect && <div aria-hidden data-tour-highlight={item.target} className="absolute rounded-2xl border-2 border-[#FBC300] shadow-[0_0_0_200vmax_rgba(0,0,0,.68)]"
       style={{left:rect.left-4,top:rect.top-4,width:rect.width+8,height:rect.height+8}}/>}
     <div ref={tip} className="absolute rounded-[14px] lg:rounded-2xl bg-white dark:bg-th-bg lg:bg-th-bg p-4 w-[min(320px,calc(100vw-24px))] lg:w-[min(350px,calc(100vw-24px))] shadow-xl max-h-[72dvh] overflow-auto">
       <div className="flex gap-3 items-center" aria-live="polite">
@@ -141,15 +141,15 @@ function Guide({step,steps,update}:{step:number;steps:typeof common;update:(step
       </div>
       <p className="mt-2 text-[13px] leading-[18px] max-lg:font-medium lg:text-sm lg:leading-5 text-th-fg-sub">{item.message}</p>
       <div className="flex items-center gap-3 my-3 text-xs">
-        <span className="flex-1 min-w-0 rounded-full bg-[#FFC507]/20 h-[3px] lg:bg-th-fg/15 lg:h-2 overflow-hidden" role="progressbar" aria-label="Rehber ilerlemesi"
+        <span className="flex-1 min-w-0 rounded-full bg-[#FBC300]/20 h-[3px] lg:bg-th-fg/15 lg:h-2 overflow-hidden" role="progressbar" aria-label="Rehber ilerlemesi"
           aria-valuenow={step+1} aria-valuemin={0} aria-valuemax={steps.length}>
-          <span className="block h-full bg-[#ffc507]" style={{width:100*(step+1)/steps.length+'%'}}/>
+          <span className="block h-full bg-[#FBC300]" style={{width:100*(step+1)/steps.length+'%'}}/>
         </span>
         {step+1} / {steps.length}
       </div>
       <div className="flex items-center gap-1.5 text-[13px] lg:gap-2 lg:text-sm">
         {step>0 && <button className="inline-flex min-h-11 items-center gap-[3px] px-2.5 max-lg:rounded-[10px] max-lg:bg-[#6B7280]/10 max-lg:font-semibold max-lg:text-th-fg-sub lg:px-3" onClick={()=>update(step-1)}><MciArrowLeft size={18} aria-hidden className="lg:hidden"/>Geri</button>}
-        <button className="min-h-11 px-3 ml-auto max-lg:ml-0 max-lg:flex-1 max-lg:rounded-[10px] max-lg:border-[1.5px] max-lg:border-[#FFC507]/30 max-lg:bg-[#FFC507]/5 max-lg:font-bold max-lg:text-th-fg-sub" onClick={()=>update(null)}>Geç</button>
+        <button className="min-h-11 px-3 ml-auto max-lg:ml-0 max-lg:flex-1 max-lg:rounded-[10px] max-lg:border-[1.5px] max-lg:border-[#FBC300]/30 max-lg:bg-[#FBC300]/5 max-lg:font-bold max-lg:text-th-fg-sub" onClick={()=>update(null)}>Geç</button>
         <button className={mobileButton+' max-lg:flex-1 max-lg:gap-[5px] max-lg:!rounded-[10px] max-lg:!px-3 max-lg:!font-extrabold'} onClick={()=>update(last?null:step+1)}>{last?'Tamamla':'İleri'}{last?<MciCheck size={18} aria-hidden className="lg:hidden"/>:<MciArrowRight size={18} aria-hidden className="lg:hidden"/>}</button>
       </div>
     </div>

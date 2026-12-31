@@ -36,7 +36,7 @@ function StarRating({ value }: { value: number }) {
   return (
     <div role="img" aria-label={`5 üzerinden ${value}`} className="flex items-center gap-0.5">
       {[1, 2, 3, 4, 5].map(i => i <= value
-        ? <MciStar key={i} className="size-3 text-[#FFC507]" />
+        ? <MciStar key={i} className="size-3 text-[#FBC300]" />
         : <MciStarOutline key={i} className="size-3 text-[#DDD] dark:text-th-border/30" />)}
     </div>
   )
@@ -121,7 +121,7 @@ function Ratings({ accountId }: { accountId: number }) {
   return (
     <AccountPage title="Yorum ve Beğenilerim" subtitle={!type ? '\u00a0' : carWash ? 'Oto yıkama değerlendirmeleriniz' : 'Tüm değerlendirmeleriniz'}
       actions={
-        <button aria-label="Yenile" disabled={loading} onClick={refresh} className="flex size-11 items-center justify-center rounded-full text-[#4A4A4A] lg:text-th-fg-sub lg:hover:text-th-fg">
+        <button aria-label="Yenile" disabled={loading} onClick={refresh} className="flex size-11 items-center justify-center rounded-full text-[#5A5A5A] lg:text-th-fg-sub lg:hover:text-th-fg">
           <MciRefresh aria-hidden className={`size-[22px] lg:size-5 ${loading ? 'animate-spin' : ''}`} />
         </button>
       }>
@@ -145,7 +145,7 @@ function Ratings({ accountId }: { accountId: number }) {
                 icon={UserRound}
                 subtitle="Değerlendirme ve Beğeniler"
                 stats={[
-                  { icon: MciStar, tone: 'text-[#FFC507]', value: stats.total, label: 'Değerlendirme' },
+                  { icon: MciStar, tone: 'text-[#FBC300]', value: stats.total, label: 'Değerlendirme' },
                   { icon: MciStarHalfFull, tone: 'text-emerald-500', value: formatAverage(stats), label: 'Ortalama' },
                   { icon: MciHeart, tone: 'text-red-500', value: likes.length, label: 'Beğeni' },
                 ]}
@@ -178,8 +178,8 @@ function Ratings({ accountId }: { accountId: number }) {
             <div className="min-w-0 lg:col-span-2">
               {count === 0 ? (
                 <div className="px-6 py-9 text-center">
-                  <div className="w-16 h-16 flex items-center justify-center mx-auto mb-3 rounded-full max-lg:bg-[#FFC507]/10">
-                    {tab === 'ratings' ? <MciStarOutline className="w-12 h-12 text-[#FFC507] lg:text-th-fg" /> : <MciHeartOutline className="w-12 h-12 text-red-500 lg:text-th-fg" />}
+                  <div className="w-16 h-16 flex items-center justify-center mx-auto mb-3 rounded-full max-lg:bg-[#FBC300]/10">
+                    {tab === 'ratings' ? <MciStarOutline className="w-12 h-12 text-[#FBC300] lg:text-th-fg" /> : <MciHeartOutline className="w-12 h-12 text-red-500 lg:text-th-fg" />}
                   </div>
                   <h2 className="!text-[15px] lg:!text-base font-bold text-th-fg mb-1">{empty.title}</h2>
                   <p className="!text-xs lg:!text-sm !text-th-fg-sub">{empty.subtitle}</p>

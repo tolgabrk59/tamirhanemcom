@@ -25,7 +25,7 @@ const varsOf = (cssText, selector) => {
 
 test('tailwind: the fixed mobile palette, no `gold` color', () => {
   assert.deepEqual(mobile, {
-    brand: '#FFC507', 'brand-light': '#FFD32E', ink: '#353535', text: '#5A5A5A', sub: '#6B7280', muted: '#9CA3AF', line: '#E7E7E7',
+    brand: '#FBC300', 'brand-light': '#FFD32E', ink: '#5A5A5A', text: '#5A5A5A', sub: '#6B7280', muted: '#9CA3AF', line: '#E7E7E7',
     field: '#E3E3E3', 'line-soft': '#F3F4F6', bg: '#FAFBFC', icon: '#FFFBEB', danger: '#EF4444', 'danger-bg': '#FEF2F2',
   })
   assert.equal(tw.default.theme.extend.colors.gold, undefined, 'a `gold` color would collide with the .text-gold component class')
@@ -33,19 +33,19 @@ test('tailwind: the fixed mobile palette, no `gold` color', () => {
 
 test('globals: .light [data-panel] carries the mobile variables; :root and .light keep the public values', () => {
   const panel = varsOf(css, '.light [data-panel]')
-  assert.deepEqual(panel['--brand-500'], '255 197 7')
+  assert.deepEqual(panel['--brand-500'], '251 195 0')
   assert.deepEqual(panel['--brand-400'], '255 211 46')
   assert.deepEqual(panel['--th-fg'], '90 90 90')
   assert.deepEqual(panel['--th-fg-sub'], '107 114 128')
   assert.deepEqual(panel['--th-fg-muted'], '156 163 175')
   assert.deepEqual(panel['--th-bg'], '250 251 252')
-  for (const name of ['--brand', '--brand-dark', '--input-focus-border', '--ghost-hover-border']) assert.equal(panel[name], '#FFC507', name)
+  for (const name of ['--brand', '--brand-dark', '--input-focus-border', '--ghost-hover-border']) assert.equal(panel[name], '#FBC300', name)
   assert.equal(panel['--glass-border'], '#E7E7E7')
   assert.equal(panel['--input-border'], '#E3E3E3')
   for (const name of ['--glass-hover-border', '--glass-gradient-from', '--glass-gradient-to', '--input-focus-ring', '--badge-border', '--ghost-border', '--ghost-hover-bg', '--glow-color', '--divider-color', '--divider-center'])
-    assert.match(panel[name] ?? '', /255, ?197, ?7/, name + ' maps to the #FFC507 rgb')
-  for (const [name, value] of Object.entries(panel)) if (value.startsWith('rgba(') || value.startsWith('rgb(')) assert.doesNotMatch(value, /251, ?(?:201, ?29|195, ?0)/, name + ' no public gold left')
-  assert.match(css, /\.light \[data-panel\] \.btn-gold \{\n\s*background: #FFC507;\n\s*color: #353535;/)
+    assert.match(panel[name] ?? '', /251, ?195, ?0/, name + ' maps to the #FBC300 rgb')
+  for (const [name, value] of Object.entries(panel)) if (value.startsWith('rgba(') || value.startsWith('rgb(')) assert.doesNotMatch(value, /251, ?201, ?29|255, ?197, ?7/, name + ' no previous brand yellow left')
+  assert.match(css, /\.light \[data-panel\] \.btn-gold \{\n\s*background: #FBC300;\n\s*color: #5A5A5A;/)
   // Public values untouched.
   const root = varsOf(css, ':root, .dark'), light = varsOf(css, '.light'), dark = root
   assert.equal(root['--brand-500'], '251 195 0')
@@ -110,8 +110,8 @@ test('mobil.ts binds the shared mobile classes to the fixed palette, no literal 
   assert.match(source, /border border-mobile-field rounded-xl/, 'field')
   assert.match(source, /focus:border-mobile-brand focus:ring-2 focus:ring-mobile-brand\/20/, 'field focus')
   // Same colours as the literals they replace, so the public pages that share these strings do not change.
-  assert.equal(mobile.brand, '#FFC507')
-  assert.equal(mobile.ink, '#353535')
+  assert.equal(mobile.brand, '#FBC300')
+  assert.equal(mobile.ink, '#5A5A5A')
   assert.equal(mobile.line, '#E7E7E7')
   assert.equal(mobile.field, '#E3E3E3')
 })

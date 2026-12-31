@@ -270,7 +270,7 @@ function Offers({ jwt, history }: { jwt: string; history: boolean }) {
         ) : error ? <div className="max-lg:py-12 max-lg:text-center"><MciAlertCircleOutline aria-hidden className="mx-auto mb-4 size-16 text-red-500 lg:hidden" /><p role="alert">Teklifler alınamadı. Lütfen tekrar deneyin.</p></div> : teklifler.length === 0 ? (
           <div className="glass-card rounded-2xl p-12 text-center border border-dashed border-th-border/20 max-lg:border-transparent max-lg:bg-white max-lg:p-[30px] dark:max-lg:bg-th-overlay/5">
             <div className="w-16 h-16 flex items-center justify-center mx-auto mb-4 max-lg:mb-5">
-              <MciCashRemove className="size-[60px] text-[#FFC507] lg:size-12 lg:text-th-fg" />
+              <MciCashRemove className="size-[60px] text-[#FBC300] lg:size-12 lg:text-th-fg" />
             </div>
             <h3 className="text-xl lg:text-base font-bold text-th-fg mb-2">{history ? 'Geçmiş Teklif Yok' : 'Henüz teklif talebi yok'}</h3>
             {history && <p className="mb-6 text-sm leading-5 text-th-fg-sub lg:hidden">Henüz tamamlanmış teklif bazlı randevunuz bulunmamaktadır.</p>}
@@ -407,7 +407,7 @@ function Offers({ jwt, history }: { jwt: string; history: boolean }) {
       {savedRating > 0 && <OfferDialog title="Değerlendirme Kaydedildi!" icon={<MciCheckCircle className="size-[60px] text-emerald-500" />} confirmLabel="Tamam" cancelLabel=""
         message={savedRating + ' yıldızlık değerlendirmeniz başarıyla kaydedildi.'}
         onConfirm={() => setSavedRating(0)} onClose={() => setSavedRating(0)} />}
-      {rebookTarget && <OfferDialog title="Yeniden Randevu Al" icon={<MciCalendarRefresh className="size-12 text-[#FFC507]" />} confirmLabel="Randevu Al" disabled={!rebookTarget.serviceId || !rebookTarget.details?.categoryId}
+      {rebookTarget && <OfferDialog title="Yeniden Randevu Al" icon={<MciCalendarRefresh className="size-12 text-[#FBC300]" />} confirmLabel="Randevu Al" disabled={!rebookTarget.serviceId || !rebookTarget.details?.categoryId}
         message={(rebookTarget.serviceName || 'Bu servis') + ' ile yeniden randevu almak ister misiniz?'}
         onConfirm={() => { rebook(rebookTarget); setRebookTarget(null) }} onClose={() => setRebookTarget(null)}>
         <dl className="space-y-2 rounded-xl bg-th-overlay/5 p-3 text-sm lg:text-base">

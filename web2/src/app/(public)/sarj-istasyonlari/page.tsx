@@ -434,7 +434,7 @@ export default function SarjIstasyonlariPage() {
                       step="10"
                       value={minPower}
                       onChange={(e) => setMinPower(parseInt(e.target.value))}
-                      className="w-full h-2 bg-th-overlay/10 rounded-lg appearance-none cursor-pointer accent-[#FBC91D]"
+                      className="w-full h-2 bg-th-overlay/10 rounded-lg appearance-none cursor-pointer accent-[#FBC300]"
                     />
                     <div className="flex justify-between text-xs text-th-fg-muted mt-1">
                       <span>Tümü</span>
@@ -451,7 +451,7 @@ export default function SarjIstasyonlariPage() {
                         type="checkbox"
                         checked={only24Hours}
                         onChange={(e) => setOnly24Hours(e.target.checked)}
-                        className="w-4 h-4 rounded accent-[#FBC91D]"
+                        className="w-4 h-4 rounded accent-[#FBC300]"
                       />
                       <span className="text-th-fg-sub text-sm">Sadece 24 Saat Açık</span>
                     </label>
@@ -461,7 +461,7 @@ export default function SarjIstasyonlariPage() {
                         type="checkbox"
                         checked={showOnlyFavorites}
                         onChange={(e) => setShowOnlyFavorites(e.target.checked)}
-                        className="w-4 h-4 rounded accent-[#FBC91D]"
+                        className="w-4 h-4 rounded accent-[#FBC300]"
                       />
                       <span className="text-th-fg-sub text-sm">
                         Sadece Favoriler ({favorites.length})

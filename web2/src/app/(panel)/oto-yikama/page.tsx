@@ -276,10 +276,10 @@ function WashHome({ account, signedIn }: {
           <Categories categories={view.categories} />
           <DiscountedWashes items={view.discounted} ctx={ctx} signedIn={signedIn === true} />
           {view.topRated.length > 0 && (
-            <ServiceRow title="En Beğenilenler" icon={<MciStarCircle size={20} className="text-[#FFB800]" aria-hidden />} href="/servis-ara?tip=car_wash&sirala=puan" services={view.topRated} />
+            <ServiceRow title="En Beğenilenler" icon={<MciStarCircle size={20} className="text-[#FBC300]" aria-hidden />} href="/servis-ara?tip=car_wash&sirala=puan" services={view.topRated} />
           )}
           {view.nearest.length > 0 && (
-            <ServiceRow title="En Yakın Servisler" icon={<MciMapMarkerRadius size={20} className="text-[#FFB800]" aria-hidden />} href="/servis-ara?tip=car_wash&sirala=yakinlik" services={view.nearest} nearby>
+            <ServiceRow title="En Yakın Servisler" icon={<MciMapMarkerRadius size={20} className="text-[#FBC300]" aria-hidden />} href="/servis-ara?tip=car_wash&sirala=yakinlik" services={view.nearest} nearby>
               {!location && (
                 <button type="button" onClick={() => locate(true)} className="max-lg:order-last max-lg:w-full max-lg:text-left text-[13px] lg:text-sm font-semibold text-th-fg-sub hover:text-th-fg underline underline-offset-2">Konumumu kullan</button>
               )}

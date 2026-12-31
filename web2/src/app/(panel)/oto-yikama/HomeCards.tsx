@@ -85,9 +85,9 @@ export function GuestBanner({ className = 'section-container mb-6' }: { classNam
   return (
     <section className={className} aria-label="Misafir">
       {/* Phone sizes of mobile GuestBanner.tsx; the waving hand stands without its gradient disc. */}
-      <div className={panel + ' relative sm:flex sm:items-center sm:justify-between sm:gap-4 sm:space-y-0 sm:!pr-12 max-lg:!rounded-[14px] max-lg:!border-[#FFC107]/30 max-lg:!bg-[#FFFEF7] max-lg:!p-3.5 max-lg:!shadow-none dark:max-lg:!bg-th-bg'}>
+      <div className={panel + ' relative sm:flex sm:items-center sm:justify-between sm:gap-4 sm:space-y-0 sm:!pr-12 max-lg:!rounded-[14px] max-lg:!border-[#FBC300]/30 max-lg:!bg-[#FFFEF7] max-lg:!p-3.5 max-lg:!shadow-none dark:max-lg:!bg-th-bg'}>
         <div className="flex min-w-0 items-center gap-2.5 max-sm:pr-6">
-          <MciHandWave size={28} className="shrink-0 text-[#FFAB00] lg:hidden" aria-hidden />
+          <MciHandWave size={28} className="shrink-0 text-[#FBC300] lg:hidden" aria-hidden />
           <div className="min-w-0">
           <h2 className="text-sm lg:text-base font-bold text-th-fg">TamirHanem&apos;e Hoş Geldin!</h2>
           <p className="text-xs leading-4 lg:text-sm lg:leading-5 text-th-fg-sub">Giriş yap veya kayıt ol, tüm özelliklerden faydalan</p>
@@ -95,7 +95,7 @@ export function GuestBanner({ className = 'section-container mb-6' }: { classNam
         </div>
         <div className="flex gap-2 shrink-0">
           <button type="button" className={btn + bannerButton + ' max-lg:!font-bold'} onClick={() => open('login')}><IonLogInOutline size={18} className="lg:hidden" aria-hidden />Giriş Yap</button>
-          <button type="button" className={ghostButton + bannerButton + ' max-lg:!border-[1.5px] max-lg:!border-[#FFC107] max-lg:bg-white max-lg:!text-[#8A6A00] dark:max-lg:bg-transparent dark:max-lg:!text-brand-500'} onClick={() => open('register')}><IonPersonAddOutline size={18} className="lg:hidden" aria-hidden />Kayıt Ol</button>
+          <button type="button" className={ghostButton + bannerButton + ' max-lg:!border-[1.5px] max-lg:!border-[#FBC300] max-lg:bg-white max-lg:!text-[#8A6A00] dark:max-lg:bg-transparent dark:max-lg:!text-brand-500'} onClick={() => open('register')}><IonPersonAddOutline size={18} className="lg:hidden" aria-hidden />Kayıt Ol</button>
         </div>
         <button type="button" className="absolute top-0 right-0 !mt-0 grid size-11 place-items-center" aria-label="Misafir mesajını kapat"
           onClick={()=>{
@@ -418,7 +418,7 @@ export function HomeSearch({ query, onChange, signedIn, categories }: {
           }
         }}
         placeholder="Servis, hizmet ya da kategori ara..." aria-label="Ara"
-        className="input-dark h-11 !pl-11 rounded-full border-[1.5px] border-[#FDE9A8] bg-white text-mobile-ink shadow-[0_4px_14px_rgba(90,90,90,0.10)] placeholder:text-[#BDBDBD] focus:border-mobile-brand focus:shadow-[0_0_0_3px_rgba(255,197,7,0.2)] dark:border-mobile-brand/50 dark:bg-th-bg dark:text-th-fg lg:h-auto lg:!pl-9 lg:rounded-xl lg:border lg:border-[var(--input-border)] lg:bg-[var(--input-bg)] lg:text-[rgb(var(--th-fg))] lg:shadow-none lg:placeholder:text-[var(--input-placeholder)] lg:focus:border-[var(--input-focus-border)] lg:focus:shadow-[0_0_0_3px_var(--input-focus-ring)]" />
+        className="input-dark h-11 !pl-11 rounded-full border-[1.5px] border-[#FDE9A8] bg-white text-mobile-ink shadow-[0_4px_14px_rgba(90,90,90,0.10)] placeholder:text-[#BDBDBD] focus:border-mobile-brand focus:shadow-[0_0_0_3px_rgba(251,195,0,0.2)] dark:border-mobile-brand/50 dark:bg-th-bg dark:text-th-fg lg:h-auto lg:!pl-9 lg:rounded-xl lg:border lg:border-[var(--input-border)] lg:bg-[var(--input-bg)] lg:text-[rgb(var(--th-fg))] lg:shadow-none lg:placeholder:text-[var(--input-placeholder)] lg:focus:border-[var(--input-focus-border)] lg:focus:shadow-[0_0_0_3px_var(--input-focus-ring)]" />
       {visible && (
         <div className="absolute left-0 right-0 top-full mt-2 z-30 max-h-[var(--wash-height,55dvh)] overflow-y-auto overscroll-contain rounded-2xl border border-th-border/30 bg-th-bg shadow-xl p-2 text-left"
           onMouseDown={e=>e.preventDefault()}>
@@ -585,18 +585,18 @@ export function LoyaltyBubble({ loyalty, userId }: { loyalty: Loyalty; userId: n
     <>
       {!hidden && (
         <div ref={box} data-loyalty-bubble
-          className={'fixed z-40 flex items-center rounded-full border-2 border-[#FFB800] bg-white shadow-lg text-[#5A5A5A]' + (place ? '' : ' right-3 bottom-[116px] lg:bottom-24')}
+          className={'fixed z-40 flex items-center rounded-full border-2 border-[#FBC300] bg-white shadow-lg text-[#5A5A5A]' + (place ? '' : ' right-3 bottom-[116px] lg:bottom-24')}
           style={place ? { left: place.x, top: place.y } : undefined}>
           <button type="button" onClick={() => { if (!swallowed.current) setOpen(true) }} onKeyDown={onKeyDown}
             onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd}
             aria-label={`${bubble.title}. ${bubble.subtitle}`}
             className="flex cursor-grab touch-none select-none items-center gap-[9px] pl-1.5 pr-3.5 py-1.5 text-left lg:gap-2 lg:pr-1">
-            <span className="w-9 h-9 flex items-center justify-center shrink-0"><MciGift size={28} className="text-[#FFB800]" aria-hidden /></span>
+            <span className="w-9 h-9 flex items-center justify-center shrink-0"><MciGift size={28} className="text-[#FBC300]" aria-hidden /></span>
             <span className="lg:flex lg:items-baseline lg:gap-2 lg:whitespace-nowrap">
               <span className="block text-[12.5px] font-extrabold lg:text-sm lg:font-bold leading-tight">{bubble.title}</span>
               {/* Phone: a thin progress bar while a gift is on its way; the words stay for the screen reader. */}
               <span className={'block text-[10px] font-semibold lg:text-[11px] lg:font-normal text-[#737373] leading-tight' + (loyalty.hasReward ? '' : ' max-lg:sr-only')}>{bubble.subtitle}</span>
-              {!loyalty.hasReward && <span aria-hidden className="mt-1 block h-1 w-[74px] overflow-hidden rounded-full bg-[#F1F1F1] lg:hidden"><span className="block h-full rounded-full bg-[#FFC107]" style={{ width: Math.min(100, loyalty.currentWashes / Math.max(1, loyalty.targetWashes) * 100) + '%' }} /></span>}
+              {!loyalty.hasReward && <span aria-hidden className="mt-1 block h-1 w-[74px] overflow-hidden rounded-full bg-[#F1F1F1] lg:hidden"><span className="block h-full rounded-full bg-[#FBC300]" style={{ width: Math.min(100, loyalty.currentWashes / Math.max(1, loyalty.targetWashes) * 100) + '%' }} /></span>}
             </span>
           </button>
           <button type="button" onClick={dismiss} aria-label="Kapat" className={'text-[#8A8A8A] hover:text-[#5A5A5A] max-lg:absolute max-lg:-top-[21px] max-lg:grid max-lg:size-11 max-lg:place-items-center lg:p-2 ' + (place?.side === 'left' ? 'max-lg:-right-[18px]' : 'max-lg:-left-[18px]')}>
@@ -625,7 +625,7 @@ export function LoyaltyBubble({ loyalty, userId }: { loyalty: Loyalty; userId: n
             </dl>
           </div>
           {loyalty.availableRewards > 0 && (
-            <p className="inline-flex items-center gap-2 rounded-full bg-[#FFB800]/15 px-3 py-1.5 text-sm font-semibold mb-4"><MciGiftOutline size={16} className="text-[#FFB800]" aria-hidden />{loyalty.availableRewards} kullanılabilir ödül</p>
+            <p className="inline-flex items-center gap-2 rounded-full bg-[#FBC300]/15 px-3 py-1.5 text-sm font-semibold mb-4"><MciGiftOutline size={16} className="text-[#FBC300]" aria-hidden />{loyalty.availableRewards} kullanılabilir ödül</p>
           )}
           <h3 className="font-bold mb-2">Nasıl Çalışır?</h3>
           <ol className="space-y-2 mb-5">
@@ -708,16 +708,16 @@ export function ReferralCard({ signedIn }: { signedIn: boolean }) {
     <section className="section-container mb-8 lg:mb-10">
       <div className="relative overflow-hidden rounded-[20px] lg:rounded-2xl bg-[#5A5A5A] text-white p-4 max-lg:shadow-[0_8px_16px_rgba(90,90,90,0.2)]">
         <span aria-hidden className="pointer-events-none absolute inset-0 lg:hidden">
-          <span className="absolute -right-[60px] -top-20 size-[170px] rounded-full bg-[#FFC107]/[0.16]" />
-          <span className="absolute -bottom-[55px] right-[30px] size-[90px] rounded-full bg-[#FFC107]/10" />
+          <span className="absolute -right-[60px] -top-20 size-[170px] rounded-full bg-[#FBC300]/[0.16]" />
+          <span className="absolute -bottom-[55px] right-[30px] size-[90px] rounded-full bg-[#FBC300]/10" />
         </span>
         <div className="relative flex items-start justify-between gap-3">
           <button type="button" onClick={press} aria-label="Arkadaşını davet et, her davet için 50 lira kazan" className="text-left min-w-0">
-            <span className="block text-[10.5px] font-extrabold tracking-[1.2px] lg:text-[11px] lg:font-bold lg:tracking-wider text-[#FFC107]">ARKADAŞINI DAVET ET</span>
-            <span className="mt-1.5 block text-[19px] leading-6 lg:mt-0 lg:text-lg font-extrabold">Her davete <span className="text-[#FFC107]">₺50</span> kazan</span>
+            <span className="block text-[10.5px] font-extrabold tracking-[1.2px] lg:text-[11px] lg:font-bold lg:tracking-wider text-[#FBC300]">ARKADAŞINI DAVET ET</span>
+            <span className="mt-1.5 block text-[19px] leading-6 lg:mt-0 lg:text-lg font-extrabold">Her davete <span className="text-[#FBC300]">₺50</span> kazan</span>
             <span className="mt-1 block text-[11.5px] leading-4 font-medium lg:mt-0 lg:text-sm lg:font-normal text-white/80">Arkadaşın ilk yıkamasını yapınca kazanırsın</span>
           </button>
-          <button type="button" onClick={data.code ? share : press} aria-label="Davet bağlantısını paylaş" className="size-11 lg:size-10 rounded-full bg-[#FFC107] text-[#5A5A5A] flex items-center justify-center shrink-0">
+          <button type="button" onClick={data.code ? share : press} aria-label="Davet bağlantısını paylaş" className="size-11 lg:size-10 rounded-full bg-[#FBC300] text-[#5A5A5A] flex items-center justify-center shrink-0">
             <MciShareVariant size={20} aria-hidden />
           </button>
         </div>
@@ -725,11 +725,11 @@ export function ReferralCard({ signedIn }: { signedIn: boolean }) {
           {data.loading ? (
             <Loader size="small" label="Kodun yükleniyor..." />
           ) : data.code ? (
-            <button type="button" onClick={copy} aria-label={`Davet kodu ${data.code}, kopyala`} className="relative inline-flex items-center gap-1.5 rounded-[10px] border-[1.5px] border-dashed border-[#FFC107]/75 bg-[#FFC107]/10 px-3 py-[7px] text-[11.5px] before:absolute before:-inset-y-1.5 before:inset-x-0 before:content-[''] lg:gap-2 lg:rounded-full lg:border lg:border-solid lg:border-[#FFC107]/60 lg:bg-transparent lg:py-1.5 lg:text-sm">
+            <button type="button" onClick={copy} aria-label={`Davet kodu ${data.code}, kopyala`} className="relative inline-flex items-center gap-1.5 rounded-[10px] border-[1.5px] border-dashed border-[#FBC300]/75 bg-[#FBC300]/10 px-3 py-[7px] text-[11.5px] before:absolute before:-inset-y-1.5 before:inset-x-0 before:content-[''] lg:gap-2 lg:rounded-full lg:border lg:border-solid lg:border-[#FBC300]/60 lg:bg-transparent lg:py-1.5 lg:text-sm">
               <span className="text-[13.5px] font-extrabold tabular-nums tracking-[1.4px] lg:text-sm lg:font-bold lg:tracking-widest">{data.code}</span>
-              <span aria-hidden className="mx-0.5 h-3.5 w-px bg-[#FFC107]/45 lg:hidden" />
-              {copied ? <MciCheck className="size-[13px] lg:size-4 text-[#FFC107]" aria-hidden /> : <MciContentCopy className="size-[13px] lg:size-4 text-[#FFC107]" aria-hidden />}
-              <span className="max-lg:font-bold text-[#FFC107]">{copied ? 'Kopyalandı' : 'Kopyala'}</span>
+              <span aria-hidden className="mx-0.5 h-3.5 w-px bg-[#FBC300]/45 lg:hidden" />
+              {copied ? <MciCheck className="size-[13px] lg:size-4 text-[#FBC300]" aria-hidden /> : <MciContentCopy className="size-[13px] lg:size-4 text-[#FBC300]" aria-hidden />}
+              <span className="max-lg:font-bold text-[#FBC300]">{copied ? 'Kopyalandı' : 'Kopyala'}</span>
             </button>
           ) : (
             <button type="button" onClick={press} className="relative text-[11.5px] font-medium lg:text-sm lg:font-normal text-white/80 underline-offset-2 before:absolute before:-inset-y-3 before:inset-x-0 before:content-[''] hover:underline">
@@ -740,7 +740,7 @@ export function ReferralCard({ signedIn }: { signedIn: boolean }) {
             <span className="text-[11.5px] font-semibold lg:text-sm lg:font-normal text-white/80">{data.stats.completed} davet · {formatMoney(Number(data.stats.total_earned))}</span>
           )}
         </div>
-        {notice && <p role="status" className="mt-2 text-sm text-[#FFC107]">{notice}</p>}
+        {notice && <p role="status" className="mt-2 text-sm text-[#FBC300]">{notice}</p>}
       </div>
       {modal === 'login' && (
         <Modal title="Giriş Gerekli" onClose={close}>

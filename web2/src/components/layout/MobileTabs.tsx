@@ -28,7 +28,7 @@ export const tabLabel = (title: string, count: number) => count > 0 ? title + ',
 /** Count on Randevular; the link's label says it in words. */
 export function TabBadge({ count, className }: { count: number; className: string }) {
   return (
-    <span aria-hidden className={cn('absolute z-10 flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full border-2 border-[#FFC507] bg-[#EF4444] text-white text-[10px] font-bold leading-none motion-safe:animate-badge-pulse', className)}>
+    <span aria-hidden className={cn('absolute z-10 flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full border-2 border-[#FBC300] bg-[#EF4444] text-white text-[10px] font-bold leading-none motion-safe:animate-badge-pulse', className)}>
       {count > 99 ? '99+' : count}
     </span>
   )
@@ -140,7 +140,7 @@ function TabBar({ tone, sharedBadge }: { tone: 'site' | 'panel'; sharedBadge?: n
               <span
                 className={
                   center
-                    ? 'bg-[#FFC507] text-[#353535] rounded-full p-2 -mt-3 shadow-md'
+                    ? 'bg-[#FBC300] text-[#5A5A5A] rounded-full p-2 -mt-3 shadow-md'
                     : selected
                       ? 'text-brand-500'
                       : ''
@@ -175,10 +175,10 @@ function TabBar({ tone, sharedBadge }: { tone: 'site' | 'panel'; sharedBadge?: n
 function BarBackground() {
   return (
     <div aria-hidden className="pointer-events-none">
-      <span className="absolute inset-y-0 left-0 right-[calc(50%+69px)] rounded-tl-[20px] bg-gradient-to-r from-[#FFD32E] to-[#FFCC1B]" />
-      <svg width="140" height="65" className="absolute top-0 left-1/2 -translate-x-1/2"><path fill="#FFCC1B" d="M0,0 C30,0 30,45 70,45 C110,45 110,0 140,0 V65 H0 Z" /></svg>
-      <span className="absolute top-16 bottom-0 left-1/2 w-[140px] -translate-x-1/2 bg-[#FFCC1B]" />
-      <span className="absolute inset-y-0 right-0 left-[calc(50%+69px)] rounded-tr-[20px] bg-gradient-to-r from-[#FFCC1B] to-[#FFC507]" />
+      <span className="absolute inset-y-0 left-0 right-[calc(50%+69px)] rounded-tl-[20px] bg-gradient-to-r from-[#FFD32E] to-[#FBC300]" />
+      <svg width="140" height="65" className="absolute top-0 left-1/2 -translate-x-1/2"><path fill="#FBC300" d="M0,0 C30,0 30,45 70,45 C110,45 110,0 140,0 V65 H0 Z" /></svg>
+      <span className="absolute top-16 bottom-0 left-1/2 w-[140px] -translate-x-1/2 bg-[#FBC300]" />
+      <span className="absolute inset-y-0 right-0 left-[calc(50%+69px)] rounded-tr-[20px] bg-gradient-to-r from-[#FBC300] to-[#FBC300]" />
     </div>
   )
 }
@@ -214,7 +214,7 @@ function PanelItem({ tab, selected, center, owner, count, quick }: { tab: PanelT
 
 function Robot() {
   return (
-    <span className="relative flex shrink-0 items-center justify-center w-[59px] h-[59px] mb-1.5 rounded-full bg-[#5A5A5A] ring-[3px] ring-[#FFC507] shadow-md">
+    <span className="relative flex shrink-0 items-center justify-center w-[59px] h-[59px] mb-1.5 rounded-full bg-[#5A5A5A] ring-[3px] ring-[#FBC300] shadow-md">
       <picture>
         <source media="(prefers-reduced-motion: reduce)" srcSet={AIR_STILL_IMAGE} />
         <Image src={AIR_IMAGE} alt="" width={65} height={65} unoptimized className="pointer-events-none absolute -inset-[3px] rounded-full object-cover opacity-80" />

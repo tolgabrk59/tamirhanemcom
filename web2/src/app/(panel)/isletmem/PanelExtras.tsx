@@ -46,7 +46,7 @@ export function SetupComplete({ name }: { name: string }) {
     return () => { clearTimeout(timeout); el?.close() }
   }, [])
   return (
-    <dialog ref={dialog} aria-labelledby="setup-complete" className="!m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden bg-gradient-to-br from-[#FFE27A] via-[#FFC507] to-[#F5A300] p-0 text-center text-mobile-ink">
+    <dialog ref={dialog} aria-labelledby="setup-complete" className="!m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden bg-gradient-to-br from-[#FFE27A] via-[#FBC300] to-[#FBC300] p-0 text-center text-mobile-ink">
       <style>{MOTION}</style>
       {CONFETTI.map((style, i) => <span key={i} aria-hidden data-confetti style={style} />)}
       <div className="relative flex h-full flex-col items-center justify-center overflow-y-auto p-7">

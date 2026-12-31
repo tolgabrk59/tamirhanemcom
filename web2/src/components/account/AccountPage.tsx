@@ -46,9 +46,9 @@ export default function AccountPage({ title, subtitle, back = true, onBack, acti
           </button>
           {back && <PanelBack onClick={go} />}
           <div className={cn('min-w-0 flex-1', PHONE_TITLE_BLOCK)}>
-            <h1 className={cn('font-display text-2xl lg:text-3xl font-extrabold tracking-tight text-th-fg lg:truncate', PHONE_H1, 'max-lg:text-[#4A4A4A]')}>{title}</h1>
+            <h1 className={cn('font-display text-2xl lg:text-3xl font-extrabold tracking-tight text-th-fg lg:truncate', PHONE_H1, 'max-lg:text-[#5A5A5A]')}>{title}</h1>
             {/* "!": [data-account-panel] p in globals.css outranks a plain utility, which left the desktop line at 14px. */}
-            {subtitle && <p className={cn('text-sm lg:!text-base !text-th-fg-sub', PHONE_SUB, 'max-lg:!text-[#4A4A4A]')}>{subtitle}</p>}
+            {subtitle && <p className={cn('text-sm lg:!text-base !text-th-fg-sub', PHONE_SUB, 'max-lg:!text-[#5A5A5A]')}>{subtitle}</p>}
           </div>
           {actions && <div data-panel-actions="" className={cn('flex items-center gap-2 ml-auto', PHONE_ACTIONS)}>{actions}</div>}
         </div>
@@ -95,7 +95,7 @@ export function ProfileSummary({ name, image, icon, subtitle, stats, children }:
 }) {
   const line = 'border-[rgba(255,213,102,0.45)] dark:border-brand-500/20'
   return (
-    <section aria-label="Profil Özeti" className="rounded-[18px] border border-[rgba(255,213,102,0.35)] bg-[rgba(255,244,214,0.9)] p-4 shadow-[0_8px_20px_rgba(255,197,7,0.12)] lg:rounded-2xl dark:border-brand-500/20 dark:bg-brand-500/10">
+    <section aria-label="Profil Özeti" className="rounded-[18px] border border-[rgba(255,213,102,0.35)] bg-[rgba(255,244,214,0.9)] p-4 shadow-[0_8px_20px_rgba(251,195,0,0.12)] lg:rounded-2xl dark:border-brand-500/20 dark:bg-brand-500/10">
       <h2 className="mb-2.5 !text-sm !font-bold !text-amber-500">Profil Özeti</h2>
       <div className="flex flex-col items-center gap-2 text-center lg:gap-1">
         <AccountPhoto src={image} icon={icon} className="mb-1 size-12 border-brand-500/60" />

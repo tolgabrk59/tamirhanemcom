@@ -213,7 +213,7 @@ export default function TelafiReminder({ active }: { active: ActiveRight }) {
           <Link
             href={sameHref}
             onClick={close}
-            className="flex h-12 items-center justify-center gap-2 rounded-full bg-gradient-to-br from-[#FFD54A] via-[#FFC507] to-[#FFB300] text-sm font-semibold text-[#5A5A5A] shadow-md"
+            className="flex h-12 items-center justify-center gap-2 rounded-full bg-gradient-to-br from-[#FFD54A] via-[#FBC300] to-[#FFB300] text-sm font-semibold text-[#5A5A5A] shadow-md"
           >
             {right.all ? 'Aynı Serviste Kullan' : 'Ücretsiz Hakkımı Kullan'} <IonArrowForward size={14} aria-hidden />
           </Link>

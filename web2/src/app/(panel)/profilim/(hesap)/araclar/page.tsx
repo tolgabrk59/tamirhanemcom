@@ -106,7 +106,7 @@ const cancelBtn = 'px-5 py-2.5 rounded-full border border-th-border/10 text-th-f
 const primaryBtn = 'px-6 py-2.5 rounded-full bg-brand-500 hover:bg-brand-600 text-surface-900 font-bold text-sm lg:text-base transition-all duration-200 disabled:opacity-50 shadow-glow-sm'
 const dangerBtn = 'px-6 py-2.5 rounded-full bg-red-500 hover:bg-red-600 text-white font-bold text-sm lg:text-base transition-all duration-200 disabled:opacity-50'
 const sectionCls = 'border-t border-th-border/10 pt-4'
-const detailIcon = 'w-3.5 h-3.5 shrink-0 text-[#FFC507] lg:text-th-fg'
+const detailIcon = 'w-3.5 h-3.5 shrink-0 text-[#FBC300] lg:text-th-fg'
 
 const PHOTO_OPTIONS: PhotoOption[] = [
   { label: 'Galeriden Seç', description: 'Mevcut fotoğraflardan seç' },
@@ -281,7 +281,7 @@ function SelectionSheet({ title, items, value, search, onSelect, onClose }: {
                 className={`flex min-h-11 lg:min-h-12 w-full items-center justify-between gap-2 rounded-xl px-3 text-left text-sm lg:text-base ${item === value ? 'bg-brand-500/10 font-bold text-th-fg' : 'text-th-fg-sub hover:bg-th-overlay/5'}`}
               >
                 {item}
-                {item === value && <MciCheckCircle aria-hidden className="size-[22px] shrink-0 text-[#FFC507] lg:size-5 lg:text-th-fg" />}
+                {item === value && <MciCheckCircle aria-hidden className="size-[22px] shrink-0 text-[#FBC300] lg:size-5 lg:text-th-fg" />}
               </button>
             </li>
           ))}
@@ -861,7 +861,7 @@ function Garage({ user }: { user: ThUser }) {
         actions={
           <button
             onClick={openAddModal}
-            className="flex min-h-11 items-center gap-2 px-4 py-2.5 rounded-full bg-brand-500 hover:bg-brand-600 text-surface-900 font-bold text-sm lg:text-base transition-all duration-200 shadow-glow-sm hover:-translate-y-0.5 max-lg:min-w-11 max-lg:flex-col max-lg:justify-center max-lg:gap-0.5 max-lg:whitespace-nowrap max-lg:rounded-none max-lg:bg-transparent max-lg:p-0 max-lg:text-[10px] max-lg:leading-3 max-lg:text-[#4A4A4A] max-lg:shadow-none max-lg:hover:translate-y-0 max-lg:hover:bg-transparent"
+            className="flex min-h-11 items-center gap-2 px-4 py-2.5 rounded-full bg-brand-500 hover:bg-brand-600 text-surface-900 font-bold text-sm lg:text-base transition-all duration-200 shadow-glow-sm hover:-translate-y-0.5 max-lg:min-w-11 max-lg:flex-col max-lg:justify-center max-lg:gap-0.5 max-lg:whitespace-nowrap max-lg:rounded-none max-lg:bg-transparent max-lg:p-0 max-lg:text-[10px] max-lg:leading-3 max-lg:text-[#5A5A5A] max-lg:shadow-none max-lg:hover:translate-y-0 max-lg:hover:bg-transparent"
           >
             <span className="contents max-lg:grid max-lg:size-9 max-lg:place-items-center max-lg:rounded-full max-lg:border max-lg:border-white/30 max-lg:bg-white/25">
               <IonAddCircle aria-hidden className="size-6 lg:size-5" />
@@ -947,7 +947,7 @@ function Garage({ user }: { user: ThUser }) {
                   {verification && !v.isVerified && (
                     <button
                       onClick={e => { e.stopPropagation(); openRegistration({ id: v.id, name: `${v.make} ${v.model}`, temporary: false }) }}
-                      className="mt-3 w-full flex min-h-11 items-center gap-2 px-3 py-2 rounded-[10px] border border-[#FFC507]/20 bg-brand-500/10 text-amber-800 dark:text-brand-500 text-xs font-semibold lg:min-h-0 lg:gap-1.5 lg:rounded-xl lg:border-0 lg:text-sm lg:font-bold lg:text-brand-600 hover:bg-brand-500/20 transition-all duration-200"
+                      className="mt-3 w-full flex min-h-11 items-center gap-2 px-3 py-2 rounded-[10px] border border-[#FBC300]/20 bg-brand-500/10 text-amber-800 dark:text-brand-500 text-xs font-semibold lg:min-h-0 lg:gap-1.5 lg:rounded-xl lg:border-0 lg:text-sm lg:font-bold lg:text-brand-600 hover:bg-brand-500/20 transition-all duration-200"
                     >
                       <MciShieldCheckOutline className="w-3.5 h-3.5" />
                       <span className="flex-1 text-left">Aracı Doğrula</span>
@@ -1236,7 +1236,7 @@ function Garage({ user }: { user: ThUser }) {
               </div>
             ) : (
               <div className="px-5 pb-6 pt-1">
-                <button onClick={handleSubmit} disabled={submitting || !!plateError} className={`${mobileButton} w-full gap-2 max-lg:min-h-12 max-lg:bg-gradient-to-b max-lg:from-[#FFD32E] max-lg:to-[#FFC507] max-lg:text-[15px] max-lg:font-bold lg:min-h-12 lg:px-5 lg:text-base`}>
+                <button onClick={handleSubmit} disabled={submitting || !!plateError} className={`${mobileButton} w-full gap-2 max-lg:min-h-12 max-lg:bg-gradient-to-b max-lg:from-[#FFD32E] max-lg:to-[#FBC300] max-lg:text-[15px] max-lg:font-bold lg:min-h-12 lg:px-5 lg:text-base`}>
                   <MciCheck aria-hidden className="size-[18px] lg:size-4" />
                   {submitting ? 'Kaydediliyor...' : editing ? 'Kaydet' : 'Ekle'}
                 </button>

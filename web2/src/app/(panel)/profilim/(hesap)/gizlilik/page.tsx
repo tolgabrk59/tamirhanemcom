@@ -39,7 +39,7 @@ function storedUserId(): number | null {
 
 const card = cn(panel, 'divide-y divide-mobile-line space-y-0 overflow-hidden p-0 dark:divide-th-border/20 max-lg:rounded-[14px] max-lg:divide-[#E5E7EB] max-lg:border-[#E5E7EB] max-lg:shadow-none dark:max-lg:divide-th-border/20 dark:max-lg:border-th-border/30')
 const heading = 'mb-2 !text-[13px] !font-bold lg:!text-sm'
-const retry = 'min-h-11 shrink-0 text-sm font-bold text-th-fg underline decoration-[#FFC507] underline-offset-4'
+const retry = 'min-h-11 shrink-0 text-sm font-bold text-th-fg underline decoration-[#FBC300] underline-offset-4'
 
 type RowProps = { icon: LucideIcon; title?: string; desc?: string; danger?: boolean; busy?: boolean; children?: ReactNode }
 
@@ -47,8 +47,8 @@ type RowProps = { icon: LucideIcon; title?: string; desc?: string; danger?: bool
 function Row({ icon: Icon, title, desc, danger, busy, children }: RowProps) {
   return (
     <span className="flex w-full items-center gap-3 p-3.5 text-left">
-      <span data-icon-box className={cn('flex size-9 shrink-0 items-center justify-center rounded-[10px]', danger ? 'max-lg:bg-red-500/[0.08]' : 'max-lg:bg-[#FFC107]/[0.08]')}>
-        <Icon aria-hidden className={cn('size-5 lg:size-[26px]', danger ? 'text-red-500 lg:text-red-600' : 'text-[#FFC107] lg:text-th-fg', busy && 'animate-pulse')} />
+      <span data-icon-box className={cn('flex size-9 shrink-0 items-center justify-center rounded-[10px]', danger ? 'max-lg:bg-red-500/[0.08]' : 'max-lg:bg-[#FBC300]/[0.08]')}>
+        <Icon aria-hidden className={cn('size-5 lg:size-[26px]', danger ? 'text-red-500 lg:text-red-600' : 'text-[#FBC300] lg:text-th-fg', busy && 'animate-pulse')} />
       </span>
       <span className="min-w-0 flex-1">
         {title && <span className={cn('block break-words text-sm font-bold', danger ? 'text-red-600' : 'text-th-fg')}>{title}</span>}
@@ -241,7 +241,7 @@ export default function Privacy() {
       <div data-privacy-columns className="grid gap-6 lg:grid-cols-2 lg:items-start">
         <div className="min-w-0 space-y-6">
           <section className="flex items-center gap-3 rounded-[14px] border border-brand-500/25 bg-brand-500/[0.08] p-3.5">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-full max-lg:bg-white dark:max-lg:bg-th-bg"><IonShieldCheckmark aria-hidden className="size-[22px] text-[#FFC107] lg:size-7 lg:text-th-fg" /></span>
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full max-lg:bg-white dark:max-lg:bg-th-bg"><IonShieldCheckmark aria-hidden className="size-[22px] text-[#FBC300] lg:size-7 lg:text-th-fg" /></span>
             <span className="min-w-0">
               <span className="block text-sm font-bold text-th-fg">KVKK Haklarınız</span>
               <span className="mt-1 block text-xs leading-[18px] text-th-fg lg:mt-0 lg:leading-4">6698 sayılı KVKK m.11 uyarınca kişisel verilerinize dair tüm hakları bu ekrandan kullanabilirsiniz.</span>
