@@ -1,21 +1,31 @@
 'use client'
 /* eslint-disable @next/next/no-img-element */
-import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { List, Pause, Play } from '@/components/icons'
 import { MciArrowRight, MciClock, MciClose, MciFlash, MciGift, MciInformationOutline, MciMedal, MciStore, MciTag } from '@/components/icons/mobil'
 import { useHomePanel } from '@/components/layout/useHomePanel'
 import { api, token } from '@/lib/mobil'
 import { useCampaignGate } from '@/lib/useCampaignGate'
-import { campaignContext, campaignEligibility, displayRounds, discountText, formatMoney, happyWindow, serviceNames, type CampaignContext } from '@/lib/homeRules'
+import { campaignContext, campaignEligibility, displayRounds, discountText, formatMoney, happyWindow, serviceNames, type CampaignContext, type Round } from '@/lib/homeRules'
 import { HOLD_MS, STORY_MS, storyAge, storyBooking, storyGesture, storyText, type Story } from '@/lib/campaignStories'
 import { pendingSummary } from '@/lib/wash'
-import type { RoundData } from './HomeCards'
+import type { RoundCampaign, RoundData } from './HomeCards'
 import { Loader } from '@/components/shared/Loader'
 import styles from './FlashStories.module.css'
 
 const icons = {first_wash:MciGift,loyalty:MciMedal,happy_hours:MciClock,vip_package:MciTag}
 const colors = {first_wash:['#FF6B6B','#FF8E53'],loyalty:['#667eea','#764ba2'],happy_hours:['#11998e','#38ef7d'],vip_package:['#F093FB','#F5576C']}
 type Props = {rounds:RoundData[]; ctx:CampaignContext|null}
+const MAX_CARDS=6
+type Card={round:Round; campaigns:RoundCampaign[]; cover:string|null; service:string}
+function cardsOf(round:Round,data?:RoundData):Card[] {
+  const byService=new Map<number,RoundCampaign[]>()
+  for (const c of data?.campaigns || []) {const key=c.service?.id ?? 0; byService.set(key,[...(byService.get(key) || []),c])}
+  const cards=[...byService.values()].map(campaigns=>({round,campaigns,cover:campaigns.find(c=>c.service?.image)?.service?.image || null,service:campaigns[0]?.service?.name || ''}))
+  return cards.length ? cards : [{round,campaigns:[],cover:null,service:''}]
+}
+const paletteOf=(type:string,data?:RoundData):[string,string]=>data?.gradientColors || colors[type as keyof typeof colors] as [string,string] || colors.first_wash
+const vars=(palette:[string,string])=>({'--c1':palette[0],'--c2':palette[1]} as CSSProperties)
 
 function RoundFace({data,type,label,count}:{data?:RoundData;type:string;label:string;count:number}) {
   const kind=type as keyof typeof icons
@@ -42,10 +52,15 @@ function RoundFace({data,type,label,count}:{data?:RoundData;type:string;label:st
 
 export default function FlashStories({rounds,ctx}:Props) {
   const [stories,setStories]=useState<Story[]>([])
+  const [start,setStart]=useState(0)
   const [busy,setBusy]=useState('')
   const [notice,setNotice]=useState('')
   const active=useRef<AbortController|null>(null)
   const close=useCallback(()=>setStories([]),[])
+  const shown=displayRounds(rounds)
+  const split=shown.map(r=>({r,data:rounds.find(item=>item.type===r.type),cards:cardsOf(r,rounds.find(item=>item.type===r.type))}))
+  const extra=[...split.filter(s=>s.r.type==='vip_package'),...split.filter(s=>s.r.type!=='vip_package')]
+    .flatMap(s=>s.cards.slice(1).map(card=>({...card,data:s.data}))).slice(0,Math.max(0,MAX_CARDS-shown.length))
   useEffect(()=>{
     let session=token()
     function reset() {
@@ -66,7 +81,7 @@ export default function FlashStories({rounds,ctx}:Props) {
       active.current=null
     }
   },[close])
-  async function press(type:string) {
+  async function press(type:string, campaignId?:number) {
     // Strapi increments all returned views on this GET. Never prefetch or auto-retry.
     if (active.current || stories.length) return
     const session=token()
@@ -78,7 +93,7 @@ export default function FlashStories({rounds,ctx}:Props) {
       const {data}=await api('/api/home?kind=round&type='+type,'GET',undefined,session,controller.signal)
       if (controller.signal.aborted || token()!==session) return
       if (!Array.isArray(data)) throw Error()
-      if (data.length) setStories(data)
+      if (data.length) {setStart(Math.max(0,data.findIndex((s:Story)=>s.id===campaignId)));setStories(data)}
       else setNotice('Bu kategoride henüz kampanya yok.')
     } catch {
       if (!controller.signal.aborted && token()===session) setNotice('Kampanyalar yüklenemedi. Tekrar denemek için kategoriye dokunun.')
@@ -89,16 +104,41 @@ export default function FlashStories({rounds,ctx}:Props) {
   return <section className="section-container mb-[22px] lg:mb-10" aria-label="Flaş İndirimler">
     <h2 className="flex items-center gap-2 text-[17px] lg:text-lg font-display font-bold text-th-fg mb-2.5 lg:mb-3"><MciFlash size={20} className="text-[#FFB800]" aria-hidden/>Flaş İndirimler</h2>
     <div className={styles.rounds}>
-      {displayRounds(rounds).map(r=>
-        <button type="button" key={r.id} aria-label={r.subtitle} aria-haspopup="dialog" disabled={!!busy}
-          aria-busy={busy===r.type} onClick={()=>press(r.type)}>
-          <RoundFace type={r.type} label={r.label} count={r.campaignCount} data={rounds.find(item=>item.type===r.type)}/>
-          <span>{r.subtitle}</span>
-        </button>)}
+      {split.map(({r,data,cards})=>
+        <Fragment key={r.id}>
+          <button type="button" className={styles.round} aria-label={r.subtitle} aria-haspopup="dialog" disabled={!!busy}
+            aria-busy={busy===r.type} onClick={()=>press(r.type)}>
+            <RoundFace type={r.type} label={r.label} count={r.campaignCount} data={data}/>
+            <span>{r.subtitle}</span>
+          </button>
+          <button type="button" className={styles.card} style={vars(paletteOf(r.type,data))} aria-label={r.subtitle} aria-haspopup="dialog" disabled={!!busy}
+            aria-busy={busy===r.type} onClick={()=>press(r.type,cards[0].campaigns[0]?.id)}><CardFace card={cards[0]}/></button>
+        </Fragment>)}
+      {extra.map(({data,...card})=>
+        <button type="button" key={card.round.id+'-'+card.campaigns[0].id} className={styles.card} style={vars(paletteOf(card.round.type,data))}
+          aria-label={card.service+' '+card.round.subtitle} aria-haspopup="dialog" disabled={!!busy}
+          aria-busy={busy===card.round.type} onClick={()=>press(card.round.type,card.campaigns[0].id)}><CardFace card={card}/></button>)}
     </div>
     {(busy || notice) && <p role="status" className="text-sm text-th-fg-sub">{busy?<Loader size="small" label="Kampanyalar yükleniyor…" status={false} />:notice}</p>}
-    {!!stories.length && <Viewer stories={stories} ctx={ctx} close={close}/>}
+    {!!stories.length && <Viewer stories={stories} ctx={ctx} close={close} start={start}/>}
   </section>
+}
+
+function CardFace({card}:{card:Card}) {
+  const [failed,fail]=useState(false)
+  const Icon=icons[card.round.type as keyof typeof icons] || MciTag
+  const cover=failed ? null : card.cover
+  return <>
+    {cover && <img alt="" src={cover} referrerPolicy="no-referrer" className={styles.cover} onError={()=>fail(true)}/>}
+    {cover && <span className={styles.tint}/>}
+    <span className={styles.head}>
+      <span className={styles.pill}>{card.round.label}</span>
+      <strong>{card.round.subtitle}</strong>
+      {card.service && <small>{card.service}</small>}
+    </span>
+    {!cover && <Icon size={56} className={styles.glyph}/>}
+    {card.campaigns.length>1 && <strong className={styles.badge}>{card.campaigns.length}</strong>}
+  </>
 }
 
 function Artwork({story}:{story:Story}) {
@@ -134,11 +174,11 @@ function Artwork({story}:{story:Story}) {
   </div>
 }
 
-type ViewerProps={stories:Story[];ctx:CampaignContext|null;close:()=>void}
-function Viewer({stories,ctx,close}:ViewerProps) {
+type ViewerProps={stories:Story[];ctx:CampaignContext|null;close:()=>void;start:number}
+function Viewer({stories,ctx,close,start}:ViewerProps) {
   const {ref,leaving,dismiss}=useHomePanel(close)
   const [session]=useState(token)
-  const [index,setIndex]=useState(0)
+  const [index,setIndex]=useState(start)
   const [paused,pause]=useState(false)
   const [held,hold]=useState(false)
   const [hidden,hide]=useState(false)
