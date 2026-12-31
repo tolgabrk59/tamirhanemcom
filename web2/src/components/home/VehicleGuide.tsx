@@ -1,14 +1,9 @@
-'use client'
-
 import Link from 'next/link'
 import {
-  ClipboardList, Circle, ShieldCheck,
-  Lightbulb, CalendarDays,
+  ArrowRight, ChevronRight, ClipboardList, CircleDot, ShieldCheck, Lightbulb,
 } from '@/components/icons'
 import type { LucideIcon } from '@/components/icons'
-import AnimatedSection from '@/components/shared/AnimatedSection'
-import ResponsiveRow from '@/components/shared/ResponsiveRow'
-import { cn } from '@/lib/utils'
+import HomeSection from './HomeSection'
 
 interface GuideCard {
   href: string
@@ -19,14 +14,14 @@ interface GuideCard {
 
 const GUIDE_CARDS: GuideCard[] = [
   {
-    href: '/#yaygin-problemler',
+    href: '#yaygin-problemler',
     icon: ClipboardList,
-    title: 'Yaygın Problemler',
-    description: 'Araç modelinize özel sorunları keşfedin',
+    title: 'Yaygın arızalar',
+    description: 'Markaya göre sık görülen arızalar',
   },
   {
     href: '/lastikler',
-    icon: Circle,
+    icon: CircleDot,
     title: 'Lastikler',
     description: 'Lastik seçimi ve bakım rehberi',
   },
@@ -39,71 +34,44 @@ const GUIDE_CARDS: GuideCard[] = [
   {
     href: '/belirtiler',
     icon: Lightbulb,
-    title: 'Belirti Rehberi',
-    description: 'Araç sorunlarını belirtilerden tanıyın',
-  },
-  {
-    href: '/bakim-takvimi',
-    icon: CalendarDays,
-    title: 'Bakım Takvimi',
-    description: 'Periyodik bakım zamanlarını takip edin',
+    title: 'Belirti rehberi',
+    description: 'Ses, koku ve titreşimlerin olası nedenleri',
   },
 ]
 
 export default function VehicleGuide() {
   return (
-    <section className="relative py-10 md:py-20">
-      <div className="section-container">
-        {/* Header */}
-        <AnimatedSection className="text-center mb-8 md:mb-16">
-          <div className="flex items-center justify-center gap-3 mb-4">
-            <div className="w-8 h-px bg-brand-500/50" />
-            <span className="text-brand-500 text-sm font-semibold tracking-widest uppercase">
-              Araç Rehberi
-            </span>
-            <div className="w-8 h-px bg-brand-500/50" />
+    <HomeSection title="Araç rehberi">
+      <div className="grid gap-4 md:grid-cols-2 md:gap-8 lg:gap-14">
+        <Link href="/bakim-takvimi" className="group relative isolate flex min-h-56 flex-col justify-end overflow-hidden rounded-2xl bg-brand-500 p-6 text-mobile-text sm:p-8">
+          <svg aria-hidden viewBox="0 0 320 220" className="absolute right-1 top-0 w-36 sm:w-60 md:w-48 xl:w-64" fill="none" stroke="currentColor">
+            <path d="M24 184a136 136 0 1 1 272 0" strokeWidth="3" />
+            <path d="M36 184a124 124 0 0 1 248 0" stroke="white" strokeWidth="9" />
+            {Array.from({ length: 41 }, (_, i) => (
+              <path key={i} d={i % 5 === 0 ? 'M160 70v20' : 'M160 70v8'} strokeWidth={i % 5 === 0 ? 4 : 2} transform={`rotate(${i * 4.5 - 90} 160 184)`} />
+            ))}
+            <path d="M151 177 230 115 167 192Z" fill="currentColor" />
+            <circle cx="160" cy="184" r="12" fill="white" strokeWidth="5" />
+          </svg>
+          <div className="relative mt-20 w-fit pr-4 pt-3 md:mt-28 xl:mt-32">
+            <h3 className="font-display text-2xl font-extrabold tracking-tight lg:text-3xl">Bakım takvimi</h3>
+            <p className="mt-2 max-w-[31ch] text-sm leading-relaxed">Hangi kilometrede neleri kontrol ettirmelisiniz?</p>
+            <span className="mt-5 inline-flex items-center gap-2 text-sm font-bold group-hover:underline">Bakım aralıklarını incele <ArrowRight className="size-4" aria-hidden /></span>
           </div>
-          <h2 className="font-display text-3xl md:text-5xl font-extrabold mb-4">
-            Tüm araç ihtiyaçlarınız için <span className="text-gold">tek yer</span>
-          </h2>
-          <p className="text-th-fg text-lg max-w-xl mx-auto">
-            Aracınızı bakımda tutma, sorunları giderme ve daha fazlası için yardım alın
-          </p>
-        </AnimatedSection>
-
-        {/* Cards Grid */}
-        <ResponsiveRow gridClassName="md:grid-cols-2 lg:grid-cols-3" mobileItemClassName="w-[78%]" gapClassName="gap-4 md:gap-6">
-          {GUIDE_CARDS.map((card, idx) => {
-            const Icon = card.icon
-            return (
-              <AnimatedSection key={card.href} delay={idx * 0.08} className="group">
-                <Link
-                  href={card.href}
-                  className={cn(
-                    'glass-card p-6 md:p-8 flex items-start gap-4 h-full',
-                    'transition-all duration-300',
-                    'hover:-translate-y-1 hover:shadow-glow-sm'
-                  )}
-                >
-                  <div className="w-12 h-12 flex items-center justify-center flex-shrink-0">
-                    <Icon className="w-7 h-7 text-th-fg icon-accent" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <h3 className="font-display font-bold text-base md:text-lg mb-1 text-th-fg group-hover:text-brand-500 transition-colors duration-300">
-                      {card.title}
-                    </h3>
-                    <p className="text-th-fg-sub text-sm leading-relaxed">
-                      {card.description}
-                    </p>
-                  </div>
-                </Link>
-              </AnimatedSection>
-            )
-          })}
-        </ResponsiveRow>
+        </Link>
+        <div className="grid divide-y divide-th-border/10">
+          {GUIDE_CARDS.map(({ href, title, description, icon: Icon }) => (
+            <Link key={href} href={href} className="group flex items-center gap-4 py-3.5 focus-visible:outline-offset-4">
+              <Icon className="size-6 shrink-0 text-th-fg icon-accent" aria-hidden />
+              <div className="min-w-0 flex-1">
+                <h3 className="font-display font-bold decoration-brand-500 decoration-2 underline-offset-4 group-hover:underline lg:text-lg">{title}</h3>
+                <p className="mt-0.5 text-sm text-th-fg-sub">{description}</p>
+              </div>
+              <ChevronRight className="size-5 shrink-0" aria-hidden />
+            </Link>
+          ))}
+        </div>
       </div>
-
-      <div className="section-divider mt-6 md:mt-16" />
-    </section>
+    </HomeSection>
   )
 }

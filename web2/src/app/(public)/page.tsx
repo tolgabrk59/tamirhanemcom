@@ -9,21 +9,24 @@ import HowItWorks from '@/components/home/HowItWorks'
 import Benefits from '@/components/home/Benefits'
 import Testimonials from '@/components/home/Testimonials'
 import CTA from '@/components/home/CTA'
+import styles from './Home.module.css'
 
 export default function HomePage() {
   return (
     <>
       <HomeRedirect />
       <Hero />
-      <Categories />
-      <VehicleGuide />
-      <AIRecommendation />
-      <CommonProblems />
-      <ObdInfo />
-      <HowItWorks />
-      <Benefits />
-      <Testimonials />
-      <CTA />
+      <div className={styles.sections}>
+        <Categories />
+        <HowItWorks />
+        <VehicleGuide />
+        <AIRecommendation />
+        <CommonProblems />
+        <ObdInfo />
+        <Benefits />
+        <Testimonials />
+        <CTA />
+      </div>
     </>
   )
 }

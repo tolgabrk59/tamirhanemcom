@@ -7,8 +7,7 @@ import {
 } from '@/components/icons'
 import type { LucideIcon } from '@/components/icons'
 import Link from 'next/link'
-import AnimatedSection from '@/components/shared/AnimatedSection'
-import ResponsiveRow from '@/components/shared/ResponsiveRow'
+import HomeSection from './HomeSection'
 import { cn } from '@/lib/utils'
 
 /** Header'daki giriş/kayıt modalını kayıt sekmesiyle açar. */
@@ -32,7 +31,7 @@ const OWNER_BENEFITS: BenefitItem[] = [
 ]
 
 const SERVICE_BENEFITS: BenefitItem[] = [
-  { icon: Users, title: 'Yeni Müşteriler', desc: 'Binlerce araç sahibine ulaşın' },
+  { icon: Users, title: 'Yeni Müşteriler', desc: 'Bölgenizdeki araç sahiplerine ulaşın' },
   { icon: CalendarCheck, title: 'Dijital Randevu Sistemi', desc: 'Online randevu yönetimi' },
   { icon: Receipt, title: 'Hızlı Tahsilat', desc: 'Güvenli ödeme altyapısı' },
   { icon: ShieldCheck, title: 'Ücretsiz Kayıt', desc: 'Başlangıç ücreti yok' },
@@ -58,27 +57,27 @@ function BenefitColumn({
   const ctaClass = cn(
     'block w-full text-center py-3.5 rounded-xl font-bold text-sm transition-all duration-300',
     ctaVariant === 'primary'
-      ? 'bg-brand-500 text-th-bg hover:bg-brand-400 hover:shadow-glow-sm'
-      : 'bg-th-fg/10 text-th-fg hover:bg-th-fg/20'
+      ? 'bg-brand-500 text-mobile-text hover:underline'
+      : 'bg-mobile-text text-white hover:underline'
   )
   return (
-    <div className="glass-card p-6 md:p-8 h-full flex flex-col">
+    <div className="flex h-full flex-col rounded-3xl border border-th-border/10 bg-white p-5 shadow-sm dark:bg-th-bg-alt sm:p-7">
       {/* Header */}
       <div className="flex items-center gap-3 mb-6">
-        <div className="w-12 h-12 flex items-center justify-center">
-          <HeaderIcon className="w-7 h-7 text-th-fg icon-accent" />
+        <div className="grid size-12 place-items-center rounded-2xl bg-brand-500 text-mobile-text">
+          <HeaderIcon className="size-6" />
         </div>
         <h3 className="font-display text-xl md:text-2xl font-bold text-th-fg">{title}</h3>
       </div>
 
       {/* Items */}
-      <div className="space-y-4 flex-1">
+      <div className="flex-1 divide-y divide-th-border/10">
         {benefits.map((item) => {
           const Icon = item.icon
           return (
-            <div key={item.title} className="flex items-start gap-3">
+            <div key={item.title} className="flex items-start gap-3 py-3">
               <div className="w-8 h-8 flex items-center justify-center flex-shrink-0 mt-0.5">
-                <Icon className="w-5 h-5 text-th-fg icon-accent" />
+                <Icon className="size-5 text-th-fg" />
               </div>
               <div>
                 <p className="font-semibold text-th-fg">{item.title}</p>
@@ -90,7 +89,7 @@ function BenefitColumn({
       </div>
 
       {/* CTA */}
-      <div className="mt-6 pt-6 border-t border-th-border/[0.06]">
+      <div className="mt-4">
         {onCta ? (
           <button type="button" onClick={onCta} className={ctaClass}>
             {ctaLabel}
@@ -107,81 +106,25 @@ function BenefitColumn({
 
 export default function Benefits() {
   return (
-    <section className="relative py-10 md:py-20">
-      <div className="section-container">
-        {/* Header */}
-        <AnimatedSection className="text-center mb-8 md:mb-16">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-500/10 border border-brand-500/20 mb-6">
-            <ShieldCheck className="w-4 h-4 text-th-fg icon-accent" />
-            <span className="text-brand-500 text-sm font-semibold">TamirHanem Onaylı</span>
-          </div>
-          <h2 className="font-display text-3xl md:text-5xl font-extrabold mb-4">
-            Herkes İçin <span className="text-gold">Avantajlı</span>
-          </h2>
-          <p className="text-th-fg text-lg max-w-2xl mx-auto">
-            TamirHanem, hem araç sahiplerine hem de servis işletmelerine değer katıyor.
-            Platformumuza katılın, avantajlardan yararlanın.
-          </p>
-        </AnimatedSection>
-
-        {/* Two Column Benefits */}
-        <ResponsiveRow gridClassName="md:grid-cols-2" mobileItemClassName="w-[88%]" gapClassName="gap-4 md:gap-6">
-          <AnimatedSection delay={0.1}>
-            <BenefitColumn
-              icon={User}
-              title="Araç Sahipleri"
-              benefits={OWNER_BENEFITS}
-              ctaLabel="Ücretsiz Kayıt Ol"
-              onCta={openRegisterModal}
-              ctaVariant="primary"
-            />
-          </AnimatedSection>
-
-          <AnimatedSection delay={0.2}>
-            <BenefitColumn
-              icon={Building2}
-              title="Servis İşletmeleri"
-              benefits={SERVICE_BENEFITS}
-              ctaLabel="İşletme Başvurusu"
-              ctaHref={PROVIDER_APPLY_HREF}
-              ctaVariant="secondary"
-            />
-          </AnimatedSection>
-        </ResponsiveRow>
-
-        {/* Bottom CTA */}
-        <AnimatedSection delay={0.3} className="mt-6 md:mt-10">
-          <div className="glass-card p-6 md:p-10 text-center bg-gradient-to-r from-brand-500/5 to-brand-500/10">
-            <h3 className="font-display text-2xl font-bold text-th-fg mb-3">
-              TamirHanem Ailesine Katılın
-            </h3>
-            <p className="text-th-fg-sub max-w-2xl mx-auto mb-6">
-              İster araç sahibi olun ister servis işletmesi, TamirHanem ile otomotiv dünyasını daha kolay ve güvenilir hale getiriyoruz.
-            </p>
-            <div className="flex flex-wrap justify-center gap-4">
-              <button
-                type="button"
-                onClick={openRegisterModal}
-                className="inline-flex items-center gap-2 bg-brand-500 text-th-bg px-8 py-3.5 rounded-xl font-bold text-sm transition-all duration-300 hover:bg-brand-400 hover:shadow-glow-sm"
-              >
-                <User className="w-5 h-5" />
-                Araç Sahibi Olarak Başla
-              </button>
-              <Link
-                href={PROVIDER_APPLY_HREF}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 bg-th-fg/10 text-th-fg px-8 py-3.5 rounded-xl font-bold text-sm transition-all duration-300 hover:bg-th-fg/20"
-              >
-                <Building2 className="w-5 h-5" />
-                Servis Olarak Katıl
-              </Link>
-            </div>
-          </div>
-        </AnimatedSection>
+    <HomeSection title="TamirHanem’e katılın">
+      <div className="grid gap-4 md:grid-cols-2 lg:gap-6">
+        <BenefitColumn
+          icon={User}
+          title="Araç sahipleri"
+          benefits={OWNER_BENEFITS}
+          ctaLabel="Ücretsiz kayıt ol"
+          onCta={openRegisterModal}
+          ctaVariant="primary"
+        />
+        <BenefitColumn
+          icon={Building2}
+          title="Servis işletmeleri"
+          benefits={SERVICE_BENEFITS}
+          ctaLabel="İşletme başvurusu"
+          ctaHref={PROVIDER_APPLY_HREF}
+          ctaVariant="secondary"
+        />
       </div>
-
-      <div className="section-divider mt-6 md:mt-16" />
-    </section>
+    </HomeSection>
   )
 }

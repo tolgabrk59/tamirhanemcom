@@ -1,18 +1,18 @@
 'use client'
 
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import {
   ArrowRight, CheckCircle2, HelpCircle, AlertCircle,
 } from '@/components/icons'
-import AnimatedSection from '@/components/shared/AnimatedSection'
-import ResponsiveRow from '@/components/shared/ResponsiveRow'
+import HomeSection from './HomeSection'
 import { cn } from '@/lib/utils'
 
 const INFO_ITEMS = [
   {
     icon: CheckCircle2,
     title: 'OBD-II Nedir?',
-    desc: "1996'dan itibaren tüm araçlarda bulunan standart teşhis sistemidir.",
+    desc: "Araçtaki arızaları standart kodlarla kaydeden teşhis sistemidir.",
   },
   {
     icon: HelpCircle,
@@ -22,7 +22,7 @@ const INFO_ITEMS = [
   {
     icon: AlertCircle,
     title: 'Ne Zaman Servise Gitmeliyim?',
-    desc: 'Check Engine lambası yanıp sönüyorsa acil, sabit yanıyorsa yakın zamanda gidin.',
+    desc: 'Motor arıza ışığı yanıp sönüyorsa güvenli bir yerde durup destek alın. Sabit yanıyorsa gecikmeden kontrol ettirin.',
   },
 ]
 
@@ -34,103 +34,60 @@ const OBD_EXAMPLES = [
 ]
 
 const severityColors: Record<string, string> = {
-  amber: 'bg-amber-500/15 text-amber-400',
-  yellow: 'bg-yellow-500/15 text-yellow-400',
-  green: 'bg-emerald-500/15 text-emerald-400',
+  amber: 'bg-orange-500/10 text-orange-800 dark:text-orange-300',
+  yellow: 'bg-brand-500/20 text-th-fg',
+  green: 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-300',
 }
 
 export default function ObdInfo() {
+  const router = useRouter()
   return (
-    <section className="relative py-10 md:py-20">
-      <div className="section-container">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-start">
-          {/* Left Content */}
-          <AnimatedSection direction="up">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-500/10 border border-brand-500/20 mb-6">
-              <span className="text-brand-500 text-sm font-semibold">OBD-II Arıza Kodları</span>
+    <HomeSection title="OBD-II arıza kodları">
+      <div className="grid items-start gap-6 lg:grid-cols-2 lg:gap-14">
+        <div>
+          <form className="mb-7" onSubmit={event => {
+            event.preventDefault()
+            const code = String(new FormData(event.currentTarget).get('code')).toLowerCase()
+            if (/^[pbcu][0-3][0-9a-f]{3}$/.test(code)) router.push('/obd/' + code)
+          }}>
+            <label htmlFor="home-obd" className="mb-2 block font-semibold">Cihazınızda hangi kod görünüyor?</label>
+            <div className="flex max-w-md gap-2">
+              <input id="home-obd" name="code" required autoComplete="off" spellCheck={false}
+                pattern="[PpBbCcUu][0-3][0-9A-Fa-f]{3}" placeholder="P0300" title="P0300 gibi beş karakterli bir arıza kodu girin"
+                className="min-h-12 min-w-0 flex-1 rounded-xl border border-th-border/25 bg-th-bg-alt px-4 font-mono text-lg uppercase tracking-widest focus-visible:outline-offset-2" />
+              <button type="submit" className="min-h-12 rounded-xl bg-brand-500 px-5 text-sm font-bold text-mobile-text hover:underline">Kodu ara</button>
             </div>
-
-            <h2 className="font-display text-3xl md:text-4xl font-extrabold mb-4 text-th-fg">
-              Aracınızdaki Arıza Kodlarını <span className="text-gold">Anlayın</span>
-            </h2>
-
-            <p className="text-th-fg-sub text-base leading-relaxed mb-8">
-              OBD-II (On-Board Diagnostics) sistemi, aracınızın motor ve emisyon sistemlerini
-              sürekli izler. Check Engine lambası yandığında, sistem bir arıza kodu kaydeder.
-              Bu kodları anlayarak sorunun ne olduğunu ve ne kadar acil olduğunu öğrenebilirsiniz.
-            </p>
-
-            <div className="space-y-4 md:space-y-5 mb-6 md:mb-8">
-              {INFO_ITEMS.map((item) => {
-                const Icon = item.icon
-                return (
-                  <div key={item.title} className="flex items-start gap-4">
-                    <div className="w-10 h-10 flex items-center justify-center flex-shrink-0">
-                      <Icon className="w-7 h-7 text-th-fg icon-accent" />
-                    </div>
-                    <div>
-                      <h4 className="font-display font-bold text-th-fg mb-1">{item.title}</h4>
-                      <p className="text-sm text-th-fg-sub">{item.desc}</p>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-
-            <Link
-              href="/obd"
-              className={cn(
-                'inline-flex items-center gap-2 px-8 py-3.5 rounded-xl text-sm font-semibold transition-all duration-300',
-                'bg-brand-500 text-th-bg',
-                'hover:bg-brand-400 hover:shadow-glow-sm'
-              )}
-            >
-              Tüm OBD Kodlarını İncele
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-          </AnimatedSection>
-
-          {/* Right - OBD Examples */}
-          <AnimatedSection delay={0.2} direction="up">
-            <div className="glass-card p-6 md:p-8">
-              <h3 className="font-display font-bold text-th-fg mb-6">Örnek OBD Kodları</h3>
-
-              <ResponsiveRow gridClassName="md:grid-cols-1" mobileItemClassName="w-[78%]" gapClassName="gap-3">
-                {OBD_EXAMPLES.map((item) => (
-                  <Link
-                    key={item.code}
-                    href={`/obd/${item.code.toLowerCase()}`}
-                    className={cn(
-                      'block rounded-xl p-4 transition-all duration-300',
-                      'bg-th-bg/50 hover:bg-brand-500/5 hover:shadow-glow-sm',
-                      'border border-th-border/[0.06] hover:border-brand-500/20'
-                    )}
-                  >
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <span className="font-mono font-bold text-brand-500">{item.code}</span>
-                        <p className="text-sm text-th-fg-sub mt-0.5">{item.desc}</p>
-                      </div>
-                      <span className={cn('text-xs px-2.5 py-1 rounded-lg font-medium', severityColors[item.color])}>
-                        {item.severity}
-                      </span>
-                    </div>
-                  </Link>
-                ))}
-              </ResponsiveRow>
-
-              <div className="mt-5 pt-4 border-t border-th-border/[0.06] flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 text-th-fg-muted" />
-                <p className="text-sm text-th-fg-muted">
-                  500+ OBD kodu açıklaması veritabanımızda mevcut
-                </p>
+          </form>
+          <div className="space-y-5">
+            {INFO_ITEMS.map(({ title, desc, icon: Icon }) => (
+              <div key={title} className="flex items-start gap-4">
+                <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-brand-500/15">
+                  <Icon className="size-6 text-th-fg" aria-hidden />
+                </span>
+                <div>
+                  <h3 className="mb-1 font-display font-bold text-th-fg">{title}</h3>
+                  <p className="text-sm leading-relaxed text-th-fg-sub">{desc}</p>
+                </div>
               </div>
-            </div>
-          </AnimatedSection>
+            ))}
+          </div>
+          <Link href="/obd" className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-bold hover:underline">
+            Tüm kodları incele <ArrowRight className="size-4" aria-hidden />
+          </Link>
+        </div>
+        <div className="rounded-2xl bg-th-bg p-5 sm:p-7">
+          <h3 className="mb-2 font-display text-lg font-bold text-th-fg">Örnek arıza kodları</h3>
+          <div className="divide-y divide-th-border/10">
+            {OBD_EXAMPLES.map(item => (
+              <Link key={item.code} href={`/obd/${item.code.toLowerCase()}`} className="group flex items-center gap-3 py-4 last:pb-0">
+                <span className="rounded-lg bg-th-overlay/5 px-2 py-1 font-mono text-sm font-bold text-th-fg group-hover:bg-brand-500 group-hover:text-mobile-text">{item.code}</span>
+                <span className="flex-1 text-sm text-th-fg-sub group-hover:underline">{item.desc}</span>
+                <span className={cn('rounded-lg px-2 py-1 text-xs font-semibold', severityColors[item.color])}>{item.severity}</span>
+              </Link>
+            ))}
+          </div>
         </div>
       </div>
-
-      <div className="section-divider mt-6 md:mt-16" />
-    </section>
+    </HomeSection>
   )
 }
