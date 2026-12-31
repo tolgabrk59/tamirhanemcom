@@ -4,6 +4,7 @@
 // name on a white tag, "Konum" with the neighbourhood of the shared point, and the favourites heart at the right.
 // PanelHeader draws them in its own 56px bar; nothing here is drawn from lg (the header is phone only).
 import { useEffect, useState } from 'react'
+import Link from 'next/link'
 import { MciAccount, MciHeartOutline, MciMapMarker } from '@/components/icons/mobil'
 import { api } from '@/lib/mobil'
 import { LOCATION_EVENT, getStoredPoint, locationEnabled } from '@/lib/devicePermissions'
@@ -78,14 +79,19 @@ function usePlace() {
   return place
 }
 
-/** Name tag and the location line; without a shared point only "Konum". */
+/** Name tag and the location line; without a shared point only "Konum". The tag opens the profile (/profilim). */
 export function HomeIdentity({ accountId }: { accountId: number }) {
   const user = useStoredUser(accountId)
   const name = accountId ? user?.name : undefined
   const place = usePlace()
   return (
     <div className="ml-2 flex min-w-0 max-w-[calc(100vw-13.5rem)] flex-col items-start gap-0.5 text-[#5A5A5A]">
-      {name && <span className="max-w-full truncate rounded-md bg-white px-2 text-[13px] font-bold leading-5">{name}</span>}
+      {name && (
+        <Link href="/profilim" prefetch={false} aria-label={'Profilim: ' + name}
+          className='group relative flex max-w-full shrink-0 before:absolute before:-inset-x-2 before:-inset-y-0.5 before:content-[""]'>
+          <span className="block min-w-0 truncate rounded-md bg-white px-2 text-[13px] font-bold leading-5 transition-colors group-hover:bg-white/80">{name}</span>
+        </Link>
+      )}
       <button type="button" onClick={() => window.dispatchEvent(new Event('th-home-locate'))}
         className="flex max-w-full items-center gap-0.5 text-[11px] leading-4">
         <MciMapMarker size={12} className="shrink-0" aria-hidden />

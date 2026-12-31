@@ -44,6 +44,7 @@ export default function PanelHeader() {
   // role, so the SSR and the session check show the same control.
   const tabRoot = isTabRoot(path)
   // The wash home of a signed-in customer draws the app's header: avatar, name and location for the brand, and the heart.
+  // The photo and the name open the profile (/profilim); the location line under the name keeps its own action.
   const washHome = path === '/oto-yikama' && !account?.service
   const home = washHome && !!account
   const brand = (
@@ -55,7 +56,7 @@ export default function PanelHeader() {
   const iconButton = cn('flex items-center justify-center w-10 h-10 rounded-full border border-white/30 bg-white/25 text-[#5A5A5A] hover:bg-white/40 transition-colors', TOUCH_44)
   const slot = 'flex w-10 h-10 shrink-0 items-center justify-center'
   const avatarLink = account && (
-    <Link href={roleHome(role)} prefetch={false} className={cn(iconButton, 'shrink-0 overflow-hidden border-2 border-white bg-[#FFF4D1]')} aria-label="TamirHanem ana sayfa">
+    <Link href="/profilim" prefetch={false} className={cn(iconButton, 'shrink-0 overflow-hidden border-2 border-white bg-[#FFF4D1]')} aria-label="Profilim">
       <HomeAvatar accountId={account.id} />
     </Link>
   )

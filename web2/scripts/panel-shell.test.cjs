@@ -186,7 +186,9 @@ test('every account action of the old Header/Sidebar is reachable at 390 (header
 test('PanelHeader: no h1, no repeated brand in the middle, a back button on sub pages', () => {
   const header = read(srcPath('src/components/panel/PanelHeader.tsx'))
   assert.doesNotMatch(header, /<h1/, 'the page keeps its own h1')
-  assert.equal((header.match(/TamirHanem/g) || []).length, 3, 'the brand appears once at run time: the one brand text and the aria-label of the avatar link or of the brand link (never both), not again in the middle')
+  assert.equal((header.match(/TamirHanem/g) || []).length, 2, 'the brand appears once at run time: the one brand text and the aria-label of the brand link (the photo of a signed-in user says "Profilim"), not again in the middle')
+  assert.match(header, /<Link href="\/profilim" prefetch=\{false\} className=\{cn\(iconButton[^}]*\} aria-label="Profilim">\s*<HomeAvatar accountId=\{account\.id\} \/>/, 'the photo of a signed-in user opens the profile')
+  assert.match(read(path.join(APP, '(panel)', 'oto-yikama', 'HomeHeader.tsx')), /<Link href="\/profilim" prefetch=\{false\} aria-label=\{'Profilim: ' \+ name\}[\s\S]*<span[^>]*>\{name\}<\/span>/, 'the name tag opens the profile and keeps the visible name')
   assert.match(header, /const tabRoot = isTabRoot\(path\)/, 'the header decides with the pure path rule, independent of the role and of checking')
   assert.doesNotMatch(header, /import \{ (panelTabs|isTabSelected)/, 'no tab/role import in the header rule')
   assert.equal(isTabRoot('/oto-yikama'), true, 'customer home')
@@ -788,7 +790,9 @@ test('no panel link leads a signed-in user to "/"; "Normal Site" is for guests; 
     const w = panel(['header', 'rail', 'bar', 'site'])
     await w.draw('/profilim', session)
     const brands = w.r.find(node => node.props['aria-label'] === 'TamirHanem ana sayfa')
-    assert.deepEqual(brands.map(node => node.props.href), [home, home])
+    // The rail brand leads to the start page of the role; the photo of a signed-in header opens the profile instead.
+    assert.deepEqual(brands.map(node => node.props.href), session.account ? [home] : [home, home])
+    assert.deepEqual(w.r.find(node => node.props['aria-label'] === 'Profilim').map(node => node.props.href), session.account ? ['/profilim'] : [])
     assert.equal(w.links().includes('/'), session === GUEST)
     assert.equal(w.r.text().includes('Normal Site'), session === GUEST)
   }
