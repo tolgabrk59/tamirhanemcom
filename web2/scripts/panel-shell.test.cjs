@@ -186,7 +186,7 @@ test('every account action of the old Header/Sidebar is reachable at 390 (header
 test('PanelHeader: no h1, no repeated brand in the middle, a back button on sub pages', () => {
   const header = read(srcPath('src/components/panel/PanelHeader.tsx'))
   assert.doesNotMatch(header, /<h1/, 'the page keeps its own h1')
-  assert.equal((header.match(/TamirHanem/g) || []).length, 2, 'the brand appears once (link text + aria-label), not again in the middle')
+  assert.equal((header.match(/TamirHanem/g) || []).length, 3, 'the brand appears once at run time: the one brand text and the aria-label of the avatar link or of the brand link (never both), not again in the middle')
   assert.match(header, /const tabRoot = isTabRoot\(path\)/, 'the header decides with the pure path rule, independent of the role and of checking')
   assert.doesNotMatch(header, /import \{ (panelTabs|isTabSelected)/, 'no tab/role import in the header rule')
   assert.equal(isTabRoot('/oto-yikama'), true, 'customer home')
@@ -202,16 +202,16 @@ test('PanelHeader: no h1, no repeated brand in the middle, a back button on sub 
   assert.match(header, /\{!tabRoot \? \(\n\s*<button type="button" className=\{iconButton\} aria-label="Geri" onClick=\{goBack\}>/, 'sub pages get a back button')
   assert.match(header, /const goBack = useGoBack\(\)/, 'the header uses the shared back helper')
   assert.doesNotMatch(header, /router\.back/, 'no bare router.back in the header')
-  // The bar is three fixed layers under one lg:hidden header (the titled row of a page paints over the ground, the
+  // The bar is three fixed layers under one header that shows at every width (the titled row of a page paints over the ground, the
   // buttons stay above it): the ground, the left side (brand or Geri), the right side (bell, theme, login).
-  assert.match(header, /<header data-panel-header className="lg:hidden">/, 'phone only')
-  assert.match(header, /<div aria-hidden className=\{cn\('fixed top-0 inset-x-0 z-40 h-14', washHome \? 'bg-mobile-brand' : 'bg-gradient-to-b from-\[#FFD32E\] to-\[#FFC507\]', !washHome && shadow, TITLED_BAR\)\} \/>/, 'the wash ground is flat, the other gradients stay')
+  assert.match(header, /<header data-panel-header>/, 'the bar shows at every width (from lg it stands above the rail)')
+  assert.match(header, /<div aria-hidden className=\{cn\('fixed top-0 inset-x-0 z-40 h-14 lg:left-20', washHome \? 'bg-mobile-brand' : 'bg-gradient-to-b from-\[#FFD32E\] to-\[#FFC507\]', !washHome && shadow, TITLED_BAR\)\} \/>/, 'the wash ground is flat, the other gradients stay; from lg the ground starts after the w-20 rail')
   // Each class is written out in full: Tailwind only makes the classes it can read in the source, never a joined one.
   for (const [name, end] of [['TITLED_BAR', ':h-\\[88px\\]'], ['TITLED_HIDDEN', ':hidden']])
     assert.match(header, new RegExp("const " + name + " = 'max-lg:\\[body:has\\(\\[data-panel-title\\]\\)_&\\]" + end + "'"), name + ': the titled-row rule, below lg only')
   assert.doesNotMatch(header, /TITLED\w* \+ '/, 'no joined class')
   assert.match(header, /const LAYER = 'fixed top-0 z-\[45\] flex items-center pointer-events-none \[&>\*\]:pointer-events-auto'/, 'the button layers stand above the row; only their children take a touch')
-  assert.match(header, /cn\(LAYER, 'left-0 h-14 pl-3', TITLED_HIDDEN\)/, 'the brand / the header Geri step back under a titled row: the row draws Geri')
+  assert.match(header, /cn\(LAYER, 'left-0 h-14 pl-3 lg:left-20', TITLED_HIDDEN\)/, 'the brand / the header Geri step back under a titled row (the row draws Geri) and start after the rail from lg')
   assert.match(header, /cn\(LAYER, 'right-0 h-14 gap-1.5 pr-3', TITLED_BAR, TITLED_NARROW\)/, 'bell, theme and login stay, centred in the first 80px of the row')
   assert.match(header, /<button type="button" className=\{cn\(iconButton, TITLED_HIDDEN\)\} onClick=\{toggleTheme\}/, 'under a titled row the theme button steps back (the app has none there)')
   assert.doesNotMatch(header, /TITLED_SLOT|aria-hidden className=\{cn\(slot/, 'no empty slot under a titled row: one button, so the row stays symmetric')
@@ -418,7 +418,7 @@ test('the panel layout draws PanelShell only; the public chrome is gone from the
   assert.match(layout, /data-panel/)
   assert.match(layout, /Poppins/)
   const shell = read(srcPath('src/components/panel/PanelShell.tsx'))
-  assert.match(shell, /lg:pl-20 lg:pt-6[^"']*pb-8/, 'content clears the w-20 rail')
+  assert.match(shell, /lg:pl-20 lg:pt-14[^"']*pb-8/, 'content clears the w-20 rail and, from lg, the top bar')
   assert.match(shell, /pb-\[calc\(65px\+env\(safe-area-inset-bottom\)\)\]/, 'content clears the bar and the safe area')
   const rail = read(srcPath('src/components/panel/PanelRail.tsx'))
   assert.match(rail, /<nav aria-label="Uygulama"/, 'the rail is the panel navigation (the mobile label)')
@@ -531,7 +531,7 @@ test('the business panel and the favourites use the desktop width', () => {
   for (const rel of ['kazanc', 'fiyatlar', 'imkanlar', 'kapali-saatler', 'personel', 'yorumlar', 'indirimler']) assert.match(isletmem(rel + '/page.tsx'), /<BusinessPage\s+variant="list"/, rel + ': the content area')
   for (const rel of ['servis-bilgileri/page.tsx', 'indirimler/CampaignEditor.tsx']) assert.match(isletmem(rel), /<BusinessPage variant="form" [^>]*?\s*aside=\{/, rel + ': form with a side column')
   assert.match(isletmem('PanelClosedHours.tsx'), /grid gap-5 lg:grid-cols-2/, 'closed hours: form and list side by side from lg')
-  assert.match(isletmem('BusinessProvider.tsx'), /<p role="status" className="sticky top-14 lg:top-0 bg-th-bg empty:mb-0 empty:p-0">/, 'the empty status line takes no space')
+  assert.match(isletmem('BusinessProvider.tsx'), /<p role="status" className="sticky top-14 bg-th-bg empty:mb-0 empty:p-0">/, 'the empty status line takes no space and stays under the top bar at every width')
   assert.match(read(path.join(APP, '(panel)', 'servis-ara', '[id]', 'page.tsx')), /<button onClick=\{goBack\} className="btn-gold px-6 py-3">/, 'service detail: Geri Dön uses the shared helper')
   assert.match(read(path.join(APP, '(panel)', 'servis-ara', '[id]', 'page.tsx')), /const router = useRouter\(\)\r?\n\s*const goBack = useGoBack\(\)/, 'the hook runs before any conditional return')
   assert.match(isletmem('kazanc/page.tsx'), /grid gap-5 lg:grid-cols-2/, 'earnings use the content area from lg')
@@ -777,7 +777,7 @@ test('no panel link leads a signed-in user to "/"; "Normal Site" is for guests; 
   const phone = panel(['header'])
   await phone.draw('/profilim', MEMBER)
   const header = phone.r.find(node => node.type === 'header')[0]
-  assert.deepEqual(header.props.className.split(' '), ['lg:hidden'], 'the header itself only hides from lg')
+  assert.equal(header.props.className, undefined, 'the header itself shows at every width (the bar is no longer phone-only)')
   const classes = phone.r.find(node => node.type === 'div' && /inset-x-0/.test(node.props.className || ''))[0].props.className.split(' ')
   for (const token of ['fixed', 'top-0', 'inset-x-0', 'z-40', 'h-14', 'bg-gradient-to-b', 'from-[#FFD32E]', 'to-[#FFC507]'])
     assert.ok(classes.includes(token), 'phone header: ' + token)

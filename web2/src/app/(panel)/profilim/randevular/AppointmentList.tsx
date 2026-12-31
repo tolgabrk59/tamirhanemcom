@@ -1023,7 +1023,7 @@ export default function AppointmentList({ session, embedded, view, target }: Pro
   const resultDialog = <AppAlert alert={result && { title: result.title, message: result.message, tone: result.tone }} onClose={closeResult} />
   const statusLine = (
     <>
-      <p ref={statusRef} tabIndex={-1} role="status" className="sticky top-14 lg:top-0 bg-th-bg z-10 outline-none">
+      <p ref={statusRef} tabIndex={-1} role="status" className="sticky top-14 bg-th-bg z-10 outline-none">
         {busy || refreshing ? <Loader size="small" label="Güncelleniyor…" status={false} /> : msg || (!embedded && !pastView && current.length && !visible.length ? 'Bu bölümde randevu yok.' : '')}
       </p>
       {!resultInDetail && resultDialog}

@@ -31,7 +31,7 @@ export default function PanelShell({ children }: { children: React.ReactNode }) 
         <PanelRail />
         <PanelTabBar />
       </PanelNav>
-      <div className="group/shell min-h-screen max-md:has-[[data-full-screen]]:min-h-dvh lg:has-[[data-full-screen]]:[&>main]:flex lg:has-[[data-full-screen]]:[&>main]:flex-col flex flex-col pt-14 lg:pl-20 lg:pt-6 pb-8 max-lg:[body:has([data-panel-bar])_&]:pb-[calc(65px+env(safe-area-inset-bottom))] max-lg:[body:has([data-panel-title])_&]:pt-0">
+      <div className="group/shell min-h-screen max-md:has-[[data-full-screen]]:min-h-dvh lg:has-[[data-full-screen]]:[&>main]:flex lg:has-[[data-full-screen]]:[&>main]:flex-col flex flex-col pt-14 lg:pl-20 lg:pt-14 pb-8 max-lg:[body:has([data-panel-bar])_&]:pb-[calc(65px+env(safe-area-inset-bottom))] max-lg:[body:has([data-panel-title])_&]:pt-0">
         {/* A page that suspends while hydrating inside a bare <main> is redrawn (React #418); a Suspense
             boundary under main lets the server HTML stay in place until the page is ready. */}
         <main className="flex-1"><Suspense>{children}</Suspense></main>

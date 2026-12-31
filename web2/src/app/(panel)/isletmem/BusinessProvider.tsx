@@ -295,7 +295,7 @@ export function BusinessPage({ children, className, back = true, ...page }: Comp
             {account?.services?.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
           </select>
         )}
-        <p role="status" className="sticky top-14 lg:top-0 bg-th-bg empty:mb-0 empty:p-0">
+        <p role="status" className="sticky top-14 bg-th-bg empty:mb-0 empty:p-0">
           {busy ? 'Kaydediliyor…' : notice}
         </p>
         {children}

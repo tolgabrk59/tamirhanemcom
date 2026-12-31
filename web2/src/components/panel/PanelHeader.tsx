@@ -54,14 +54,25 @@ export default function PanelHeader() {
   )
   const iconButton = cn('flex items-center justify-center w-10 h-10 rounded-full border border-white/30 bg-white/25 text-[#5A5A5A] hover:bg-white/40 transition-colors', TOUCH_44)
   const slot = 'flex w-10 h-10 shrink-0 items-center justify-center'
+  const avatarLink = account && (
+    <Link href={roleHome(role)} prefetch={false} className={cn(iconButton, 'shrink-0 overflow-hidden border-2 border-white bg-[#FFF4D1]')} aria-label="TamirHanem ana sayfa">
+      <HomeAvatar accountId={account.id} />
+    </Link>
+  )
+  const identity = account && (
+    <>
+      {avatarLink}
+      <HomeIdentity key={account.id} accountId={account.id} />
+    </>
+  )
   // /profilim continues the bar with its own yellow header: a shadow would draw a line between the two.
   const shadow = path !== '/profilim' && 'shadow-lg'
   return (
-    <header data-panel-header className="lg:hidden">
+    <header data-panel-header>
       {/* The ground: 56px, 88px under a titled row. The strip under a fixed box of a page (z-30) stays below it. */}
-      <div aria-hidden className={cn('fixed top-0 inset-x-0 z-40 h-14', washHome ? 'bg-mobile-brand' : 'bg-gradient-to-b from-[#FFD32E] to-[#FFC507]', !washHome && shadow, TITLED_BAR)} />
+      <div aria-hidden className={cn('fixed top-0 inset-x-0 z-40 h-14 lg:left-20', washHome ? 'bg-mobile-brand' : 'bg-gradient-to-b from-[#FFD32E] to-[#FFC507]', !washHome && shadow, TITLED_BAR)} />
       {/* Left: the brand, or Geri on a sub page. Under a titled row the row draws Geri itself. */}
-      <div className={cn(LAYER, 'left-0 h-14 pl-3', TITLED_HIDDEN)}>
+      <div className={cn(LAYER, 'left-0 h-14 pl-3 lg:left-20', TITLED_HIDDEN)}>
         {!tabRoot ? (
           <button type="button" className={iconButton} aria-label="Geri" onClick={goBack}>
             <MciArrowLeft size={24} />
@@ -69,12 +80,12 @@ export default function PanelHeader() {
         ) : checking || error ? (
           // The role is not known: the same brand without a link.
           <span className={cn(iconButton, 'px-3 w-auto')}>{brand}</span>
+        ) : identity ? (
+          identity
         ) : (
-          <>
-            <Link href={roleHome(role)} prefetch={false} className={home ? cn(iconButton, 'shrink-0 overflow-hidden border-2 border-white bg-[#FFF4D1]') : cn(iconButton, 'px-3 w-auto')} aria-label="TamirHanem ana sayfa">{home ? <HomeAvatar accountId={account.id} /> : brand}</Link>
-            {washHome && <HomeIdentity key={account?.id} accountId={account?.id ?? 0} />}
-          </>
+          <Link href={roleHome(role)} prefetch={false} className={cn(iconButton, 'px-3 w-auto')} aria-label="TamirHanem ana sayfa">{brand}</Link>
         )}
+        {account && !tabRoot && <div className="ml-1 hidden lg:flex items-center">{identity}</div>}
       </div>
       {/* Right: bell, theme, login. One button under a titled row (the row's 44px); otherwise only what is drawn. */}
       <div className={cn(LAYER, 'right-0 h-14 gap-1.5 pr-3', TITLED_BAR, TITLED_NARROW)}>
