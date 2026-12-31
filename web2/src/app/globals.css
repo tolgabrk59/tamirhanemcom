@@ -37,7 +37,7 @@
     --brand-200: 255 248 184;
     --brand-300: 255 242 133;
     --brand-400: 255 233 77;
-    --brand-500: 251 201 29;
+    --brand-500: 251 195 0;
     --brand-600: 230 181 25;
     --brand-700: 201 154 14;
     --brand-800: 164 122 11;
@@ -45,52 +45,52 @@
     --brand-950: 74 59 0;
 
     /* Component-level tokens */
-    --brand: #FBC91D;
+    --brand: #FBC300;
     --brand-light: #fff8b8;
     --brand-dark: #c99a0e;
     --surface: #0a0a12;
     --surface-elevated: #14172a;
     --glass-bg: rgba(14, 16, 32, 0.7);
     --glass-border: rgba(255, 255, 255, 0.07);
-    --glass-hover-border: rgba(251, 201, 29, 0.15);
+    --glass-hover-border: rgba(251, 195, 0, 0.15);
     --glass-hover-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.5);
-    --glass-gradient-from: rgba(251, 201, 29, 0.1);
-    --glass-gradient-to: rgba(251, 201, 29, 0.05);
+    --glass-gradient-from: rgba(251, 195, 0, 0.1);
+    --glass-gradient-to: rgba(251, 195, 0, 0.05);
     --input-bg: rgba(255, 255, 255, 0.04);
     --input-border: rgba(255, 255, 255, 0.06);
-    --input-focus-border: rgba(251, 201, 29, 0.4);
-    --input-focus-ring: rgba(251, 201, 29, 0.08);
+    --input-focus-border: rgba(251, 195, 0, 0.4);
+    --input-focus-ring: rgba(251, 195, 0, 0.08);
     --input-placeholder: #64748b;
-    --badge-bg: rgba(251, 201, 29, 0.1);
-    --badge-border: rgba(251, 201, 29, 0.2);
-    --ghost-border: rgba(251, 201, 29, 0.3);
-    --ghost-hover-bg: rgba(251, 201, 29, 0.08);
-    --ghost-hover-border: rgba(251, 201, 29, 0.5);
-    --selection-bg: rgba(251, 201, 29, 0.25);
+    --badge-bg: rgba(251, 195, 0, 0.1);
+    --badge-border: rgba(251, 195, 0, 0.2);
+    --ghost-border: rgba(251, 195, 0, 0.3);
+    --ghost-hover-bg: rgba(251, 195, 0, 0.08);
+    --ghost-hover-border: rgba(251, 195, 0, 0.5);
+    --selection-bg: rgba(251, 195, 0, 0.25);
     --selection-color: #fff;
     --scrollbar-track: #0a0a12;
-    --scrollbar-thumb: rgba(251, 201, 29, 0.3);
-    --scrollbar-thumb-hover: rgba(251, 201, 29, 0.5);
+    --scrollbar-thumb: rgba(251, 195, 0, 0.3);
+    --scrollbar-thumb-hover: rgba(251, 195, 0, 0.5);
     --noise-opacity: 0;
-    --glow-color: rgba(251, 201, 29, 0.4);
-    --divider-color: rgba(251, 201, 29, 0.15);
-    --divider-center: rgba(251, 201, 29, 0.25);
+    --glow-color: rgba(251, 195, 0, 0.4);
+    --divider-color: rgba(251, 195, 0, 0.15);
+    --divider-center: rgba(251, 195, 0, 0.25);
     --shimmer-color: rgba(255, 255, 255, 0.08);
   }
 
   .light {
-    /* Ana proje renk paleti: secondary-50 arkaplan, beyaz kartlar, FBC91D altın baskın */
+    /* Ana proje renk paleti: secondary-50 arkaplan, beyaz kartlar, FBC300 altın baskın */
     --th-bg: 248 250 252;
     --th-bg-alt: 255 255 255;
-    --th-fg: 15 23 42;
+    --th-fg: 90 90 90;
     --th-fg-sub: 71 85 105;
     --th-fg-muted: 148 163 184;
     --th-fg-invert: 255 255 255;
     --th-overlay: 0 0 0;
     --th-border: 0 0 0;
 
-    /* Primary: ana projedeki #FBC91D sarı paleti */
-    --brand: #FBC91D;
+    /* Primary: ana projedeki #FBC300 sarı paleti */
+    --brand: #FBC300;
     --brand-light: #fffef5;
     --brand-dark: #e6b519;
     --surface: #f8fafc;
@@ -99,37 +99,37 @@
     /* Kartlar: beyaz bg, hafif shadow, altın border hover */
     --glass-bg: #ffffff;
     --glass-border: #e2e8f0;
-    --glass-hover-border: rgba(251, 201, 29, 0.4);
+    --glass-hover-border: rgba(251, 195, 0, 0.4);
     --glass-hover-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-    --glass-gradient-from: rgba(251, 201, 29, 0.08);
-    --glass-gradient-to: rgba(251, 201, 29, 0.03);
+    --glass-gradient-from: rgba(251, 195, 0, 0.08);
+    --glass-gradient-to: rgba(251, 195, 0, 0.03);
 
     /* Input: secondary-200 border, primary-500 focus */
     --input-bg: #ffffff;
     --input-border: #e2e8f0;
-    --input-focus-border: #FBC91D;
-    --input-focus-ring: rgba(251, 201, 29, 0.15);
+    --input-focus-border: #FBC300;
+    --input-focus-ring: rgba(251, 195, 0, 0.15);
     --input-placeholder: #94a3b8;
 
     /* Badge: primary-50 bg, primary-200 border */
     --badge-bg: #fffef5;
-    --badge-border: rgba(251, 201, 29, 0.3);
+    --badge-border: rgba(251, 195, 0, 0.3);
 
     /* Ghost btn: altın border */
-    --ghost-border: rgba(251, 201, 29, 0.4);
-    --ghost-hover-bg: rgba(251, 201, 29, 0.08);
-    --ghost-hover-border: #FBC91D;
+    --ghost-border: rgba(251, 195, 0, 0.4);
+    --ghost-hover-bg: rgba(251, 195, 0, 0.08);
+    --ghost-hover-border: #FBC300;
 
-    --selection-bg: rgba(251, 201, 29, 0.25);
+    --selection-bg: rgba(251, 195, 0, 0.25);
     --selection-color: #0f172a;
     --scrollbar-track: #f1f5f9;
     --scrollbar-thumb: #94a3b8;
     --scrollbar-thumb-hover: #64748b;
     --noise-opacity: 0;
-    --glow-color: rgba(251, 201, 29, 0.2);
-    --divider-color: rgba(251, 201, 29, 0.15);
-    --divider-center: rgba(251, 201, 29, 0.3);
-    --shimmer-color: rgba(251, 201, 29, 0.06);
+    --glow-color: rgba(251, 195, 0, 0.2);
+    --divider-color: rgba(251, 195, 0, 0.15);
+    --divider-center: rgba(251, 195, 0, 0.3);
+    --shimmer-color: rgba(251, 195, 0, 0.06);
   }
 
   /* Panel (route group (panel), marked with data-panel): the mobile palette in light mode only.
@@ -280,16 +280,16 @@
   .light .glass-card::before {
     background: linear-gradient(
       135deg,
-      rgba(251, 201, 29, 0.12) 0%,
+      rgba(251, 195, 0, 0.12) 0%,
       transparent 40%,
       transparent 60%,
-      rgba(251, 201, 29, 0.06) 100%
+      rgba(251, 195, 0, 0.06) 100%
     );
   }
 
   .light .glass-card:hover {
-    border-color: rgba(251, 201, 29, 0.35);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(251, 201, 29, 0.15);
+    border-color: rgba(251, 195, 0, 0.35);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(251, 195, 0, 0.15);
   }
 
   /* Gold Text Gradient */
@@ -305,13 +305,13 @@
     @apply relative inline-flex items-center justify-center gap-2 font-display font-semibold
            px-8 py-4 rounded-xl transition-all duration-300;
     background: linear-gradient(135deg, var(--brand) 0%, var(--brand-dark) 100%);
-    box-shadow: 0 4px 20px rgba(251, 201, 29, 0.25);
+    box-shadow: 0 4px 20px rgba(251, 195, 0, 0.25);
     color: rgb(var(--th-fg-invert));
   }
 
   .btn-gold:hover {
     transform: translateY(-2px);
-    box-shadow: 0 8px 30px rgba(251, 201, 29, 0.35);
+    box-shadow: 0 8px 30px rgba(251, 195, 0, 0.35);
   }
 
   .btn-gold:active {
@@ -321,11 +321,11 @@
   .light .btn-gold {
     color: #ffffff;
     background: linear-gradient(135deg, #e6b519 0%, #d4a800 100%);
-    box-shadow: 0 4px 16px rgba(251, 201, 29, 0.35);
+    box-shadow: 0 4px 16px rgba(251, 195, 0, 0.35);
   }
 
   .light .btn-gold:hover {
-    box-shadow: 0 8px 28px rgba(251, 201, 29, 0.45);
+    box-shadow: 0 8px 28px rgba(251, 195, 0, 0.45);
   }
 
   /* Sign-in window buttons: one 48px box, the icon on the left out of the flow so the text stays centred. */
@@ -474,7 +474,7 @@
 
   .light .input-dark option {
     background: #ffffff;
-    color: #1a1a2e;
+    color: #5A5A5A;
   }
 
   /* Stat Card Number */
@@ -500,11 +500,11 @@
 
   /* Shadow Glow (theme-aware) */
   .shadow-glow {
-    box-shadow: 0 0 30px rgba(251, 201, 29, 0.2);
+    box-shadow: 0 0 30px rgba(251, 195, 0, 0.2);
   }
 
   .light .shadow-glow {
-    box-shadow: 0 0 20px rgba(251, 201, 29, 0.3);
+    box-shadow: 0 0 20px rgba(251, 195, 0, 0.3);
   }
 
   /* Light mode: input'lar beyaz bg, düzgün border */
@@ -513,19 +513,19 @@
   }
 
   .light .input-dark:focus {
-    box-shadow: 0 0 0 3px rgba(251, 201, 29, 0.15), 0 1px 2px rgba(0, 0, 0, 0.05);
+    box-shadow: 0 0 0 3px rgba(251, 195, 0, 0.15), 0 1px 2px rgba(0, 0, 0, 0.05);
   }
 
   /* Light mode: badge daha sıcak altın tonu */
   .light .badge-gold {
     background: #fffef5;
-    border-color: rgba(251, 201, 29, 0.25);
+    border-color: rgba(251, 195, 0, 0.25);
     color: #a47a0b;
   }
 
   /* Light mode: text-gold daha koyu/kontrastlı */
   .light .text-gold {
-    background: linear-gradient(135deg, #d4a800 0%, #FBC91D 40%, #e6b519 60%, #c99a0e 100%);
+    background: linear-gradient(135deg, #d4a800 0%, #FBC300 40%, #e6b519 60%, #c99a0e 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
@@ -533,7 +533,7 @@
 
   /* Light mode: glow-dot daha sıcak */
   .light .glow-dot {
-    background: radial-gradient(circle, rgba(251, 201, 29, 0.15) 0%, transparent 70%);
+    background: radial-gradient(circle, rgba(251, 195, 0, 0.15) 0%, transparent 70%);
   }
 
   /* Hero Section Background - theme-aware */
@@ -543,21 +543,21 @@
 
   /* Hero glow overlay - dark default */
   .hero-glow-overlay {
-    background: radial-gradient(ellipse 80% 60% at 50% -10%, rgba(251,201,29,0.08) 0%, transparent 60%);
+    background: radial-gradient(ellipse 80% 60% at 50% -10%, rgba(251,195,0,0.08) 0%, transparent 60%);
   }
 
   .light .hero-glow-overlay {
-    background: radial-gradient(ellipse 80% 60% at 50% -10%, rgba(251,201,29,0.15) 0%, transparent 60%);
+    background: radial-gradient(ellipse 80% 60% at 50% -10%, rgba(251,195,0,0.15) 0%, transparent 60%);
   }
 
   /* Hero mesh overlay - dark default */
   .hero-mesh-overlay {
-    background: radial-gradient(at 20% 80%, rgba(251,201,29,0.06) 0%, transparent 50%),
+    background: radial-gradient(at 20% 80%, rgba(251,195,0,0.06) 0%, transparent 50%),
                 radial-gradient(at 80% 20%, rgba(59,130,246,0.04) 0%, transparent 50%);
   }
 
   .light .hero-mesh-overlay {
-    background: radial-gradient(at 20% 80%, rgba(251,201,29,0.1) 0%, transparent 50%),
+    background: radial-gradient(at 20% 80%, rgba(251,195,0,0.1) 0%, transparent 50%),
                 radial-gradient(at 80% 20%, rgba(59,130,246,0.06) 0%, transparent 50%);
   }
 
@@ -577,7 +577,7 @@
 
   .store-badge:hover {
     background: rgb(var(--th-overlay) / 0.1);
-    border-color: rgba(251, 201, 29, 0.3);
+    border-color: rgba(251, 195, 0, 0.3);
   }
 
   .light .store-badge {
@@ -588,7 +588,7 @@
   }
 
   .light .store-badge:hover {
-    border-color: rgba(251, 201, 29, 0.4);
+    border-color: rgba(251, 195, 0, 0.4);
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
   }
 }
@@ -650,11 +650,11 @@ body { font-feature-settings: 'cv11', 'ss01'; }
 /* Birincil düğme: düz sarı, pill, yumuşak gölge */
 .btn-gold {
   border-radius: 9999px;
-  background: linear-gradient(180deg, #ffd84a 0%, #FBC91D 100%);
-  box-shadow: 0 8px 24px -10px rgba(251, 201, 29, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  background: linear-gradient(180deg, #ffd84a 0%, #FBC300 100%);
+  box-shadow: 0 8px 24px -10px rgba(251, 195, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.35);
   font-weight: 600;
 }
-.btn-gold:hover { transform: translateY(-1px); box-shadow: 0 12px 28px -10px rgba(251, 201, 29, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.35); }
+.btn-gold:hover { transform: translateY(-1px); box-shadow: 0 12px 28px -10px rgba(251, 195, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.35); }
 .btn-ghost { border-radius: 9999px; }
 
 /* Hero: süs şekilleri ve ağır parıltılar sadeleşti */

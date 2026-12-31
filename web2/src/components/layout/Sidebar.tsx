@@ -7,7 +7,7 @@ import { usePathname } from 'next/navigation'
 import { SUPPORT } from '@/components/layout/legal'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  Home, Search, CalendarDays, Wrench, MessageCircle, Zap, Bell, Tag,
+  Home, Search, CalendarDays, Wrench, MessageCircle, Zap, Bell, Tag, Bot, PlugZap,
   ChevronDown, User, X, Menu, Sun, Moon, Car, BookOpen, Building2, Phone, Store, LayoutDashboard, Coins, Settings,
 } from '@/components/icons'
 import type { LucideIcon } from '@/components/icons'
@@ -133,6 +133,64 @@ const simpleLinks: NavLink[] = [
 import { useAccount } from '@/lib/mobil'
 import NotificationBell from './NotificationBell'
 
+function HomeBottomNav({ links, onNavigate }: { links: NavLink[]; onNavigate: (event: React.MouseEvent, href: string) => void }) {
+  const [open, setOpen] = useState<string | null>(null)
+  const itemClass = 'flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-1 transition-colors hover:bg-white/25 focus-visible:outline-offset-2 xl:gap-2 xl:px-3'
+  const optionClass = 'block rounded-lg px-3 py-2.5 text-sm text-th-fg hover:bg-brand-500/15 focus-visible:bg-brand-500/15'
+  const menus = [
+    { title: megaMenus.hizmetler.title, icon: Wrench, items: megaMenus.hizmetler.columns[0].items },
+    { title: megaMenus.asistan.title, icon: Bot, items: megaMenus.asistan.columns[0].items },
+    { title: 'Destek', icon: null, items: [
+      { href: SUPPORT.wrongPark, label: 'Hatalı Park Bildirimi' },
+      { href: SUPPORT.report, label: 'Sorun Bildir' },
+    ] },
+  ]
+
+  return (
+    <nav aria-label="Ana sayfa alt menüsü" className="fixed bottom-0 left-16 right-0 z-40 hidden h-14 items-center justify-around bg-brand-500 px-2 font-display text-[13px] font-bold text-mobile-text lg:flex xl:text-sm 2xl:text-base">
+      {links.map(link => {
+        const Icon = link.href === '/sarj-istasyonlari' ? PlugZap : link.icon
+        return (
+          <Link key={link.href} href={link.href} prefetch={false} onClick={event => onNavigate(event, link.href)} className={itemClass} aria-current={link.href === '/' ? 'page' : undefined}>
+            <Icon className="size-[18px] xl:size-5" aria-hidden />
+            {link.label}
+          </Link>
+        )
+      })}
+      {menus.map(({ title, icon: Icon, items }) => (
+        <div key={title} className="relative"
+          onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(null) }}
+          onKeyDown={event => {
+            if (event.key === 'Escape') {
+              setOpen(null)
+              event.currentTarget.querySelector('button')?.focus()
+            }
+          }}>
+          <button type="button" className={cn(itemClass, open === title && 'bg-white/25')} aria-expanded={open === title}
+            onClick={() => setOpen(current => current === title ? null : title)}>
+            {Icon ? <Icon className="size-[18px] xl:size-5" aria-hidden /> : (
+              <svg className="size-[18px] xl:size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+                <path d="M3 14v-2a9 9 0 0 1 18 0v5a4 4 0 0 1-4 4h-4" />
+                <rect x="3" y="11" width="4" height="7" rx="2" />
+                <rect x="17" y="11" width="4" height="7" rx="2" />
+              </svg>
+            )}
+            {title}
+          </button>
+          {open === title && (
+            <div className="absolute bottom-full right-0 mb-2 w-56 rounded-2xl border border-th-border/10 bg-th-bg-alt p-2 shadow-xl">
+              {title === 'Destek' && <a href={SUPPORT.whatsapp} target="_blank" rel="noopener noreferrer" className={optionClass}>WhatsApp Destek</a>}
+              {items.map(item => (
+                <Link key={item.href} href={item.href} prefetch={false} className={optionClass}>{item.label}</Link>
+              ))}
+            </div>
+          )}
+        </div>
+      ))}
+    </nav>
+  )
+}
+
 export default function Sidebar() {
   const { account: businessAccount } = useAccount()
   // Oturum açıkken ana sayfa paneldir; hesap yanıtı gelene kadar '/' kalır, onu da HomeRedirect yönlendirir.
@@ -176,7 +234,7 @@ export default function Sidebar() {
         <div className="flex items-center justify-between h-14 px-4">
           <Link href={home} prefetch={false} onClick={(e) => handleNavClick(e, home)} className="flex items-center">
             <Image src="/brand-logo.png" alt="TamirHanem" width={40} height={40} className="h-10 w-10 object-contain" priority />
-            <span className="text-2xl font-extrabold tracking-tight font-display text-brand-950">tamirhanem</span>
+            <span className="text-2xl font-extrabold tracking-tight font-display text-mobile-text">tamirhanem</span>
           </Link>
 
           <div className="flex items-center gap-2">
@@ -184,7 +242,7 @@ export default function Sidebar() {
             <button
               type="button"
               onClick={toggleTheme}
-              className="p-2 rounded-lg text-brand-950 hover:bg-brand-600/50 transition-colors"
+              className="p-2 rounded-lg text-mobile-text hover:bg-brand-600/50 transition-colors"
               aria-label={theme === 'dark' ? 'Aydınlık mod' : 'Karanlık mod'}
             >
               {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
@@ -193,7 +251,7 @@ export default function Sidebar() {
             <button
               type="button"
               onClick={() => setIsMobileOpen((p) => !p)}
-              className="p-2 rounded-lg text-brand-950 hover:bg-brand-600/50 transition-colors"
+              className="p-2 rounded-lg text-mobile-text hover:bg-brand-600/50 transition-colors"
               aria-label="Menü"
               aria-expanded={isMobileOpen}
             >
@@ -257,8 +315,8 @@ export default function Sidebar() {
                   className={cn(
                     'flex items-center gap-3 px-3 py-3 rounded-xl transition-all duration-200',
                     active
-                      ? 'bg-brand-600/40 text-brand-950'
-                      : 'text-brand-950/80 hover:bg-brand-600/20'
+                      ? 'bg-brand-600/40 text-mobile-text'
+                      : 'text-mobile-text hover:bg-brand-600/20'
                   )}
                 >
                   <Icon className="w-5 h-5 shrink-0" />
@@ -280,8 +338,8 @@ export default function Sidebar() {
                     className={cn(
                       'w-full flex items-center gap-3 px-3 py-3 rounded-xl transition-all duration-200',
                       isOpen
-                        ? 'bg-brand-600/40 text-brand-950'
-                        : 'text-brand-950/80 hover:bg-brand-600/20'
+                        ? 'bg-brand-600/40 text-mobile-text'
+                        : 'text-mobile-text hover:bg-brand-600/20'
                     )}
                   >
                     <Icon className="w-5 h-5 shrink-0" />
@@ -313,8 +371,8 @@ export default function Sidebar() {
                                   className={cn(
                                     'block px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200',
                                     isActive(item.href)
-                                      ? 'bg-brand-600/40 text-brand-950'
-                                      : 'text-brand-900/70 hover:bg-brand-600/20 hover:text-brand-950'
+                                      ? 'bg-brand-600/40 text-mobile-text'
+                                      : 'text-brand-900/70 hover:bg-brand-600/20 hover:text-mobile-text'
                                   )}
                                 >
                                   {item.label}
@@ -346,8 +404,8 @@ export default function Sidebar() {
                   className={cn(
                     'flex items-center gap-3 px-3 py-3 rounded-xl transition-all duration-200',
                     active
-                      ? 'bg-brand-600/40 text-brand-950'
-                      : 'text-brand-950/80 hover:bg-brand-600/20'
+                      ? 'bg-brand-600/40 text-mobile-text'
+                      : 'text-mobile-text hover:bg-brand-600/20'
                   )}
                 >
                   <Icon className="w-5 h-5 shrink-0" />
@@ -381,7 +439,7 @@ export default function Sidebar() {
                 <button
                   type="button"
                   onClick={() => window.dispatchEvent(new CustomEvent('open-login-modal', { detail: { tab: 'register' } }))}
-                  className="flex items-center justify-center w-full bg-brand-500/20 text-brand-950 px-4 py-2.5 rounded-xl font-semibold text-sm hover:bg-brand-500/30 transition-colors border border-brand-700/30 font-display"
+                  className="flex items-center justify-center w-full bg-brand-500/20 text-mobile-text px-4 py-2.5 rounded-xl font-semibold text-sm hover:bg-brand-500/30 transition-colors border border-brand-700/30 font-display"
                 >
                   Kayıt Ol
                 </button>
@@ -394,13 +452,13 @@ export default function Sidebar() {
       {/* ═══════════════════════════════════════════
           DESKTOP: Left Branding Sidebar
          ═══════════════════════════════════════════ */}
-      <aside className="hidden lg:flex fixed top-0 left-0 bottom-0 w-16 z-40 flex-col items-center justify-between py-4 bg-brand-500 shadow-lg">
+      <aside className={cn('hidden lg:flex fixed top-0 left-0 bottom-0 w-16 z-40 flex-col items-center justify-between py-4 bg-brand-500', pathname !== '/' && 'shadow-lg')}>
         <div className="flex flex-col items-center gap-2" />
 
         <div className="flex flex-col items-center justify-center mb-[min(8rem,9vh)] gap-[min(4rem,6vh)]">
           <Link href={home} prefetch={false} className="flex flex-col items-center ml-2">
             <span
-              className="text-[#454545] text-[min(1.875rem,3.5vh)] leading-none whitespace-nowrap text-center font-accent"
+              className="text-mobile-text text-[min(1.875rem,3.5vh)] leading-none whitespace-nowrap text-center font-accent"
               style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
             >
               &ldquo;her araç kıymetlidir&rdquo;
@@ -408,7 +466,7 @@ export default function Sidebar() {
           </Link>
           <Link href={home} prefetch={false} className="flex flex-col items-center">
             <span
-              className="font-extrabold text-[min(3.75rem,6.8vh)] leading-none whitespace-nowrap tracking-tight text-[#454545] text-center"
+              className="font-extrabold text-[min(3.75rem,6.8vh)] leading-none whitespace-nowrap tracking-tight text-mobile-text text-center"
               style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
             >
               tamirhanem
@@ -420,7 +478,8 @@ export default function Sidebar() {
       {/* ═══════════════════════════════════════════
           DESKTOP: Bottom Navigation Bar (Hizmetler)
          ═══════════════════════════════════════════ */}
-       {!/^\/(oto-yikama|servis-ara|randevu|profilim|isletmem|firsatlar|ai\/sohbet)(\/|$)/.test(pathname)&&<nav className="hidden lg:flex fixed bottom-0 left-16 right-0 h-14 bg-brand-500 z-40 items-center justify-between px-2 shadow-[0_-2px_10px_rgba(0,0,0,0.1)]" style={{ overflowX: 'clip', overflowY: 'visible' }}>
+      {pathname === '/' ? <HomeBottomNav links={links} onNavigate={handleNavClick} /> :
+       !/^\/(oto-yikama|servis-ara|randevu|profilim|isletmem|firsatlar|ai\/sohbet)(\/|$)/.test(pathname)&&<nav className="hidden lg:flex fixed bottom-0 left-16 right-0 h-14 bg-brand-500 z-40 items-center justify-between px-2 shadow-[0_-2px_10px_rgba(0,0,0,0.1)]" style={{ overflowX: 'clip', overflowY: 'visible' }}>
         <div className="flex items-center gap-0.5 flex-1 min-w-0">
           {links.map((link) => {
             const Icon = link.icon
@@ -435,8 +494,8 @@ export default function Sidebar() {
                 className={cn(
                   'flex items-center gap-1.5 px-2 py-2 rounded-lg transition-all text-sm font-semibold font-display',
                   active
-                    ? 'bg-brand-600/40 text-brand-950'
-                    : 'text-brand-950/80 hover:bg-brand-600/20'
+                    ? 'bg-brand-600/40 text-mobile-text'
+                    : 'text-mobile-text hover:bg-brand-600/20'
                 )}
               >
                 <Icon className="w-4 h-4 shrink-0" />
@@ -465,8 +524,8 @@ export default function Sidebar() {
                   className={cn(
                     'flex items-center gap-1.5 px-2 py-2 rounded-lg transition-all text-sm font-semibold font-display',
                     isOpen
-                      ? 'bg-brand-600/40 text-brand-950'
-                      : 'text-brand-950/80 hover:bg-brand-600/20'
+                      ? 'bg-brand-600/40 text-mobile-text'
+                      : 'text-mobile-text hover:bg-brand-600/20'
                   )}
                 >
                   <Icon className="w-4 h-4 shrink-0" />
@@ -549,7 +608,7 @@ export default function Sidebar() {
           <Link
             href={SUPPORT.wrongPark}
             prefetch={false}
-            className="flex items-center justify-center gap-1.5 px-2 py-2 bg-transparent border-2 border-brand-950/60 hover:border-brand-950 hover:bg-brand-950/10 rounded-lg transition-all text-brand-950 font-semibold text-xs font-display shrink-0 whitespace-nowrap"
+            className="flex items-center justify-center gap-1.5 px-2 py-2 bg-transparent border-2 border-brand-950/60 hover:border-brand-950 hover:bg-brand-950/10 rounded-lg transition-all text-mobile-text font-semibold text-xs font-display shrink-0 whitespace-nowrap"
             title="Hatalı Park Bildirimi"
           >
             <Bell className="w-4 h-4 shrink-0" />
@@ -560,7 +619,7 @@ export default function Sidebar() {
           <Link
             href={SUPPORT.report}
             prefetch={false}
-            className="flex items-center justify-center gap-1.5 px-2 py-2 bg-transparent border-2 border-brand-950/60 hover:border-brand-950 hover:bg-brand-950/10 rounded-lg transition-all text-brand-950 font-semibold text-xs font-display shrink-0 whitespace-nowrap"
+            className="flex items-center justify-center gap-1.5 px-2 py-2 bg-transparent border-2 border-brand-950/60 hover:border-brand-950 hover:bg-brand-950/10 rounded-lg transition-all text-mobile-text font-semibold text-xs font-display shrink-0 whitespace-nowrap"
             title="Hata Bildir"
           >
             <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">

@@ -56,10 +56,10 @@ const config: Config = {
         accent: ['var(--font-jakarta)', 'Inter', 'sans-serif'],
       },
       boxShadow: {
-        'glow-sm': '0 0 15px rgba(251, 201, 29, 0.15)',
-        'glow': '0 0 30px rgba(251, 201, 29, 0.2)',
-        'glow-lg': '0 0 60px rgba(251, 201, 29, 0.25)',
-        'glow-xl': '0 0 100px rgba(251, 201, 29, 0.3)',
+        'glow-sm': '0 0 15px rgba(251, 195, 0, 0.15)',
+        'glow': '0 0 30px rgba(251, 195, 0, 0.2)',
+        'glow-lg': '0 0 60px rgba(251, 195, 0, 0.25)',
+        'glow-xl': '0 0 100px rgba(251, 195, 0, 0.3)',
         'card': '0 4px 24px rgba(0, 0, 0, 0.3)',
         'card-hover': '0 12px 40px rgba(0, 0, 0, 0.5)',
         'glass': '0 8px 32px rgba(0, 0, 0, 0.2)',
@@ -69,10 +69,10 @@ const config: Config = {
       backgroundImage: {
         'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',
         'gradient-conic': 'conic-gradient(from 180deg at 50% 50%, var(--tw-gradient-stops))',
-        'gold-gradient': 'linear-gradient(135deg, #FBC91D 0%, #e6b519 50%, #c99a0e 100%)',
+        'gold-gradient': 'linear-gradient(135deg, #FBC300 0%, #e6b519 50%, #c99a0e 100%)',
         'dark-gradient': 'linear-gradient(180deg, #0a0a12 0%, #14172a 50%, #0e1020 100%)',
-        'hero-gradient': 'radial-gradient(ellipse 80% 60% at 50% -10%, rgba(251,201,29,0.08) 0%, transparent 60%)',
-        'mesh-gradient': 'radial-gradient(at 20% 80%, rgba(251,201,29,0.06) 0%, transparent 50%), radial-gradient(at 80% 20%, rgba(59,130,246,0.04) 0%, transparent 50%)',
+        'hero-gradient': 'radial-gradient(ellipse 80% 60% at 50% -10%, rgba(251,195,0,0.08) 0%, transparent 60%)',
+        'mesh-gradient': 'radial-gradient(at 20% 80%, rgba(251,195,0,0.06) 0%, transparent 50%), radial-gradient(at 80% 20%, rgba(59,130,246,0.04) 0%, transparent 50%)',
       },
       animation: {
         'fade-up': 'fadeUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards',
@@ -119,8 +119,8 @@ const config: Config = {
           '50%': { transform: 'translateY(-15px)' },
         },
         pulseGlow: {
-          '0%, 100%': { boxShadow: '0 0 20px rgba(251, 201, 29, 0.15)' },
-          '50%': { boxShadow: '0 0 40px rgba(251, 201, 29, 0.3)' },
+          '0%, 100%': { boxShadow: '0 0 20px rgba(251, 195, 0, 0.15)' },
+          '50%': { boxShadow: '0 0 40px rgba(251, 195, 0, 0.3)' },
         },
         shimmer: {
           '0%': { backgroundPosition: '-200% 0' },

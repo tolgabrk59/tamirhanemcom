@@ -1,8 +1,11 @@
 'use client'
 
 import { useState, useRef, useEffect, useCallback } from 'react'
+import Image from 'next/image'
+import Link from 'next/link'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Search, MapPin, Droplets, Factory, ShieldCheck, CarFront, Recycle, Clock, Wrench, Tag, Loader2 } from '@/components/icons'
+import { MciCarWash, MciEngineOutline, MciEvStation } from '@/components/icons/mobil'
+import { ArrowRight, BookOpen, LocateFixed, Search, MapPin, Droplets, Factory, ShieldCheck, CarFront, Recycle, Clock, Wrench, Tag, Loader2 } from '@/components/icons'
 import { cn } from '@/lib/utils'
 import { useRouter } from 'next/navigation'
 import { token, useAccount } from '@/lib/mobil'
@@ -10,8 +13,6 @@ import { trSade } from '@/lib/discovery'
 import { categoryLinkType, categoryMatchesEnabled } from '@/lib/serviceCategory'
 import { serviceDestination, serviceModes, type ServiceMode } from '@/lib/serviceMode'
 import { outageModes, useServiceMode } from '@/components/ServiceMode'
-import Badge from '@/components/ui/Badge'
-import Button from '@/components/ui/Button'
 import { cityList, getDistrictsByCity } from '@/data/turkey-locations'
 
 // The four service cards follow the remote service flags; the parts card has no service mode yet.
@@ -23,24 +24,11 @@ const quickCategories = [
   { label: '2. El Parça', icon: Recycle, mode: null },
 ]
 
-const staggerContainer = {
-  hidden: {},
-  visible: {
-    transition: {
-      staggerChildren: 0.12,
-      delayChildren: 0.3,
-    },
-  },
-}
-
-const fadeUpItem = {
-  hidden: { opacity: 0, y: 30 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] as const },
-  },
-}
+const guides = [
+  { href: '/arac', label: 'Araç Ansiklopedisi', icon: BookOpen },
+  { href: '/ariza-bul', label: 'Arıza Teşhis', icon: MciEngineOutline },
+  { href: '/sarj-istasyonlari', label: 'Şarj İstasyonları', icon: MciEvStation },
+]
 
 interface SuggestionService {
   id: number
@@ -111,8 +99,6 @@ function normalizeTurkish(str: string): string {
 }
 
 export default function Hero() {
-  const [hoveredCategory, setHoveredCategory] = useState<string | null>(null)
-  const [currentPhraseIndex, setCurrentPhraseIndex] = useState(0)
   const [searchQuery, setSearchQuery] = useState('')
   const [locationQuery, setLocationQuery] = useState('')
   const [locationSuggestions, setLocationSuggestions] = useState<{ label: string; type: 'city' | 'district'; city?: string }[]>([])
@@ -122,7 +108,7 @@ export default function Hero() {
   const [showSuggestions, setShowSuggestions] = useState(false)
   const [suggestionsLoading, setSuggestionsLoading] = useState(false)
   const [activeIndex, setActiveIndex] = useState(-1)
-  const [allCategories, setAllCategories] = useState<SuggestionCategory[]>([])
+  const [, setAllCategories] = useState<SuggestionCategory[]>([])
   // Read at request time (not at debounce time) so late-arriving categories are never stale here.
   const allCategoriesRef = useRef<SuggestionCategory[]>([])
   const queryRef = useRef('')
@@ -141,29 +127,11 @@ export default function Hero() {
   const [opening, setOpening] = useState(false)
   const [notice, setNotice] = useState('')
   const navigation = useRef<AbortController | null>(null)
-  const containerRef = useRef<HTMLDivElement>(null)
   const searchWrapperRef = useRef<HTMLDivElement>(null)
   const locationWrapperRef = useRef<HTMLDivElement>(null)
   const debounceRef = useRef<NodeJS.Timeout | null>(null)
-  const searchInputRef = useRef<HTMLInputElement>(null)
 
-
-  const rotatingPhrases = [
-    'Dijital Servisi',
-    'Ekonomik Çözümü',
-    'Güvenilir Ortağı',
-    'Akıllı Rehberi',
-    'Uzman Servisi',
-    'Pratik Çözümü',
-    'Tek Adresi',
-  ]
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentPhraseIndex((prev) => (prev + 1) % rotatingPhrases.length)
-    }, 7000)
-    return () => clearInterval(interval)
-  }, [rotatingPhrases.length])
+  const washOnly = enabled?.length === 1 && enabled[0] === 'car_wash'
 
   useEffect(() => () => navigation.current?.abort(), [])
   useEffect(() => () => {
@@ -477,437 +445,296 @@ export default function Hero() {
     router.push(href)
   }
 
+  function searchNearby() {
+    stopSuggestions()
+    const params = new URLSearchParams({ sirala: 'yakinlik' })
+    if (searchQuery.trim()) params.set('q', searchQuery.trim())
+    router.push(`/servis-ara?${params}`)
+  }
+
   return (
-    <section
-      ref={containerRef}
-      className="relative min-h-[100dvh] flex items-center justify-center overflow-hidden"
-    >
-      {/* Background layers - theme-aware */}
-      <div className="absolute inset-0 hero-bg" aria-hidden="true" />
-      <div className="absolute inset-0 hero-glow-overlay" aria-hidden="true" />
-      <div className="absolute inset-0 hero-mesh-overlay" aria-hidden="true" />
+    <section className="bg-white dark:bg-th-bg">
+      <div className="mx-auto max-w-[1680px] px-4 sm:px-8 lg:px-[4vw]">
+        <div className="flex min-h-[calc(100svh-7.5rem-env(safe-area-inset-bottom))] flex-col justify-center gap-3 pb-6 pt-5 sm:gap-8 sm:py-10 lg:min-h-[calc(100svh-8rem)] lg:gap-5 lg:pb-[5vh] lg:pt-6">
+          <div className="grid grid-cols-1 items-center gap-y-2 sm:gap-y-6 lg:grid-cols-2 lg:grid-rows-[1.5fr_1fr] lg:gap-x-4">
+            <div className="text-center lg:self-end lg:text-left">
+              <h1 className="font-display text-[clamp(2rem,10.5vw,3rem)] font-extrabold tracking-[-0.025em] text-th-fg [word-spacing:0.05em] sm:text-6xl lg:text-[clamp(3rem,5.85vw,6rem)]">
+                Aracınız için<br />
+                <span className="relative inline-block">
+                  doğru
+                  <svg viewBox="0 0 220 18" aria-hidden="true" className="absolute -bottom-[0.15em] left-0 w-full fill-brand-500">
+                    <path d="M2 14Q75 -5 178 3Q211 6 219 12Q160 7 83 13L15 18L23 13Z" />
+                  </svg>
+                </span> servis.
+              </h1>
+              <p className="mx-auto mt-5 max-w-[34ch] text-balance text-sm font-medium text-th-fg sm:text-lg lg:mx-0 lg:mt-8 lg:max-w-none lg:text-[clamp(1rem,1.28vw,1.3rem)]">
+                {washOnly ? 'Yakınınızdaki oto yıkamaları bulun, fiyatları karşılaştırın.' : 'Yakınınızdaki servisleri bulun, fiyatları karşılaştırın.'}
+              </p>
+            </div>
 
-      {/* Category hover ambient atmosphere overlay */}
-      <AnimatePresence>
-        {hoveredCategory && (
-          <motion.div
-            key={hoveredCategory}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.6, ease: 'easeOut' }}
-            className="absolute inset-0 z-[1] pointer-events-none"
-            style={{
-              background: 'radial-gradient(ellipse 150% 150% at 50% 50%, rgba(251,201,29,0.15) 0%, rgba(251,201,29,0.08) 40%, rgba(251,201,29,0.03) 70%, transparent 100%)',
-            }}
-            aria-hidden="true"
-          />
-        )}
-      </AnimatePresence>
+            <Image
+              src="/hero-oto-yikama.webp"
+              alt=""
+              width={1448}
+              height={1086}
+              priority
+              unoptimized
+              className="mx-auto w-full max-w-[clamp(10rem,calc(100svh-38rem),76vw)] select-none sm:max-w-[min(60vw,40svh)] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:max-w-full lg:self-center"
+            />
 
-      {/* Decorative glow dots — desktop only for performance */}
-      <div className="hidden lg:block glow-dot w-[500px] h-[500px] -top-40 -left-40 opacity-40" aria-hidden="true" />
-      <div className="hidden lg:block glow-dot w-[400px] h-[400px] top-1/3 -right-32 opacity-25" aria-hidden="true" />
-      <div className="hidden lg:block glow-dot w-[300px] h-[300px] bottom-20 left-1/4 opacity-20" aria-hidden="true" />
+            <div className="min-w-0 lg:self-start">
+              <form onSubmit={handleSearch} role="search" aria-label="Servis ara">
+                <div ref={searchWrapperRef} className="relative z-20">
+                  <div className="flex flex-col rounded-3xl border border-th-border/15 bg-white p-2 shadow-[0_6px_25px_rgba(30,40,60,0.09)] dark:bg-th-bg-alt sm:flex-row sm:items-center sm:rounded-full">
+                    <div className="flex min-w-0 flex-1 items-center gap-2 rounded-xl px-3 focus-within:ring-2 focus-within:ring-brand-500 sm:rounded-full">
+                      {suggestionsLoading ? (
+                        <Loader2 className="w-5 h-5 text-brand-500 shrink-0 animate-spin" />
+                      ) : (
+                        washOnly ? <MciCarWash size={22} className="shrink-0 text-th-fg" aria-hidden /> : <Search className="size-5 shrink-0 text-th-fg-sub" aria-hidden />
+                      )}
+                      <input
+                        id="home-service-search" name="serviceSearch"
+                        type="text"
+                        aria-label="Servis veya hizmet"
+                        placeholder={washOnly ? 'Oto Yıkama' : 'Servis veya hizmet'}
+                        value={searchQuery}
+                        onChange={(e) => handleInputChange(e.target.value)}
+                        onFocus={() => {
+                          setShowLocationSuggestions(false)
+                          if (totalSuggestions > 0) setShowSuggestions(true)
+                        }}
+                        onKeyDown={handleKeyDown}
+                        autoComplete="off"
+                        className="w-full min-w-0 bg-transparent py-3 text-base font-medium text-th-fg outline-none placeholder:text-th-fg-sub sm:text-sm xl:text-base"
+                      />
+                    </div>
+                    <div ref={locationWrapperRef} className="flex min-w-0 flex-1 items-center gap-2 border-t border-th-border/15 px-3 focus-within:rounded-xl focus-within:ring-2 focus-within:ring-brand-500 sm:border-l sm:border-t-0 sm:focus-within:rounded-full">
+                      <MapPin className="w-5 h-5 text-th-fg-sub shrink-0" />
+                      <input
+                        id="home-location-search" name="locationSearch"
+                        type="text"
+                        aria-label="Şehir veya ilçe"
+                        placeholder="Şehir veya ilçe"
+                        value={locationQuery}
+                        onChange={(e) => handleLocationChange(e.target.value)}
+                        onFocus={() => {
+                          setShowSuggestions(false)
+                          if (locationSuggestions.length > 0) setShowLocationSuggestions(true)
+                        }}
+                        onKeyDown={handleLocationKeyDown}
+                        autoComplete="off"
+                        className="w-full min-w-0 bg-transparent py-3 text-base font-medium text-th-fg outline-none placeholder:text-th-fg-sub sm:text-sm xl:text-base"
+                      />
+                    </div>
+                    <button type="submit" className="mt-1 flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-brand-500 px-5 font-bold text-mobile-text transition-colors hover:bg-brand-400 focus-visible:outline-offset-4 sm:mt-0 sm:text-sm xl:px-8 xl:text-base">
+                      <Search className="size-4 sm:hidden" aria-hidden />
+                      Servis Ara
+                    </button>
+                  </div>
 
-      {/* Floating decorative shapes — desktop only */}
-      <motion.div
-        className="hidden lg:block absolute top-[15%] right-[12%] w-20 h-20 rounded-full border border-brand-500/10"
-        animate={{ y: [-10, 15, -10], rotate: [0, 90, 0] }}
-        transition={{ duration: 10, repeat: Infinity, ease: 'easeInOut' }}
-        aria-hidden="true"
-      />
-      <motion.div
-        className="hidden lg:block absolute bottom-[25%] left-[8%] w-14 h-14 rounded-lg border border-brand-500/10 rotate-45"
-        animate={{ y: [10, -15, 10], rotate: [45, 135, 45] }}
-        transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
-        aria-hidden="true"
-      />
+                  {/* Autocomplete Dropdown */}
+                  <AnimatePresence>
+                    {showSuggestions && totalSuggestions > 0 && (
+                      <motion.div
+                        initial={{ opacity: 0, y: -8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -8 }}
+                        transition={{ duration: 0.2, ease: 'easeOut' }}
+                        className="absolute left-0 right-0 top-full mt-2 z-50 max-h-[40svh] overflow-y-auto rounded-2xl bg-white dark:bg-th-bg-alt border border-th-border/[0.1] shadow-xl"
+                      >
+                        {/* Servisler */}
+                        {suggestions.services.length > 0 && (
+                          <div>
+                            <div className="px-4 pt-3 pb-1.5">
+                              <span className="text-[10px] font-semibold uppercase tracking-wider text-th-fg-muted">
+                                Servisler
+                              </span>
+                            </div>
+                            {suggestions.services.map((srv, idx) => (
+                              <button
+                                key={srv.id}
+                                type="button"
+                                onMouseDown={(e) => e.preventDefault()}
+                                onClick={() => handleSelectService(srv)}
+                                onMouseEnter={() => setActiveIndex(idx)}
+                                className={cn(
+                                  'w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors duration-100',
+                                  activeIndex === idx
+                                    ? 'bg-brand-500/15 text-th-fg'
+                                    : 'text-th-fg hover:bg-th-overlay/[0.06]'
+                                )}
+                              >
+                                <Wrench className="w-4 h-4 text-th-fg-sub shrink-0" />
+                                <div className="min-w-0 flex-1">
+                                  <p className="text-sm font-medium truncate">{srv.name}</p>
+                                  <p className="text-[11px] text-th-fg-muted truncate">{srv.location}</p>
+                                </div>
+                              </button>
+                            ))}
+                          </div>
+                        )}
 
-      {/* Content — no scroll parallax for better mobile perf */}
-      <div
-        className="relative z-10 section-container w-full pt-8 pb-28 lg:pb-36"
-      >
-        <motion.div
-          className="flex flex-col items-center text-center"
-          variants={staggerContainer}
-          initial="hidden"
-          animate="visible"
-        >
-          {/* Badge */}
-          <motion.div variants={fadeUpItem}>
-            <Badge variant="gold" className="mb-6">
-              <span className="w-1.5 h-1.5 rounded-full bg-brand-500 animate-pulse" />
-              Türkiye&apos;nin Yeni Nesil Servis Platformu
-            </Badge>
-          </motion.div>
+                        {/* Ayırıcı */}
+                        {suggestions.services.length > 0 && suggestions.categories.length > 0 && (
+                          <div className="mx-4 border-t border-th-border/[0.06]" />
+                        )}
 
-          {/* Headline */}
-          <motion.h1
-            variants={fadeUpItem}
-            className="font-display text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-extrabold leading-[1.1] tracking-tight mb-6"
-          >
-            <span>Aracınızın</span>
-            <br />
-            <span className="text-gold inline-flex items-baseline font-accent">
-              <AnimatePresence mode="wait">
-                <motion.span
-                  key={currentPhraseIndex}
-                  initial="hidden"
-                  animate="visible"
-                  exit="exit"
-                  variants={{
-                    hidden: {},
-                    visible: {
-                      transition: { staggerChildren: 0.045, delayChildren: 0.1 },
-                    },
-                    exit: {
-                      opacity: 0,
-                      transition: { duration: 0.25 },
-                    },
-                  }}
-                  className="inline-flex"
-                >
-                  {rotatingPhrases[currentPhraseIndex].split('').map((char, i) => (
-                    <motion.span
-                      key={`${currentPhraseIndex}-${i}`}
-                      variants={{
-                        hidden: { opacity: 0, y: 8, scaleY: 0.6 },
-                        visible: {
-                          opacity: 1,
-                          y: 0,
-                          scaleY: 1,
-                          transition: { duration: 0.15, ease: 'easeOut' },
-                        },
-                      }}
-                      className={char === ' ' ? 'inline-block w-[0.25em]' : 'inline-block'}
-                    >
-                      {char === ' ' ? '\u00A0' : char}
-                    </motion.span>
-                  ))}
-                  <motion.span
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: [0, 1, 0] }}
-                    transition={{
-                      delay: rotatingPhrases[currentPhraseIndex].length * 0.045 + 0.2,
-                      duration: 0.8,
-                      repeat: Infinity,
-                      ease: 'easeInOut',
-                    }}
-                    className="inline-block w-[3px] h-[0.75em] bg-brand-500 ml-1 self-center rounded-full"
-                  />
-                </motion.span>
-              </AnimatePresence>
-            </span>
-          </motion.h1>
+                        {/* Kategoriler */}
+                        {suggestions.categories.length > 0 && (
+                          <div>
+                            <div className="px-4 pt-3 pb-1.5">
+                              <span className="text-[10px] font-semibold uppercase tracking-wider text-th-fg-muted">
+                                Kategoriler
+                              </span>
+                            </div>
+                            {suggestions.categories.map((cat, idx) => {
+                              const globalIdx = suggestions.services.length + idx
+                              return (
+                                <button
+                                  key={cat.slug}
+                                  type="button"
+                                  onMouseDown={(e) => e.preventDefault()}
+                                  onClick={() => handleSelectCategory(cat)}
+                                  onMouseEnter={() => setActiveIndex(globalIdx)}
+                                  className={cn(
+                                    'w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors duration-100',
+                                    activeIndex === globalIdx
+                                      ? 'bg-brand-500/15 text-th-fg'
+                                      : 'text-th-fg hover:bg-th-overlay/[0.06]'
+                                  )}
+                                >
+                                  <Tag className="w-4 h-4 text-th-fg icon-accent shrink-0" />
+                                  <p className="text-sm font-medium truncate">{cat.name}</p>
+                                </button>
+                              )
+                            })}
+                          </div>
+                        )}
 
-          {/* Subtitle */}
-          <motion.p
-            variants={fadeUpItem}
-            className="text-th-fg text-lg md:text-xl max-w-2xl mb-10 text-balance"
-          >
-            Servis bul, fiyat karşılaştır, arıza tespit et, bakım takibi yap.
-            Tüm araç ihtiyaçlarınız için <strong className="font-bold text-brand-500">TamirHanem.</strong>
-          </motion.p>
-
-          {/* Search Bar */}
-          <motion.form
-            variants={fadeUpItem}
-            onSubmit={handleSearch}
-            className="w-full max-w-2xl mb-8"
-          >
-            <div ref={searchWrapperRef} className="relative">
-              <div className="glass-card flex flex-col sm:flex-row items-stretch sm:items-center p-2 gap-2">
-                <div className="flex-1 flex items-center gap-3 px-4">
-                  {suggestionsLoading ? (
-                    <Loader2 className="w-5 h-5 text-brand-500 shrink-0 animate-spin" />
-                  ) : (
-                    <Search className="w-5 h-5 text-th-fg-sub shrink-0" />
-                  )}
-                  <input
-                    id="home-service-search" name="serviceSearch"
-                    ref={searchInputRef}
-                    type="text"
-                    placeholder="Servis ara... (örn: motor bakım, fren, klima)"
-                    value={searchQuery}
-                    onChange={(e) => handleInputChange(e.target.value)}
-                    onFocus={() => {
-                      if (totalSuggestions > 0) setShowSuggestions(true)
-                    }}
-                    onKeyDown={handleKeyDown}
-                    autoComplete="off"
-                    className="w-full bg-transparent border-none outline-none text-th-fg placeholder:text-th-fg-muted py-3 text-base"
-                  />
-                </div>
-                <div ref={locationWrapperRef} className="flex items-center gap-3 px-4 sm:border-l sm:border-th-border/[0.06]">
-                  <MapPin className="w-5 h-5 text-th-fg-sub shrink-0" />
-                  <input
-                    id="home-location-search" name="locationSearch"
-                    type="text"
-                    placeholder="Şehir veya ilçe"
-                    value={locationQuery}
-                    onChange={(e) => handleLocationChange(e.target.value)}
-                    onFocus={() => {
-                      if (locationSuggestions.length > 0) setShowLocationSuggestions(true)
-                    }}
-                    onKeyDown={handleLocationKeyDown}
-                    autoComplete="off"
-                    className="w-full bg-transparent border-none outline-none text-th-fg placeholder:text-th-fg-muted py-3 text-base sm:max-w-[160px]"
-                  />
-                </div>
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="md"
-                  icon={<Search className="w-4 h-4" />}
-                  className="shrink-0 sm:w-auto w-full"
-                >
-                  <span className="hidden sm:inline">Servis Ara</span>
-                  <span className="sm:hidden">Ara</span>
-                </Button>
-              </div>
-
-              {/* Autocomplete Dropdown */}
-              <AnimatePresence>
-                {showSuggestions && totalSuggestions > 0 && (
-                  <motion.div
-                    initial={{ opacity: 0, y: -8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -8 }}
-                    transition={{ duration: 0.2, ease: 'easeOut' }}
-                    className="absolute left-0 right-0 top-full mt-2 z-50 glass-card overflow-hidden border border-th-border/[0.1] shadow-xl"
-                  >
-                    {/* Servisler */}
-                    {suggestions.services.length > 0 && (
-                      <div>
-                        <div className="px-4 pt-3 pb-1.5">
-                          <span className="text-[10px] font-semibold uppercase tracking-wider text-th-fg-muted">
-                            Servisler
-                          </span>
+                        {/* Alt bilgi */}
+                        <div className="px-4 py-2 border-t border-th-border/[0.06]">
+                          <p className="text-[10px] text-th-fg-muted">
+                            <kbd className="px-1 py-0.5 rounded bg-th-overlay/[0.08] text-[9px] font-mono">↑↓</kbd>
+                            {' '}gezin{' '}
+                            <kbd className="px-1 py-0.5 rounded bg-th-overlay/[0.08] text-[9px] font-mono">Enter</kbd>
+                            {' '}seç{' '}
+                            <kbd className="px-1 py-0.5 rounded bg-th-overlay/[0.08] text-[9px] font-mono">Esc</kbd>
+                            {' '}kapat
+                          </p>
                         </div>
-                        {suggestions.services.map((srv, idx) => (
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+
+                  {/* Konum Autocomplete Dropdown */}
+                  <AnimatePresence>
+                    {showLocationSuggestions && locationSuggestions.length > 0 && (
+                      <motion.div
+                        initial={{ opacity: 0, y: -8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -8 }}
+                        transition={{ duration: 0.2, ease: 'easeOut' }}
+                        className="absolute right-0 top-full mt-2 z-50 w-full max-h-[40svh] overflow-y-auto bg-white dark:bg-th-bg-alt rounded-xl sm:w-[280px] border border-th-border/[0.1] shadow-xl"
+                      >
+                        {locationSuggestions.map((item, idx) => (
                           <button
-                            key={srv.id}
+                            key={`${item.label}-${idx}`}
                             type="button"
                             onMouseDown={(e) => e.preventDefault()}
-                            onClick={() => handleSelectService(srv)}
-                            onMouseEnter={() => setActiveIndex(idx)}
+                            onClick={() => handleSelectLocation(item)}
+                            onMouseEnter={() => setActiveLocationIndex(idx)}
                             className={cn(
                               'w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors duration-100',
-                              activeIndex === idx
-                                ? 'bg-brand-500/[0.1] text-brand-400'
+                              activeLocationIndex === idx
+                                ? 'bg-brand-500/15 text-th-fg'
                                 : 'text-th-fg hover:bg-th-overlay/[0.06]'
                             )}
                           >
-                            <Wrench className="w-4 h-4 text-th-fg-sub shrink-0" />
+                            <MapPin className={cn('w-4 h-4 shrink-0', item.type === 'city' ? 'text-th-fg icon-accent' : 'text-th-fg-sub')} />
                             <div className="min-w-0 flex-1">
-                              <p className="text-sm font-medium truncate">{srv.name}</p>
-                              <p className="text-[11px] text-th-fg-muted truncate">{srv.location}</p>
+                              <p className="text-sm font-medium truncate">{item.label}</p>
+                              <p className="text-[10px] text-th-fg-muted">{item.type === 'city' ? 'İl' : 'İlçe'}</p>
                             </div>
                           </button>
                         ))}
-                      </div>
+                      </motion.div>
                     )}
-
-                    {/* Ayırıcı */}
-                    {suggestions.services.length > 0 && suggestions.categories.length > 0 && (
-                      <div className="mx-4 border-t border-th-border/[0.06]" />
-                    )}
-
-                    {/* Kategoriler */}
-                    {suggestions.categories.length > 0 && (
-                      <div>
-                        <div className="px-4 pt-3 pb-1.5">
-                          <span className="text-[10px] font-semibold uppercase tracking-wider text-th-fg-muted">
-                            Kategoriler
-                          </span>
-                        </div>
-                        {suggestions.categories.map((cat, idx) => {
-                          const globalIdx = suggestions.services.length + idx
-                          return (
-                            <button
-                              key={cat.slug}
-                              type="button"
-                              onMouseDown={(e) => e.preventDefault()}
-                              onClick={() => handleSelectCategory(cat)}
-                              onMouseEnter={() => setActiveIndex(globalIdx)}
-                              className={cn(
-                                'w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors duration-100',
-                                activeIndex === globalIdx
-                                  ? 'bg-brand-500/[0.1] text-brand-400'
-                                  : 'text-th-fg hover:bg-th-overlay/[0.06]'
-                              )}
-                            >
-                              <Tag className="w-4 h-4 text-th-fg icon-accent shrink-0" />
-                              <p className="text-sm font-medium truncate">{cat.name}</p>
-                            </button>
-                          )
-                        })}
-                      </div>
-                    )}
-
-                    {/* Alt bilgi */}
-                    <div className="px-4 py-2 border-t border-th-border/[0.06]">
-                      <p className="text-[10px] text-th-fg-muted">
-                        <kbd className="px-1 py-0.5 rounded bg-th-overlay/[0.08] text-[9px] font-mono">↑↓</kbd>
-                        {' '}gezin{' '}
-                        <kbd className="px-1 py-0.5 rounded bg-th-overlay/[0.08] text-[9px] font-mono">Enter</kbd>
-                        {' '}seç{' '}
-                        <kbd className="px-1 py-0.5 rounded bg-th-overlay/[0.08] text-[9px] font-mono">Esc</kbd>
-                        {' '}kapat
-                      </p>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-
-              {/* Konum Autocomplete Dropdown */}
-              <AnimatePresence>
-                {showLocationSuggestions && locationSuggestions.length > 0 && (
-                  <motion.div
-                    initial={{ opacity: 0, y: -8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -8 }}
-                    transition={{ duration: 0.2, ease: 'easeOut' }}
-                    className="absolute right-0 top-full mt-2 z-50 w-[280px] bg-th-bg/95 backdrop-blur-xl rounded-xl overflow-hidden border border-th-border/[0.1] shadow-xl"
-                  >
-                    {locationSuggestions.map((item, idx) => (
-                      <button
-                        key={`${item.label}-${idx}`}
-                        type="button"
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={() => handleSelectLocation(item)}
-                        onMouseEnter={() => setActiveLocationIndex(idx)}
-                        className={cn(
-                          'w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors duration-100',
-                          activeLocationIndex === idx
-                            ? 'bg-brand-500/[0.1] text-brand-400'
-                            : 'text-th-fg hover:bg-th-overlay/[0.06]'
-                        )}
-                      >
-                        <MapPin className={cn('w-4 h-4 shrink-0', item.type === 'city' ? 'text-th-fg icon-accent' : 'text-th-fg-sub')} />
-                        <div className="min-w-0 flex-1">
-                          <p className="text-sm font-medium truncate">{item.label}</p>
-                          <p className="text-[10px] text-th-fg-muted">{item.type === 'city' ? 'İl' : 'İlçe'}</p>
-                        </div>
-                      </button>
-                    ))}
-                  </motion.div>
-                )}
-              </AnimatePresence>
+                  </AnimatePresence>
+                </div>
+              </form>
+              <button type="button" onClick={searchNearby} className="mx-auto mt-1 flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-th-fg hover:underline focus-visible:outline-offset-2 lg:mx-0 lg:mt-2 lg:text-base">
+                <LocateFixed className="size-5" aria-hidden />
+                Konumumu kullan
+              </button>
             </div>
-          </motion.form>
+          </div>
 
-          {/* Quick Category Pills */}
-          <motion.div
-            variants={fadeUpItem}
-            className="flex flex-wrap justify-center gap-2 mb-16"
-          >
-            {quickCategories.map((cat) => {
-              const Icon = cat.icon
-              const active = !!cat.mode && !!enabled?.includes(cat.mode)
-              const loading = !!cat.mode && !enabled
-              return (
-                <button
-                  key={cat.label}
-                  type="button"
-                  aria-disabled={!active}
-                  disabled={!active || opening}
-                  onClick={() => cat.mode && handleCategoryClick(cat.mode)}
-                  onMouseEnter={() => active && setHoveredCategory(cat.label)}
-                  onMouseLeave={() => setHoveredCategory(null)}
-                  className={cn(
-                    'inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm transition-all duration-300',
-                    active
-                      ? [
-                          'bg-brand-500/[0.1] border border-brand-500/30 text-brand-400',
-                          'hover:border-brand-500/50 hover:bg-brand-500/[0.15] hover:text-brand-300',
-                          'shadow-[0_0_12px_rgba(251,201,29,0.1)] cursor-pointer',
-                          opening && 'opacity-70',
-                        ]
-                      : [
-                          'bg-th-overlay/[0.04] border border-th-border/[0.08] text-th-fg',
-                          loading ? 'cursor-progress' : 'cursor-not-allowed',
-                        ]
-                  )}
-                  aria-busy={loading || (active && opening)}
-                  aria-label={cat.label + (loading ? ' · Kontrol ediliyor' : active ? ' · Aktif' : ' · Yakında')}
-                >
-                  <Icon className={cn('w-3.5 h-3.5', active ? 'text-th-fg icon-accent' : 'text-th-fg-sub')} />
-                  {cat.label}
-                  {loading ? (
-                    <Loader2 className="w-3 h-3 text-th-fg-sub animate-spin" aria-hidden="true" />
-                  ) : active ? (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-brand-950 bg-brand-500 px-1.5 py-0.5 rounded-full ml-0.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-brand-950/40 animate-pulse" />
-                      Aktif
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-medium text-amber-400/80 bg-amber-500/[0.1] border border-amber-500/20 px-1.5 py-0.5 rounded-full ml-0.5">
-                      <Clock className="w-2.5 h-2.5" />
-                      Yakında
-                    </span>
-                  )}
-                </button>
-              )
-            })}
-            {notice && (
-              <p role="alert" className="basis-full text-center text-sm text-amber-400">{notice}</p>
-            )}
-            <p role="status" className="sr-only">
-              {!enabled ? 'Hizmetler yükleniyor…' : opening ? 'Hizmet açılıyor…' : ''}
-            </p>
-          </motion.div>
+          <nav aria-label="Araç rehberi" className="grid grid-cols-3 gap-2 sm:gap-4 lg:gap-6">
+            {guides.map(({ href, label, icon: Icon }) => (
+              <Link key={href} href={href} className="group flex min-w-0 flex-col items-center justify-center gap-2 rounded-2xl border border-th-border/15 bg-th-bg/50 px-1 py-3 text-center text-xs font-bold text-th-fg transition-colors hover:border-brand-500 hover:bg-brand-500/5 focus-visible:outline-offset-4 sm:flex-row sm:justify-start sm:gap-3 sm:bg-transparent sm:px-4 sm:py-5 sm:text-left sm:text-sm lg:px-5 lg:text-base xl:gap-4 xl:px-6 xl:text-lg">
+                <Icon className="size-7 shrink-0 text-brand-500 sm:size-8 xl:size-10" aria-hidden />
+                <span className="text-balance max-sm:whitespace-pre-line">{label.replace(' ', '\n')}</span>
+                <ArrowRight className="ml-auto hidden size-5 shrink-0 motion-safe:transition-transform motion-safe:group-hover:translate-x-1 sm:block" aria-hidden />
+              </Link>
+            ))}
+          </nav>
+        </div>
 
-          {/* App Store Badges */}
-          <motion.div
-            variants={fadeUpItem}
-            className="flex flex-col items-center gap-3"
-          >
-            <p className="text-brand-500 text-xs font-semibold tracking-wider">YAKINDA</p>
-            <div className="flex flex-wrap items-center justify-center gap-3">
-              {/* App Store */}
-              <div className="store-badge">
-                <svg className="w-6 h-6 text-th-fg" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/>
-                </svg>
-                <div className="text-left">
-                  <p className="text-[10px] text-th-fg-sub leading-none">Download on the</p>
-                  <p className="text-sm font-semibold text-th-fg leading-tight">App Store</p>
-                </div>
-              </div>
-
-              {/* Google Play */}
-              <div className="store-badge">
-                <svg className="w-6 h-6 text-th-fg" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M3,20.5V3.5C3,2.91 3.34,2.39 3.84,2.15L13.69,12L3.84,21.85C3.34,21.6 3,21.09 3,20.5M16.81,15.12L6.05,21.34L14.54,12.85L16.81,15.12M20.16,10.81C20.5,11.08 20.75,11.5 20.75,12C20.75,12.5 20.53,12.9 20.18,13.18L17.89,14.5L15.39,12L17.89,9.5L20.16,10.81M6.05,2.66L16.81,8.88L14.54,11.15L6.05,2.66Z"/>
-                </svg>
-                <div className="text-left">
-                  <p className="text-[10px] text-th-fg-sub leading-none">GET IT ON</p>
-                  <p className="text-sm font-semibold text-th-fg leading-tight">Google Play</p>
-                </div>
-              </div>
-
-              {/* AppGallery */}
-              <div className="store-badge">
-                <svg className="w-6 h-6 text-th-fg" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
-                </svg>
-                <div className="text-left">
-                  <p className="text-[10px] text-th-fg-sub leading-none">EXPLORE IT ON</p>
-                  <p className="text-sm font-semibold text-th-fg leading-tight">AppGallery</p>
-                </div>
-              </div>
-            </div>
-          </motion.div>
-        </motion.div>
+        <div className="flex flex-wrap justify-center gap-2 py-6" aria-label="Hizmetler">
+          {quickCategories.map((cat) => {
+            const Icon = cat.icon
+            const active = !!cat.mode && !!enabled?.includes(cat.mode)
+            const loading = !!cat.mode && !enabled
+            return (
+              <button
+                key={cat.label}
+                type="button"
+                aria-disabled={!active}
+                disabled={!active || opening}
+                onClick={() => cat.mode && handleCategoryClick(cat.mode)}
+                className={cn(
+                  'inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm transition-all duration-300',
+                  active
+                    ? [
+                        'bg-brand-500/[0.1] border border-brand-500/30 text-brand-400',
+                        'hover:border-brand-500/50 hover:bg-brand-500/[0.15] hover:text-brand-300',
+                        'shadow-[0_0_12px_rgba(251,195,0,0.1)] cursor-pointer',
+                        opening && 'opacity-70',
+                      ]
+                    : [
+                        'bg-th-overlay/[0.04] border border-th-border/[0.08] text-th-fg',
+                        loading ? 'cursor-progress' : 'cursor-not-allowed',
+                      ]
+                )}
+                aria-busy={loading || (active && opening)}
+                aria-label={cat.label + (loading ? ' · Kontrol ediliyor' : active ? ' · Aktif' : ' · Yakında')}
+              >
+                <Icon className={cn('w-3.5 h-3.5', active ? 'text-th-fg icon-accent' : 'text-th-fg-sub')} />
+                {cat.label}
+                {loading ? (
+                  <Loader2 className="w-3 h-3 text-th-fg-sub animate-spin" aria-hidden="true" />
+                ) : active ? (
+                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-mobile-text bg-brand-500 px-1.5 py-0.5 rounded-full ml-0.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-brand-950/40 animate-pulse" />
+                    Aktif
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 text-[10px] font-medium text-amber-400/80 bg-amber-500/[0.1] border border-amber-500/20 px-1.5 py-0.5 rounded-full ml-0.5">
+                    <Clock className="w-2.5 h-2.5" />
+                    Yakında
+                  </span>
+                )}
+              </button>
+            )
+          })}
+          {notice && (
+            <p role="alert" className="basis-full text-center text-sm text-amber-400">{notice}</p>
+          )}
+          <p role="status" className="sr-only">
+            {!enabled ? 'Hizmetler yükleniyor…' : opening ? 'Hizmet açılıyor…' : ''}
+          </p>
+        </div>
       </div>
-
-      {/* Bottom gradient fade */}
-      <div
-        className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-[var(--surface)] to-transparent"
-        aria-hidden="true"
-      />
     </section>
   )
 }
