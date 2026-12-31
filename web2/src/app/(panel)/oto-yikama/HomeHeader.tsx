@@ -96,11 +96,12 @@ export function HomeIdentity({ accountId }: { accountId: number }) {
   )
 }
 
-/** The heart of the app's header. It opens the favourites window of the page (FavoritesTrigger in page.tsx, hidden below lg). */
+/** The heart of the app's header and the guide's phone target (data-tour favourite; from lg the row's FavoritesTrigger carries it).
+ * It opens the favourites window of the page (FavoritesTrigger in page.tsx, hidden below lg). */
 export function HomeFavoriteButton({ className }: { className: string }) {
   return (
-    <button type="button" className={className} aria-label="Favorilerim" aria-haspopup="dialog"
-      onClick={() => document.querySelector<HTMLButtonElement>('[data-tour="favourite"]')?.click()}>
+    <button type="button" data-tour="favourite" className={className} aria-label="Favorilerim" aria-haspopup="dialog"
+      onClick={() => document.querySelector<HTMLButtonElement>('[data-tour="favourite"][aria-expanded]')?.click()}>
       <MciHeartOutline size={22} aria-hidden />
     </button>
   )
