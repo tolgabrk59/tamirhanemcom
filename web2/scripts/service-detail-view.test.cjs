@@ -587,6 +587,11 @@ test('guest calendar: never hidden; a slot tap asks for login, the choice waits 
   const day = () => r.find(node => node.type === 'button' && /^\d{4}-\d{2}-\d{2}$/.test(node.props['aria-label']) && !node.props.disabled)
   const slot = () => r.find(node => node.type === 'button' && /^\d{2}:\d{2}$/.test(r.text(node)) && !node.props.disabled)
   assert.equal(slot().length, 0, 'a day is chosen first')
+  // At the end of a month only today is selectable: go to the next month first.
+  if (day().length < 2) {
+    r.find(node => node.type === 'button' && node.props['aria-label'] === 'Sonraki ay')[0].props.onClick()
+    await r.settle()
+  }
   day()[1].props.onClick()
   await r.settle()
   const chosen = day()[1].props['aria-label'], time = r.text(slot()[0])

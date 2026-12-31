@@ -582,7 +582,7 @@ test('damage POST stops before fault-records when the upload fails or returns to
 
 test('DamageReport form skips native validation and a duplicate leaves one alert with the submit locked', () => {
   const file = appPath('profilim/randevular/DamageReport.tsx')
-  const source = fs.readFileSync(file, 'utf8')
+  const source = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n')
   const code = ts.transpileModule(source, {
     compilerOptions: {
       module: ts.ModuleKind.CommonJS,
@@ -678,7 +678,7 @@ test('damageReportStatus mirrors the app: local pending at once, server row wins
 
 test('DamageReport card shows server status over a stale local note and the list passes the server fields', () => {
   const file = appPath('profilim/randevular/DamageReport.tsx')
-  const source = fs.readFileSync(file, 'utf8')
+  const source = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n')
   const code = ts.transpileModule(source, {
     compilerOptions: {
       module: ts.ModuleKind.CommonJS,
@@ -738,7 +738,7 @@ test('DamageReport card shows server status over a stale local note and the list
   assert.match(render({}, null), /Araçta Hasar Bildir/)
   assert.doesNotMatch(render({}, null), /Hasar bildirimi alındı/)
   // The list hands the three GET fields to the card.
-  const list = fs.readFileSync(appPath('profilim/randevular/AppointmentList.tsx'), 'utf8')
+  const list = fs.readFileSync(appPath('profilim/randevular/AppointmentList.tsx'), 'utf8').replace(/\r\n/g, '\n')
   assert.match(list, /damageReportedAt\?: string\|null; damageReportResponseDeadline\?: string\|null; damageReportStatus\?: string\|null/)
   assert.match(
     list,
@@ -903,8 +903,8 @@ test('damage GET refuses missing JWT and bad ids before Strapi, and never resolv
 })
 
 test('damage submission and status refresh are owned by one account+generation (A->B->A, logout, unmount)', () => {
-  const source = fs.readFileSync(appPath('profilim/randevular/DamageReport.tsx'), 'utf8')
-  const list = fs.readFileSync(appPath('profilim/randevular/AppointmentList.tsx'), 'utf8')
+  const source = fs.readFileSync(appPath('profilim/randevular/DamageReport.tsx'), 'utf8').replace(/\r\n/g, '\n')
+  const list = fs.readFileSync(appPath('profilim/randevular/AppointmentList.tsx'), 'utf8').replace(/\r\n/g, '\n')
   // DamageReport: generation bumped on scope change during render (before effects), on reset, on unmount and
   // on session events; the submit captures it with the token and re-checks after every await.
   assert.match(source, /const generation = useRef\(0\)\s*const scopeKey = userId \+ '\/' \+ appointment\.id\s*const scopeRef = useRef\(scopeKey\)\s*const userIdRef = useRef\(userId\)\s*userIdRef\.current = userId\s*if \(scopeRef\.current !== scopeKey\) \{\s*scopeRef\.current = scopeKey\s*generation\.current\+\+\s*\}/)

@@ -29,7 +29,7 @@ const GUEST_RETRY_MS = [3000, 5000, 10000, 20000, 30000]
 // guest-auth.js:82 expiresIn '7d', counted from the record's own time (the JWT is not decoded); a minute less because
 // the token was signed a moment before the record was made.
 const GUEST_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000 - 60_000
-const PANEL_SEGMENTS = new Set(['asistan', 'firsatlar', 'hizmet-sec', 'isletmem', 'oto-yikama', 'profilim', 'randevu', 'servis-ara'])
+const PANEL_SEGMENTS = new Set(['asistan', 'firsatlar', 'hizmet-sec', 'isletmem', 'oto-yikama', 'profilim', 'randevu', 'servis-ara', 'yol-yardim'])
 /** The first path segment is one of the folders of src/app/(panel) (scripts/guest-quota.test.cjs holds the list to them). */
 export function isPanelPath(pathname: string) {
   return PANEL_SEGMENTS.has(pathname.split(/[?#]/)[0].split('/')[1] || '')

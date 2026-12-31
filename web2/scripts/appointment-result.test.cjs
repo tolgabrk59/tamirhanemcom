@@ -75,7 +75,7 @@ test('the refund sentence of a cancellation follows mobile handleConfirmCancel',
 })
 
 const list = fs.readFileSync(appPath('profilim/randevular/AppointmentList.tsx'), 'utf8').replace(/\r\n/g, '\n')
-const alert = fs.readFileSync('src/components/shared/AppAlert.tsx', 'utf8')
+const alert = fs.readFileSync('src/components/shared/AppAlert.tsx', 'utf8').replace(/\r\n/g, '\n')
 
 test('the list opens the window instead of repeating the message in the status line', () => {
   // One place decides: a result goes to the window and clears the line, anything else stays in the line.

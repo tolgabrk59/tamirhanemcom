@@ -16,7 +16,7 @@ function load(file, map) {
 }
 const rules = load('src/lib/authRules.ts', {})
 const file = 'src/components/shared/SocialRegistration.tsx'
-const source = fs.readFileSync(file, 'utf8')
+const source = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n')
 // The consent names open the shared reader (P19); closed, it draws nothing. Real markup, real React for the static renders below.
 const legal = load('src/components/shared/LegalReader.tsx', {
   '@/components/icons': new Proxy({}, { get: () => () => null }),
@@ -88,7 +88,7 @@ test('SocialRegistration feeds only otpErrorText(j) into the local error state',
 const React = require('react')
 const stub = () => null
 const proxy = new Proxy({}, { get: () => stub })
-const modalSource = fs.readFileSync('src/components/shared/LoginModal.tsx', 'utf8')
+const modalSource = fs.readFileSync('src/components/shared/LoginModal.tsx', 'utf8').replace(/\r\n/g, '\n')
 // P19: the consent links and their reader are a stand-in here; the real reader runs in legal-reader.test.cjs and p19-auth-parity.test.cjs.
 const legalStub = { __esModule: true, default: 'legal-reader', LegalLink: 'legal-link' }
 const modal = load('src/components/shared/LoginModal.tsx', {
