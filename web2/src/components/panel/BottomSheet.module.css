@@ -1,0 +1,72 @@
+/*
+  Bottom sheet entrance and exit. Reference: open-ui 1316930259 (Plasma transaction detail sheet) and
+  1262776232 (Amie search sheet): the page behind stays where it is, the sheet rises about 300 ms and
+  settles without overshoot, the backdrop fades with it, and the first field takes the focus at once.
+*/
+
+.sheet {
+  --sheet-in: 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --sheet-out: 200ms cubic-bezier(0.4, 0, 1, 1);
+  /* Below md: a phone sheet at the bottom. From md the dialog is centred, so it fades and scales instead. */
+  --sheet-offscreen: translateY(100%);
+}
+
+@media (min-width: 768px) {
+  .sheet {
+    --sheet-offscreen: translateY(0) scale(0.96);
+  }
+}
+
+/* Entrance as a keyframe animation: it runs from the first frame the dialog is open, unlike a transition,
+   which needs a previous rendered value that a dialog shown in a layout effect does not have. */
+.sheet[open] {
+  animation: bottom-sheet-enter var(--sheet-in) both;
+}
+
+.sheet[open]::backdrop {
+  animation: bottom-sheet-backdrop-enter var(--sheet-in) both;
+}
+
+/* Leaving: the dialog is still open, so the leave keyframes replace the entrance ones; the component closes it on animationend. */
+.sheet.sheetLeaving {
+  animation: bottom-sheet-leave var(--sheet-out) forwards;
+}
+
+.sheet.sheetLeaving::backdrop {
+  animation: bottom-sheet-backdrop-leave var(--sheet-out) forwards;
+}
+
+@keyframes bottom-sheet-enter {
+  from {
+    transform: var(--sheet-offscreen);
+    opacity: 0;
+  }
+}
+
+@keyframes bottom-sheet-backdrop-enter {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes bottom-sheet-leave {
+  to {
+    transform: var(--sheet-offscreen);
+    opacity: 0;
+  }
+}
+
+@keyframes bottom-sheet-backdrop-leave {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet[open],
+  .sheet[open]::backdrop,
+  .sheet.sheetLeaving,
+  .sheet.sheetLeaving::backdrop {
+    animation: none;
+  }
+}

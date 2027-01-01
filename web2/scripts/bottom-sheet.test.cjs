@@ -7,11 +7,26 @@ const { srcFile } = require('./_paths.cjs')
 
 async function open(props = {}, { strict = false } = {}) {
   const body = { name: 'body' }, document = { body, activeElement: body }
+  const timers = []
+  const window = {
+    matchMedia: () => ({ matches: false }),
+    setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length }, clearTimeout() {},
+  }
   const element = name => ({ name, disabled: false, focus() { if (!this.disabled) document.activeElement = this } })
   const opener = element('opener'), field = element('field')
-  const page = createRenderer({ strict, globals: { document } })
+  const page = createRenderer({ strict, globals: { document, window }, stubs: { './BottomSheet.module.css': { default: { sheet: 'sheet', sheetLeaving: 'sheetLeaving' } } } })
   // The renderer has no DOM: the first ref of the component is its dialog.
-  const node = { open: false, shown: 0, showModal() { this.open = true; this.shown++; document.activeElement = { name: 'Kapat' } }, close() { this.open = false; document.activeElement = body; opener.focus() }, querySelector: () => props.children ? field : null }
+  // close() fires the dialog's own close event, as in a browser; the handler there calls onClose unless the sheet is busy.
+  const node = {
+    open: false, shown: 0,
+    showModal() { this.open = true; this.shown++; document.activeElement = { name: 'Kapat' } },
+    close() { if (!this.open) return; this.open = false; document.activeElement = body; opener.focus(); page.find(n => n.type === 'dialog')[0]?.props.onClose({ currentTarget: this }) },
+    querySelector: () => props.children ? field : null,
+  }
+  const leave = []
+  const added = []
+  node.classList = { added, add(name) { added.push(name) }, contains: name => added.includes(name) }
+  node.addEventListener = (type, fn) => { if (type === 'animationend') leave.push(fn) }
   const makeRef = page.react.useRef
   let first
   page.react.useRef = value => { const ref = makeRef(value); if ((first ??= ref) === ref) ref.current = node; return ref }
@@ -23,7 +38,9 @@ async function open(props = {}, { strict = false } = {}) {
   await page.settle()
   const dialog = () => page.find(n => n.type === 'dialog')[0]
   return {
-    page, seen, node, opener, dialog, focus: () => document.activeElement.name, async show(more) { show(more); await page.settle() },
+    page, seen, node, opener, dialog, leave, timers, focus: () => document.activeElement.name, async show(more) { show(more); await page.settle() },
+    /** The leave animation reports its end: the sheet closes and the focus goes back to the opener. */
+    async finish() { assert.ok(leave.length, 'a close started the leave animation'); leave.shift()({ pseudoElement: '' }); await page.settle() },
     cancel() { let stopped = false; dialog().props.onCancel({ preventDefault() { stopped = true } }); return stopped },
     click(down, up = down) { const at = where => ({ target: where === 'outside' ? node : {}, currentTarget: node }); dialog().props.onPointerDown(at(down)); dialog().props.onClick(at(up)) },
   }
@@ -49,15 +66,21 @@ test('an opener that is enabled in the closing commit still gets the focus', asy
 })
 
 test('Escape, the backdrop, Kapat and İptal close it; a drag that ends outside does not', async () => {
+  // Each way closes its own sheet: with the leave animation, the first one unmounts before the next could run.
+  for (const [way, close] of [
+    ['Escape', view => { assert.equal(view.cancel(), true, 'the caller decides, not the browser'); view.finish() }],
+    ['backdrop', view => { view.click('outside'); view.finish() }],
+    ['İptal', view => { view.page.press('İptal'); view.finish() }],
+    ['Kapat', view => { view.page.find(node => node.props['aria-label'] === 'Kapat')[0].props.onClick(); view.finish() }],
+  ]) {
+    const view = await open()
+    await close(view)
+    assert.equal(view.seen.closed, 1, way)
+  }
   const view = await open()
-  assert.equal(view.cancel(), true, 'the caller decides, not the browser')
-  view.click('outside')
-  view.page.press('İptal')
-  view.page.find(node => node.props['aria-label'] === 'Kapat')[0].props.onClick()
-  assert.equal(view.seen.closed, 4)
   view.click('inside', 'outside')
   view.click('inside')
-  assert.equal(view.seen.closed, 4)
+  assert.deepEqual([view.seen.closed, view.leave.length], [0, 0], 'a drag that ends outside, and a click inside, leave it open')
 })
 
 test('busy: nothing closes or sends; a dialog the browser closed anyway opens again', async () => {
@@ -87,4 +110,56 @@ test('Kaydet sends the form once; the error is inside the sheet; without onSubmi
   assert.ok(error.parents.some(node => node.type === 'dialog'))
   const bare = await open({ onSubmit: undefined })
   assert.deepEqual([bare.page.find(node => node.type === 'form').length, bare.page.find(node => node.type === 'button').length], [0, 1])
+})
+
+test('a close waits for the leave animation; a second close while it runs does nothing', async () => {
+  const view = await open()
+  view.page.find(node => node.props['aria-label'] === 'Kapat')[0].props.onClick()
+  assert.deepEqual([view.seen.closed, view.node.classList.added, view.leave.length], [0, ['sheetLeaving'], 1], 'still open until the animation ends')
+  assert.equal(view.timers.length, 1, 'a fallback closes a sheet whose animation never reports its end')
+  view.page.find(node => node.props['aria-label'] === 'Kapat')[0].props.onClick()
+  assert.deepEqual([view.seen.closed, view.leave.length, view.timers.length], [0, 1, 1], 'no second listener or timer')
+  view.leave[0]({ pseudoElement: '' })
+  await view.page.settle()
+  assert.deepEqual([view.seen.closed, view.node.open, view.focus()], [1, false, 'opener'])
+})
+
+test('the entrance animation ending, or the backdrop leaving, does not close the sheet', async () => {
+  const view = await open()
+  view.page.find(node => node.props['aria-label'] === 'Kapat')[0].props.onClick()
+  // ::backdrop has its own leave animation with the same end event.
+  view.leave[0]({ pseudoElement: '::backdrop' })
+  assert.deepEqual([view.seen.closed, view.node.open], [0, true], 'the backdrop leaving does not close the sheet')
+  // The entrance ends after the leave started only when the sheet was closed at once; not a leave of this sheet.
+  view.node.classList.added.length = 0
+  view.leave[0]({ pseudoElement: '' })
+  await view.page.settle()
+  assert.deepEqual([view.seen.closed, view.node.open], [0, true], 'an animationend without the leave class does not close it')
+})
+
+test('without an animationend the fallback timer closes the sheet', async () => {
+  const view = await open()
+  view.page.find(node => node.props['aria-label'] === 'Kapat')[0].props.onClick()
+  assert.equal(view.seen.closed, 0)
+  view.timers[0].fn()
+  await view.page.settle()
+  assert.deepEqual([view.seen.closed, view.node.open], [1, false])
+})
+
+test('reduced motion, no matchMedia or no classList: the sheet closes in the same commit, nothing waits', async () => {
+  for (const [window, withClassList] of [[{ matchMedia: () => ({ matches: true }) }, true], [{}, true], [{ matchMedia: () => ({ matches: false }) }, false]]) {
+    const document = { body: { name: 'body' }, activeElement: null }
+    const node = { open: false, showModal() { this.open = true }, close() { this.open = false }, querySelector: () => null }
+    if (withClassList) node.classList = { add() { throw Error('no animation to start') } }
+    const page = createRenderer({ globals: { document, window }, stubs: { './BottomSheet.module.css': { default: { sheet: 'sheet', sheetLeaving: 'sheetLeaving' } } } })
+    const makeRef = page.react.useRef
+    let first
+    page.react.useRef = value => { const ref = makeRef(value); if ((first ??= ref) === ref) ref.current = node; return ref }
+    const BottomSheet = page.load(srcFile('src/components/panel/BottomSheet')).default
+    let closed = 0
+    page.set(jsx.jsx(BottomSheet, { title: 'Filtreler', onClose: () => closed++, children: 'alan' }))
+    await page.settle()
+    page.find(node => node.props['aria-label'] === 'Kapat')[0].props.onClick()
+    assert.equal(closed, 1)
+  }
 })

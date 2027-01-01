@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { IonClose } from '@/components/icons/mobil'
+import styles from './BottomSheet.module.css'
 
 const action = 'min-h-11 flex-1 rounded-xl px-4 py-2 font-semibold disabled:opacity-50'
 
@@ -26,6 +27,8 @@ type Props = {
 export default function BottomSheet({ title, onClose, busy = false, error, onSubmit, submitLabel = 'Kaydet', children }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const pressedOutside = useRef(false)
+  // Closes after the leave transition; reduced motion or an old browser closes in the same commit as before.
+  const closing = useRef(false)
   // Layout effect: close() gives the focus back while the element is still in the page.
   useLayoutEffect(() => {
     const node = dialog.current
@@ -39,7 +42,24 @@ export default function BottomSheet({ title, onClose, busy = false, error, onSub
       queueMicrotask(() => { if (document.activeElement === document.body) opener?.focus({ preventScroll: true }) })
     }
   }, [])
-  const close = () => { if (!busy) onClose() }
+  const close = () => {
+    // A second Escape, click or Kapat while the leave animation runs must not start another one.
+    if (busy || closing.current) return
+    const node = dialog.current
+    // The reduced-motion CSS leaves no animation to end: close in this commit, as before.
+    if (!node || !node.classList || typeof window === 'undefined' || typeof window.matchMedia !== 'function' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { onClose(); return }
+    closing.current = true
+    node.classList.add(styles.sheetLeaving)
+    // close() runs the dialog's own onClose below, which gives the focus back and unmounts the sheet.
+    // The entrance animation and ::backdrop also end with an animationend: only the sheet's own leave may close it.
+    const done = (event: AnimationEvent) => {
+      if (event.pseudoElement || !node.classList.contains(styles.sheetLeaving)) return
+      window.clearTimeout(fallback)
+      node.close()
+    }
+    const fallback = window.setTimeout(() => { window.clearTimeout(fallback); node.close() }, 250)
+    node.addEventListener('animationend', done)
+  }
 
   const content = (
     <>
@@ -61,7 +81,7 @@ export default function BottomSheet({ title, onClose, busy = false, error, onSub
     <dialog
       ref={dialog}
       aria-labelledby="bottom-sheet-title"
-      className="!mx-0 !mb-0 !mt-auto w-full max-w-full overflow-hidden rounded-t-3xl bg-white p-0 text-th-fg shadow-xl backdrop:bg-black/50 dark:bg-th-bg md:!m-auto md:max-w-lg md:rounded-2xl"
+      className={styles.sheet + ' !mx-0 !mb-0 !mt-auto w-full max-w-full overflow-hidden rounded-t-3xl bg-white p-0 text-th-fg shadow-xl backdrop:bg-black/50 dark:bg-th-bg md:!m-auto md:max-w-lg md:rounded-2xl'}
       onCancel={event => { event.preventDefault(); close() }}
       onClose={event => {
         // The browser may close a dialog on a second Escape without asking.
