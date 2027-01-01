@@ -267,7 +267,7 @@ test('profile: the "Çevrimdışı Mod" badge follows navigator.onLine; offline 
 })
 
 // ---- B19 ----
-function bubble(saved = null) {
+function bubble(saved = null, width = 390) {
   const store = new Map(saved ? [['home.loyaltyBubble.position.7', JSON.stringify(saved)]] : [])
   const listeners = new Map()
   const r = createRenderer({
@@ -277,7 +277,7 @@ function bubble(saved = null) {
     },
     globals: {
       localStorage: { getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, value) },
-      window: { innerWidth: 390, innerHeight: 844, addEventListener(type, fn) { listeners.set(type, fn) }, removeEventListener() {} },
+      window: { innerWidth: width, innerHeight: 844, addEventListener(type, fn) { listeners.set(type, fn) }, removeEventListener() {} },
       document: { addEventListener() {}, removeEventListener() {} },
     },
   })
@@ -356,6 +356,25 @@ test('B19 the gift bubble: a tap opens, a drag moves it and it sticks to the nea
   again.set(h(again.load(appPath('oto-yikama/HomeCards.tsx')).LoyaltyBubble, { userId: 7, loyalty: { availableRewards: 1, currentWashes: 0, targetWashes: 5, progress: 0, totalWashes: 5, totalRewardsEarned: 1, washesUntilReward: 5, hasReward: true } }))
   await again.settle()
   assert.deepEqual(bubble_(again).props.style, { left: 390 - 168 - 12, top: 844 - 48 - 12 }, 'y is pulled back above the bottom edge')
+})
+
+test('B19 the gift bubble: the remembered place is fitted again once the pill is drawn, so a wide pill on the right edge stays inside the window', async () => {
+  // Desktop (1.1.2027): from lg the pill's type is larger (210 px measured at 1366 and 1667), wider than the 168 px
+  // the phone measures.
+  const r = bubble({ side: 'right', y: 300 }, 1667)
+  const loyalty = { availableRewards: 8, currentWashes: 0, targetWashes: 5, progress: 0, totalWashes: 40, totalRewardsEarned: 8, washesUntilReward: 5, hasReward: true }
+  r.set(h(r.load(appPath('oto-yikama/HomeCards.tsx')).LoyaltyBubble, { userId: 7, loyalty }))
+  await r.settle()
+  // Until the pill is drawn its size is unknown (168 px): the place computed from it would hang over the edge.
+  assert.deepEqual(bubble_(r).props.style, { left: 1667 - 168 - 12, top: 300 })
+  // The browser has measured the drawn pill (210 px); the next time it is drawn (the numbers change) the place follows the real size.
+  bubble_(r).props.ref.current = { offsetWidth: 210, offsetHeight: 52 }
+  r.find(n => n.type === 'button' && n.props['aria-label'] === 'Kapat')[0].props.onClick()
+  await r.settle()
+  assert.equal(bubble_(r), undefined)
+  r.set(h(r.load(appPath('oto-yikama/HomeCards.tsx')).LoyaltyBubble, { userId: 7, loyalty: { ...loyalty, availableRewards: 9 } }))
+  await r.settle()
+  assert.deepEqual(bubble_(r).props.style, { left: 1667 - 210 - 12, top: 300 }, '12 px inside the right edge whatever the width')
 })
 
 test('P20-8 panel home from lg: an idle "Şimdi yapılacaklar" is one column beside "Bugünün akışı"; with work it keeps the whole row', () => {

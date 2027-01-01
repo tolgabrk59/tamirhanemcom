@@ -513,14 +513,18 @@ export function LoyaltyBubble({ loyalty, userId }: { loyalty: Loyalty; userId: n
       // Unreadable storage: the default corner.
     }
   }, [placeStorage])
-  // A turned or resized window keeps the side and pulls the height back inside.
+  // A turned or resized window keeps the side and pulls the height back inside. The remembered place was computed
+  // before the pill was drawn, with its size unknown (168 px): once the pill is on screen it is fitted again with the
+  // real size, or a wider pill (lg: larger type) hangs over the edge and jumps when dragged.
   const placed = place !== null
+  const shown = !hidden
   useEffect(() => {
-    if (!placed) return
+    if (!placed || !shown) return
     const fit = () => setPlace(now => (now ? bubbleAt(box, now.x, now.y, now.side) : now))
+    fit()
     window.addEventListener('resize', fit)
     return () => window.removeEventListener('resize', fit)
-  }, [placed, box])
+  }, [placed, shown, box])
   const keep = (next: BubblePlace) => {
     try {
       localStorage.setItem(placeStorage, JSON.stringify({ side: next.side ?? sideOf(box, next.x), y: Math.round(next.y) }))
@@ -592,7 +596,7 @@ export function LoyaltyBubble({ loyalty, userId }: { loyalty: Loyalty; userId: n
             aria-label={`${bubble.title}. ${bubble.subtitle}`}
             className="flex cursor-grab touch-none select-none items-center gap-[9px] pl-1.5 pr-3.5 py-1.5 text-left lg:gap-2 lg:pr-1">
             <span className="w-9 h-9 flex items-center justify-center shrink-0"><MciGift size={28} className="text-[#FBC300]" aria-hidden /></span>
-            <span className="lg:flex lg:items-baseline lg:gap-2 lg:whitespace-nowrap">
+            <span className="whitespace-nowrap">
               <span className="block text-[12.5px] font-extrabold lg:text-sm lg:font-bold leading-tight">{bubble.title}</span>
               {/* Phone: a thin progress bar while a gift is on its way; the words stay for the screen reader. */}
               <span className={'block text-[10px] font-semibold lg:text-[11px] lg:font-normal text-[#737373] leading-tight' + (loyalty.hasReward ? '' : ' max-lg:sr-only')}>{bubble.subtitle}</span>
