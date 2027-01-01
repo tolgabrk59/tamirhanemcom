@@ -186,7 +186,13 @@ test('every account action of the old Header/Sidebar is reachable at 390 (header
 test('PanelHeader: no h1, no repeated brand in the middle, a back button on sub pages', () => {
   const header = read(srcPath('src/components/panel/PanelHeader.tsx'))
   assert.doesNotMatch(header, /<h1/, 'the page keeps its own h1')
-  assert.equal((header.match(/TamirHanem/g) || []).length, 2, 'the brand appears once at run time: the one brand text and the aria-label of the brand link (the photo of a signed-in user says "Profilim"), not again in the middle')
+  // 2027-01-02, the user's choice (draft A): from lg the brand is the public site's wordmark "tamirhanem" beside its slogan;
+  // below lg the logo pill stays (the wordmark at 60px does not fit beside the round buttons).
+  assert.equal((header.match(/TamirHanem/g) || []).length, 2, 'the brand appears once at run time: the logo pill\'s text and the aria-label of the brand link (the photo of a signed-in user says "Profilim"), not again in the middle')
+  assert.match(header, /text-\[36px\] font-extrabold leading-none tracking-\[-0\.9px\] text-\[#5A5A5A\] lg:block" style=\{\{ fontFamily: 'Inter, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif' \}\}>tamirhanem<\/span>/, 'the wordmark from lg: Inter 800 36px (the user\'s sizing: 60px filled the whole bar), #5A5A5A')
+  assert.match(header, /ml-auto hidden whitespace-nowrap pr-6 text-\[18px\] italic leading-none text-\[#5A5A5A\] lg:block" style=\{\{ fontFamily: 'Georgia, "Times New Roman", serif' \}\}>“Her araç kıymetlidir”<\/span>/, 'the slogan in the right layer, pushed to the end of the room before the buttons (ml-auto: mr-auto dropped it on the wordmark when a page has two buttons only): Georgia italic 18px, #5A5A5A')
+  assert.match(header, /\{tabRoot && slogan\}/, 'the slogan stands on the tab roots, beside the wordmark')
+  assert.doesNotMatch(header, /text-\[60px\]/, 'the 60px wordmark is gone')
   assert.match(header, /<Link href="\/profilim" prefetch=\{false\} className=\{cn\(iconButton[^}]*\} aria-label="Profilim">\s*<HomeAvatar accountId=\{account\.id\} \/>/, 'the photo of a signed-in user opens the profile')
   assert.match(read(path.join(APP, '(panel)', 'oto-yikama', 'HomeHeader.tsx')), /<Link href="\/profilim" prefetch=\{false\} aria-label=\{'Profilim: ' \+ name\}[\s\S]*<span[^>]*>\{name\}<\/span>/, 'the name tag opens the profile and keeps the visible name')
   assert.match(header, /const tabRoot = isTabRoot\(path\)/, 'the header decides with the pure path rule, independent of the role and of checking')
@@ -207,14 +213,20 @@ test('PanelHeader: no h1, no repeated brand in the middle, a back button on sub 
   // The bar is three fixed layers under one header that shows at every width (the titled row of a page paints over the ground, the
   // buttons stay above it): the ground, the left side (brand or Geri), the right side (bell, theme, login).
   assert.match(header, /<header data-panel-header>/, 'the bar shows at every width (from lg it stands above the rail)')
-  assert.match(header, /<div aria-hidden className=\{cn\('fixed top-0 inset-x-0 z-40 h-14 lg:left-20', washHome \? 'bg-mobile-brand' : 'bg-gradient-to-b from-\[#FFE680\] to-\[#FFD32E\]', !washHome && shadow, TITLED_BAR\)\} \/>/, 'the wash ground is flat, the other gradients stay; from lg the ground starts after the w-20 rail')
+  // 2027-01-01, the user's colour rule (sarılar #FBC300, koyular #5A5A5A; "gradyanı kaldır"): the ground is one flat brand yellow.
+  assert.match(header, /<div aria-hidden className=\{cn\('fixed top-0 inset-x-0 z-40 h-14 lg:left-20', 'bg-\[#FBC300\]', shadow, TITLED_BAR, 'lg:\[clip-path:inset\(-40px_0_-40px_0\)\]'\)\} \/>/, 'every page, the wash home (Pano layout) too, stands on the flat brand yellow with its shadow; from lg the ground starts after the w-20 rail and casts its shadow downwards only, never on the rail')
+  // The wash home of a signed-in customer: the brand at the left, the photo at the right at every width, the name tag from lg before the bell.
+  assert.match(header, /identity && !washHome \? \(\n\s*identity/, 'the wash home shows the brand at the left; the other tab roots keep the photo and the name there')
+  assert.match(header, /\{washHome && account && <div className="hidden items-center gap-1\.5 lg:flex">\{avatarLink\}<HomeIdentity key=\{account\.id\} accountId=\{account\.id\} \/><\/div>\}/, 'the wash home: the name tag with its location line at the right from lg')
+  assert.match(header, /\{washHome && <span className="lg:hidden">\{avatarLink\}<\/span>\}/, 'the wash home: the photo opens the profile from the right at every width; from lg it stands with the name before the buttons (2027-01-02), below lg alone at the end')
+  assert.match(header, /text-sm max-\[379px\]:hidden">TamirHanem<\/span>/, 'below lg the logo pill stays and its text steps back under 380px, where the round buttons of the wash home reach it')
   // Each class is written out in full: Tailwind only makes the classes it can read in the source, never a joined one.
   for (const [name, end] of [['TITLED_BAR', ':h-\\[88px\\]'], ['TITLED_HIDDEN', ':hidden']])
     assert.match(header, new RegExp("const " + name + " = 'max-lg:\\[body:has\\(\\[data-panel-title\\]\\)_&\\]" + end + "'"), name + ': the titled-row rule, below lg only')
   assert.doesNotMatch(header, /TITLED\w* \+ '/, 'no joined class')
   assert.match(header, /const LAYER = 'fixed top-0 z-\[45\] flex items-center pointer-events-none \[&>\*\]:pointer-events-auto'/, 'the button layers stand above the row; only their children take a touch')
   assert.match(header, /cn\(LAYER, 'left-0 h-14 pl-3 lg:left-20', TITLED_HIDDEN\)/, 'the brand / the header Geri step back under a titled row (the row draws Geri) and start after the rail from lg')
-  assert.match(header, /cn\(LAYER, 'right-0 h-14 gap-1.5 pr-3', TITLED_BAR, TITLED_NARROW\)/, 'bell, theme and login stay, centred in the first 80px of the row')
+  assert.match(header, /cn\(LAYER, 'right-0 h-14 gap-1.5 pr-3 max-lg:w-auto lg:left-20', TITLED_BAR, TITLED_NARROW\)/, 'bell, theme and login stay, centred in the first 80px of the row; from lg the layer spans the bar after the rail, so the slogan can stand at its end')
   assert.match(header, /<button type="button" className=\{cn\(iconButton, TITLED_HIDDEN\)\} onClick=\{toggleTheme\}/, 'under a titled row the theme button steps back (the app has none there)')
   assert.doesNotMatch(header, /TITLED_SLOT|aria-hidden className=\{cn\(slot/, 'no empty slot under a titled row: one button, so the row stays symmetric')
   assert.match(header, /data-tour="login" className=\{cn\(iconButton, TITLED_SMALL\)\}/, 'the login of a guest: the one button of a titled row, a 32px circle')
@@ -399,7 +411,8 @@ test('PanelPage: no form variant without an aside is left on a panel page', () =
 test('rail and bar use the mobile colours; both phone bars wear the panel look and are hidden from lg', () => {
   const nav = read(srcPath('src/components/panel/PanelNav.tsx'))
   const tabs = read(srcPath('src/components/layout/MobileTabs.tsx'))
-  for (const token of ['from-[#FFD32E] to-[#FBC300]', 'from-[#FFD32E] to-[#FBC300]', 'from-[#FBC300] to-[#FBC300]', 'bg-white/35', 'color="#5A5A5A"', 'bg-[#5A5A5A]', 'ring-[3px] ring-[#FBC300]']) assert.ok(tabs.includes(token) || nav.includes(token), 'mobile colour ' + token)
+  // 2027-01-01: the bar and its fallback are one flat brand yellow (the gradient went with the user's colour rule).
+  for (const token of ['bg-[#FBC300]', 'bg-white/35', 'color="#5A5A5A"', 'bg-[#5A5A5A]', 'ring-[3px] ring-[#FBC300]']) assert.ok(tabs.includes(token) || nav.includes(token), 'mobile colour ' + token)
   assert.match(tabs, /h-\[65px\]/, 'bar height 65')
   assert.match(tabs, /env\(safe-area-inset-bottom\)/, 'safe area kept')
   assert.match(tabs, /aria-label="Uygulama"/)
@@ -410,7 +423,7 @@ test('rail and bar use the mobile colours; both phone bars wear the panel look a
   assert.doesNotMatch(tabs, /clip-path:|clipPath|\[mask|mask-/, 'nothing cuts the raised button')
   // 2026-12-31, the user's decision: the public bar wears the panel's look too (until then it was left as it was, while the panel alone followed the app).
   assert.doesNotMatch(tabs, /bg-th-bg border-t|text-brand-500/, 'the old white site bar is gone')
-  assert.match(tabs, /<BarBackground flat=\{!panel\} \/>/, "the public bar: the same drawing, flat yellow like the site's top bar")
+  assert.match(tabs, /<BarBackground \/>/, "both bars: the same drawing, one flat brand yellow like the site's top bar (2027-01-01: no gradient)")
   assert.match(tabs, /\{site \? <StillRobot \/> : <Robot \/>\}/, 'the public centre: the robot, without the animated halo')
   assert.match(tabs, /\{site \? 'Asistan' : tab\.title\}/, 'the public bar keeps its short label')
 })
@@ -784,7 +797,7 @@ test('no panel link leads a signed-in user to "/"; "Normal Site" is for guests; 
   const header = phone.r.find(node => node.type === 'header')[0]
   assert.equal(header.props.className, undefined, 'the header itself shows at every width (the bar is no longer phone-only)')
   const classes = phone.r.find(node => node.type === 'div' && /inset-x-0/.test(node.props.className || ''))[0].props.className.split(' ')
-  for (const token of ['fixed', 'top-0', 'inset-x-0', 'z-40', 'h-14', 'bg-gradient-to-b', 'from-[#FFE680]', 'to-[#FFD32E]'])
+  for (const token of ['fixed', 'top-0', 'inset-x-0', 'z-40', 'h-14', 'bg-[#FBC300]'])
     assert.ok(classes.includes(token), 'phone header: ' + token)
   for (const [session, home] of [[MEMBER, '/hizmet-sec'], [BUSINESS, '/isletmem'], [GUEST, '/']]) {
     const w = panel(['header', 'rail', 'bar', 'site'])
@@ -986,7 +999,7 @@ test('rail: brand logo, robot and the count in the link name; the bar fallback h
   const size = href => shown(href)[0].props.className.split(' ').filter(name => /^text-\[\d+px\]$/.test(name))
   assert.deepEqual([size('/asistan'), size('/firsatlar')], [['text-[11px]'], ['text-[11px]']])
   assert.ok(shown('/asistan')[0].props.className.split(' ').includes('text-[#FBC300]'), 'the assistant label stays yellow')
-  assert.match(read(srcPath('src/components/panel/PanelNav.tsx')), /fallback=\{<div aria-hidden className="[^"]*h-\[65px\] rounded-t-\[20px\] bg-gradient-to-r /)
+  assert.match(read(srcPath('src/components/panel/PanelNav.tsx')), /fallback=\{<div aria-hidden className="[^"]*h-\[65px\] rounded-t-\[20px\] bg-\[#FBC300\]" data-panel-bar \/>/)
 })
 
 test('profile edit: no window or toast sits in the animated box (its kept opacity would put it under the panel bars)', async () => {
@@ -1097,4 +1110,31 @@ test('tab icons on the yellow ground (phone bar, desktop rail): the app\'s own f
   assert.match(read(srcPath('src/components/layout/MobileTabs.tsx')), /<Icon size=\{26\} color="#5A5A5A" \/>/, 'the phone bar icons: one dark colour')
   assert.match(read(srcPath('src/components/panel/PanelRail.tsx')), /const ACTIVE_ICON = '#5A5A5A'\nconst INACTIVE_ICON = '#5A5A5A'/, 'the rail: both dark, selected or not')
   assert.match(read(srcPath('src/components/panel/PanelRail.tsx')), /<tab\.Icon size=\{20\} color=\{selected \? ACTIVE_ICON : INACTIVE_ICON\} \/>/, 'the rail takes the same icons')
+})
+
+test('2027-01-01, the user\'s colour rule (sarılar #FBC300, koyular #5A5A5A; "gradyanı kaldır"): the panel frame wears one flat brand yellow', () => {
+  const frame = {
+    'PanelHeader.tsx': 'src/components/panel/PanelHeader.tsx',
+    'PanelRail.tsx': 'src/components/panel/PanelRail.tsx',
+    'PanelNav.tsx': 'src/components/panel/PanelNav.tsx',
+    'MobileTabs.tsx': 'src/components/layout/MobileTabs.tsx',
+    'phoneBar.ts': 'src/components/panel/phoneBar.ts',
+  }
+  for (const [name, file] of Object.entries(frame)) {
+    const source = read(srcPath(file))
+    assert.doesNotMatch(source, /bg-gradient|from-\[#FF|to-\[#FF/, name + ': no gradient on the frame')
+    assert.match(source, /bg-\[#FBC300\]/, name + ': the flat brand yellow is written out')
+  }
+  const tabs = read(srcPath('src/components/layout/MobileTabs.tsx'))
+  assert.equal((tabs.match(/bg-\[#FBC300\]/g) || []).length, 3, 'the phone bar: both sides and the strip under the notch, all one yellow')
+  assert.doesNotMatch(tabs, /flat=\{|flat \?|flat = false/, 'nothing differs between the panel bar and the public bar any more')
+  // "birleşim noktaları gözükmesin" (2027-01-01), measured before the fix: the rail's shadow darkened the top bar's yellow at
+  // x 80-91 (251,195,0 -> 241,187,0). Now the rail stands under the header ground (z-[39] under z-40), so its shadow begins
+  // below the top bar, and the ground's own shadow is clipped at its left edge, so it never spills on the rail.
+  const rail = read(srcPath('src/components/panel/PanelRail.tsx'))
+  const header = read(srcPath('src/components/panel/PanelHeader.tsx'))
+  assert.match(rail, /RAIL_WIDTH, 'bg-\[#FBC300\] z-\[39\]'\)\} \/>/, 'the rail\'s fallback stands under the header ground')
+  assert.match(rail, /hidden lg:flex fixed top-0 left-0 bottom-0 z-\[39\] flex-col items-center py-4 bg-\[#FBC300\] shadow-lg/, 'the rail stands under the header ground (z-40) with the flat yellow and its shadow')
+  assert.equal((rail.match(/className=\{cn\([^)]*z-40/g) || []).length, 0, 'the rail no longer shares the ground\'s layer: the later one would paint its shadow on the top bar')
+  assert.doesNotMatch(rail, /bg-gradient/, 'the rail fallback wears the same flat yellow')
 })

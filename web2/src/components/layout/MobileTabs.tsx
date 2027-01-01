@@ -79,8 +79,8 @@ export function useAppointmentBadge(account: Account | null, owner: boolean, pat
 
 type Props = {
   /** 'panel': drawn on the panel's tab roots only, and marked for its shell (data-panel-bar). 'site': the public site's bar, on every page.
-   *  Both wear the panel's look; the public bar carries the homepage's menu (siteTabs), is one flat yellow like the
-   *  site's top bar and its centre is the still robot. */
+   *  Both wear the same look, one flat brand yellow like the site's top bar; the public bar carries the homepage's menu
+   *  (siteTabs) and its centre is the still robot. */
   tone?: 'site' | 'panel'
   /** A count computed by the parent (PanelNav shares it with the rail); omitted → queried here. */
   badge?: number
@@ -115,7 +115,7 @@ function TabBar({ tone, sharedBadge }: { tone: 'site' | 'panel'; sharedBadge?: n
       className="lg:hidden fixed bottom-0 inset-x-0 z-40 "
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
-      <BarBackground flat={!panel} />
+      <BarBackground />
       <div className="relative grid grid-cols-5">
         {pending && tabs.map((tab: PanelTab) => (
           <span key={tab.id} aria-hidden className="flex flex-col items-center justify-center h-[65px]">
@@ -138,17 +138,17 @@ function TabBar({ tone, sharedBadge }: { tone: 'site' | 'panel'; sharedBadge?: n
 
 /**
   Yellow bar with a notch under the centre button (mobile _layout.tsx svgPath). Three pieces, no mask or
-  clip on the nav: that would cut the raised button. The outer two meet the middle one at the gradient's mid colour.
+  clip on the nav: that would cut the raised button. One flat brand yellow (#FBC300) from edge to edge for both bars
+  (the user's colour rule, 2027-01-01: no gradient), so the pieces meet in the same colour.
   The middle one is the 65px drawing plus a strip for the safe area: nothing is drawn below the nav.
-  flat: the public site's bar, one yellow from edge to edge like the site's top bar.
 */
-function BarBackground({ flat = false }: { flat?: boolean }) {
+function BarBackground() {
   return (
     <div aria-hidden className="pointer-events-none">
-      <span className={cn('absolute inset-y-0 left-0 right-[calc(50%+69px)] rounded-tl-[20px]', flat ? 'bg-[#FBC300]' : 'bg-gradient-to-r from-[#FFD32E] to-[#FBC300]')} />
+      <span className="absolute inset-y-0 left-0 right-[calc(50%+69px)] rounded-tl-[20px] bg-[#FBC300]" />
       <svg width="140" height="65" className="absolute top-0 left-1/2 -translate-x-1/2"><path fill="#FBC300" d="M0,0 C30,0 30,45 70,45 C110,45 110,0 140,0 V65 H0 Z" /></svg>
       <span className="absolute top-16 bottom-0 left-1/2 w-[140px] -translate-x-1/2 bg-[#FBC300]" />
-      <span className="absolute inset-y-0 right-0 left-[calc(50%+69px)] rounded-tr-[20px] bg-gradient-to-r from-[#FBC300] to-[#FBC300]" />
+      <span className="absolute inset-y-0 right-0 left-[calc(50%+69px)] rounded-tr-[20px] bg-[#FBC300]" />
     </div>
   )
 }

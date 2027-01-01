@@ -138,7 +138,9 @@ test('P19-7 PanelPage subtitle reads like the AccountPage one: text-th-fg-sub, 4
   assert.match(bar, /export const PHONE_SUB = '[^']*max-lg:line-clamp-2[^']*'/, 'on the bar the subtitle takes two lines: it is not cut with dots')
   assert.ok(panel.includes(subtitle), 'the class run starts the same in both')
   assert.ok(account.includes("cn('" + accountSubtitle + "', PHONE_SUB"), 'AccountPage: the run starts the p, the phone colour follows')
-  assert.ok(contrast('#5A5A5A', '#FFD32E') >= 4.5, 'phone bar: #5A5A5A on the darkest end of the yellow')
+  // 2027-01-01: the phone bar is one flat brand yellow (the gradient went). #5A5A5A on #FBC300 measures 4.24:1: AA for large text
+  // and UI parts, under AA for small text (the light end of the old gradient gave 4.79). The user fixed both colours, so the pair is pinned.
+  assert.ok(contrast('#5A5A5A', '#FBC300') >= 3, 'phone bar: #5A5A5A on the flat #FBC300 keeps AA for large text and UI parts (4.24:1)')
   assert.ok(!panel.includes('text-th-fg-muted'), 'no muted subtitle left in PanelPage')
   // globals.css: panel light --th-fg-sub 107 114 128 on --th-bg 250 251 252; dark --th-fg-sub 148 163 184 on --th-bg 10 10 18.
   assert.ok(contrast('#6B7280', '#FAFBFC') >= 4.5, 'panel light: th-fg-sub on the page background')

@@ -13,7 +13,7 @@
   (a fade-in) holds a sticky child in place, unlike a fixed one. A titled page box has to be the first thing on its page.
 */
 // gap-y-0: the row's own gap-3 (12px, for the flex row from lg) must not open a gap under an empty actions row.
-export const PHONE_BAR = 'max-lg:sticky max-lg:top-0 max-lg:z-40 max-lg:grid max-lg:grid-cols-[44px_minmax(0,1fr)_44px] max-lg:grid-rows-[minmax(88px,auto)_auto] max-lg:gap-x-2 max-lg:gap-y-0 max-lg:px-2 max-lg:bg-gradient-to-b max-lg:from-[#FFE680] max-lg:to-[#FFD32E] max-lg:shadow-lg'
+export const PHONE_BAR = 'max-lg:sticky max-lg:top-0 max-lg:z-40 max-lg:grid max-lg:grid-cols-[44px_minmax(0,1fr)_44px] max-lg:grid-rows-[minmax(88px,auto)_auto] max-lg:gap-x-2 max-lg:gap-y-0 max-lg:px-2 max-lg:bg-[#FBC300] max-lg:shadow-lg'
 /** The row bleeds to the screen edges: the page box's own side padding (px-4, px-6 from md), given back below lg. */
 export const PHONE_BLEED = 'max-lg:-mx-4 md:max-lg:-mx-6'
 /** Round 44px Geri of the titled bar (the app: rgba(255,255,255,.25) on yellow). From lg the row draws its own arrow. */

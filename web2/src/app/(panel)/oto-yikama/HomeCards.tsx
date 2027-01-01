@@ -10,11 +10,11 @@ import {
   MciMagnifyClose, MciPercentCircle, MciRefresh, MciServerOff, MciShareVariant, MciSprayBottle, MciStore, MciTimerSand, MciUmbrella, MciWaterPercent, MciWeatherWindy, MciWifiOff,
 } from '@/components/icons/mobil'
 import { api, login, token, mobileButton as btn, panel } from '@/lib/mobil'
-import { weatherUpdated } from '@/lib/appointmentEvents'
+import { appointmentRefresh, weatherUpdated } from '@/lib/appointmentEvents'
 import { Loader } from '@/components/shared/Loader'
 import {
-  activeAppointments, bookingKeys, liveCard, weatherCard, weatherFromPush, searchHome, loyaltyBubble, formatMoney, ERROR_TEXTS,
-  type ActiveAppointment, type Weather, type SearchResults, type HomeCategory, type SearchService, type SearchCampaign, type Loyalty, type ErrorKind, type Campaign,
+  activeAppointments, appointmentTime, bookingKeys, liveCard, slotLabel, weatherCard, weatherFromPush, searchHome, loyaltyBubble, formatMoney, ERROR_TEXTS,
+  type ActiveAppointment, type LiveCard, type Weather, type SearchResults, type HomeCategory, type SearchService, type SearchCampaign, type Loyalty, type ErrorKind, type Campaign,
 } from '@/lib/homeRules'
 
 export const ghostButton = 'inline-flex justify-center items-center min-h-11 px-4 py-2 rounded-xl font-semibold border border-th-border/40 text-th-fg hover:bg-th-fg/5 disabled:opacity-50'
@@ -133,26 +133,49 @@ function StepBar({ status, tone }: { status: string; tone: string }) {
 }
 
 /** The customer's most advanced running car-wash appointment; opens its detail in "Randevularım". */
-export function LiveAppointment({ userId }: { userId: number }) {
+export function LiveAppointment({ userId, variant = 'card', fallback }: {
+  userId: number
+  /** card: the row under the search. band: the yellow opening band of the Pano layout. */
+  variant?: 'card' | 'band'
+  /** Drawn when a read is over and no appointment is running. */
+  fallback?: React.ReactNode
+}) {
   const [items, setItems] = useState<ActiveAppointment[]>([])
+  const [read, setRead] = useState(false)
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     let active = true
-    const load = () =>
-      api('/api/home?kind=appointments')
+    let pending: ReturnType<typeof setTimeout> | undefined
+    const load = () => {
+      clearTimeout(pending)
+      pending = undefined
+      return api('/api/home?kind=appointments')
         .then((r) => {
           if (active) setItems(activeAppointments(r.data || [], userId))
         })
         .catch(() => {})
+        // A failed read is over too: the band then shows what it was given for that case, never a guess.
+        .finally(() => { if (active) setRead(true) })
+    }
+    // A booking change reaches the open page as an invalidation: the socket bridge sends the refresh and the inbox
+    // event together, booking screens send th-booking. One read per burst; a read-state update is not a change.
+    const schedule = () => {
+      clearTimeout(pending)
+      pending = setTimeout(load, 150)
+    }
+    const events = [appointmentRefresh, 'th-booking', 'th-inbox-push']
     load()
     const timer = setInterval(load, 60000)
     const onVisible = () => {
       if (document.visibilityState === 'visible') load()
     }
+    events.forEach((name) => window.addEventListener(name, schedule))
     document.addEventListener('visibilitychange', onVisible)
     return () => {
       active = false
       clearInterval(timer)
+      clearTimeout(pending)
+      events.forEach((name) => window.removeEventListener(name, schedule))
       document.removeEventListener('visibilitychange', onVisible)
     }
   }, [userId])
@@ -163,6 +186,12 @@ export function LiveAppointment({ userId }: { userId: number }) {
     const id = setInterval(() => setNow(Date.now()), ticking ? 1000 : 30000)
     return () => clearInterval(id)
   }, [ticking])
+  if (variant === 'band') {
+    // Until the first read is over nothing is known: a quiet placeholder, so a visitor with an appointment never
+    // sees the invitation for a moment.
+    if (!apt || !vm) return read ? fallback ?? null : <AppointmentBandPending />
+    return <AppointmentBand apt={apt} vm={vm} extra={items.length - 1} now={now} />
+  }
   if (!apt || !vm) return null
   const subtitle = [apt.serviceNames.join(', '), apt.vehicleLabel].filter(Boolean).join(' · ')
   const extra = items.length - 1
@@ -225,6 +254,107 @@ export function LiveAppointment({ userId }: { userId: number }) {
   )
 }
 
+const BAND = 'relative overflow-hidden rounded-[20px] bg-[#FBC300] p-5 text-[#5A5A5A] lg:px-8 lg:py-7'
+const BAND_TITLE = 'font-display text-[30px] font-extrabold leading-[1.1] tracking-tight lg:text-[44px] lg:leading-[1.05]'
+const BAND_BUTTON = 'inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3 text-[14.5px] font-semibold text-[#5A5A5A] transition hover:brightness-95 active:scale-[0.98] lg:px-4'
+const BAND_ACTIONS = 'mt-5 grid grid-cols-2 gap-2.5 lg:mt-0 lg:flex lg:shrink-0'
+
+/** "1 saat 30 dk" from the minutes the business gave for the work. */
+function durationText(minutes: number | null) {
+  if (!minutes || !(minutes > 0)) return ''
+  const hours = Math.floor(minutes / 60)
+  const rest = minutes % 60
+  return [hours ? `${hours} saat` : '', rest ? `${rest} dk` : ''].filter(Boolean).join(' ')
+}
+
+/** The two parts of the band's sentence: the business name follows the lead as it is written, so no suffix is guessed. */
+function bandLead(apt: ActiveAppointment, now: number) {
+  if (apt.status === 'İşlem Başladı') return { lead: 'Aracın şu an yıkanıyor', when: '' }
+  if (apt.status === 'Araç Hazır') return { lead: apt.vehicleReceivedAt ? 'Aracını teslim aldın' : 'Aracın hazır', when: '' }
+  if (apt.vehicleDelivered || apt.customerClaimedDelivery) return { lead: 'Aracın işletmede', when: '' }
+  const label = slotLabel(appointmentTime(apt.matchedDate), new Date(now))
+  const cut = label ? label.lastIndexOf(' ') : -1
+  return { lead: 'Aracın sıradaki randevusu', when: label ? `${label.slice(0, cut).toLocaleLowerCase('tr')} ${label.slice(cut + 1)}` : '' }
+}
+
+function AppointmentBandPending() {
+  return (
+    <div className={BAND} aria-busy="true">
+      <span className="sr-only" role="status">Randevun okunuyor…</span>
+      <span aria-hidden className="block animate-pulse space-y-3">
+        <span className="block h-3 w-36 rounded-full bg-[#5A5A5A]/15" />
+        <span className="block h-8 w-4/5 rounded-lg bg-[#5A5A5A]/15" />
+        <span className="block h-8 w-3/5 rounded-lg bg-[#5A5A5A]/15" />
+        <span className="block h-4 w-2/5 rounded-full bg-[#5A5A5A]/15" />
+      </span>
+    </div>
+  )
+}
+
+/** The running appointment as the opening band of the Pano layout: what happens to the car, where and when. */
+function AppointmentBand({ apt, vm, extra, now }: { apt: ActiveAppointment; vm: LiveCard; extra: number; now: number }) {
+  const { lead, when } = bandLead(apt, now)
+  const duration = durationText(apt.estimatedDuration)
+  const detail = apt.status === 'İşlem Başladı' ? vm.timeLabel : null
+  return (
+    <div className={BAND}>
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between lg:gap-8">
+        <div className="min-w-0">
+          <span className="block text-[11.5px] font-bold tracking-[0.08em]">OTO YIKAMA · SIRADAKİ RANDEVUN</span>
+          <p className={'mt-2.5 ' + BAND_TITLE}>
+            {lead} <strong>{apt.serviceName}</strong>{when && <>, {when}</>}.
+          </p>
+          <ul className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13.5px] font-medium">
+            {!!apt.vehicleLabel && <li className="inline-flex items-center gap-1.5"><MciCarHatchback size={18} aria-hidden />{apt.vehicleLabel}</li>}
+            {apt.serviceNames.length > 0 && <li>{apt.serviceNames.join(' + ')}</li>}
+            <li>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/70 px-2.5 py-1 text-[12px] font-bold" style={{ color: vm.tone }}>
+                <span aria-hidden className="size-2 rounded-full motion-safe:animate-pulse" style={{ backgroundColor: vm.tone }} />
+                {vm.badge}
+              </span>
+            </li>
+            {!!duration && <li>{duration}</li>}
+          </ul>
+          <p className="mt-2.5 text-[14px] font-medium">
+            {vm.countdown ? (
+              // Phone: the digits under the label, so a pill floating at the edge of the window never covers them.
+              <span className="inline-flex flex-col items-start gap-1 lg:flex-row lg:items-center lg:gap-1.5" aria-label={`${vm.countdown.label} ${vm.countdown.value}`}>
+                <span aria-hidden className="inline-flex items-center gap-1.5"><MciTimerSand size={16} />{vm.countdown.label}</span>
+                <strong aria-hidden className="font-display text-[24px] font-extrabold leading-none tabular-nums lg:text-[17px]">{vm.countdown.value}</strong>
+                {detail && <span aria-hidden>· {detail}</span>}
+              </span>
+            ) : vm.message}
+          </p>
+        </div>
+        <div className={BAND_ACTIONS}>
+          <Link href={`/profilim/randevular?appointmentId=${apt.id}`} className={BAND_BUTTON + ' bg-white'}>Randevuyu gör <IonChevronForward size={16} aria-hidden /></Link>
+          <Link href="/randevu" className={BAND_BUTTON + ' border-[1.5px] border-[#5A5A5A]/50'}>Yeni randevu</Link>
+        </div>
+      </div>
+      {extra > 0 && (
+        <Link href="/profilim/randevular" className="relative mt-3 inline-flex min-h-11 items-center gap-1 text-[13px] font-semibold underline underline-offset-2">
+          +{extra} randevun daha var <IonChevronForward size={14} aria-hidden />
+        </Link>
+      )}
+    </div>
+  )
+}
+
+/** The same band for a visitor without a running appointment: the way in. */
+export function AppointmentInvite() {
+  return (
+    <div className={BAND}>
+      <span className="block text-[11.5px] font-bold tracking-[0.08em]">OTO YIKAMA</span>
+      <p className={'mt-2.5 max-w-[26ch] ' + BAND_TITLE}>En yakın servisi bul, randevunu şimdi al.</p>
+      <p className="mt-2.5 text-[14px] font-medium lg:text-[15px]">Fiyatları karşılaştır, saatini seç; onay gelince haber veririz.</p>
+      <div className={BAND_ACTIONS}>
+        <Link href="/randevu" className={BAND_BUTTON + ' bg-white'}>Randevu al <IonChevronForward size={16} aria-hidden /></Link>
+        <Link href="/servis-ara?tip=car_wash" className={BAND_BUTTON + ' border-[1.5px] border-[#5A5A5A]/50'}>Servisleri gör</Link>
+      </div>
+    </div>
+  )
+}
+
 /** Wash-weather card for signed-in users: refreshed every 30 minutes, hidden when the weather is unavailable. */
 export function WeatherCard() {
   const [weather, setWeather] = useState<Weather | null>(null)
@@ -263,32 +393,29 @@ export function WeatherCard() {
     <section className="section-container mb-6">
       <Link
         href={`/randevu?hizmet=${bookingKeys(card.services).join(',')}`}
-        className="relative flex min-h-[88px] gap-2 overflow-hidden rounded-2xl p-3 text-white bg-gradient-to-br from-[#FF9500] to-[#FF6B00] shadow-[0_3px_8px_rgba(0,0,0,0.12)] hover:brightness-105 md:gap-3 md:p-4"
+        className="relative flex min-h-[88px] gap-2 overflow-hidden rounded-2xl border border-th-border/30 bg-white p-3 text-th-fg shadow-[0_1px_2px_rgba(90,90,90,0.04),0_10px_28px_rgba(90,90,90,0.07)] transition-colors hover:border-[#FBC300] dark:bg-th-bg dark:shadow-none md:gap-3 md:p-4"
       >
-        {/* Below md the sizes are those of mobile WeatherSection; from md the same card is larger. */}
-        <span aria-hidden className="pointer-events-none absolute inset-0">
-          <span className="absolute -right-[30px] -top-[30px] size-[100px] rounded-full bg-white/[0.08]" />
-          <span className="absolute -bottom-10 left-[60px] size-20 rounded-full bg-white/5" />
-        </span>
+        {/* The Pano's own card (the user's colour rule, 2027-01-01: the brand yellow #FBC300, no gradient, no orange).
+         * Below md the sizes are those of mobile WeatherSection; from md the same card is larger. */}
         <div className="relative flex min-w-0 flex-1 flex-col justify-center">
           <p className="mb-[3px] flex items-center gap-1.5 text-[28px] font-bold leading-[1.2] md:mb-0 md:gap-2">
             <span aria-hidden>{card.emoji}</span>
             {card.temperature}
           </p>
           <p className="mb-0.5 truncate text-sm font-bold leading-[1.2] md:mb-0 md:text-base">{card.title}</p>
-          <p className="line-clamp-2 text-[11px] leading-[14px] text-white/85 md:text-sm md:text-white/90">{card.subtitle}</p>
+          <p className="line-clamp-2 text-[11px] leading-[14px] text-th-fg-sub md:text-sm">{card.subtitle}</p>
         </div>
         <div className="relative flex shrink-0 flex-col items-end justify-between md:justify-center md:gap-2">
-          <p className="flex flex-col items-end text-[10px] leading-[1.2] text-white/85 md:flex-row md:items-center md:gap-3 md:text-xs">
-            <span className="mb-0.5 inline-flex items-center gap-[3px] md:mb-0 md:gap-1"><MciWaterPercent className="size-3 text-white/80" aria-hidden />{card.humidity}</span>
-            <span className="mb-0.5 inline-flex items-center gap-[3px] md:mb-0 md:gap-1"><MciWeatherWindy className="size-3 text-white/80" aria-hidden />{card.wind}</span>
+          <p className="flex flex-col items-end text-[10px] leading-[1.2] text-th-fg-sub md:flex-row md:items-center md:gap-3 md:text-xs">
+            <span className="mb-0.5 inline-flex items-center gap-[3px] md:mb-0 md:gap-1"><MciWaterPercent className="size-3" aria-hidden />{card.humidity}</span>
+            <span className="mb-0.5 inline-flex items-center gap-[3px] md:mb-0 md:gap-1"><MciWeatherWindy className="size-3" aria-hidden />{card.wind}</span>
           </p>
-          <span className="mt-1 inline-flex items-center gap-0.5 whitespace-nowrap rounded-[10px] bg-white/25 px-2.5 py-[7px] text-xs font-semibold leading-[1.2] md:mt-0 md:gap-1 md:px-3 md:text-sm">
+          <span className="mt-1 inline-flex items-center gap-0.5 whitespace-nowrap rounded-[10px] bg-[#FBC300] px-2.5 py-[7px] text-xs font-bold leading-[1.2] text-[#5A5A5A] md:mt-0 md:gap-1 md:px-3 md:text-sm">
             {card.button}
             <MciChevronRight className="size-3.5 md:size-4" aria-hidden />
           </span>
           {card.precipitation && (
-            <span className="mt-[3px] inline-flex items-center gap-[3px] text-[9px] leading-[1.2] text-white/80 md:mt-0 md:gap-1 md:text-[11px] md:text-white/90"><MciUmbrella className="size-2.5 text-white/90 md:size-3" aria-hidden />{card.precipitation}</span>
+            <span className="mt-[3px] inline-flex items-center gap-[3px] text-[9px] leading-[1.2] text-th-fg-sub md:mt-0 md:gap-1 md:text-[11px]"><MciUmbrella className="size-2.5 md:size-3" aria-hidden />{card.precipitation}</span>
           )}
         </div>
       </Link>

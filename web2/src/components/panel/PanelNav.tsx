@@ -69,7 +69,7 @@ export function PanelTabBar() {
     <MobileTabs
       tone="panel"
       badge={count}
-      fallback={<div aria-hidden className="lg:hidden fixed bottom-0 inset-x-0 h-[65px] rounded-t-[20px] bg-gradient-to-r from-[#FFD32E] to-[#FBC300]" data-panel-bar />}
+      fallback={<div aria-hidden className="lg:hidden fixed bottom-0 inset-x-0 h-[65px] rounded-t-[20px] bg-[#FBC300]" data-panel-bar />}
     />
   )
 }

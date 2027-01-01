@@ -123,7 +123,7 @@ export function DiscountedWashes({ items, ctx, signedIn }: { items: Discounted[]
                 <p className="text-[13.5px] font-bold leading-5 lg:text-sm lg:font-semibold text-th-fg truncate">{item.name}</p>
                 <SampleBadge show={item.ornekIsletme} />
                 <p className="flex items-center text-[11px] lg:text-xs text-th-fg-sub min-w-0">
-                  <span className="inline-flex shrink-0 items-center gap-[3px] lg:gap-1 font-bold lg:font-semibold text-th-fg"><IonStar className="size-2.5 lg:size-3.5 text-[#F5B400]" aria-hidden />{ratingText(item.rating, item.reviewCount)}</span>
+                  <span className="inline-flex shrink-0 items-center gap-[3px] lg:gap-1 font-bold lg:font-semibold text-th-fg"><IonStar className="size-2.5 lg:size-3.5 text-[#FBC300]" aria-hidden />{ratingText(item.rating, item.reviewCount)}</span>
                   {!!item.district && <span className="truncate">&nbsp;· {item.district}</span>}
                 </p>
                 {item.startingFrom && item.startingFrom.final < item.startingFrom.original ? (

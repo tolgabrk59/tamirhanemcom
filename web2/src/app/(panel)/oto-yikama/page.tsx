@@ -1,9 +1,10 @@
 'use client'
-// Car-wash home. Sections follow the mobile home screen (CarWashHome.tsx); rules live in src/lib/homeRules.ts.
+// Car-wash home in the Pano layout (band, search, a board of two columns, the older sections under "Daha fazla").
+// The data and the rules are those of the mobile home screen (CarWashHome.tsx): src/lib/homeRules.ts.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { MciGift, MciMapMarkerPlus, MciTagHeartOutline, MciMapMarkerRadius, MciStarCircle } from '@/components/icons/mobil'
+import { MciChevronDown, MciGift, MciMapMarkerPlus, MciTagHeartOutline } from '@/components/icons/mobil'
 import { api, useAccount, mobileButton as btn } from '@/lib/mobil'
 import HomeTutorial from './HomeTutorial'
 import {
@@ -15,8 +16,9 @@ import { useRoadDistances } from '@/lib/useRoadDistances'
 import { locationEnabled, setStoredPoint } from '@/lib/devicePermissions'
 import { RegionAlert } from './MobileExtras'
 import { FavoritesTrigger } from '../profilim/favoriler/FavoritePanel'
-import { ConnectionError, GuestBanner, HomeSearch, LiveAppointment, LoyaltyBubble, ReferralCard, WeatherCard, useSignedIn, type RoundData } from './HomeCards'
-import { Categories, DiscountedWashes, Favorites, Reviews, ServiceRow, Tips } from './HomeFeed'
+import { AppointmentInvite, ConnectionError, GuestBanner, HomeSearch, LiveAppointment, LoyaltyBubble, ReferralCard, WeatherCard, useSignedIn, type RoundData } from './HomeCards'
+import { DiscountedWashes, Favorites, Reviews, Tips } from './HomeFeed'
+import { PanoMore, PanoRights, PanoServices, PanoTypes } from './PanoHome'
 import FlashStories from './FlashStories'
 import HomeOffers from './HomeOffers'
 import HomeSlides from './HomeSlides'
@@ -32,13 +34,6 @@ type Feed = {
   favorites: HomeService[]
   slides: unknown[]
 }
-
-const TOP_ROW =
-  'contents lg:grid lg:grid-cols-1 lg:gap-x-6 lg:grid-flow-row-dense ' +
-  'lg:has-[>.home-weather:not(:empty)~.home-region:not(:empty)]:grid-cols-2 ' +
-  'lg:[&:has(>.home-weather:not(:empty)~.home-region:not(:empty))>.home-region>section]:mb-6 ' +
-  'lg:[&>.home-weather>section]:mx-0 ' +
-  'lg:[&>.home-weather>section>a]:h-full'
 
 export default function OtoYikamaPage() {
   const signedIn = useSignedIn()
@@ -217,13 +212,19 @@ function WashHome({ account, signedIn }: {
   }, [feed, location, ctx, roads])
 
   return (
-    <PanelPage variant="grid" className="relative pt-0 lg:pt-6">
-      {/* Phone (CarWashHome search bar): the yellow bar goes on under the header and the search field lies over its lower edge. */}
-      <div aria-hidden className="lg:hidden absolute inset-x-0 top-0 h-[26px] bg-mobile-brand" />
+    <PanelPage variant="grid" className="relative pt-3 md:pt-5 lg:pt-6">
       <div className="hidden lg:block glow-dot w-96 h-96 top-0 left-1/2 -translate-x-1/2 opacity-20" />
 
       <h1 className="sr-only">Profesyonel Oto Yıkama</h1>
-      <section className="section-container mb-6 relative z-20 pt-[2px] -mx-4 lg:mx-0">
+      {/* Phone sizes of the page box and of every section add 16px; the box's own is taken back here, so titles and cards start 16px from the edge. */}
+      <div className="max-md:-mx-4 md:max-lg:-mx-6 lg:contents">
+      {/* The running appointment opens the page; everyone else gets the way in. */}
+      <section className="section-container mb-4 lg:mb-7">
+        {account
+          ? <LiveAppointment key={account.id} userId={account.id} variant="band" fallback={<AppointmentInvite />} />
+          : <AppointmentInvite />}
+      </section>
+      <section className="section-container mb-6 relative z-20">
         <div className="flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center">
           {/* Phone: the field takes the whole row; from lg the basis lets the buttons wrap under it instead of squeezing it. */}
           <div className="w-full min-w-0 lg:flex-1 lg:basis-60">
@@ -238,8 +239,6 @@ function WashHome({ account, signedIn }: {
         </div>
       </section>
 
-      {/* Phone: the page box and every section add 16px; the box's own is taken back, so titles and cards start 16px from the edge as in the app. */}
-      <div className="max-md:-mx-4 md:max-lg:-mx-6 lg:contents">
       {signedIn === false && <GuestBanner />}
 
       {showError ? (
@@ -251,10 +250,13 @@ function WashHome({ account, signedIn }: {
       ) : (
         <>
           <HomeTutorial accountId={customerId}/>
-          {account && <LiveAppointment key={account.id} userId={account.id} />}
-          <div className={TOP_ROW}>
-            <div className="contents home-weather">{signedIn && <WeatherCard />}</div>
-            <div className="lg:col-span-full">
+          {/* The board: the services, the wash types and the campaign pictures on the left; the rights, the weather and the
+              region on the right (4 of 12 columns from lg). On the phone the right column follows the left one. */}
+          <div className="lg:grid lg:grid-cols-12 lg:items-start lg:gap-x-7">
+            <div className="flex flex-col gap-6 lg:col-span-8 lg:gap-7 [&>section]:w-full">
+              <PanoServices nearest={view.nearest} topRated={view.topRated} deals={view.discounted} located={!!location} onLocate={() => locate(true)} />
+              {locationNote && <p role="status" className="section-container -mt-2 text-[13px] font-medium text-th-fg-sub lg:-mt-2">{locationNote}</p>}
+              <PanoTypes categories={view.categories} />
               <HomeSlides slides={feed.slides} fallback={
                 <section aria-label="Oto yıkama" className="section-container mb-6 hidden lg:grid lg:grid-cols-3 lg:gap-4">
                   <Link href={loyalty?.hasReward ? '/randevu?hediye=1' : '/randevu'} className="flex items-center gap-3 rounded-2xl bg-amber-100 p-5 font-bold text-amber-950 hover:bg-amber-200">
@@ -270,28 +272,30 @@ function WashHome({ account, signedIn }: {
                 </section>
               } />
             </div>
-            <div className="lg:col-span-full"><HomeOffers /></div>
-            <div id="bolge" className="home-region"><RegionAlert userId={customerId}/></div>
+            <div className="mt-6 flex flex-col gap-6 lg:col-span-4 lg:mt-0 lg:gap-7 [&>section]:w-full [&_section]:mb-0">
+              <PanoRights loyalty={customerId != null ? loyalty : null} rounds={feed.rounds} />
+              {signedIn && <WeatherCard />}
+              <div id="bolge" className="home-region"><RegionAlert userId={customerId}/></div>
+              <PanoMore />
+            </div>
           </div>
-          <FlashStories rounds={feed.rounds} ctx={ctx} />
-          <Categories categories={view.categories} />
-          <DiscountedWashes items={view.discounted} ctx={ctx} signedIn={signedIn === true} />
-          {view.topRated.length > 0 && (
-            <ServiceRow title="En Beğenilenler" icon={<MciStarCircle size={20} className="text-[#FBC300]" aria-hidden />} href="/servis-ara?tip=car_wash&sirala=puan" services={view.topRated} />
-          )}
-          {view.nearest.length > 0 && (
-            <ServiceRow title="En Yakın Servisler" icon={<MciMapMarkerRadius size={20} className="text-[#FBC300]" aria-hidden />} href="/servis-ara?tip=car_wash&sirala=yakinlik" services={view.nearest} nearby>
-              {!location && (
-                <button type="button" onClick={() => locate(true)} className="max-lg:order-last max-lg:w-full max-lg:text-left text-[13px] lg:text-sm font-semibold text-th-fg-sub hover:text-th-fg underline underline-offset-2">Konumumu kullan</button>
-              )}
-            </ServiceRow>
-          )}
-          {locationNote && <p role="status" className="section-container -mt-3 mb-5 lg:-mt-8 lg:mb-10 text-sm text-th-fg-sub">{locationNote}</p>}
-          <Favorites services={view.favorites} />
-          <ChargingStations location={location} />
-          <ReferralCard signedIn={signedIn === true} />
-          <Reviews />
-          <Tips />
+          {/* The older sections stay one press away; none of them is lost. */}
+          <details className="group mx-4 mt-6 overflow-hidden rounded-2xl border border-th-border/30 bg-white dark:bg-th-bg md:mx-6 lg:mx-0 lg:mt-7 [&_.section-container]:mx-0 [&_.section-container]:max-w-none [&_.section-container]:px-0">
+            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-[14px] font-semibold text-th-fg [&::-webkit-details-marker]:hidden md:px-5">
+              <span>Favoriler, şarj istasyonları, yorumlar ve daha fazlası</span>
+              <MciChevronDown size={20} className="shrink-0 text-th-fg-sub transition-transform group-open:rotate-180" aria-hidden />
+            </summary>
+            <div className="border-t border-th-border/20 px-4 pb-3 pt-1 md:px-5">
+              <DiscountedWashes items={view.discounted} ctx={ctx} signedIn={signedIn === true} />
+              <HomeOffers />
+              <FlashStories rounds={feed.rounds} ctx={ctx} />
+              <Favorites services={view.favorites} />
+              <ChargingStations location={location} />
+              <ReferralCard signedIn={signedIn === true} />
+              <Reviews />
+              <Tips />
+            </div>
+          </details>
           {customerId != null && loyalty && <LoyaltyBubble userId={customerId} loyalty={loyalty} />}
         </>
       )}

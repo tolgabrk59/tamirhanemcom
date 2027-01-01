@@ -220,10 +220,10 @@ export function RegionAlert({userId}:{userId?:number}){
     {failed && <p role="alert"><strong className="block">Kaydedilemedi</strong>Lütfen daha sonra tekrar deneyin.</p>}
   </>
   return <section aria-label="Bölge bekleme listesi" className="section-container mb-5 lg:mb-8">
-    <div className={panel+' !border-amber-400/50 !rounded-[20px] lg:!rounded-2xl max-lg:!border-[#FFE9A6] max-lg:bg-gradient-to-br max-lg:from-[#FFFBEA] max-lg:to-white max-lg:!shadow-[0_4px_12px_rgba(229,166,0,0.14)] dark:max-lg:!border-amber-400/40 dark:max-lg:bg-none'}>
+    <div className={panel+' !border-[#FBC300]/50 !rounded-[20px] lg:!rounded-2xl'}>
       {/* Phone BolgeHaberKarti: 44 icon seat beside the text (top edges level), radius 20, padding 16. The icon stays a line icon. */}
       <div className="flex items-start gap-3">
-        <span className="grid size-11 shrink-0 place-items-center lg:self-center"><MciMapMarkerPlus size={28} className="text-[#E5A600]" aria-hidden/></span>
+        <span className="grid size-11 shrink-0 place-items-center lg:self-center"><MciMapMarkerPlus size={28} className="text-[#FBC300]" aria-hidden/></span>
         <div className="min-w-0 flex-1">
           <h2 className="text-[15.5px] leading-snug font-extrabold lg:text-base lg:leading-normal lg:font-bold">Bölgenizdeki işletmeler ekleniyor</h2>
           <p className="mt-1 text-[12.5px] leading-[18px] text-th-fg-sub lg:mt-0 lg:text-sm lg:leading-5">{joined && visibility==='open'

@@ -43,15 +43,26 @@ export default function PanelHeader() {
   // Sub pages (no tab root of their own) get a back button; tab roots show the brand. Independent of the
   // role, so the SSR and the session check show the same control.
   const tabRoot = isTabRoot(path)
-  // The wash home of a signed-in customer draws the app's header: avatar, name and location for the brand, and the heart.
-  // The photo and the name open the profile (/profilim); the location line under the name keeps its own action.
+  // The wash home (Pano layout) keeps the brand at the left for a signed-in customer too: the photo moves to the right,
+  // and from lg the name tag with its location line stands before the bell. The photo and the name open the profile
+  // (/profilim); the location line under the name keeps its own action. The other tab roots keep the app's header.
   const washHome = path === '/oto-yikama' && !account?.service
   const home = washHome && !!account
+  // The public site's wordmark (layout/Sidebar.tsx: Inter 800, tight tracking) and its slogan "Her araç kıymetlidir"
+  // (Georgia italic), both #5A5A5A, in the 56px bar from lg. The user's sizing 2027-01-02: the wordmark 36px (60px filled
+  // the whole bar) and the slogan at the far right of the room, against the round buttons. Below lg the logo pill stays.
   const brand = (
     <span className="flex items-center gap-2">
-      <img alt="" src="/brand-logo.png" className="h-8 w-8 shrink-0 rounded-lg" />
-      <span className="font-display font-extrabold text-[#5A5A5A] text-sm">TamirHanem</span>
+      <span className="flex items-center gap-2 lg:hidden">
+        <img alt="" src="/brand-logo.png" className="h-8 w-8 shrink-0 rounded-lg" />
+        <span className="font-display font-extrabold text-[#5A5A5A] text-sm max-[379px]:hidden">TamirHanem</span>
+      </span>
+      <span className="hidden whitespace-nowrap text-[36px] font-extrabold leading-none tracking-[-0.9px] text-[#5A5A5A] lg:block" style={{ fontFamily: 'Inter, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif' }}>tamirhanem</span>
     </span>
+  )
+  // The slogan stands in the right layer (which spans the bar from lg), pushed to the end of the room before the buttons.
+  const slogan = account && !washHome ? null : (
+    <span className="ml-auto hidden whitespace-nowrap pr-6 text-[18px] italic leading-none text-[#5A5A5A] lg:block" style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}>“Her araç kıymetlidir”</span>
   )
   const iconButton = cn('flex items-center justify-center w-10 h-10 rounded-full border border-white/30 bg-white/25 text-[#5A5A5A] hover:bg-white/40 transition-colors', TOUCH_44)
   const slot = 'flex w-10 h-10 shrink-0 items-center justify-center'
@@ -71,7 +82,9 @@ export default function PanelHeader() {
   return (
     <header data-panel-header>
       {/* The ground: 56px, 88px under a titled row. The strip under a fixed box of a page (z-30) stays below it. */}
-      <div aria-hidden className={cn('fixed top-0 inset-x-0 z-40 h-14 lg:left-20', washHome ? 'bg-mobile-brand' : 'bg-gradient-to-b from-[#FFE680] to-[#FFD32E]', !washHome && shadow, TITLED_BAR)} />
+      {/* From lg the ground stands over the rail and its shadow is clipped at its own left edge: the frame's shadow is one
+          inner L (under the top bar from the rail, beside the rail under it), nothing is drawn on the yellow itself. */}
+      <div aria-hidden className={cn('fixed top-0 inset-x-0 z-40 h-14 lg:left-20', 'bg-[#FBC300]', shadow, TITLED_BAR, 'lg:[clip-path:inset(-40px_0_-40px_0)]')} />
       {/* Left: the brand, or Geri on a sub page. Under a titled row the row draws Geri itself. */}
       <div className={cn(LAYER, 'left-0 h-14 pl-3 lg:left-20', TITLED_HIDDEN)}>
         {!tabRoot ? (
@@ -80,16 +93,19 @@ export default function PanelHeader() {
           </button>
         ) : checking || error ? (
           // The role is not known: the same brand without a link.
-          <span className={cn(iconButton, 'px-3 w-auto')}>{brand}</span>
-        ) : identity ? (
+          <span className={cn(iconButton, 'px-3 w-auto', 'lg:bg-transparent lg:border-0')}>{brand}</span>
+        ) : identity && !washHome ? (
           identity
         ) : (
-          <Link href={roleHome(role)} prefetch={false} className={cn(iconButton, 'px-3 w-auto')} aria-label="TamirHanem ana sayfa">{brand}</Link>
+          <Link href={roleHome(role)} prefetch={false} className={cn(iconButton, 'px-3 w-auto', 'lg:bg-transparent lg:border-0')} aria-label="TamirHanem ana sayfa">{brand}</Link>
         )}
         {account && !tabRoot && <div className="ml-1 hidden lg:flex items-center">{identity}</div>}
       </div>
       {/* Right: bell, theme, login. One button under a titled row (the row's 44px); otherwise only what is drawn. */}
-      <div className={cn(LAYER, 'right-0 h-14 gap-1.5 pr-3', TITLED_BAR, TITLED_NARROW)}>
+      <div className={cn(LAYER, 'right-0 h-14 gap-1.5 pr-3 max-lg:w-auto lg:left-20', TITLED_BAR, TITLED_NARROW)}>
+          {tabRoot && slogan}
+          {/* The user's order 2027-01-02: on the wash home the photo and the name stand between the slogan and the round buttons (from lg); the other tab roots keep them at the left. */}
+          {washHome && account && <div className="hidden items-center gap-1.5 lg:flex">{avatarLink}<HomeIdentity key={account.id} accountId={account.id} /></div>}
           {account && !titleBell && <span data-tour="notification" className={cn(slot, 'rounded-full border border-white/30 bg-white/25', TITLED_BELL)}><NotificationBell account={account} compact /></span>}
           {home && <HomeFavoriteButton className={iconButton} />}
           <button type="button" className={cn(iconButton, TITLED_HIDDEN)} onClick={toggleTheme} aria-label={theme === 'dark' ? 'Aydınlık mod' : 'Karanlık mod'}>
@@ -103,6 +119,7 @@ export default function PanelHeader() {
               <MciLogin size={22} />
             </button>
           ))}
+          {washHome && <span className="lg:hidden">{avatarLink}</span>}
       </div>
     </header>
   )

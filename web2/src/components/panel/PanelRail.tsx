@@ -25,7 +25,8 @@ export const RAIL_WIDTH = 'w-20'
 /** Desktop rail: the five tabs with their labels, plus bell, theme and account at the bottom. From lg only. */
 export default function PanelRail() {
   return (
-    <Suspense fallback={<nav aria-hidden className={cn('hidden lg:flex fixed top-0 left-0 bottom-0', RAIL_WIDTH, 'bg-gradient-to-b from-[#FFD32E] to-[#FBC300]')} />}>
+    // z-[39]: under the header ground (z-40), so the rail's shadow begins below the top bar: no joint on the flat yellow.
+    <Suspense fallback={<nav aria-hidden className={cn('hidden lg:flex fixed top-0 left-0 bottom-0', RAIL_WIDTH, 'bg-[#FBC300] z-[39]')} />}>
       <Rail />
     </Suspense>
   )
@@ -42,7 +43,7 @@ function Rail() {
   const brand = <Image src="/brand-logo.png" alt="TamirHanem" width={40} height={40} className="h-10 w-10 object-contain" />
   const button = 'flex flex-col items-center justify-center gap-1 w-16 h-14 rounded-2xl transition-colors'
   return (
-    <nav aria-label="Uygulama" className={cn('hidden lg:flex fixed top-0 left-0 bottom-0 z-40 flex-col items-center py-4 bg-gradient-to-b from-[#FFD32E] to-[#FBC300] shadow-lg', RAIL_WIDTH)}>
+    <nav aria-label="Uygulama" className={cn('hidden lg:flex fixed top-0 left-0 bottom-0 z-[39] flex-col items-center py-4 bg-[#FBC300] shadow-lg', RAIL_WIDTH)}>
       {checking || error ? (
         // The role is not known: the same logo without a link.
         <span className="flex items-center justify-center w-16 h-12 mb-3">{brand}</span>

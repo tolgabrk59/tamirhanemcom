@@ -169,10 +169,10 @@ test('slides answer: the link of a record is passed on, a record without one kee
   assert.deepEqual(asked, ['https://mock.invalid/api/home-page-sliders?populate=*&sort=id:asc'])
 })
 
-test('wash home: the pictures are read with the feed and stand after the weather card, before the shortcuts', () => {
+test('wash home: the pictures are read with the feed and stand in the left column of the board, before the region card and the older sections', () => {
   const page = read(appPath('oto-yikama/page.tsx'))
   assert.match(page, /soft<unknown\[\]>\('\/api\/home\?kind=slides', \[\]\)/, 'a failed read is an empty list')
-  const at = ['<WeatherCard', '<HomeSlides slides={feed.slides}', '<HomeOffers', '<RegionAlert', '<FlashStories'].map(text => page.indexOf(text))
+  const at = ['<PanoTypes', '<HomeSlides slides={feed.slides}', '<WeatherCard', '<RegionAlert', '<HomeOffers', '<FlashStories'].map(text => page.indexOf(text))
   assert.ok(at.every(i => i > 0), JSON.stringify(at))
   assert.deepEqual(at, [...at].sort((a, b) => a - b))
 })

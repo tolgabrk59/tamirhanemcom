@@ -14,9 +14,9 @@ const link = { default: ({ children, prefetch, ...props }) => h('a', props, chil
 const icons = new Proxy({}, { get: (_, name) => name === '__esModule' ? true : props => h('svg', { 'data-icon': name, 'aria-hidden': props['aria-hidden'] }) })
 const wait = ms => new Promise(done => setTimeout(done, ms))
 
-test('sections follow the mobile order', () => {
-  const order = ['<HomeSearch', '<FavoritesTrigger', 'href="/hizmet-sec"', '<GuestBanner', '<LiveAppointment', '<WeatherCard', '<HomeOffers', '<RegionAlert', '<FlashStories', '<Categories', '<DiscountedWashes',
-    'title="En Beğenilenler"', 'title="En Yakın Servisler"', '<Favorites services', '<ChargingStations', '<ReferralCard', '<Reviews', '<Tips']
+test('sections follow the Pano order: the band, the search, the board (the left column, then the right one), then the older sections', () => {
+  const order = ['<LiveAppointment', '<HomeSearch', '<FavoritesTrigger', 'href="/hizmet-sec"', '<GuestBanner', '<PanoServices', '<PanoTypes', '<HomeSlides slides={feed.slides}',
+    '<WeatherCard', '<RegionAlert', '<DiscountedWashes', '<HomeOffers', '<FlashStories', '<Favorites services', '<ChargingStations', '<ReferralCard', '<Reviews', '<Tips']
   const at = order.map(text => page.indexOf(text))
   assert.ok(at.every(i => i > 0), JSON.stringify(order.filter((_, i) => at[i] < 0)))
   assert.deepEqual(at, [...at].sort((a, b) => a - b))
@@ -67,10 +67,12 @@ test('the weather link sends every recommended service the booking page knows', 
   r.set(h(r.load(appPath('oto-yikama/HomeCards.tsx')).WeatherCard))
   await r.settle()
   assert.equal(r.find(n => n.type === 'a')[0].props.href, '/randevu?hizmet=dis_yikama,jant_temizligi')
-  // Phone sizes of mobile WeatherSection: card, button and stacked mini info.
+  // Phone sizes of mobile WeatherSection: card, button and stacked mini info. 2027-01-01, the user's colour rule (sarılar #FBC300,
+  // koyular #5A5A5A; "gradyanı kaldır"): the card is the Pano's flat card, its button the brand yellow.
   const classes = r.find(n => n.props.className).map(n => String(n.props.className))
-  for (const names of [['min-h-[88px]', 'rounded-2xl', 'p-3'], ['rounded-[10px]', 'bg-white/25', 'px-2.5', 'py-[7px]', 'text-xs'], ['flex-col', 'items-end', 'text-[10px]', 'md:flex-row']])
+  for (const names of [['min-h-[88px]', 'rounded-2xl', 'p-3', 'bg-white', 'text-th-fg'], ['rounded-[10px]', 'bg-[#FBC300]', 'text-[#5A5A5A]', 'px-2.5', 'py-[7px]', 'text-xs'], ['flex-col', 'items-end', 'text-[10px]', 'md:flex-row']])
     assert.ok(classes.some(value => names.every(name => value.split(' ').includes(name))), names.join(' '))
+  assert.ok(classes.every(value => !/bg-gradient|text-white|bg-white\/25/.test(value)), 'the weather card: no orange gradient, no white text')
   assert.deepEqual(r.load(srcPath('src/lib/homeRules.ts')).bookingKeys(['yok']), ['dis_yikama'])
   r.set(null); await r.settle()
 })
@@ -726,10 +728,13 @@ test('flash story → booking: a guest is never asked; a session change while th
   assert.equal(changed.book()[0].props.disabled, false, 'busy is over')
 })
 
-test('the region card on the phone: the 44px icon seat stands beside the text, top edges level, radius 20, no coloured icon box', () => {
+test('the region card: one brand-yellow border at every width on the flat panel card (2027-01-01, the user\'s colour rule); the 44px icon seat stands beside the text, top edges level, radius 20, no coloured icon box', () => {
   const extra = read(appPath('oto-yikama/MobileExtras.tsx'))
-  // 2026-12-28 (p23): the phone card carries the app's BolgeHaberKarti colours under lg (from lg the web panel as before); the icon is the app's own (Mci).
-  assert.match(extra, /className=\{panel\+' !border-amber-400\/50 !rounded-\[20px\] lg:!rounded-2xl[^']*'\}/)
+  // 2026-12-28 (p23): the phone card carried the app's BolgeHaberKarti colours under lg; the icon is the app's own (Mci).
+  // 2027-01-01: the pale gradient and the amber border went ("gradyanı kaldır", sarılar #FBC300): the panel card, a brand-yellow border at every width.
+  assert.match(extra, /className=\{panel\+' !border-\[#FBC300\]\/50 !rounded-\[20px\] lg:!rounded-2xl'\}/)
+  assert.doesNotMatch(extra, /border-amber-400\/50|FFE9A6|FFFBEA|bg-gradient/, 'no amber border, no gradient left on the region card')
+  assert.match(extra, /<MciMapMarkerPlus size=\{28\} className="text-\[#FBC300\]" aria-hidden\/>/, 'the icon takes the brand yellow')
   assert.match(extra, /<div className="flex items-start gap-3">\s*<span className="grid size-11 shrink-0 place-items-center lg:self-center"><MciMapMarkerPlus size=\{28\} className="[^"]*" aria-hidden\/><\/span>/)
   assert.match(extra, /<h2 className="text-\[15\.5px\] leading-snug font-extrabold lg:text-base lg:leading-normal lg:font-bold">Bölgenizdeki işletmeler ekleniyor<\/h2>/)
   assert.match(extra, /<p className="mt-1 text-\[12\.5px\] leading-\[18px\] text-th-fg-sub lg:mt-0 lg:text-sm lg:leading-5">\{joined && visibility==='open'/)
