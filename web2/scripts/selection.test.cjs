@@ -104,8 +104,12 @@ test('service flags read Strapi remote-configs: valid, failed and absent flags',
   // flags without service_types enable nothing, like configStore.isServiceTypeEnabled
   for(const service_types of [undefined,null,'car_wash'])
     assert.deepEqual(await flags({config:row(service_types)}),{status:200,json:{disabled:[...serviceModes]}})
-  // failed: 403 (live public role today), 404, 5xx, network error or a non-JSON body stay an unverified 503 with safe defaults
-  for(const options of [{configStatus:403},{configStatus:404},{configError:true},{configThrow:true},{config:new Response('<html>',{status:200})}])
+  // closed: the live backend answers 403 on /api/remote-configs (kapali-uclar middleware, empty row) and 404 means no
+  // such endpoint; the flag source is missing, not broken, so the safe default is a verified 200
+  for(const options of [{configStatus:403},{configStatus:404}])
+    assert.deepEqual(await flags(options),{status:200,json:defaults})
+  // failed: 5xx, network error or a non-JSON body stay an unverified 503 with safe defaults
+  for(const options of [{configError:true},{configThrow:true},{config:new Response('<html>',{status:200})}])
     assert.deepEqual(await flags(options),{status:503,json:defaults})
   // absent: nothing published, a row without feature_flags or no row at all is unverified, not "everything closed"
   for(const config of [{data:[]},{data:[{id:1,attributes:{feature_flags:null}}]},{data:[{id:1,attributes:{}}]},{},{data:null}])
@@ -126,7 +130,9 @@ test('selection navigation: config outage, disabled non-wash and changed flags',
   // cold outage: the first load failed too, so the grid was built from the safe default
   const shown=enabledModes((await proxy({configThrow:true}).send('service-flags',null,false)).json.disabled)
   assert.deepEqual(shown,enabledModes(null))
-  assert.equal((await proxy({configStatus:403}).send('service-flags',null,false)).status,503)
+  // a closed or absent flag endpoint (403/404) is not an outage: its safe default is a verified 200; 5xx is the outage
+  assert.equal((await proxy({configStatus:403}).send('service-flags',null,false)).status,200)
+  assert.equal((await proxy({configError:true}).send('service-flags',null,false)).status,503)
   // the displayed wash entry navigates, with and without a category, and keeps its choice
   assert.deepEqual(outageModes('car_wash',shown),['car_wash'])
   assert.equal(serviceDestination('car_wash',outageModes('car_wash',shown)),'/oto-yikama')

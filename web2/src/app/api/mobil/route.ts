@@ -331,19 +331,23 @@ async function handle(req: NextRequest) {
       return reply({data})
     }
     if (path === 'service-flags') {
-      // Public remote-configs row (feature_flags JSON); no token is sent, a 403 stays a failure.
+      // Public remote-configs row (feature_flags JSON); no token is sent, so permissions cannot be bypassed.
       // Mirror configStore: no flags uses defaults, flags without service_types enable nothing.
       let types: Record<string, {enabled?: boolean}> | undefined
+      let closed = false
       try {
         const res = await fetch(base + '/remote-configs', {cache:'no-store', redirect:'error', signal:AbortSignal.timeout(4000)})
-        if (res.ok) {
+        // 403/404: the live backend closes or lacks this endpoint on purpose and its row is empty, so the flag source
+        // is missing, not broken; the safe default is then a verified answer. 5xx and a failed read stay a 503.
+        if(res.status===403||res.status===404) closed = true
+        else if (res.ok) {
           const config = (await res.json()).data?.[0]
           const flags = (config?.attributes ?? config)?.feature_flags
           if (flags) types = flags.service_types || {}
         }
       } catch { /* Expo defaults to car wash on a cold start. */ }
       const disabled = serviceModes.filter(key => types ? types[key]?.enabled !== true : key !== 'car_wash')
-      return reply({disabled},types?200:503)
+      return reply({disabled},types||closed?200:503)
     }
     if (path==='hizmet-bekleme' && req.method==='POST') {
       // Mobile ServiceTypeSelection.tsx:2371-2376 posts {hizmetTuru} straight to the backend with the session; the flags
