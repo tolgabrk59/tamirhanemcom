@@ -37,6 +37,7 @@ const TOP_ROW =
   'contents lg:grid lg:grid-cols-1 lg:gap-x-6 lg:grid-flow-row-dense ' +
   'lg:has-[>.home-weather:not(:empty)~.home-region:not(:empty)]:grid-cols-[30rem_minmax(0,1fr)] ' +
   'lg:[&:has(>.home-weather:not(:empty)~.home-region:not(:empty))>.home-region>section]:mb-6 ' +
+  'lg:[&>.home-weather>section]:mx-0 ' +
   'lg:[&>.home-weather>section>a]:h-full'
 
 export default function OtoYikamaPage() {
