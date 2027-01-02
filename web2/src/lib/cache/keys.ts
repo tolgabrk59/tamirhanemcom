@@ -4,6 +4,8 @@ export interface CacheConfig {
   ttl: number
   /** Stale süresi (saniye) — TTL aşıldığında stale veriyi dönüp arka planda yeniler */
   stale: number
+  /** Yanıtın önbelleğe alınmaya değer olduğu. Verilmezse her yanıt değer (services/search için boş liste meşru). */
+  isValid?: (data: unknown) => boolean
 }
 
 export const CACHE_KEYS = {

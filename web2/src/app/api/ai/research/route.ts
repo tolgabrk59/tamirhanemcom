@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getRedis } from '@/lib/cache/redis'
+import { zaiPrompt, ZaiError } from '@/lib/zai'
 import { scrapeArabamPrices, formatTL } from '@/lib/pricing/arabam-scraper'
 
 export const dynamic = 'force-dynamic'
@@ -16,9 +17,6 @@ function getStrapiHeaders(contentType = false): Record<string, string> {
 
 const REDIS_ANALYSIS_PREFIX = 'analyses'
 const REDIS_ANALYSIS_TTL = 60 * 60 * 24 * 30 // 30 gün
-
-const ZAI_URL = 'https://api.z.ai/api/anthropic/v1/messages'
-const ZAI_KEY = process.env.ZAI_API_KEY || '042213d5518349509f67b0dcabb054d2.CrALf2SAl4jKXBgw'
 
 interface VehicleAnalysisData {
   specs?: {
@@ -179,7 +177,7 @@ async function getAnalysisFromStrapi(brand: string, model: string, year: number)
       updatedAt,
     }
   } catch (err) {
-    console.warn('[Strapi] Okuma hatası:', err instanceof Error ? err.message : err)
+    console.warn('[Strapi] Okuma hatası:', err instanceof Error ? err.name : 'Hata')
     return null
   }
 }
@@ -208,13 +206,13 @@ async function saveAnalysisToStrapi(brand: string, model: string, year: number, 
     })
 
     if (!res.ok) {
-      const errText = await res.text()
-      console.warn('[Strapi] Kayıt hatası:', res.status, errText)
+      await res.text()
+      console.warn('[Strapi] Kayıt hatası:', res.status)
     } else {
       console.log('[Strapi] Kayıt başarılı:', brand, model, year)
     }
   } catch (err) {
-    console.warn('[Strapi] Kayıt hatası:', err instanceof Error ? err.message : err)
+    console.warn('[Strapi] Kayıt hatası:', err instanceof Error ? err.name : 'Hata')
   }
 }
 
@@ -227,13 +225,13 @@ async function updateAnalysisInStrapi(id: number, data: VehicleAnalysisData): Pr
     })
 
     if (!res.ok) {
-      const errText = await res.text()
-      console.warn('[Strapi] Güncelleme hatası:', res.status, errText)
+      await res.text()
+      console.warn('[Strapi] Güncelleme hatası:', res.status)
     } else {
       console.log('[Strapi] ✓ Güncelleme başarılı, id:', id)
     }
   } catch (err) {
-    console.warn('[Strapi] Güncelleme hatası:', err instanceof Error ? err.message : err)
+    console.warn('[Strapi] Güncelleme hatası:', err instanceof Error ? err.name : 'Hata')
   }
 }
 
@@ -263,35 +261,17 @@ async function saveAnalysisToRedis(brand: string, model: string, year: number, d
     const key = analysisKey(brand, model, year)
     await redis.set(key, { data, ts: Date.now() }, { ex: REDIS_ANALYSIS_TTL })
   } catch (err) {
-    console.warn('[Redis] Kayıt hatası:', err instanceof Error ? err.message : err)
+    console.warn('[Redis] Kayıt hatası:', err instanceof Error ? err.name : 'Hata')
   }
 }
 
 // ─── AI Provider (ZAI) ────────────────────────────────
-async function generateWithRetry(prompt: string): Promise<string> {
-  const res = await fetch(ZAI_URL, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-api-key': ZAI_KEY,
-      'anthropic-version': '2023-06-01',
-    },
-    body: JSON.stringify({
-      model: 'glm-5',
-      max_tokens: 8000,
-      system: 'Sen uzman bir otomobil teknisyenisin ve veri analistisin. Türkçe yanıt ver. Sadece geçerli JSON döndür, markdown kullanma.',
-      messages: [{ role: 'user', content: prompt }],
-    }),
-    signal: AbortSignal.timeout(30000),
+function generateWithRetry(prompt: string): Promise<string> {
+  return zaiPrompt(prompt, {
+    system: 'Sen uzman bir otomobil teknisyenisin ve veri analistisin. Türkçe yanıt ver. Sadece geçerli JSON döndür, markdown kullanma.',
+    maxTokens: 8000,
+    timeoutMs: 60000,
   })
-  if (!res.ok) {
-    const err = await res.text()
-    throw new Error(`ZAI API hatası: ${res.status} - ${err}`)
-  }
-  const data = await res.json()
-  const text = data.content?.[0]?.text?.trim()
-  if (!text) throw new Error('ZAI boş yanıt döndü')
-  return text
 }
 
 // ─── Helpers ─────────────────────────────────────
@@ -508,7 +488,7 @@ Hiçbir markdown formatı kullanma, sadece saf JSON döndür.
       }
     } catch (err) {
       data.estimated_prices_source = 'estimate'
-      console.warn('[Research] Arabam.com scraping hatası:', err instanceof Error ? err.message : err)
+      console.warn('[Research] Arabam.com scraping hatası:', err instanceof Error ? err.name : 'Hata')
     }
 
     // 4. Her iki cache'e de kaydet
@@ -522,7 +502,14 @@ Hiçbir markdown formatı kullanma, sadece saf JSON döndür.
     return NextResponse.json(data)
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : 'Bilinmeyen hata'
-    console.error('[Research] Hata:', msg)
-    return NextResponse.json({ error: `Analiz oluşturulamadı: ${msg}` }, { status: 500 })
+    console.error('[Research] Hata:', error instanceof Error ? error.name : 'Hata')
+    // Sağlayıcı yanıtını (anahtar/401 ayrıntıları) istemciye sızdırma; yapay zekâ servisi hatası 503 döner
+    if (error instanceof ZaiError || /timed? ?out|aborted|fetch failed/i.test(msg)) {
+      return NextResponse.json(
+        { error: 'Yapay zekâ analiz servisi şu an yanıt vermiyor. Lütfen birkaç dakika sonra tekrar deneyin.' },
+        { status: 503 }
+      )
+    }
+    return NextResponse.json({ error: 'Analiz oluşturulamadı. Lütfen tekrar deneyin.' }, { status: 500 })
   }
 }

@@ -132,8 +132,8 @@ export async function GET() {
     )
 
     if (!res.ok) {
-      const errText = await res.text()
-      console.warn('[Analyses] Strapi hatası:', res.status, errText.substring(0, 200))
+      await res.text()
+      console.warn('[Analyses] Strapi hatası:', res.status)
       return NextResponse.json({ data: [], total: 0 })
     }
 
@@ -149,7 +149,7 @@ export async function GET() {
     return NextResponse.json({ data: analyses, total: analyses.length })
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : 'Bilinmeyen hata'
-    console.error('[Analyses] Hata:', msg)
+    console.error('[Analyses] Hata:', error instanceof Error ? error.name : 'Hata')
     return NextResponse.json({ error: `Analizler yüklenemedi: ${msg}` }, { status: 500 })
   }
 }

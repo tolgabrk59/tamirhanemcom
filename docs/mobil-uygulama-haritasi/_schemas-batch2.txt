@@ -1,0 +1,459 @@
+﻿=== service-user-wash-count ===
+  user: relation relation:plugin::users-permissions.user
+  service: relation relation:api::service.service
+  total_washes: integer 
+  loyalty_rewards_earned: integer 
+  loyalty_rewards_used: integer 
+  last_wash_date: datetime 
+  first_wash_date: datetime 
+  total_spent: decimal 
+  is_first_wash_used: boolean 
+=== referral ===
+  referrer: relation relation:plugin::users-permissions.user
+  referred: relation relation:plugin::users-permissions.user
+  status: enumeration enum:pending,first_wash_completed,rewarded
+  reward_amount: decimal 
+  first_wash_appointment: relation relation:api::appointment.appointment
+  rewarded_at: datetime 
+  referral_code_used: string 
+=== article ===
+  title: string 
+  slug: uid 
+  summary: text 
+  content: richtext 
+  categories: relation relation:api::category.category
+  readTime: string 
+  image: media 
+  author: string 
+  publishDate: date 
+  isFeatured: boolean 
+  isActive: boolean 
+  viewCount: integer 
+  services: relation relation:api::service.service
+  tags: json 
+  displayOrder: integer 
+=== available-date ===
+  date: date 
+=== bolge-bekleme ===
+  il: string 
+  ilce: string 
+  kullanici: relation relation:plugin::users-permissions.user
+  push_token: string 
+  platform: enumeration enum:ios,android
+  bildirildi: boolean 
+=== category ===
+  name: string 
+  description: string 
+  services: relation relation:api::service.service
+  vehicleConditions: json 
+  appointment: relation relation:api::appointment.appointment
+  icon: media 
+  service_category_pricings: relation relation:api::service-category-pricing.service-category-pricing
+  category_type: enumeration enum:all,industrial,car_wash,roadside,car_rental,insurance
+  articles: relation relation:api::article.article
+=== customer-debt ===
+  customer: relation relation:plugin::users-permissions.user
+  appointment: relation relation:api::appointment.appointment
+  total_amount: decimal 
+  paid_amount: decimal 
+  remaining_amount: decimal 
+  due_date: date 
+  status: enumeration enum:pending,partial,paid,overdue
+  payment_history: json 
+  service: relation relation:api::service.service
+  notes: text 
+=== faq ===
+  question: text 
+  answer: text 
+  category: enumeration enum:account,payment,technical,other
+  order: integer 
+  helpful: integer 
+  notHelpful: integer 
+=== fault-record ===
+  fault: text 
+  users_permissions_user: relation relation:plugin::users-permissions.user
+  is_complate: boolean 
+  datetime: datetime 
+  media: media 
+  longitude: float 
+  latitude: float 
+  faultinfo: string 
+  appointments: relation relation:api::appointment.appointment
+=== favorite ===
+  temp: string 
+  user: relation relation:plugin::users-permissions.user
+  service: relation relation:api::service.service
+=== geri-cagirma ===
+  kampanya_no: string 
+  marka: string 
+  model: string 
+  yil: integer 
+  uretici: string 
+  bilesen: string 
+  sikayet: text 
+  sonuc: text 
+  cozum: text 
+  geri_cagirma_tarihi: date 
+  veri_kaynagi: enumeration enum:NHTSA,TUIK,DIGER
+=== guest-auth ===
+  dummy: string 
+=== hizmet-bekleme ===
+  hizmet_turu: string 
+  kullanici: relation relation:plugin::users-permissions.user
+  bildirildi: boolean 
+=== home-page-slider ===
+  SlideImage: media 
+  Title: string 
+  SubTitle: string 
+  Badge: string 
+=== icerik-bildirimi ===
+  tur: enumeration enum:yorum,soru
+  icerik_id: integer 
+  sebep: enumeration enum:hakaret,yaniltici,spam,kisisel_bilgi,diger
+  aciklama: text 
+  icerik_ozeti: text 
+  durum: enumeration enum:beklemede,incelendi,kaldirildi
+  bildiren: relation relation:plugin::users-permissions.user
+  icerik_sahibi: relation relation:plugin::users-permissions.user
+=== inventory ===
+  part_name: string 
+  part_code: string 
+  quantity: integer 
+  min_stock: integer 
+  unit_price: decimal 
+  supplier: string 
+  service: relation relation:api::service.service
+=== invoice ===
+  merchant: relation relation:api::merchant.merchant
+  user: relation relation:plugin::users-permissions.user
+  invoice_type: enumeration enum:weekly_commission,guvence,token_purchase,refund
+  period_type: enumeration enum:weekly,instant,monthly
+  period_start: date 
+  period_end: date 
+  transaction_count: integer 
+  total_service_amount: decimal 
+  commission_rate: decimal 
+  commission_amount: decimal 
+  previous_period_cancellations: decimal 
+  net_commission: decimal 
+  kdv_amount: decimal 
+  total_amount: decimal 
+  bizimhesap_guid: string 
+  bizimhesap_url: string 
+  bizimhesap_invoice_no: string 
+  status: enumeration enum:draft,sent,paid,cancelled,failed
+  sent_at: datetime 
+  failure_reason: text 
+=== ipucu ===
+  metin: string 
+  ikon: string 
+  renk: string 
+  sira: integer 
+  yayinda: boolean 
+=== kronik-sorun ===
+  brand: string 
+  model: string 
+  year_start: integer 
+  year_end: integer 
+  issue_code: string 
+  title: string 
+  component: string 
+  risk_level: string 
+  estimated_cost_band: text 
+  complaint_count: integer 
+  crash_count: integer 
+  injury_count: integer 
+  death_count: integer 
+  fire_count: integer 
+  recall_count: integer 
+  sample_complaints: json 
+  recalls: json 
+=== kullanici-engeli ===
+  engelleyen: relation relation:plugin::users-permissions.user
+  engellenen: relation relation:plugin::users-permissions.user
+=== legal-document ===
+  slug: string 
+  version: string 
+  title: string 
+  effective_date: date 
+  content_md: richtext 
+  is_active: boolean 
+  superseded_by_version: string 
+  change_summary: text 
+=== merchant ===
+  legal_name: string 
+  display_name: string 
+  tax_no: string 
+  tax_office: string 
+  trade_registry_no: string 
+  owner_name: string 
+  owner_tc: string 
+  phone: string 
+  email: email 
+  address: text 
+  city: string 
+  district: string 
+  business_type: enumeration enum:limited,anonim,sahis,basit_usul
+  can_issue_invoice: boolean 
+  invoice_capability_type: enumeration enum:e_fatura,e_arsiv,sadece_fis,yok
+  platform_approval_status: enumeration enum:pending,approved,rejected,suspended
+  platform_approval_date: datetime 
+  platform_rejection_reason: text 
+  nomupay_sub_merchant_id: string 
+  nomupay_kyc_status: enumeration enum:not_submitted,submitted,under_review,approved,rejected
+  nomupay_kyc_date: datetime 
+  nomupay_rejection_reason: text 
+  sgate_unique_id: string 
+  sgate_raw_status: string 
+  sgate_status_message: text 
+  sgate_status_updated_at: datetime 
+  sgate_agreement_url: string 
+  sgate_subpartner_type: enumeration enum:Individual,PrivateCompany,Corporation
+  bizimhesap_customer_id: string 
+  commission_rate: decimal 
+  iban: string 
+  bank_name: string 
+  account_holder: string 
+  is_active: boolean 
+  owner_user: relation relation:plugin::users-permissions.user
+  services: relation relation:api::service.service
+  kyc_documents: relation relation:api::merchant-kyc-document.merchant-kyc-document
+  mersis_no: string 
+=== obd-code ===
+  code: string 
+  title: string 
+  description: text 
+  causes: json 
+  solutions: json 
+  severity: string 
+  frequency: integer 
+=== order ===
+  user: relation relation:plugin::users-permissions.user
+  order_number: string 
+  items: json 
+  subtotal: decimal 
+  commission_amount: decimal 
+  total_amount: decimal 
+  status: enumeration enum:pending,confirmed,processing,shipped,delivered,cancelled
+  customer_info: json 
+  vehicle_info: string 
+  supplier_order_data: json 
+  created_att: datetime 
+=== park-mesaji ===
+  plaka_text: string 
+  message: text 
+  status: enumeration enum:sent,delivered,read,responded
+=== payout ===
+  appointment: relation relation:api::appointment.appointment
+  merchant: relation relation:api::merchant.merchant
+  amount: decimal 
+  commission_amount: decimal 
+  guvence_amount: decimal 
+  stopaj_amount: decimal 
+  net_amount: decimal 
+  status: enumeration enum:pending_authorization,pending_countdown,ready_for_capture,captured,released,completed,failed,refunded
+  countdown_starts_at: datetime 
+  customer_confirmed_at: datetime 
+  countdown_ends_at: datetime 
+  captured_at: datetime 
+  released_at: datetime 
+  expected_payout_at: datetime 
+  nomupay_payment_id: string 
+  nomupay_payout_id: string 
+  nomupay_authorization_id: string 
+  nomupay_status: string 
+  is_internal_transfer: boolean 
+  internal_transfer_reference: string 
+  failure_reason: text 
+=== pending-payment ===
+  mpay: string 
+  user: relation relation:plugin::users-permissions.user
+  appointment_payload: json 
+  status: enumeration enum:pending,processing,consumed,failed,expired,refund_processing,refund_submitted,refund_review
+  amount: decimal 
+  sgate_order_id: string 
+  created_appointment: relation relation:api::appointment.appointment
+  expires_at: datetime 
+  error_message: text 
+  recovery: json 
+  islem_tokeni: string 
+  processing_started_at: datetime 
+=== platform-kredi-fiyati ===
+  servis: relation relation:api::service.service
+  hesaplama: enumeration enum:indirim_orani,ozel_fiyat
+  indirim_orani: decimal 
+  ozel_fiyatlar: json 
+  kdv_dahil: boolean 
+  gecerlilik_baslangic: datetime 
+  gecerlilik_bitis: datetime 
+  aktif: boolean 
+  notlar: text 
+=== quote ===
+  quoteNumber: string 
+  service: relation relation:api::service.service
+  customer: json 
+  items: json 
+  subtotal: decimal 
+  discount: json 
+  totalAmount: decimal 
+  validUntil: date 
+  internalNotes: text 
+  customerNotes: text 
+  status: enumeration enum:pending,accepted,rejected,converted,expired
+  pdfUrl: string 
+  convertedAppointment: relation relation:api::appointment.appointment
+=== randevu-hesaplasma ===
+  randevu: relation relation:api::appointment.appointment
+  servis: relation relation:api::service.service
+  kullanici: relation relation:plugin::users-permissions.user
+  odenen_tutar: decimal 
+  komisyon_orani: decimal 
+  platform_komisyonu: decimal 
+  servis_payi: decimal 
+  kullanici_iade: decimal 
+  guvence_tutari: decimal 
+  guvence_durumu: enumeration enum:iade_edildi,yandi,yok
+  senaryo: enumeration enum:tamamlandi,iptal_24plus,iptal_6_24s,iptal_3_6s,iptal_3_24s,iptal_3s_alti,iptal_free_rebooking,iptal_telafi_suresi_doldu,gelmedi,reddedildi,iade_cuzdan,iade_kart,free_rebook_iade_kart,free_rebook_iade_cuzdan,free_rebook_ek_odeme,free_rebook_esit
+  durum: enumeration enum:beklemede,hesaplandi,servise_odendi,iptal
+  odeme_durumu: enumeration enum:beklemede,onaylandi,odendi,tamamlandi
+  odeme_tarihi: datetime 
+  odeme_referansi: string 
+  iban_anlik: string 
+  banka_adi_anlik: string 
+  hesap_sahibi_anlik: string 
+  notlar: text 
+  nomupay_payment_id: string 
+  nomupay_payout_id: string 
+  nomupay_sub_merchant_id: string 
+  sgate_order_id: string 
+  sgate_mpay: string 
+  sgate_commission_rate_used: decimal 
+  sgate_released_at: datetime 
+  sgate_refund_id: string 
+  sgate_refund_amount: decimal 
+  sgate_last_callback_at: datetime 
+  sgate_last_error_code: string 
+  sgate_last_error_message: text 
+  webhook_received_at: datetime 
+  sgate_release_status: enumeration enum:processing,review,done,failed
+  nomupay_status: enumeration enum:pending,authorized,captured,released,failed,refunded
+  mutabakat_durumu: enumeration enum:beklemede,eslesti,tutarsizlik
+  mutabakat_kontrol_tarihi: datetime 
+  stopaj_tutari: decimal 
+  previous_invoice_cancelled: boolean 
+  invoice_week_start: date 
+  tamamlandi_at: datetime 
+  odeme_kanali: enumeration enum:nomupay,platform_iban
+  platform_kredi_faturasi: boolean 
+  servis_fatura_no: string 
+  servis_fatura_tarihi: date 
+  sgate_refund_status: enumeration enum:processing,completed,review
+  sgate_refund_started_at: datetime 
+=== remote-config ===
+  appMinimumVersionAndroid: integer 
+  appMinimumVersionIos: integer 
+  maintenanceMode: boolean 
+  feature_flags: json 
+  car_wash_categories: json 
+  vehicle_types: json 
+  amenities_list: json 
+=== risk-event ===
+  event_type: enumeration enum:payment_disabled_attempt,payment_velocity,appointment_velocity,card_reuse,device_reuse,amount_limit,service_cancellation,off_platform_payment_report,dispute_reported,manual_review
+  rule_key: string 
+  severity: enumeration enum:low,medium,high,critical
+  status: enumeration enum:open,blocked,under_review,resolved,false_positive
+  user: relation relation:plugin::users-permissions.user
+  service: relation relation:api::service.service
+  appointment: relation relation:api::appointment.appointment
+  merchant: relation relation:api::merchant.merchant
+  ip_address: string 
+  device_id: string 
+  user_agent: text 
+  card_fingerprint: string 
+  card_last4: string 
+  amount: decimal 
+  currency: string 
+  count: integer 
+  window_seconds: integer 
+  message: text 
+  metadata: json 
+  reviewed_at: datetime 
+  review_note: text 
+=== sarj-istasyonlari ===
+  externalId: string 
+  name: string 
+  operatorName: string 
+  address: text 
+  city: string 
+  district: string 
+  maxPowerKw: integer 
+  connectors: json 
+  is24Hours: boolean 
+  isPublic: boolean 
+  rating: decimal 
+  reviewCount: integer 
+  phone: string 
+  website: string 
+  openingHours: text 
+  thumbnail: string 
+  source: enumeration enum:OCM,SERPER,MANUAL,EPDK
+  latitude: string 
+  longitude: string 
+=== service-category-pricing ===
+  city_price: decimal 
+  intercity_price: decimal 
+  price_unit: enumeration enum:fixed,per_km,per_hour
+  is_active: boolean 
+  minimum_distance_km: integer 
+  night_surcharge_percentage: integer 
+  weekend_surcharge_percentage: integer 
+  services: relation relation:api::service.service
+  categories: relation relation:api::category.category
+  exterior_wash_price: decimal 
+  interior_cleaning_price: decimal 
+  full_wash_price: decimal 
+  detailing_price: decimal 
+  ceramic_coating_price: decimal 
+  headlight_restoration_price: decimal 
+  engine_cleaning_price: decimal 
+  leather_care_price: decimal 
+  exterior_wash_duration: integer 
+  interior_cleaning_duration: integer 
+  full_wash_duration: integer 
+  detailing_duration: integer 
+=== servis-islem-gecikmesi ===
+  randevu: relation relation:api::appointment.appointment
+  servis: relation relation:api::service.service
+  kullanici: relation relation:plugin::users-permissions.user
+  servis_telefon: string 
+  kullanici_telefon: string 
+  randevu_saati: datetime 
+  gecikme_baslangic: datetime 
+  gecikme_suresi_dk: integer 
+  durum: enumeration enum:beklemede,iletisim_kuruldu,cozuldu
+  notlar: text 
+=== teslim-anlasmazligi ===
+  randevu: relation relation:api::appointment.appointment
+  servis: relation relation:api::service.service
+  kullanici: relation relation:plugin::users-permissions.user
+  durum: enumeration enum:platform_onayi_bekleniyor,gelmedi_onaylandi,musteri_hakli,iptal
+  musteri_beyan_zamani: datetime 
+  servis_bildirim_zamani: datetime 
+  servis_musteriye_ulasti: boolean 
+  platform_notu: text 
+  sonuclanma_zamani: datetime 
+  islendi: boolean 
+=== tire-research ===
+  brand: string 
+  model: string 
+  year: integer 
+  season: enumeration enum:summer,winter,all_season
+  data: json 
+=== vehicle-analysis ===
+  brand: string 
+  model: string 
+  year: integer 
+  data: json 
+=== waitinglist ===
+  phone: biginteger 
+  email: email 

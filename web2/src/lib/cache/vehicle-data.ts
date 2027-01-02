@@ -41,10 +41,11 @@ async function fetchAllFromStrapi(): Promise<VehicleRecord[]> {
   const records: VehicleRecord[] = []
 
   for (const item of (result.data || []) as Array<Record<string, unknown>>) {
-    const brand = ((item.brand as string) || '').toUpperCase()
-    const model = (item.model as string) || ''
-    const full_model = ((item.full_model as string) || '').replace(/\r/g, '')
-    const paket = ((item.paket as string) || '').replace(/\r/g, '')
+    const record=(item.attributes||item) as Record<string,unknown>
+    const brand = ((record.brand as string) || '').toUpperCase()
+    const model = (record.model as string) || ''
+    const full_model = ((record.full_model as string) || '').replace(/\r/g, '')
+    const paket = ((record.paket as string) || '').replace(/\r/g, '')
     const id = item.id as number
 
     if (brand) {
@@ -63,7 +64,7 @@ function updateCaches(data: VehicleRecord[]): void {
   const redis = getRedis()
   if (redis) {
     redis.set(REDIS_KEY, { data, ts: Date.now() } satisfies RedisMasterCache, { ex: REDIS_TTL })
-      .catch((err) => console.warn('[VehicleData] Redis SET hatası:', err instanceof Error ? err.message : err))
+      .catch((err) => console.warn('[VehicleData] Redis SET hatası:', err instanceof Error ? err.name : 'Hata'))
   }
 }
 
@@ -110,13 +111,13 @@ async function loadData(): Promise<VehicleRecord[]> {
           // Yarısından fazla geçmiş — arka planda yenile
           fetchAllFromStrapi()
             .then(updateCaches)
-            .catch((err) => console.warn('[VehicleData] Background refresh hatası:', err instanceof Error ? err.message : err))
+            .catch((err) => console.warn('[VehicleData] Background refresh hatası:', err instanceof Error ? err.name : 'Hata'))
         }
 
         return cached.data
       }
     } catch (err) {
-      console.warn('[VehicleData] Redis GET hatası:', err instanceof Error ? err.message : err)
+      console.warn('[VehicleData] Redis GET hatası:', err instanceof Error ? err.name : 'Hata')
     }
   }
 
@@ -127,7 +128,17 @@ async function loadData(): Promise<VehicleRecord[]> {
 }
 
 /** Tüm benzersiz markaları döndürür */
+async function catalog(path:string):Promise<string[]>{
+  try{
+    const r=await fetch(STRAPI_URL+'/arac-dataveri/'+path,{next:{revalidate:600}})
+    if(!r.ok)return []
+    const result=await r.json()
+    return Array.isArray(result.data)?result.data.filter((v:unknown)=>typeof v==='string'&&v.trim()):[]
+  }catch{return []}
+}
 export async function getAllBrands(): Promise<string[]> {
+  const brands=await catalog('unique-brands')
+  if(brands.length)return brands
   const data = await getVehicleData()
   const brandSet = new Set<string>()
   for (const item of data) {
@@ -138,6 +149,8 @@ export async function getAllBrands(): Promise<string[]> {
 
 /** Belirli bir markanın tüm modellerini döndürür */
 export async function getModelsByBrand(brand: string): Promise<string[]> {
+  const models=await catalog('models/'+encodeURIComponent(brand.trim().toUpperCase()))
+  if(models.length)return models
   const data = await getVehicleData()
   const normalizedBrand = brand.toUpperCase()
   const modelSet = new Set<string>()
@@ -162,6 +175,8 @@ export async function getModelsByBrand(brand: string): Promise<string[]> {
 
 /** Belirli bir marka+model'in tüm paketlerini döndürür */
 export async function getPackagesByBrandModel(brand: string, model: string): Promise<{ id: number; paket: string; full_model: string }[]> {
+  const variants=await catalog('paketler/'+encodeURIComponent(brand.trim().toUpperCase())+'/'+encodeURIComponent(model.trim().toUpperCase()))
+  if(variants.length)return variants.map((paket,index)=>({id:index+1,paket,full_model:[brand,model,paket].join(' ')}))
   const data = await getVehicleData()
   const normalizedBrand = brand.toUpperCase()
   const normalizedModel = model.toUpperCase()

@@ -78,8 +78,8 @@ export async function POST(request: NextRequest) {
     let userId = null
 
     if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}))
-      console.error('[create-profile] Strapi profil olusturma hatasi:', response.status, errorData)
+      await response.json().catch(() => ({}))
+      console.error('[create-profile] Strapi profil olusturma hatasi:', response.status)
       return serverError('Profil olusturulamadi. Kullanici mevcut olabilir.')
     } else {
       const result = await response.json()
@@ -99,7 +99,7 @@ export async function POST(request: NextRequest) {
       await sendSMS(cleanPhone, smsMessage)
     } catch (smsError: unknown) {
       // SMS failure is non-critical — profile was already created, log and continue
-      console.warn('[create-profile] Profil SMS gonderilemedi (profil olusturuldu, SMS atlanamaz degil):', smsError instanceof Error ? smsError.message : smsError)
+      console.warn('[create-profile] Profil SMS gonderilemedi (profil olusturuldu, SMS atlanamaz degil):', smsError instanceof Error ? smsError.name : 'Hata')
     }
 
     return success({
@@ -108,7 +108,7 @@ export async function POST(request: NextRequest) {
       username,
     })
   } catch (error: unknown) {
-    console.error('[create-profile] Profil olusturma hatasi:', error instanceof Error ? error.message : error)
+    console.error('[create-profile] Profil olusturma hatasi:', error instanceof Error ? error.name : 'Hata')
     return serverError('Profil olusturulamadi')
   }
 }

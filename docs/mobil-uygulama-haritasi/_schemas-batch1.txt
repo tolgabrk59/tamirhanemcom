@@ -1,0 +1,152 @@
+﻿=== service ===
+  name: string 
+  location: string 
+  neighborhood: string 
+  rating: float 
+  cancellation_penalty_pool: decimal 
+  available: boolean 
+  ornek_isletme: boolean 
+  yalniz_cuzdan: boolean 
+  ProfilePicture: media 
+  test: string 
+  merchant: relation relation:api::merchant.merchant
+  categories: relation relation:api::category.category
+  ratingCount: integer 
+  ratings: relation relation:api::rating.rating
+  latitude: float 
+  longitude: float 
+  technicians: relation relation:api::technician.technician
+  phone: biginteger 
+  favorites: relation relation:api::favorite.favorite
+  campaigns: relation relation:api::campaign.campaign
+  discounts: relation relation:api::service-discount.service-discount
+  service_category_pricing: relation relation:api::service-category-pricing.service-category-pricing
+  provides_roadside_assistance: boolean 
+  roadside_response_time_minutes: integer 
+  service_area_radius_km: integer 
+  appointments: relation relation:api::appointment.appointment
+  supported_vehicles: json 
+  credits: integer 
+  campaign_credits: integer 
+  supports_all_vehicles: boolean 
+  service_type: enumeration enum:all,industrial,car_wash,roadside,car_rental,insurance
+  service_info: text 
+  logo: media 
+  working_hours: component component:common.working-hours
+  gallery: media 
+  social_media: component component:common.social-media
+  certificates: media 
+  isOfficialService: boolean 
+  articles: relation relation:api::article.article
+  has_waiting_room: boolean 
+  has_tea_coffee: boolean 
+  has_wifi: boolean 
+  has_tv: boolean 
+  has_ac: boolean 
+  has_toilet: boolean 
+  has_parking: boolean 
+  accepts_online_payment: boolean 
+  accepts_credit_card: boolean 
+  has_valet_service: boolean 
+  accepts_walk_in: boolean 
+  is_open_24_7: boolean 
+  inventories: relation relation:api::inventory.inventory
+  car_wash_pricing: json 
+  is_platform_loyalty_eligible: boolean 
+  experience_years: integer 
+  unique_customer_count: integer 
+  success_rate: decimal 
+  avg_response_time_minutes: integer 
+  total_completed_appointments: integer 
+  total_service_cancellations: integer 
+  user: relation relation:plugin::users-permissions.user
+  is_insured: boolean 
+  insurance_policy_number: string 
+  insurance_policy_expiry: date 
+  insurance_company: string 
+  reliability_score: decimal 
+  risk_status: enumeration enum:normal,under_review,suspended
+  last_risk_event_at: datetime 
+  risk_notes: text 
+  listede_gizli: boolean 
+=== notification ===
+  title: string 
+  description: text 
+  icon: string 
+  date: datetime 
+  type: string 
+  relatedId: string 
+  read: boolean 
+  user: relation relation:plugin::users-permissions.user
+=== rating ===
+  value: integer 
+  user: relation relation:plugin::users-permissions.user
+  service: relation relation:api::service.service
+  comment: string 
+  appointment: relation relation:api::appointment.appointment
+  off_platform_payment_suggested: boolean 
+  off_platform_payment_note: text 
+  risk_tags: json 
+=== customer-review ===
+  service: relation relation:api::service.service
+  user: relation relation:plugin::users-permissions.user
+  appointment: relation relation:api::appointment.appointment
+  rating: integer 
+  comment: text 
+  tags: json 
+  isPositive: boolean 
+  reviewedAt: datetime 
+=== question ===
+  question: text 
+  answer: text 
+  status: enumeration enum:pending,answered
+  answeredAt: datetime 
+  customer: relation relation:plugin::users-permissions.user
+  service: relation relation:api::service.service
+=== support-conversation ===
+  user: relation relation:plugin::users-permissions.user
+  category: enumeration enum:payment,account,appointment,app,feedback,other
+  status: enumeration enum:active,waiting_response,responded,closed
+  messages: json 
+  lastMessageAt: datetime 
+  lastMessagePreview: string 
+  unreadByUser: integer 
+  unreadBySupport: integer 
+  userPhone: string 
+  title: string 
+=== message ===
+  text: string 
+  isRead: boolean 
+  conversation: relation relation:api::conversation.conversation
+  senderUser: relation relation:plugin::users-permissions.user
+  senderService: relation relation:api::service.service
+=== saat-kapatma ===
+  servis: relation relation:api::service.service
+  tarih: string 
+  baslangic: string 
+  bitis: string 
+  aciklama: string 
+  randevu: relation relation:api::appointment.appointment
+=== service-pricing ===
+  service: relation relation:api::service.service
+  category: relation relation:api::category.category
+  pricing_items: component component:pricing.pricing-item
+  is_active: boolean 
+=== service-discount ===
+  title: string 
+  description: text 
+  service: relation relation:api::service.service
+  category: relation relation:api::category.category
+  car_wash_services: relation relation:api::category.category
+  original_price: decimal 
+  discount_type: enumeration enum:percentage,fixed_amount
+  discount_value: decimal 
+  vehicle_filter_type: enumeration enum:all,service_vehicles,custom
+  applicable_brands: json 
+  applicable_models: json 
+  start_date: datetime 
+  end_date: datetime 
+  is_active: boolean 
+  is_featured: boolean 
+  views: integer 
+  clicks: integer 

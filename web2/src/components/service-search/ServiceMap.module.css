@@ -1,0 +1,29 @@
+.pin {
+  display: grid;
+  place-items: center;
+  background: #FBC300;
+  font: 800 12px system-ui, sans-serif;
+  color: #5A5A5A;
+  border: 2px solid white;
+  border-radius: 50%;
+  box-shadow: 0 2px 6px #0005;
+}
+.pin:focus-visible {
+  outline: 3px solid #0757b0;
+}
+.pin.selected {
+  background: #0757b0;
+  color: white;
+  outline: 4px solid #0757b050;
+}
+
+/* Below lg the preview's own button lies over the lower edge: the map credit moves to the top, where it stays readable and clickable. */
+@media (max-width: 1023.98px) {
+  .preview :global(.leaflet-bottom) {
+    top: 0;
+    bottom: auto;
+  }
+  .preview :global(.leaflet-bottom .leaflet-control) {
+    margin-bottom: 0;
+  }
+}

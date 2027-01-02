@@ -17,7 +17,7 @@ export function getRedis(): Redis | null {
     redis = new Redis({ url, token })
     return redis
   } catch (err) {
-    console.error('[Cache] Redis bağlantısı kurulamadı:', err instanceof Error ? err.message : err)
+    console.error('[Cache] Redis bağlantısı kurulamadı:', err instanceof Error ? err.name : 'Hata')
     return null
   }
 }

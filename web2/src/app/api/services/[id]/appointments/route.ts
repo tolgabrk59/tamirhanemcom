@@ -1,63 +1,28 @@
 import { NextResponse } from 'next/server'
 
-const STRAPI_API_URL = (process.env.STRAPI_API_URL || 'https://api.tamirhanem.net/api').trim()
-const STRAPI_TOKEN = process.env.STRAPI_API_TOKEN
-
+const base = (process.env.STRAPI_API_URL || 'https://api.tamirhanem.net/api').trim().replace(/\/$/, '')
 export const dynamic = 'force-dynamic'
 
-const ACTIVE_STATUSES = [
-  'Tarih Belirlendi', 'Ön Onaylı', 'Beklemede', 'Onaylandı',
-  'İşlem Başladı', 'Araç Hazır', 'Ödeme Bekliyor',
-]
-
-export async function GET(
-  request: Request,
-  { params }: { params: { id: string } }
-) {
+export async function GET(_request: Request, props: {params: Promise<{id:string}>}) {
+  const {id} = await props.params
+  if (!/^[1-9]\d{0,14}$/.test(id)) return NextResponse.json({success:false},{status:400})
   try {
-    if (!STRAPI_TOKEN) {
-      return NextResponse.json({ success: false, error: 'API token yok' }, { status: 500 })
-    }
-
-    const url = `${STRAPI_API_URL}/appointments?filters[service][id][$eq]=${params.id}`
-
-    const response = await fetch(url, {
-      headers: { Authorization: `Bearer ${STRAPI_TOKEN}` },
-      cache: 'no-store',
+    // Only explicit closures block new bookings. Concurrent bookings can be approved by the owner.
+    const response = await fetch(base + '/saat-kapatmalari/servis/' + id, {
+      cache:'no-store', redirect:'error', signal:AbortSignal.timeout(8000),
     })
-
-    if (!response.ok) {
-      return NextResponse.json({ success: false, error: 'Randevular alınamadı' }, { status: 500 })
+    if (!response.ok) throw Error()
+    const {data} = await response.json()
+    if (!Array.isArray(data)) throw Error()
+    const blocks: Record<string, string[]> = {}
+    for (const {tarih,baslangic,bitis} of data) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(tarih) || !/^\d{2}:\d{2}$/.test(baslangic) || !/^\d{2}:\d{2}$/.test(bitis)) throw Error()
+      const ranges = blocks[tarih] ??= []
+      const range = baslangic + '-' + bitis
+      if (!ranges.includes(range)) ranges.push(range)
     }
-
-    const strapiData = await response.json()
-    const items: any[] = strapiData.data || []
-
-    // Aktif randevulardan dolu slotları çıkar
-    const busyMap: Record<string, string[]> = {}
-
-    for (const appt of items) {
-      if (!ACTIVE_STATUSES.includes(appt.status)) continue
-
-      const slots: { date: string; timeSlot: string }[] = []
-
-      if (Array.isArray(appt.matchedDate)) {
-        slots.push(...appt.matchedDate)
-      } else if (appt.offerDate?.date) {
-        slots.push(appt.offerDate)
-      }
-
-      for (const slot of slots) {
-        if (!slot?.date) continue
-        if (!busyMap[slot.date]) busyMap[slot.date] = []
-        if (slot.timeSlot && !busyMap[slot.date].includes(slot.timeSlot)) {
-          busyMap[slot.date].push(slot.timeSlot)
-        }
-      }
-    }
-
-    return NextResponse.json({ success: true, data: busyMap })
-  } catch (error) {
-    return NextResponse.json({ success: false, error: 'Randevular yüklenemedi' }, { status: 500 })
+    return NextResponse.json({success:true,data:blocks},{headers:{'Cache-Control':'no-store'}})
+  } catch {
+    return NextResponse.json({success:false,error:'Kapalı saatler alınamadı.'},{status:502})
   }
 }

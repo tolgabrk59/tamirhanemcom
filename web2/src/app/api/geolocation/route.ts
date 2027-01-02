@@ -6,8 +6,9 @@ export const dynamic = 'force-dynamic'
 
 export async function GET() {
   try {
-    const headersList = headers()
-    const forwarded = headersList.get('x-forwarded-for')
+    const headersList = await headers()
+    // Cloudflare Workers: gerçek istemci IP'si cf-connecting-ip başlığında gelir
+    const forwarded = headersList.get('cf-connecting-ip') || headersList.get('x-forwarded-for')
     const ip = forwarded ? forwarded.split(',')[0].trim() : null
 
     // Use ip-api.com (free, no key needed, supports Turkish city names)
@@ -35,7 +36,7 @@ export async function GET() {
       lon: data.lon || null,
     })
   } catch (error: unknown) {
-    console.error('[geolocation] Konum tespiti hatasi:', error instanceof Error ? error.message : error)
+    console.error('[geolocation] Konum tespiti hatasi:', error instanceof Error ? error.name : 'Hata')
     return serverError('Konum bilgisi alinamadi')
   }
 }

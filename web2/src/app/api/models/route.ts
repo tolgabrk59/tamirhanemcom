@@ -19,7 +19,7 @@ export async function GET(request: Request) {
     const formattedModels = models.map((m) => ({ model: m }))
     return NextResponse.json({ success: true, data: formattedModels })
   } catch (error) {
-    console.error('Models API Error:', error)
+    console.error('Models API Error:', error instanceof Error ? error.name : 'Hata')
     return NextResponse.json(
       { success: false, error: 'Modeller yüklenemedi' },
       { status: 500 }

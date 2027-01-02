@@ -2,9 +2,9 @@
 
 import { useRef, useEffect, useState } from 'react'
 import { motion, useInView } from 'framer-motion'
-import { Building2, Users, Star, MapPin } from 'lucide-react'
+import { Building2, Users, Star, MapPin } from '@/components/icons'
 import { cn } from '@/lib/utils'
-import type { LucideIcon } from 'lucide-react'
+import type { LucideIcon } from '@/components/icons'
 
 interface StatItem {
   target: number
@@ -77,7 +77,7 @@ export default function Stats() {
   const isInView = useInView(ref, { once: true, margin: '-100px' })
 
   return (
-    <section className="relative py-10 md:py-20 overflow-hidden">
+    <section className="relative py-8 md:py-20 overflow-hidden">
       {/* Background */}
       <div className="absolute inset-0 bg-mesh-gradient" aria-hidden="true" />
 
@@ -85,7 +85,7 @@ export default function Stats() {
       <div className="section-divider absolute top-0 left-0" />
 
       <div className="section-container relative z-10" ref={ref}>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-8 md:gap-12">
+        <div className="grid grid-cols-4 gap-2 md:gap-12">
           {statsData.map((stat, idx) => {
             const Icon = stat.icon
             return (
@@ -101,14 +101,14 @@ export default function Stats() {
                 }}
               >
                 {/* Icon */}
-                <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-brand-500/10 border border-brand-500/15 mb-4">
-                  <Icon className="w-6 h-6 text-brand-500" />
+                <div className="inline-flex items-center justify-center w-10 h-10 md:w-14 md:h-14 mb-2 md:mb-4">
+                  <Icon className="w-7 h-7 md:w-8 md:h-8 text-th-fg icon-accent" />
                 </div>
 
                 {/* Number */}
                 <div
                   className={cn(
-                    'font-display font-extrabold text-4xl md:text-5xl text-gold mb-2',
+                    'font-display font-extrabold text-xl min-[400px]:text-2xl md:text-5xl text-gold mb-1 md:mb-2',
                     'tabular-nums'
                   )}
                 >
@@ -119,7 +119,7 @@ export default function Stats() {
                     isInView={isInView}
                   />
                 </div>
-                <div className="text-th-fg-sub text-sm md:text-base">
+                <div className="text-th-fg-sub text-[11px] leading-tight md:text-base">
                   {stat.label}
                 </div>
               </motion.div>

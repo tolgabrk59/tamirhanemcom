@@ -66,7 +66,7 @@ export async function POST(request: NextRequest) {
     const result = await res.json()
 
     if (!res.ok) {
-      console.error('[teklif-gonder] Strapi hata:', JSON.stringify(result))
+      console.error('[teklif-gonder] Strapi hata:', res.status)
       return NextResponse.json({ success: false, error: 'Teklif gönderilemedi' }, { status: 500 })
     }
 

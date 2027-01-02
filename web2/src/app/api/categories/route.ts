@@ -3,6 +3,9 @@ import { cachedFetch } from '@/lib/cache/cache-manager'
 import { CACHE_KEYS, buildKey } from '@/lib/cache/keys'
 
 const STRAPI_API = (process.env.STRAPI_API_URL || 'https://api.tamirhanem.com/api').trim()
+const PUBLIC_CACHE = 'public, s-maxage=1800, stale-while-revalidate=3600'
+// Boş liste geçerli veri değil: Redis'e yazılmaz, önbellekteyse yok sayılır, CDN'ye de konmaz.
+const isNonEmpty = (data: unknown) => Array.isArray(data) && data.length > 0
 
 interface StrapiCategory {
   id: number
@@ -72,19 +75,17 @@ export async function GET() {
     const formattedCategories = await cachedFetch(
       cacheKey,
       fetchCategoriesFromStrapi,
-      CACHE_KEYS.categories
+      { ...CACHE_KEYS.categories, isValid: isNonEmpty }
     )
 
     return NextResponse.json(
       { success: true, data: formattedCategories },
       {
-        headers: {
-          'Cache-Control': 'public, s-maxage=1800, stale-while-revalidate=3600',
-        },
+        headers: { 'Cache-Control': formattedCategories.length ? PUBLIC_CACHE : 'no-store' },
       }
     )
   } catch (error) {
-    console.error('Categories API Error:', error)
+    console.error('Categories API Error:', error instanceof Error ? error.name : 'Hata')
     return NextResponse.json(
       { success: false, error: 'Kategoriler yüklenemedi' },
       { status: 500 }

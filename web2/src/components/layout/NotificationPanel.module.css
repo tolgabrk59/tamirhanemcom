@@ -1,0 +1,29 @@
+.panel {
+  width: 100vw;
+  height: 100dvh;
+  max-width: 100vw;
+  max-height: 100dvh;
+}
+@media (min-width: 640px) {
+  .panel {
+    width: min(92vw, 36rem);
+    height: min(88dvh, 48rem);
+    border-radius: 1.5rem;
+    box-shadow: 0 20px 80px rgb(15 23 42 / 24%);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .panel[open] {
+    animation: slide 330ms cubic-bezier(.18,.85,.32,1.05), fade 170ms ease-out;
+  }
+  .panel[open][data-leaving='true'] {
+    animation: exit 210ms ease-in forwards;
+  }
+}
+@keyframes slide { from { transform: translateY(-100dvh) } to { transform: translateY(0) } }
+@keyframes fade { from { opacity: 0 } to { opacity: 1 } }
+@keyframes exit {
+  from { transform: translateY(0); opacity: 1 }
+  72% { opacity: 0 }
+  to { transform: translateY(-100dvh); opacity: 0 }
+}

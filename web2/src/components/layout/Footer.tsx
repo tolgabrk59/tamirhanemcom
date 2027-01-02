@@ -1,17 +1,13 @@
 'use client'
 
 import Link from 'next/link'
+import CopyrightYear from '@/components/layout/CopyrightYear'
+import IconCredit from '@/components/icons/IconCredit'
 import Image from 'next/image'
 import { motion } from 'framer-motion'
-import { Mail, Phone, MapPin, ExternalLink, Globe, MessageCircle, Rss, Send } from 'lucide-react'
+import { Mail, Phone, MapPin, ExternalLink, Globe, MessageCircle, Rss, Send } from '@/components/icons'
 import { cn } from '@/lib/utils'
-
-
-interface FooterLink {
-  label: string
-  href: string
-  external?: boolean
-}
+import { COMPANY, LEGAL_LINKS, type FooterLink } from '@/components/layout/legal'
 
 const HIZMETLER_LINKS: FooterLink[] = [
   { label: 'Servis Ara', href: '/servis-ara' },
@@ -26,12 +22,6 @@ const KAYNAKLAR_LINKS: FooterLink[] = [
   { label: 'SSS', href: '/sss' },
   { label: 'Yardım', href: '/yardim' },
   { label: 'API Docs', href: '/api-docs', external: true },
-]
-
-const LEGAL_LINKS: FooterLink[] = [
-  { label: 'Gizlilik Politikası', href: '/gizlilik' },
-  { label: 'KVKK', href: '/kvkk' },
-  { label: 'Kullanım Şartları', href: '/kullanim-sartlari' },
 ]
 
 interface SocialItem {
@@ -69,7 +59,7 @@ function FooterLinkItem({ link }: { link: FooterLink }) {
 
   const props = isExternal
     ? { href: link.href, target: '_blank', rel: 'noopener noreferrer' }
-    : { href: link.href }
+    : { href: link.href, prefetch: false }
 
   return (
     <li>
@@ -103,8 +93,7 @@ function FooterColumn({
   )
 }
 
-export default function Footer() {
-  const currentYear = new Date().getFullYear()
+export default function Footer({ initialYear }: { initialYear: number }) {
 
   return (
     <footer className="relative bg-th-bg">
@@ -116,7 +105,7 @@ export default function Footer() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-12 lg:gap-8">
           {/* Brand Column */}
           <div className="sm:col-span-2 lg:col-span-1">
-            <Link href="/" className="inline-block mb-4">
+            <Link href="/" prefetch={false} className="inline-block mb-4">
               <motion.span
                 className="text-gold font-display text-xl font-extrabold tracking-tight"
                 whileHover={{ scale: 1.02 }}
@@ -186,17 +175,17 @@ export default function Footer() {
               </li>
               <li>
                 <a
-                  href="tel:+908501234567"
+                  href="tel:+905446207275"
                   className="group flex items-start gap-3 text-sm text-slate-500 hover:text-brand-500 transition-colors duration-300"
                 >
                   <Phone className="w-4 h-4 mt-0.5 shrink-0" />
-                  <span>0850 123 45 67</span>
+                  <span>0544 620 72 75</span>
                 </a>
               </li>
               <li>
                 <div className="flex items-start gap-3 text-sm text-slate-500">
                   <MapPin className="w-4 h-4 mt-0.5 shrink-0" />
-                  <span>İstanbul, Türkiye</span>
+                  <span>Esentepe Mh. Sancak Cad. Real Tower Plaza K:2 D:14 Çorlu / Tekirdağ</span>
                 </div>
               </li>
             </ul>
@@ -216,22 +205,48 @@ export default function Footer() {
               height={40}
               className="h-8 w-full max-w-[500px] object-contain brightness-0 invert opacity-30 hover:opacity-50 transition-opacity duration-300"
             />
-            <div className="flex flex-col sm:flex-row items-center justify-between w-full gap-3">
-              <p className="text-xs text-slate-600">
-                &copy; {currentYear} TamirHanem. Tüm hakları saklıdır.
-              </p>
-              <div className="flex items-center gap-6">
+
+            {/* Yasal menü — küçük punto */}
+            <nav aria-label="Yasal" className="w-full">
+              <ul className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5">
+                <li aria-hidden className="text-[11px] font-semibold tracking-wide text-slate-500">
+                  Yasal:
+                </li>
                 {LEGAL_LINKS.map((link) => (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    className="text-xs text-slate-600 hover:text-th-fg-sub transition-colors duration-300"
-                  >
-                    {link.label}
-                  </Link>
+                  <li key={link.href}>
+                    <Link
+                      href={link.href}
+                      prefetch={false}
+                      className="text-[11px] text-slate-600 hover:text-th-fg-sub transition-colors duration-300"
+                    >
+                      {link.label}
+                    </Link>
+                  </li>
                 ))}
-              </div>
-            </div>
+              </ul>
+            </nav>
+
+            <p className="text-xs text-slate-600">
+              &copy; <CopyrightYear initialYear={initialYear} /> TamirHanem. Tüm hakları saklıdır.
+            </p>
+            <IconCredit className="text-center text-[11px]" />
+          </div>
+        </div>
+      </div>
+
+      {/* Şirket künyesi */}
+      <div className="border-t border-th-border/[0.04]">
+        <div className="section-container py-4">
+          <div className="text-center space-y-1">
+            <p className="text-[11px] text-slate-600">
+              {COMPANY.name}
+            </p>
+            <p className="text-[10px] text-slate-700 leading-relaxed">
+              {COMPANY.registry}
+            </p>
+            <p className="text-[10px] text-slate-700">
+              &copy; <CopyrightYear initialYear={initialYear} /> Next AI Teknoloji
+            </p>
           </div>
         </div>
       </div>

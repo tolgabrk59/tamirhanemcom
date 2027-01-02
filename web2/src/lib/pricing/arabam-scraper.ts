@@ -305,7 +305,7 @@ export async function scrapeArabamPrices(brand: string, model: string, year: num
     console.warn(`[arabam-scraper] ✗ Yeterli fiyat bulunamadı`)
     return emptyResult(fallbackUrl)
   } catch (error) {
-    console.warn('[arabam-scraper] Scraping başarısız:', error instanceof Error ? error.message : error)
+    console.warn('[arabam-scraper] Scraping başarısız:', error instanceof Error ? error.name : 'Hata')
     return emptyResult(`https://www.arabam.com/ikinci-el/otomobil/${brandSlug}-${base}?${yearFilter}`)
   }
 }

@@ -59,8 +59,8 @@ web2/
 ### 🔑 Environment Variables (Vercel)
 ```env
 STRAPI_API_URL=https://api.tamirhanem.com/api
-STRAPI_API_TOKEN=540f117558fc18755aaf9d668122b6155aa80cfd59377f718c4fbf5fcfc450f95e477d98b331148f36ab17453263859557eb4c1fa54a7fbe320a67849b9a35c4
-SERPER_API_KEY=c54a2c0b18f493218783bd24abef63aceb9c1b18
+STRAPI_API_TOKEN=<Vercel env'den alın, repoya yazmayın>
+SERPER_API_KEY=<Vercel env'den alın, repoya yazmayın>
 ```
 
 ### 🌐 Test URL'leri

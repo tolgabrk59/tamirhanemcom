@@ -1,0 +1,20 @@
+const { appPath } = require('./_paths.cjs')
+const test=require('node:test')
+const assert=require('node:assert/strict')
+const page=require('fs').readFileSync(appPath('servis-ara/[id]/page.tsx'),'utf8')
+const comp=require('fs').readFileSync('src/components/service-search/ServiceCampaigns.tsx','utf8')
+
+test('mobile has no AI summary: the page never asks for one and the route is gone',()=>{
+  assert.ok(!/services\/summary/.test(page),'no summary request')
+  assert.ok(!require('fs').existsSync('src/app/api/services/summary'),'no summary route')
+  assert.ok(!/washOpen|flagsKnown/.test(page),'no wash flag gate remains on the detail page')
+})
+test('ServiceCampaigns: no washOpen/flagsKnown prop is passed; the component takes no flag props at all',()=>{
+  const use=/\<ServiceCampaigns[^\n]*\>/.exec(page)
+  assert.ok(use,'detail renders ServiceCampaigns')
+  assert.ok(!/washOpen=|flagsKnown=/.test(use[0]),'no flag props passed')
+  assert.match(comp,/export default function ServiceCampaigns\(\{id,name,jwt\}:\{id:number; name:string; jwt\?:string\}\)/,'the signature is id, name and jwt only (D1: the unused flag props are gone)')
+  assert.ok(!/washOpen|flagsKnown/.test(comp),'no flag prop is left in the component')
+  assert.match(comp,/useCampaigns\('\/api\/campaigns\?serviceId='\+id, jwt\)/,'fetches for guests too, with the jwt when there is one')
+  assert.ok(!/needsWashOpen/.test(comp),'no wash-flag campaign filter remains')
+})

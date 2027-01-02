@@ -10,6 +10,10 @@ const getHeaders = () => ({
   ...(STRAPI_TOKEN && { Authorization: `Bearer ${STRAPI_TOKEN}` }),
 })
 
+// Turkish, foreign (vehicles are saved with either) and old "WEB-…" plates: letters, digits and dashes once the spaces
+// are gone. The value enters a query that carries the server token, so nothing else passes.
+const PLATE = /^[\p{L}\d-]{2,15}$/u
+
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url)
@@ -24,13 +28,19 @@ export async function GET(request: NextRequest) {
 
     // Boşluksuz, büyük harf
     const plaka = plakaRaw.replace(/\s+/g, '').toUpperCase()
-    console.log('[check-plaka] Sorgulanan plaka:', plaka)
+    if (!PLATE.test(plaka)) {
+      return NextResponse.json(
+        { success: false, error: 'Geçersiz plaka formatı' },
+        { status: 400 }
+      )
+    }
+    console.log('[check-plaka] Plaka sorgulanıyor')
 
     // 1) arac-plakalar koleksiyonu
     try {
       const res = await fetch(
-        `${STRAPI_API}/arac-plakalar?filters[plaka][$eq]=${plaka}&filters[is_active][$eq]=true`,
-        { headers: getHeaders(), cache: 'no-store' }
+        `${STRAPI_API}/arac-plakalar?filters[plaka][$eq]=${encodeURIComponent(plaka)}&filters[is_active][$eq]=true`,
+        { headers: getHeaders(), cache: 'no-store', redirect: 'error' }
       )
       if (res.ok) {
         const json = await res.json()
@@ -50,15 +60,15 @@ export async function GET(request: NextRequest) {
         }
       }
     } catch (e) {
-      console.error('[check-plaka] arac-plakalar hatası:', e)
+      console.error('[check-plaka] arac-plakalar hatası:', e instanceof Error ? e.name : 'Hata')
     }
 
     // 2) vehicles koleksiyonu — hem boşluksuz hem boşluklu ara
     try {
       // $contains ile ara — veritabanında "34 ABC 123" şeklinde de olabilir
       const res = await fetch(
-        `${STRAPI_API}/vehicles?filters[plate][$contains]=${plaka}&populate=user`,
-        { headers: getHeaders(), cache: 'no-store' }
+        `${STRAPI_API}/vehicles?filters[plate][$contains]=${encodeURIComponent(plaka)}&populate=user`,
+        { headers: getHeaders(), cache: 'no-store', redirect: 'error' }
       )
       if (res.ok) {
         const json = await res.json()
@@ -87,7 +97,7 @@ export async function GET(request: NextRequest) {
         }
       }
     } catch (e) {
-      console.error('[check-plaka] vehicles hatası:', e)
+      console.error('[check-plaka] vehicles hatası:', e instanceof Error ? e.name : 'Hata')
     }
 
     return NextResponse.json({
@@ -96,8 +106,7 @@ export async function GET(request: NextRequest) {
       message: 'Bu plaka sistemde kayıtlı değil.',
     })
   } catch (error: unknown) {
-    const msg = error instanceof Error ? error.message : 'Bilinmeyen hata'
-    console.error('Plaka kontrol hatası:', msg)
+    console.error('Plaka kontrol hatası:', error instanceof Error ? error.name : 'Hata')
     return NextResponse.json(
       { success: false, error: 'Sorgulama başarısız' },
       { status: 500 }

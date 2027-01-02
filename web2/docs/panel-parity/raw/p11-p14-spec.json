@@ -1,0 +1,1480 @@
+{
+ "audits": [
+  {
+   "part": "wash-home",
+   "items": [
+    {
+     "id": "E10-01",
+     "title": "Hero sponsor slider missing",
+     "status": "open",
+     "mobile": "Z:\\my-strapi-v4-frontend\\app\\(tabs)\\CarWashHome.tsx:2615, 2639-2640 (order: live appointment, weather, hero, region alert, stories). components\\home\\UltraModernSlider.tsx:37-56 uses three bundled images: albaraka.jpg, filtrebakim.jpg, maxima.jpg (names 'Albaraka Türk', 'Filtre Bakım', 'Maxima' are in the data but not drawn). :26 aspect 1.8 with contain, :28 auto-advance 5000 ms, dots (active #FFC507), drag pauses it, :132-134 tap opens Campaigns. It does not read /home-page-sliders.",
+     "web": "src/app/(panel)/oto-yikama/page.tsx:257-258 goes straight from WeatherCard to RegionAlert. The images are not in web2/public. The Slider in src/app/(panel)/hizmet-sec/page.tsx:25-60 is local to that page, uses kind=slides and draws text overlays, so it is not the same content.",
+     "change": "Copy the 3 JPGs (54,732 + 61,440 + 29,810 bytes) to public/sponsors/. After WeatherCard add one section with a horizontal scroll-snap row of three <Link href=\"/firsatlar\"> items, img object-contain, aspect-[1.8], alt = sponsor name. From md show the three side by side in a grid. Use native scroll. For strict parity on the phone add the 5 s auto-advance and dots (pause on touch and prefers-reduced-motion).",
+     "files": [
+      "src/app/(panel)/oto-yikama/page.tsx",
+      "src/app/(panel)/oto-yikama/HomeFeed.tsx",
+      "public/sponsors/albaraka.jpg",
+      "public/sponsors/filtrebakim.jpg",
+      "public/sponsors/maxima.jpg"
+     ],
+     "test": "Extend scripts/stories.browser.cjs: at 390 px the sponsor section is between weather and region alert/stories, has 3 links to /firsatlar and no horizontal page overflow; at 1280 px all 3 are visible side by side. Source assertion on JSX order in scripts/home-rules.test.cjs.",
+     "risk": "Low. Adds about 146 KB of images: lazy-load the 2nd and 3rd. Sponsor logos on the web may need the owner's confirmation."
+    },
+    {
+     "id": "E10-02",
+     "title": "'Şarj İstasyonları' section missing",
+     "status": "open",
+     "mobile": "CarWashHome.tsx:2622, 2710-2715 (between favourites and referral). components\\home\\EVChargingSection.tsx: title 'Şarj İstasyonları' + count chip (:677-681), 'Tümünü Gör' (:686), map card 'Haritada Keşfet' / 'Tüm şarj noktaları tek ekranda' (:738-739), stats 'istasyon' / 'hızlı DC' / 'en yakın' (:749-759), card '{n} priz', 'uzaklıkta', 'Git' (:636, :652, :664), empty 'Yakında şarj istasyonu bulunamadı' (:716), 2 skeletons while loading. Data (:241-334): 15 km, sorted by distance, default Çorlu, OpenChargeMap merged with Strapi sarj-istasyonlari.",
+     "web": "page.tsx:198 has only a chip link to /sarj-istasyonlari. src/app/api/ev-chargers/route.ts:342-358 already accepts lat/lng and sorts by distance.",
+     "change": "New small section after <Favorites> (page.tsx:273), using the existing card/row/Header helpers. Fetch /api/ev-chargers?lat=&lng= (page location, else Çorlu 41.1591/27.8003), then keep only source==='strapi' and distance<=15. 'Tümünü Gör' and 'Haritada Keşfet' link to /sarj-istasyonlari; 'Git' opens Google Maps directions as sarj-istasyonlari/page.tsx:201-207 does. The source filter is mandatory: the route falls back to invented MOCK_STATIONS (route.ts:333-336). Do not copy the OpenChargeMap key embedded in the mobile app.",
+     "files": [
+      "src/app/(panel)/oto-yikama/page.tsx",
+      "src/app/(panel)/oto-yikama/HomeFeed.tsx"
+     ],
+     "test": "scripts/discovery.browser.cjs with a mocked /api/ev-chargers: one strapi station at 3 km, one at 40 km, one without source. Only the first shows; the count is 1; an empty reply shows 'Yakında şarj istasyonu bulunamadı'; the section is between favourites and referral.",
+     "risk": "Medium. Without OpenChargeMap the web lists fewer stations than mobile; full parity needs a server-side key. The route reads at most 100 Strapi rows, so near stations can be missed. Each call also writes a search log and, when Strapi returns nothing, runs a paid search and writes to Strapi (see bugs): fix that before calling it on every home visit."
+    },
+    {
+     "id": "E10-03",
+     "title": "Web-only marketing blocks on the panel home",
+     "status": "open",
+     "mobile": "CarWashHome.tsx:2612-2626: the list ends at the tips section. There is no hero title, 'Nasıl Çalışır', 'Neden' or CTA block.",
+     "web": "page.tsx:25-37 (benefits, steps, popularCities), 207-218 (pill 'Oto Yıkama', h1 'Profesyonel Oto Yıkama', paragraph), 283-303 'Nasıl Çalışır?', 305-329 'Neden Tamirhanem?', 331-347 'Aracınız Tertemiz Olsun' / 'Oto Yıkama Bul'.",
+     "change": "Delete lines 283-347, the benefits/steps arrays and the visible hero text, plus unused imports (motion, ResponsiveRow, Droplets, ChevronRight, Clock, Shield, Leaf; check AnimatedSection). Keep <h1 className=\"sr-only\">Profesyonel Oto Yıkama</h1>: hero-flags, selection and wash-entry browser tests use that heading. The blocks are not in the server HTML today (page.tsx:56 returns only 'Yükleniyor…' first), so server-rendered SEO text is not lost; the metadata in layout.tsx stays.",
+     "files": [
+      "src/app/(panel)/oto-yikama/page.tsx"
+     ],
+     "test": "Source assertion in scripts/wash-entry.test.cjs: the page has none of 'Nasıl', 'Neden', 'Tertemiz' and exactly one h1. Browser: Tips is the last section. scripts/discovery.browser.cjs:153-155 'Nasıl Çalışır?' is inside a separate `intro` locator, so it should not be affected (not run).",
+     "risk": "Low. A crawler that runs JavaScript loses this text; public landing pages are the place for it."
+    },
+    {
+     "id": "E10-04",
+     "title": "Header, quick actions and search row",
+     "status": "open",
+     "mobile": "components\\homePage\\Header.tsx: avatar + name ('Misafir' for guests, :373), 'Konum' + address or 'Konum alınıyor...' (:717, :734), bell for logged-in users (:754-795), heart for logged-in or login icon for guests (:799-837), one search box 'Servis, hizmet ya da kategori ara...' (:862). CarWashHome.tsx:2609-2611 notes the wallet/vehicle cards were removed. No chip row, no city select, no 'Yıkama Bul'.",
+     "web": "page.tsx:194-206 chips: 'Hizmet seç', 'Randevu Al', 'Fırsatlar', 'Şarj İstasyonları', 'Araçlarım', favourites, 'Bildirimler' or 'Giriş Yap'. page.tsx:223-240 city select 'Şehir Seçin' and 'Yıkama Bul'. HomeCards.tsx:362 placeholder 'Hizmet, servis veya kampanya ara...'. The bell and login already exist in the shell: components/panel/PanelHeader.tsx:39, 47 (phone) and PanelRail.tsx:79, 88 (desktop), so both chips are duplicates.",
+     "change": "Replace the hero with one row: HomeSearch at full width + FavoritesTrigger for logged-in users. Placeholder = 'Servis, hizmet ya da kategori ara...'. Remove the other chips, the city select, 'Yıkama Bul' and selectedCity/popularCities. Move data-tour=\"notification\" to a wrapper around NotificationBell and data-tour=\"login\" to the login button, in both PanelHeader and PanelRail; HomeTutorial.tsx:22 picks the visible one. The targets must stay: HomeTutorial.tsx:43 opens only when every target is visible. Keep one way back to /hizmet-sec (see risk).",
+     "files": [
+      "src/app/(panel)/oto-yikama/page.tsx",
+      "src/app/(panel)/oto-yikama/HomeCards.tsx",
+      "src/components/panel/PanelHeader.tsx",
+      "src/components/panel/PanelRail.tsx"
+     ],
+     "test": "Update and run: discovery.browser.cjs:233-235, 266-268, 299, 308; favorites.browser.cjs:175, 193; notification-panel.browser.cjs:118-120, 160, 172 (they use #wash-city only as a 'page did not reload' marker: use the search input instead); wash-entry.browser.cjs:268-273; wash-entry.test.cjs:68; panel-shell.test.cjs:222. The tour must complete for guest and customer at 390 px and 1280 px.",
+     "risk": "Medium: about 7 tests pin these elements. wash-entry tests require a 'Hizmet seç' link to /hizmet-sec; I did not verify how mobile returns to the service picker from this screen, so keep that single link until it is checked. The shell bell is conditional on account, like the chip."
+    },
+    {
+     "id": "E10-05",
+     "title": "Waitlist block 'Yakında açılacak hizmetler' (MobileExtras) does not exist on the mobile wash home",
+     "status": "open",
+     "mobile": "CarWashHome.tsx has no service-flags read and no service waitlist. The waitlist is on the mobile service picker (ServiceTypeSelection = /hizmet-sec). Only the region card is on this screen (CarWashHome.tsx:2652-2659).",
+     "web": "MobileExtras.tsx:141-166 reads service-flags (:146) and shows 'Hizmet seç', 'Yakında açılacak hizmetler' and ServiceWaitlist. It is rendered at page.tsx:281, outside the error/loading branch, so it also shows under the error card. /hizmet-sec already offers the same waitlist (hizmet-sec/page.tsx:238).",
+     "change": "Delete the default export of MobileExtras.tsx, its unused imports (Link stays: RegionAlert uses it) and page.tsx:281; keep RegionAlert. In web2/src the only match for '#bekleme-listesi' is MobileExtras.tsx itself, so no redirect is needed for internal links. This also removes the wash home's own service-flags read, in line with D1.",
+     "files": [
+      "src/app/(panel)/oto-yikama/MobileExtras.tsx",
+      "src/app/(panel)/oto-yikama/page.tsx"
+     ],
+     "test": "scripts/wash-entry.test.cjs: neither oto-yikama file contains 'service-flags'. Update selection.browser.cjs:1004 (clicks a link named 'Yakında açılacak hizmetler'; its source page needs checking) and wash-entry.browser.cjs, which waits for the flags read on this page. selection.test.cjs:252 needs 'Bölge bekleme listesi' in MobileExtras.tsx: keep the file name.",
+     "risk": "Low for users. Old external links or notifications with the hash would open the page without scrolling."
+    },
+    {
+     "id": "E10-06",
+     "title": "Region alert and welcome window texts",
+     "status": "open",
+     "mobile": "components\\home\\BolgeHaberKarti.tsx: not registered :204 'Özenle seçtiğimiz oto yıkamalar çok yakında {yer || bölgenizde}. Eklendiğinde ilk siz haberdar olun.'; registered :203 '{yer} için listedesiniz. İlk işletme eklendiğinde size haber vereceğiz.'; chip :211 'Haber verilecek'; button :219 'Eklendiğinde Haber Ver'. Welcome :248 \"TamirHanem'in harika deneyim sunan oto yıkamaları çok yakında burada. Bölgenizde ilk işletme eklendiğinde size bildirim gönderelim.\"; bullets :252-254 'Özenle seçilmiş, onaylı işletmeler', 'Birkaç adımda randevu', 'Açılışa özel fırsatlar'; button :269 'Eklendiğinde Haber Ver'; dismiss :275 'Şimdi değil, uygulamayı gezeyim'. Error 'Kaydedilemedi' / 'Lütfen daha sonra tekrar deneyin.'. On server failure the card is hidden (:132).",
+     "web": "MobileExtras.tsx:108 'Bölgenize yeni bir oto yıkama eklendiğinde haber alın.' and '… için listedesiniz.'; :119 'Listedesiniz ✓'; :134 'Yeni bir oto yıkama açıldığında size haber vermemizi ister misiniz?'; :135 'Bölgemi seç'; :136 'Şimdilik geç'. Title and 'Eklendiğinde Haber Ver' already match.",
+     "change": "Replace the strings at :108, :134 and :136, add the three bullets, and show 'Haber verilecek' as the joined state at :119. Keep the il/ilçe select, 'Bölgemi seç' and the login step as a web adaptation: this page has no address lookup, and mobile registers a guest by its push token, which the browser does not have.",
+     "files": [
+      "src/app/(panel)/oto-yikama/MobileExtras.tsx"
+     ],
+     "test": "Update selection.browser.cjs:921-948, 1096-1098 ('Bölgemi seç' stays; 'Listedesiniz ✓' in the region changes, but the one in ServiceWaitlist at :794, :818, :826 does not). Add one check for the new welcome text and bullets.",
+     "risk": "Low. Text only; the bullets make the dialog taller, check 360 px."
+    },
+    {
+     "id": "E10-07",
+     "title": "'En Yakın Servisler' card: distance and rating are both shown",
+     "status": "open",
+     "mobile": "CarWashHome.tsx:5688-5703: when the distance is known its pill replaces the rating; rating and count show only when it is unknown. The booking badge is on this card only (:5659-5666).",
+     "web": "HomeFeed.tsx:145-148 always shows Rating and adds the distance. HomeFeed.tsx:139 shows 'Randevuya kapalı' on both the nearest and the top-rated rows.",
+     "change": "In ServiceCard: nearby && service.distance != null ? distance pill : <Rating …/>. Leave the badge on both rows: it is correct information and the text is the same.",
+     "files": [
+      "src/app/(panel)/oto-yikama/HomeFeed.tsx"
+     ],
+     "test": "scripts/search.browser.cjs:200-201 already opens 'En Yakın Servisler' and clicks 'Konumumu kullan': assert that a nearest card shows the distance without a star after the click and the star before it.",
+     "risk": "Low. Hiding the rating removes useful information on wide screens; keeping both on desktop is a possible choice."
+    },
+    {
+     "id": "E10-08",
+     "title": "Discount sheet: missing live state and wrong empty text",
+     "status": "open",
+     "mobile": "CarWashHome.tsx:3909-3917 happy hours add '· Şu an aktif' or '· Yakında'; :3131 title 'Bu fırsattan yararlanamıyorsun'; :4147-4157 empty state 'Kampanyayı daha önce kullandın' + 'Bu servisin ilk yıkama fırsatı artık geçerli değil. Yeni bir kampanya yayınlandığında burada görünecek.' + 'Diğer Kampanyaları Gör'.",
+     "web": "src/components/DiscountPanel.tsx:80 shows only the day/hour text, :89 only the hint without the title, :114-116 lacks the second sentence. Titles, terms, 'tarihine kadar' and 'Son Geçerlilik' already match (src/lib/campaignRules.ts:278-292, 328-330).",
+     "change": "Add the live/upcoming suffix at :80 from the campaign's happy-hour days and hours in Turkish time, put 'Bu fırsattan yararlanamıyorsun' above the hint at :89, and add the second sentence at :115. Show the 'ilk yıkama' sentence only when `used` is true. DiscountPanel is shared with the campaigns screen: do it once.",
+     "files": [
+      "src/components/DiscountPanel.tsx",
+      "src/lib/homeRules.ts"
+     ],
+     "test": "scripts/home-rules.test.cjs: fixed clock inside, before and on another day of a happy hour. scripts/discounts.browser.cjs: used-first-wash and no-campaign empty states show different texts.",
+     "risk": "Low. The device time zone must not decide 'Şu an aktif'."
+    },
+    {
+     "id": "E10-09",
+     "title": "Weather card passes only the first recommended service",
+     "status": "open",
+     "mobile": "CarWashHome.tsx:2575-2581 sends all recommended services to booking (weatherServices).",
+     "web": "src/app/(panel)/oto-yikama/HomeCards.tsx:218 sends card.services[0]. /randevu already accepts a comma-separated list: src/app/(panel)/randevu/page.tsx:588 (searchParams.get('hizmet').split(',')).",
+     "change": "Send card.services.join(',') in the hizmet parameter at HomeCards.tsx:218. No change in the booking page.",
+     "files": [
+      "src/app/(panel)/oto-yikama/HomeCards.tsx"
+     ],
+     "test": "Browser check with a mocked weather reply that recommends two services: the link holds both keys and /randevu preselects both.",
+     "risk": "Low. Confirm that the weather keys are the booking keys (mobile uses jant_temizlik, web pricing jant_temizligi). Selection behaviour itself belongs to P12."
+    },
+    {
+     "id": "E10-10",
+     "title": "Location permission",
+     "status": "web-adaptation",
+     "mobile": "CarWashHome.tsx:762-777 asks on visit. Header.tsx:573, 612, 615 shows a fixed 'Kazımiye Mahallesi' when the location is unknown.",
+     "web": "page.tsx:147-171 reads silently only if already granted; 'Konumumu kullan' (:268) asks; 'Konum alınamadı. Tarayıcınızın konum iznini kontrol edin.' (:159).",
+     "change": "None. Browsers discourage permission prompts without a user action, and the invented default address should not be copied.",
+     "files": [],
+     "test": "Existing: search.browser.cjs:201.",
+     "risk": "None. The button is shown only when the nearest list is not empty."
+    },
+    {
+     "id": "E10-11",
+     "title": "Pull to refresh",
+     "status": "web-adaptation",
+     "mobile": "CarWashHome.tsx:2012-2018 RefreshControl reloads everything; favourites refresh on focus (:1107-1143).",
+     "web": "No custom gesture. Favourites reload on focus and on th-favorites (page.tsx:110-128); connection errors retry on their own (:132-145).",
+     "change": "None. The browser's own pull-to-refresh/reload does this; a custom gesture would conflict with it.",
+     "files": [],
+     "test": "Existing: favorites.browser.cjs.",
+     "risk": "None."
+    },
+    {
+     "id": "E10-12",
+     "title": "Loading state",
+     "status": "web-adaptation",
+     "mobile": "Brand overlay (up to 15 s) and section skeletons.",
+     "web": "'Yükleniyor…' (page.tsx:56) and a 'Yükleniyor...' card (page.tsx:249-252).",
+     "change": "None required. A full-screen overlay would block the panel navigation on the web. Skeletons are optional polish.",
+     "files": [],
+     "test": "None.",
+     "risk": "None."
+    },
+    {
+     "id": "E10-13",
+     "title": "Connection error state and retry rules",
+     "status": "closed",
+     "mobile": "CarWashHome.tsx:559-587 (texts), 2747-2755 (retry after 4, 8, 15, then every 30 s, and on return).",
+     "web": "src/lib/homeRules.ts:530-534 (same texts; 'sayfayı yenilemeyi' replaces the app-restart wording) and page.tsx:131-145.",
+     "change": "None. The extra blocks around the error card go away with E10-03 and E10-05.",
+     "files": [],
+     "test": "home-rules.test.cjs (named in SCREEN-STATUS for this screen; not run).",
+     "risk": "None."
+    },
+    {
+     "id": "E10-14",
+     "title": "Section order, remaining sections and guest behaviour",
+     "status": "closed",
+     "mobile": "CarWashHome.tsx:2612-2626 and 7999-8003: live appointment, weather, hero, region alert, stories, services, discounted washes, top rated, nearest, favourites, EV, referral, reviews, tips. Owners see the business panel instead.",
+     "web": "page.tsx:245-277 has the same order apart from hero (E10-01) and EV (E10-02). Matching by reading: live appointment (60 s polling, D6), weather rules, Flaş İndirimler, Hizmetler, İndirimli Yıkamalar, En Beğenilenler, Favori Servislerim with its empty state, referral with 'Giriş Gerekli', Son Yorumlar, Hızlı İpuçları, loyalty bubble for customers only. Owners go to /isletmem (page.tsx:52-54).",
+     "change": "None. Keep two deliberate differences: a category without a price shows no price (mobile invents 100 TL, CarWashHome.tsx:1695), and empty lists hide their header.",
+     "files": [],
+     "test": "stories, discounts, discovery and favorites browser tests cover parts of this (not run).",
+     "risk": "The guest banner texts after GuestBanner.tsx line 125 were not compared."
+    }
+   ],
+   "bugs": [
+    "SECURITY, high: src/app/api/ev-chargers/route.ts:5 has a Serper API key hardcoded in source ([REDACTED]). Rotate it and read it from an environment variable; if the file is committed, the key is in git history.",
+    "High: GET /api/ev-chargers has no login check in its handler, yet with no matching Strapi station it runs up to 4 paid Serper searches and writes every result to Strapi with the server token (route.ts:317-330). It also writes a search-log row on every call (:339). Any visitor can spend credits and fill the table by varying ?city=; ?refresh=true skips the Strapi read altogether.",
+    "High: src/app/api/ev-chargers/route.ts:333-336 returns invented stations (MOCK_STATIONS, :132 onward) as real data with success:true when nothing is found, so users can be sent to stations that may not exist. Return an empty list instead.",
+    "Medium: src/app/(public)/sarj-istasyonlari/page.tsx:179-180 sends 'district, city' as the city parameter, while route.ts:300-303 tests whether the station's city contains that whole string. Choosing a district therefore normally matches no Strapi row and falls through to the paid search (from reading, not run).",
+    "Medium: src/components/DiscountPanel.tsx:113-115: when no campaign is visible and the first wash was not used, the sheet says 'Aktif kampanya bulunmuyor.' and then 'Bu servisin ilk yıkama fırsatı artık geçerli değil.', which is wrong for that customer.",
+    "Medium: the region welcome window depends on localStorage th-home-tour-*==='done' (MobileExtras.tsx:57), and the tour opens only if every target is visible (HomeTutorial.tsx:43). If one target is missing, neither ever opens; E10-04 must move the data-tour attributes rather than drop them.",
+    "Low: page.tsx:55 replaces the whole wash home with an error if the account check fails (for example a 10 s timeout), although the content is public. Mobile keeps the home usable.",
+    "Low: MobileExtras.tsx:119: a guest whose saved region is in localStorage sees the button as joined even though the join needs a login; the state is local, not read from the server.",
+    "Checked and not a bug: /api/home?kind=favorites sends no user filter, but the backend controller (Z:\\my-strapi-v4-backend\\src\\api\\favorite\\controllers\\favorite.js) always filters by the token's user.",
+    "Checked and not a bug: category links without tip work, because servis-ara/page.tsx:388 treats any hizmet parameter as car_wash. Loyalty numbers refresh on appointment events (src/lib/useWashRewards.ts), and useAccount shares one request, so load() is not refetched on every render.",
+    "Audit note: this was a code-reading audit; no test, build or server was run. One early shell command ran mkdir -p on a temp folder outside the repo (/tmp/x), against the read-only rule; nothing in the repo, on Z: or in git was changed."
+   ],
+   "existingTests": [
+    "scripts/wash-entry.test.cjs: wash home has no flag gate; :68 pins the 'Hizmet seç' link markup (E10-04)",
+    "scripts/wash-entry.browser.cjs: h1 'Profesyonel Oto Yıkama' :262, data-tour login :268, #wash-city :269, 'Hizmet seç' :273, waits for the service-flags read (E10-03/04/05)",
+    "scripts/panel-shell.test.cjs: :222 pins the 'Şarj İstasyonları' chip markup, :251-253 the tour target rule (E10-04)",
+    "scripts/discovery.browser.cjs: tour steps :233-235, :308; #wash-city and 'Yıkama Bul' :266-268, :299 (E10-04)",
+    "scripts/favorites.browser.cjs: #wash-city :175, :193 (E10-04)",
+    "scripts/notification-panel.browser.cjs: #wash-city :118-120, :160, :172 (E10-04)",
+    "scripts/selection.browser.cjs: region welcome and join :918-948, :1095-1098; 'Yakında açılacak hizmetler' :1004 (E10-05/06)",
+    "scripts/selection.test.cjs: :252 needs 'Bölge bekleme listesi' in MobileExtras.tsx (E10-05)",
+    "scripts/search.browser.cjs: 'En Yakın Servisler' and 'Konumumu kullan' :199-201 (E10-07)",
+    "scripts/discounts.browser.cjs: discount cards and sheet from /oto-yikama :204 (E10-08)",
+    "scripts/stories.browser.cjs: Flaş İndirimler :125, :274",
+    "scripts/hero-flags.browser.cjs: h1 text of the wash home :21, :79 (E10-03)",
+    "scripts/hero-flags.test.cjs, scripts/panel-guards.test.cjs, scripts/panel-guards.browser.cjs, scripts/route-groups.test.cjs, scripts/panel-subroutes.test.cjs, scripts/review-checks.test.cjs, scripts/service-entry.browser.cjs: mention /oto-yikama as a route or target only",
+    "scripts/home-rules.test.cjs and scripts/wash-gate-booking.test.cjs: named in SCREEN-STATUS for this screen",
+    "No test found for the sponsor slider or for an EV section on the wash home",
+    "Browser probes are run through scripts/inbox.browser.cjs with their option; run alone some exit 0 without testing anything"
+   ]
+  },
+  {
+   "part": "lists",
+   "items": [
+    {
+     "id": "P11-S0",
+     "title": "Three mobile list screens share one generic search page (view switch, hero and form)",
+     "status": "open",
+     "mobile": "E12, E22 and E44 are plain lists: a GlobalHeader, chips and cards, with no search form. CarWashServiceList.tsx:671-804, nearbyservices.tsx:848-958, TopRated.tsx:473-506. Entry points: CarWashHome.tsx:2136-2142 (category), 2222-2240 (nearby), 2242-2249 (TopRated), 2276-2282 (all services).",
+     "web": "src/app/(panel)/servis-ara/page.tsx:790-801 always shows the 'Servis Ara' hero. 804-1105 always shows the 7-field form. Every wash entry lands here: oto-yikama/HomeFeed.tsx:66,187,199 and oto-yikama/page.tsx:263,266,341.",
+     "change": "Add one constant after washLink (page.tsx:411): view = !washLink || q || konum || kategori ? 'search' : nearby ? 'near' : sirala==='puan' ? 'top' : 'wash'. When view !== 'search', do not render the hero section or the form section, and pass title, subtitle and back to the existing PanelPage. When view === 'search' (bare /servis-ara, q, konum, kategori, other tips) keep the page as it is, because the public landing pages link there. /oto-yikama's 'q' link (page.tsx:234) stays in search view. Keep URLs unchanged.",
+     "files": [
+      "src/app/(panel)/servis-ara/page.tsx"
+     ],
+     "test": "Update scripts/search.browser.cjs (390/820/1366): on ?tip=car_wash, ?tip=car_wash&hizmet=, &sirala=yakinlik and &sirala=puan there is no 'Servis adı veya hizmet ara...' input and exactly one h1 with the mobile title. On bare /servis-ara and ?tip=industrial the form is still there.",
+     "risk": "Medium. scripts/search.browser.cjs, service-entry.browser.cjs:977-990 (MIXED-H reads the type select and the 'Sıralama' select on a wash link) and selection.browser.cjs:1123 (heading /Servis/) depend on the form or hero and must be updated in the same package."
+    },
+    {
+     "id": "P11-S1",
+     "title": "E12/E22/E44 header title and count subtitle",
+     "status": "open",
+     "mobile": "E12 title order: param title, sort title, category name, then 'Oto Yıkama Servisleri' (CarWashServiceList.tsx:149-157). Subtitle 'Toplam ${n} servis bulundu' or '${displayTitle} hizmeti veren ${n} servis' (673-679). E22: 'Yakındaki Oto Yıkamalar' (CarWashHome.tsx:2226), subtitle 'Yükleniyor...' or '${n} oto yıkama bulundu' (nearbyservices.tsx:853-856), plus a right-side map icon (857-867). E44: 'En Beğenilenler' / 'Müşteri puanlarına göre' (TopRated.tsx:475).",
+     "web": "page.tsx:793-798 'Servis Ara' and 'Aracın için en uygun ve güvenilir servisi bul, hızlıca randevu al.'; count line '<n> servis bulundu' at 1140-1143.",
+     "change": "PanelPage title/subtitle per view: wash = SERVICE_LABELS[washKey] || 'Oto Yıkama Servisleri'; near = 'Yakındaki Oto Yıkamalar'; top = 'En Beğenilenler'. Use the mobile subtitle strings with processedServices.length, and drop the separate count row and the grid/list toggle in these views. Skip the header map icon: the map card directly below opens the same dialog.",
+     "files": [
+      "src/app/(panel)/servis-ara/page.tsx"
+     ],
+     "test": "search.browser.cjs: exact h1 and subtitle in each of the four wash URLs, for example 'Dış Yıkama hizmeti veren 25 servis'.",
+     "risk": "Low. PanelPage truncates long titles at 390 px; the subtitle wraps."
+    },
+    {
+     "id": "P11-S2",
+     "title": "E12 sort chips and discount checkbox",
+     "status": "open",
+     "mobile": "'Sırala:' followed by chips 'Puan', 'Yakınlık', 'İndirim' (CarWashServiceList.tsx:727-758), default 'rating' (113-116). The checkbox 'Sadece İndirimli (${discountCount})' is shown only when discountCount > 0 (763-783). Rules: rating is the raw rating descending, distance puts unknown last, discount puts discounted first and larger first (396-419).",
+     "web": "5-option select 'Puana Göre / Yoruma Göre / Yakınlık / Fiyat / İndirim' (page.tsx:1042-1057) and an always-visible 'Sadece indirimli' button (1018-1022). The sort rules themselves already match: 730-732 and discovery.ts:81-83.",
+     "change": "In the wash view render three chip buttons (aria-pressed) that call the existing setSortBy; 'Yakınlık' also calls requestLocation when there is no location, as the select does today. Render 'Sadece İndirimli (n)' only when n > 0, where n counts targets with discounts[id]. No 'Sadece Açık', 'Yetkili Servis', 'Yoruma Göre' or 'Fiyat' in this view.",
+     "files": [
+      "src/app/(panel)/servis-ara/page.tsx"
+     ],
+     "test": "search.browser.cjs on ?tip=car_wash: three chips, order after each, 'Sadece İndirimli (1)' narrows to Servis 3, and the checkbox is absent when service-discounts/active returns []. Sort rules stay covered by scripts/discovery.test.cjs:44-49.",
+     "risk": "Low."
+    },
+    {
+     "id": "P11-S3",
+     "title": "E12 empty, loading and error texts",
+     "status": "open",
+     "mobile": "Empty: '${displayTitle} Bulunamadı' with 'Yakınınızda oto yıkama servisi henüz bulunmamaktadır.' or '${displayTitle} hizmeti sunan oto yıkama servisi henüz bulunmamaktadır.'. Discount empty: 'İndirimli Servis Bulunamadı', '${displayTitle} kategorisinde şu an indirimli servis bulunmamaktadır.', button 'Tüm Servisleri Göster' (CarWashServiceList.tsx:629-646). Loading 'Servisler yükleniyor...' (658). Error title 'Bir Hata Oluştu', button 'Tekrar Dene' (704-715).",
+     "web": "'Sonuç bulunamadı' / 'Farklı filtreler deneyerek tekrar arayabilirsiniz.' (page.tsx:1206-1211), 'Servisler aranıyor...' (1113), 'Bir hata oluştu' (1122), 'Tekrar Dene' (1125).",
+     "change": "Choose the strings by view inside the existing three blocks. 'Tüm Servisleri Göster' calls setOnlyDiscount(false). Note: with the checkbox hidden at 0 discounts, the discount-empty state is only reachable when discounts disappear while it is on; still add it, it is one branch.",
+     "files": [
+      "src/app/(panel)/servis-ara/page.tsx"
+     ],
+     "test": "search.browser.cjs: ?hizmet=seramik_kaplama with no matching service shows 'Seramik Kaplama Bulunamadı' and its sentence; a 500 from Strapi shows 'Bir Hata Oluştu' and retry recovers.",
+     "risk": "Low."
+    },
+    {
+     "id": "P11-S4",
+     "title": "E12 card content and phone two-column grid",
+     "status": "open",
+     "mobile": "FlatList numColumns={2} (CarWashServiceList.tsx:790-795). Card: '%${n} İndirim' badge, heart, image, name, 'Örnek İşletme', district || address || location, star rating with '(count)' and distance, 'Sigortalı'/'Sigortasız' (not on example shops), one button 'Detayları Gör' (519-612). No price, phone, category tags, amenities, open/closed state or 'Randevu Al'.",
+     "web": "ServiceCard (page.tsx:115-372) shows open/closed, 'Yetkili', category tags, 'Başlangıç …', amenities, 'Ara', 'Yol tarifi', 'Detay', heart, 'Detayları Gör' and 'Randevu Al'. The phone grid is one column (1184). The API returns location || district || address (route.ts:430) and no district or neighborhood.",
+     "change": "Create one file, src/components/service-search/WashCard.tsx, with variant 'wash' | 'near' | 'top' (used by S4, S7 and S11), reusing bookingBadge, startingPrice, distanceText, drivingLink, BookingLink and the existing detail/booking href expressions. For 'wash' render only the mobile fields. Grid: grid-cols-2 lg:grid-cols-3, gap-3. Add district and neighborhood to the formatted row in route.ts:427-474 so the mobile address order can be used. ServiceCard stays for the search view only.",
+     "files": [
+      "src/components/service-search/WashCard.tsx",
+      "src/app/(panel)/servis-ara/page.tsx",
+      "src/app/api/services/search/route.ts"
+     ],
+     "test": "search.browser.cjs at 390: two cards share the same top offset, no horizontal overflow, and card text for Servis 3 contains '%17 İndirim', '4,0'-style rating, 'Sigortalı' and no 'Randevu Al'. road-distance.test.cjs:90 gets district and neighborhood assertions.",
+     "risk": "Medium. booking-category.test.cjs reads the card's href expressions from page.tsx source by regex (lines 273-274, 423), so keep ServiceCard intact and compute the link once in page.tsx. search.browser.cjs:182-184 takes the booking link from the wash-list card and must take it from the detail page instead."
+    },
+    {
+     "id": "P11-S5",
+     "title": "E22 map preview card and full map",
+     "status": "open",
+     "mobile": "Preview above the list: 'Haritada görüntüle' and '${n} oto yıkama · en yakını ${mesafe}' (nearbyservices.tsx:801-805). Full map title 'Harita' (880). First 15 pins in the preview (792), first 20 in the full map (898), always from the distance-sorted list whatever the chip.",
+     "web": "Mostly closed: ServiceMap.tsx:139-150 has the preview, 15/20 pins, the 30 km focus rule (65-66), a dialog, and a service picker with 'Detayları Gör' and 'Yol tarifi'. Differences: label '{pins.length} servis' (147) is capped at 20, dialog title 'Servis haritası · n' (112), and the map gets the list in the current sort order (page.tsx:1135).",
+     "change": "In page.tsx pass the near view a distance-sorted copy: sortServices(processedServices,'distance'). In ServiceMap add an optional summary string prop shown instead of '{pins.length} servis', fed with '${n} oto yıkama · en yakını ${distanceText}' (omit the second half without a location). Change the visible heading to 'Harita'; keep the dialog aria-label because three probes select by it. On lg and wider put the map in a right sticky column (grid lg:grid-cols-[minmax(0,1fr)_360px], map lg:order-2 lg:sticky lg:top-6), above the list on phone and tablet.",
+     "files": [
+      "src/components/service-search/ServiceMap.tsx",
+      "src/app/(panel)/servis-ara/page.tsx"
+     ],
+     "test": "search.browser.cjs: the preview reads '26 oto yıkama · en yakını 800 m' after roads arrive; choosing 'En yüksek puan' leaves the 15 preview pins unchanged; at 1366 the map's left edge is right of the first card.",
+     "risk": "Low. Do not use PanelPage's aside for this: below lg it stacks the aside under the list, while mobile shows the map first."
+    },
+    {
+     "id": "P11-S6",
+     "title": "E22 sort chips and location banner",
+     "status": "open",
+     "mobile": "Chips 'En yakın', 'En yüksek puan', 'En uygun fiyat', default 'yakin' (nearbyservices.tsx:85-89, 571, 827-844). Banner while waiting: 'Konumunuz bulunuyor…' / 'Size en yakın yıkamacıları sıralayalım'. Without permission: 'Mesafeleri görmek için dokunun' / 'Konumunuzu açın, en yakınları sıralayalım' (813-823). Empty: 'Oto Yıkama Bulunamadı' / 'Yakınınızda aktif oto yıkama bulunmuyor' (934-938).",
+     "web": "Default order is already distance for sirala=yakinlik (page.tsx:447 with discovery.ts:66), so the audit's 'defaults to rating' note is closed. Raw rating sort for this list is closed too (730-731). Still open: the 5-option select (1042-1057) and the 'Konumumu kullan' / 'Konum izni yok' / 'Konum kullanılıyor' button (1061-1074).",
+     "change": "In the near view render the three chips over setSortBy('distance'|'rating'|'price'). Render the banner as a button when !userLocation, onClick requestLocation: geoState 'asking' shows the waiting text, otherwise the tap text. Use the mobile empty strings for this view.",
+     "files": [
+      "src/app/(panel)/servis-ara/page.tsx"
+     ],
+     "test": "search.browser.cjs: replace the 'Konum izni yok' assertion (line 210) with 'Mesafeleri görmek için dokunun' and check no route request is sent; chips give the raw rating, price and distance orders.",
+     "risk": "Low. A browser cannot open its permission settings like Linking.openSettings (nearbyservices.tsx:577); after a hard deny the tap returns to the same banner."
+    },
+    {
+     "id": "P11-S7",
+     "title": "E22 card: rank badge, cover, info boxes, price and buttons",
+     "status": "open",
+     "mobile": "First card badge 'En yakın' / 'En yüksek puan' / 'En uygun', only when that value exists (nearbyservices.tsx:611-620). Top-right: booking badge, else rating with count, else 'Yeni' (648-663). Cover bottom: 'Örnek İşletme', name, neighborhood || location || district || city || address, distance and '${sure} sürüş' or 'uzaklıkta' (666-683). Boxes 'Mesafe', 'Sürüş', '${n} yorum' or 'Puan', with '—' when unknown (688-718). 'BAŞLANGIÇ FİYATI' with the amount or 'Serviste belirlenir' (723-728), up to 4 amenity icons (730-738), 'Randevu Al' and 'Yol' (741-766). No heart, phone, insurance or open/closed text.",
+     "web": "Same generic ServiceCard as S4: 'Başlangıç …' / 'Fiyat serviste belirlenir' (page.tsx:145), 'Yol tarifi' (152), distance only as inline text (334). Amenities (max 4) and starting price data are already in the API row (route.ts:445, 456).",
+     "change": "WashCard variant 'near' with the mobile layout, driven by existing row fields. Whole card links to the detail; 'Randevu Al' uses BookingLink; 'Yol' uses drivingLink. Rank badge only on index 0. Grid: one column below md, md:grid-cols-2; keep two columns beside the map on desktop.",
+     "files": [
+      "src/components/service-search/WashCard.tsx",
+      "src/app/(panel)/servis-ara/page.tsx"
+     ],
+     "test": "search.browser.cjs near section: first card shows 'En yakın', '800 m', '3 dk sürüş', 'BAŞLANGIÇ FİYATI' and 'Yol'; second card has no rank badge; after location denial Mesafe and Sürüş read '—'.",
+     "risk": "Medium: largest visual piece. The favourite test (search.browser.cjs:140-144) runs on the nearby list today and has to move to the wash list, where mobile has the heart."
+    },
+    {
+     "id": "P11-S8",
+     "title": "Non-bookable shop: hours data and disabled button on E22/E44",
+     "status": "web-adaptation",
+     "mobile": "The queries do not populate working_hours (nearbyservices.tsx:382, TopRated.tsx:128), so a shop without hours looks bookable. For available=false the button reads shortLabel 'Kapalı' and still opens the booking screen (nearbyservices.tsx:742-751; serviceAvailability.ts:119). Example shops also keep an active button.",
+     "web": "The query populates working_hours (route.ts:313). bookingBadge makes such shops non-bookable and the button is disabled with 'Randevuya kapalı', 'Uygun değil' or 'Örnek İşletme' (page.tsx:160-162).",
+     "change": "Keep the disabled button and the populate. Reason: the server rejects these bookings, so copying mobile would only lead the visitor into a refused form. In WashCard use the mobile short labels: 'Kapalı' for not_accepting, 'Uygun değil' for no_hours, 'Örnek İşletme' for example shops.",
+     "files": [
+      "src/components/service-search/WashCard.tsx"
+     ],
+     "test": "search.browser.cjs lines 153-161 adapted: Servis 4 and 5 have no booking link in the near and top views.",
+     "risk": "Low."
+    },
+    {
+     "id": "P11-S9",
+     "title": "Open/closed state on wash cards",
+     "status": "open",
+     "mobile": "Not shown on any of the three screens. The rule is explicit: outside hours does not block booking and showing a shop as closed is wrong (utils/serviceAvailability.ts:5-13). Only 'Randevuya kapalı' appears, for available=false.",
+     "web": "Every card shows 'Şu an açık' or 'Mesai dışı' (page.tsx:218, 301), and a 'Sadece Açık' filter exists (993-1010).",
+     "change": "Do not render either in WashCard or the three wash views. Leave them in the generic search view, which has no mobile counterpart.",
+     "files": [
+      "src/components/service-search/WashCard.tsx",
+      "src/app/(panel)/servis-ara/page.tsx"
+     ],
+     "test": "search.browser.cjs: 'Şu an açık' and 'Mesai dışı' have count 0 on the four wash URLs.",
+     "risk": "Low."
+    },
+    {
+     "id": "P11-S10",
+     "title": "E44 data source: service query and ratings",
+     "status": "open",
+     "mobile": "GET /services?populate=ProfilePicture,categories,supported_vehicles&pagination[pageSize]=100&filters[categories][id][$eq]=3142 and GET /ratings?filters[service][service_type][$eq]=car_wash&sort=createdAt:desc&pagination[pageSize]=100, where a ratings failure falls back to an empty list (TopRated.tsx:127-130). Reviewer shown as 'Tolga B.' (servisVitrin.ts:43-50).",
+     "web": "For sirala=puan the page sends no catalog (page.tsx:591-592), so the API uses the cached general list, all types, first 100 by rating (route.ts:302, 313-314, 333), then filters by type. /api/mobil has no such ratings read: the GET list (mobil/route.ts:5) has only appointment-ratings and business-reviews, both owner-only (194-198).",
+     "change": "1) page.tsx: use catalog 'nearby' for the top view too, and make source stay '' for it, because source 'nearby' drops shops without coordinates (712) and switches to raw rating (730), which TopRated does not do. 2) mobil/route.ts: allow GET 'ratings/car-wash' (also without a login), mapped to the exact mobile ratings query, forwarding Authorization when present so blocked users stay hidden, and return only {serviceId,value,comment,createdAt,person,verified} with the surname already shortened. No backend change.",
+     "files": [
+      "src/app/(panel)/servis-ara/page.tsx",
+      "src/app/api/mobil/route.ts"
+     ],
+     "test": "road-distance.test.cjs pattern: a new unit test loads api/mobil/route with a fake fetch, checks the exact upstream query, guest access, 'Tolga B.' and that no user id, avatar or full surname is returned. search.browser.cjs: searches.at(-1) for sirala=puan is ['/api/services',71,'3142'].",
+     "risk": "Medium. Guests can read /ratings only if the public role allows find; I did not check this live. On failure show the page without distribution and quotes, as mobile does."
+    },
+    {
+     "id": "P11-S11",
+     "title": "E44 podium, filter chips, rank badge, rating block and last review",
+     "status": "open",
+     "mobile": "Podium 'Bu dönemin en beğenilenleri' / 'Puan ve yorum sayısı birlikte değerlendirilir', order 2-1-3 with crown and medals (TopRated.tsx:276-323). Chips 'Tümü', '4★ ve üzeri', 'En çok yorum', 'Yakınımda' (72-77; the audit's 'Çok yorum'/'Yakın' texts are outdated). Badge '1. Altın', '2. Gümüş', '3. Bronz', then 'N. sırada', or 'Yeni servis' (343-353); rank ignores the filter (247-251). Rating, stars, 'N değerlendirme' and 5-to-1 bars (377-399), or 'Henüz değerlendirme yok — ilk yorumu siz yapın' (403). Quote with person, relative date and 'Randevu sonrası' (407-424). 'BAŞLANGIÇ FİYATI' / 'Serviste belirlenir' (428-429). Unrated shops only under 'Tümü', at the end (238-244).",
+     "web": "None of these exist. The fair ranking does: adilPuan, globalMean and sortServices 'rating' (discovery.ts:47-79).",
+     "change": "New src/components/service-search/TopRated.tsx rendering podium, chips and WashCard variant 'top' from the page's targets plus api('ratings/car-wash'). Rank map = index in sortServices(rated,'rating') over the full list. Filters: rating >= 4, then count descending, then distance ascending. Count falls back to the number of loaded ratings (169). 'Yakınımda': when location is unknown call requestLocation instead of staying disabled, because the browser asks only after a user action. Layout: podium full width; cards one column, md:grid-cols-2, xl:grid-cols-3.",
+     "files": [
+      "src/components/service-search/TopRated.tsx",
+      "src/components/service-search/WashCard.tsx",
+      "src/app/(panel)/servis-ara/page.tsx"
+     ],
+     "test": "New case in search.browser.cjs: podium DOM order 2,1,3; '1. Altın' stays on the same shop under 'En çok yorum'; an unrated shop appears last under 'Tümü' and not under '4★ ve üzeri'; quote shows 'Randevu sonrası' only with an appointment. discovery.test.cjs already covers the fair score.",
+     "risk": "Medium. The distribution counts only the latest 100 ratings, so bars may not add up to 'N değerlendirme'; mobile has the same limit."
+    },
+    {
+     "id": "P11-S12",
+     "title": "E44 empty and error states",
+     "status": "open",
+     "mobile": "'Bu filtreye uyan servis yok' (TopRated.tsx:495). 'Servisler yüklenemedi. İnternet bağlantınızı kontrol edin.' with 'Tekrar dene' (189, 481-483).",
+     "web": "Generic texts at page.tsx:1117-1129 and 1202-1214.",
+     "change": "Select these strings for the top view in the same blocks as S3.",
+     "files": [
+      "src/app/(panel)/servis-ara/page.tsx",
+      "src/components/service-search/TopRated.tsx"
+     ],
+     "test": "search.browser.cjs: failed services request shows the text and 'Tekrar dene' reloads; '4★ ve üzeri' with only low ratings shows the empty text.",
+     "risk": "Low."
+    },
+    {
+     "id": "P11-S13",
+     "title": "Paging",
+     "status": "open",
+     "mobile": "All three screens are one scrolling list without pages (CarWashServiceList.tsx:790, nearbyservices.tsx:943, TopRated.tsx:487).",
+     "web": "10 per page with numbered buttons and 'Sayfa x / y' (page.tsx:110, 737-741, 1217-1273).",
+     "change": "In the three wash views map processedServices directly and skip the pagination block. The backend already caps the result at 20 (car-wash) or 100. Without AnimatedSection's growing per-card delay (1192). Keep paging in the search view.",
+     "files": [
+      "src/app/(panel)/servis-ara/page.tsx"
+     ],
+     "test": "search.browser.cjs: 26 cards on the nearby URL and no 'Sayfa' text; move the current 'Sayfa 2 / 3' check (145-146) to a search-view URL.",
+     "risk": "Low. Images are lazy through next/image."
+    },
+    {
+     "id": "P11-S14",
+     "title": "Decimal comma in ratings",
+     "status": "open",
+     "mobile": "formatRatingValue gives '4,3' (utils/formatUnits.ts:14-17), used on E12, E22 and E44.",
+     "web": "ratingLabel returns '4.3' (src/lib/discovery.ts:59-61). Also used by firsatlar/AllDiscounts.tsx:156,171.",
+     "change": "Append .replace('.', ',') to toFixed(1) in ratingLabel.",
+     "files": [
+      "src/lib/discovery.ts",
+      "scripts/discovery.test.cjs"
+     ],
+     "test": "discovery.test.cjs:47 expects '4,3'.",
+     "risk": "Low. Check browser probes that assert a dotted rating on /firsatlar."
+    },
+    {
+     "id": "P11-S15",
+     "title": "Unrated shop on E12",
+     "status": "web-adaptation",
+     "mobile": "Shows '0,0' and '(0)' for a shop without reviews (CarWashServiceList.tsx:502, 581-582).",
+     "web": "Shows 'Yeni' (page.tsx:236, 340).",
+     "change": "Keep 'Yeni'. Reason: it is the app's own rule on its other two lists and home, and '0,0' reads as a bad score.",
+     "files": [],
+     "test": "discovery.test.cjs:47.",
+     "risk": "None."
+    },
+    {
+     "id": "P11-S16",
+     "title": "Wash flag still blocks the wash list (D1)",
+     "status": "open",
+     "mobile": "CarWashServiceList, nearbyservices and TopRated have no service-mode check; they load straight away (CarWashServiceList.tsx:178-182, nearbyservices.tsx:363-365, TopRated.tsx:195-198).",
+     "web": "typeAllowed (page.tsx:398-400) needs enabledModes to include car_wash. If the flag list closes wash, /servis-ara?tip=car_wash shows 'Bu hizmet şu anda açık değil.' (577, 686). It also holds the first search until service-flags answers (578).",
+     "change": "const typeAllowed = view !== 'search' || (existing expression). The three wash views then search at once and never show the closed notice. The generic search keeps its gate for the other modes.",
+     "files": [
+      "src/app/(panel)/servis-ara/page.tsx",
+      "scripts/booking-category.test.cjs"
+     ],
+     "test": "booking-category.test.cjs:230 and 269 updated for the new prefix. Browser case: service-flags disabled includes car_wash, and ?tip=car_wash&hizmet=dis_yikama still lists shops.",
+     "risk": "Low to medium. The flag effect (646-690) must still run its allowed branch for these views; it does, because it tests the same constant."
+    },
+    {
+     "id": "P11-S17",
+     "title": "E12 discount source",
+     "status": "closed",
+     "mobile": "GET /service-discounts?populate=service&filters[is_active][$eq]=true&filters[service_type][$eq]=car_wash (CarWashServiceList.tsx:187-188); highest value per shop wins (198-213).",
+     "web": "service-discounts/active through /api/mobil with the same highest-value rule (page.tsx:547-557). Same collection. The backend 'active' handler also checks start and end dates and publication (service-discount.js:161-196).",
+     "change": "None. The collection has no service_type field (service-discount schema.json), so the mobile filter does not describe a real attribute; the web source is the more accurate one.",
+     "files": [],
+     "test": "search.browser.cjs 'Sadece indirimli' section.",
+     "risk": "The handler returns at most 20 discounts of all service types; not a visible problem while only wash is live."
+    },
+    {
+     "id": "P11-S18",
+     "title": "Wash list query, service-key filter, distance rules and favourites",
+     "status": "closed",
+     "mobile": "/services/car-wash (CarWashServiceList.tsx:289); keys from available_service_keys, else car_wash_pricing (299-301); road distance with '≈' for straight line (329, 361-374). E22 uses category 3142, page size 100, drops 0/invalid coordinates (382-387, 403). Drive-time bands 20/30/45/60 km/h (467-472). Toast 'Favorilere eklendi!' / 'Favori güncellenemedi' (493-495).",
+     "web": "route.ts:309-314 uses the same endpoints and the visitor's login. page.tsx:711-716 applies the same key and coordinate rules. roadDistance.ts:15-20 and homeRules.ts:46-48 match, in batches of 25 through /distance-matrix. useServiceFavorites.ts:86-90 has the same toasts and page.tsx:1134 shows them; the web also says 'Favorilerden çıkarıldı.'",
+     "change": "None.",
+     "files": [],
+     "test": "road-distance.test.cjs:28-124 and search.browser.cjs.",
+     "risk": "None."
+    },
+    {
+     "id": "P11-S19",
+     "title": "Guest access to the wash list",
+     "status": "web-adaptation",
+     "mobile": "Without a login the list is set to empty and shows the empty state (CarWashServiceList.tsx:265-270).",
+     "web": "Guests get the list from the general endpoint (page.tsx:591-592, route.ts:313).",
+     "change": "Keep. Reason: plan section 4.5 leaves /servis-ara open to guests and the page is in the sitemap; an empty list would be a dead end.",
+     "files": [],
+     "test": "panel-guards.browser.cjs already opens /servis-ara as a guest.",
+     "risk": "None."
+    },
+    {
+     "id": "P11-S20",
+     "title": "Location permission timing on E12 and E44",
+     "status": "web-adaptation",
+     "mobile": "Both ask for permission on open (CarWashServiceList.tsx:227, TopRated.tsx:202).",
+     "web": "The nearby list asks on open. Other wash links use the location only if it was already granted, otherwise when 'Yakınlık' is chosen (page.tsx:559-562, 1048).",
+     "change": "Keep. Reason: a browser prompt without a user action is often denied for good, and there is no in-app way back.",
+     "files": [],
+     "test": "search.browser.cjs sets permission state 'prompt' and checks that no route request is sent before a user action.",
+     "risk": "None."
+    },
+    {
+     "id": "P11-S21",
+     "title": "Map on the E12 list when sorted by distance",
+     "status": "web-adaptation",
+     "mobile": "CarWashServiceList has no map.",
+     "web": "The map appears when the sort is 'Yakınlık' (page.tsx:1135) and carries the selected wash service to the detail page.",
+     "change": "Keep it, placed in the same right column as S5 on desktop. Reason: plan section 4.7 asks for list and map side by side on servis-ara, and it costs no extra code.",
+     "files": [
+      "src/app/(panel)/servis-ara/page.tsx"
+     ],
+     "test": "service-entry.browser.cjs MIXED-H (968-1000), changed to click the 'Yakınlık' chip and to stop reading the type select.",
+     "risk": "Low."
+    },
+    {
+     "id": "P11-S22",
+     "title": "Desktop width and double side padding",
+     "status": "open",
+     "mobile": "16 px side padding (nearbyservices.tsx:963-966). Panel contract: 2-3 columns on desktop (PANEL_PARITY_PLAN.md section 4.7).",
+     "web": "Each section uses section-container (px-4 sm:px-6 lg:px-8, globals.css:365-366) inside PanelPage, which already has px-4 md:px-6 xl:px-8 (PanelPage.tsx), so the phone gets 32 px on each side. Results use xl:grid-cols-4 inside max-w-6xl (page.tsx:1184).",
+     "change": "Remove section-container from the three sections of page.tsx (790, 804, 1108) and change xl:grid-cols-4 to 3 columns.",
+     "files": [
+      "src/app/(panel)/servis-ara/page.tsx"
+     ],
+     "test": "search.browser.cjs at 390: first card's left offset is 16 px. Screenshots at 390, 820 and 1366 for the four wash URLs and the search view.",
+     "risk": "Low."
+    }
+   ],
+   "bugs": [
+    "Fixed-amount discounts are shown as a percentage. src/app/(panel)/servis-ara/page.tsx:552 takes discount_value whatever discount_type is, and 146 prints '%' + value. service-discount allows discount_type 'fixed_amount', so a 50 TL discount reads '%50 İndirim' and also sorts as 50. firsatlar/page.tsx:102 and ServiceDiscounts.tsx:279 handle the type correctly. Fix: keep the type with the value and print '50 ₺ İndirim' for fixed amounts. Mobile has the same bug (CarWashServiceList.tsx:203-208, 528).",
+    "The map label count is capped at 20. ServiceMap.tsx:137 slices the pins to 20 and 147 prints pins.length, so 26 shops read '20 servis' while the list says 26. Covered by P11-S5.",
+    "The map pins follow the list's current sort. page.tsx:1135 passes processedServices, so with rating, price or discount order and more than 15-20 shops the nearest ones can be missing from the map. Mobile always uses the distance order. Covered by P11-S5.",
+    "The fair-score mean changes with the filters. sortServices computes globalMean on the already filtered list (page.tsx:724-732, discovery.ts:71), so switching on 'Sadece indirimli' or 'Sadece Açık' can change the relative order of the same shops. Mobile computes it once over all shops (TopRated.tsx:181-185).",
+    "Shops without working hours get an invented open/closed state. isServiceOpen (service-utils.ts:103-114) assumes weekdays 08:00-18:00, so such a card can say 'Şu an açık' next to a disabled 'Uygun değil' button. Also affects the 'Sadece Açık' filter. P11-S9 removes it from the wash lists; the generic search still has it.",
+    "Opening a wash list as a guest and then logging in on the page does not reload it. The login token is read only when a search runs (page.tsx:590-592) and nothing listens for th-auth, so the visitor keeps the guest result until the next search. From reading the code; not run.",
+    "Backend and mobile, report only: GET /services/car-wash returns at most 20 shops by default (service.js:453, 546). Neither client sends limit, so with more than 20 wash shops both show 'Toplam 20 servis' and silently hide the rest, also when filtering by one wash service. The same handler applies to the booking list when vehicleType is sent.",
+    "Mobile only, report only: the home category uses the key 'jant_temizlik' (CarWashHome.tsx:506, CarWashServiceList.tsx:134) while the mobile search synonyms (utils/hizmetArama.ts:29) and the web catalogue use 'jant_temizligi'. The mobile 'Jant Temizliği/Parlatma' list would be empty if prices are stored under 'jant_temizligi'. The web key should not be changed to match; stored data was not checked."
+   ],
+   "existingTests": [
+    "scripts/search.browser.cjs (run with: node scripts/inbox.browser.cjs --search): main probe for /servis-ara. Covers the 3142 query, late and failed road distances, map 15/20 pins, favourites, paging, discount filter, blocked bookings, location denial, owner warning. Needs the largest update; it relies on the 'Sıralama' select, 'Sadece indirimli', 'Liste görünüm', 'Sayfa 2 / 3', 'Konum izni yok' and booking links on wash-list cards.",
+    "scripts/road-distance.test.cjs: exact upstream endpoints and login for the 'wash' and 'nearby' catalogs (90-110), text search on the wash list (111-124), drive-time bands, distance-matrix batching and fallback.",
+    "scripts/discovery.test.cjs: booking badge, starting price, fair score, all five sorts, ratingLabel (line 47 expects '4.3' and changes with P11-S14).",
+    "scripts/booking-category.test.cjs: source-text checks on servis-ara/page.tsx (flag gate 223-271, booking and detail links 273-274, 399-517) and on ServiceMap.tsx links. Lines 230 and 269 change with P11-S16.",
+    "scripts/service-entry.browser.cjs: MIXED-H (968-1004) opens ?tip=car_wash&hizmet=dis_yikama and uses the type select, sort select and map. Other sections cover ?tip=industrial, ?tip=roadside and q/konum links, which must stay unchanged.",
+    "scripts/selection.browser.cjs: 894 and 971 wash category link; 974-981 type select on roadside/all links; 1122-1125 owner opens a wash category and expects a heading matching /Servis/, which becomes 'İç Temizlik' (a shop name could still match).",
+    "scripts/industrial-search.browser.cjs and industrial-search.test.cjs: the generic search view (kategori, q, konum, tip); guards that the view switch does not affect it.",
+    "scripts/hero-flags.test.cjs: 209-219 link defaults of /servis-ara.",
+    "scripts/discovery.browser.cjs: 269-293 navigation from /oto-yikama into the wash list.",
+    "scripts/panel-guards.browser.cjs: /servis-ara is open to guests at 390/820/1366.",
+    "No tests or builds were run for this audit; all findings come from reading the current files. No existing test covers the TopRated screen."
+   ]
+  },
+  {
+   "part": "service-detail",
+   "items": [
+    {
+     "id": "E35-0",
+     "title": "Detail API drops the fields that Genel Bakış and Desteklenen Araçlar need (prerequisite for E35-2, E35-4, E35-5)",
+     "status": "open",
+     "mobile": "service-detail.tsx:374 fetches /services/:id with all scalar fields. It uses supported_vehicles (:1058, :1609), supports_all_vehicles (:1094), service_type (:1449), success_rate / avg_response_time_minutes / unique_customer_count / experience_years (:1231-1238) and location/address/neighborhood (:677).",
+     "web": "src/app/api/services/[id]/route.ts, the `service.attributes` object: it returns supports_all_vehicles but not supported_vehicles, service_type, neighborhood or the four metric fields. The upstream Strapi call already returns them (they are scalars in the backend service schema.json and are not in utils/servisIcAlanlari.js).",
+     "change": "Add seven lines to the attributes object: supported_vehicles: supportedBrands(data.supported_vehicles), service_type, neighborhood, success_rate, avg_response_time_minutes, unique_customer_count, experience_years (each ?? null). Move the existing supportedBrands() (api/services/search/route.ts:228) to src/lib/serviceCategory.ts and import it in both routes. It handles both a plain string array and {brands:[{brand}]}. The backend schema documents the second shape, and mobile silently shows nothing for it. No new endpoint.",
+     "files": [
+      "src/app/api/services/[id]/route.ts",
+      "src/app/api/services/search/route.ts",
+      "src/lib/serviceCategory.ts"
+     ],
+     "test": "Unit test in scripts/service-detail.test.cjs: supportedBrands for array, {brands:[{brand}]} and null; the detail route source contains the seven keys. The existing booking-category assertion on `serviceTypes: serviceMainTypes(data),` must still pass.",
+     "risk": "Low. Keep fields whitelisted; do not spread the raw record."
+    },
+    {
+     "id": "E35-1",
+     "title": "Tabs: Genel Bakış / Hizmetler / Yorumlar / Fotoğraflar",
+     "status": "open",
+     "mobile": "service-detail.tsx:183 default 'overview'; :1166-1202 the four tabs 'Genel Bakış', 'Hizmetler', 'Yorumlar', 'Fotoğraflar'. Order under the hero: quick actions (:1111), example-business note (:1158), tabs, tab content.",
+     "web": "src/app/(panel)/servis-ara/[id]/page.tsx:45 default 'services'; :732-734 tabs Hizmetler / İmkanlar / Yorumlar / Hakkında, placed below the campaign rail (:574), the ServiceChoices list (:639), the price table (:643) and the gallery card (:710).",
+     "change": "Change the activeTab union to 'overview'|'services'|'reviews'|'photos' and render the tab row directly under the hero card. Initial value: wanted ? 'services' : 'overview' (wanted = ?hizmet=), so a link that carries a wash key still shows its preselected service. Move ServiceChoices into the Hizmetler tab and the gallery block into the Fotoğraflar tab. Delete the İmkanlar tab (becomes Olanaklar, E35-2) and the Hakkında tab: attrs.description is not a field in the backend schema, so it always reads 'Bilgi yok.', and mobile has no such tab. Keep plain buttons and add role=tablist/tab/aria-selected.",
+     "files": [
+      "src/app/(panel)/servis-ara/[id]/page.tsx",
+      "scripts/service-detail-wash.test.cjs",
+      "scripts/service-entry.browser.cjs",
+      "scripts/provider-list.browser.cjs"
+     ],
+     "test": "Browser probe at 390/820/1366: tab labels and order equal the mobile four; the default panel is Genel Bakış; /servis-ara/2?hizmet=dis_yikama opens Hizmetler with 'Dış Yıkama' aria-pressed=true. provider-list.browser.cjs:181 and service-entry.browser.cjs:996 already rely on that preselection.",
+     "risk": "Medium. Many source-regex tests read this file (booking-category, wash-entry, wash-gate-booking, auth-host, service-detail-wash). Keep these strings verbatim: bookingTip, canBook, ctaLabel, ctaEnabled, the onClosed handler, the disabled CTA button markup, and the `{attrs.car_wash_pricing && canBook && !ornekIsletme && <ServiceChoices` gate unless its test is changed on purpose (E35-4)."
+    },
+    {
+     "id": "E35-2",
+     "title": "Genel Bakış content: summary, Popüler hizmetler, Olanaklar",
+     "status": "open",
+     "mobile": "service-detail.tsx:1277-1301 rating box (opens Yorumlar) with 'N değerlendirme' / 'Henüz yorum yok', status pill and up to 3 metrics 'Tamamlanma', 'Yanıt süresi', 'Müşteri', 'Deneyim' (:1233-1238). :1306-1333 'Popüler hizmetler' + 'Tüm fiyatlar ›', first 3 otomobil prices ordered dis_yikama, ic_dis_yikama, ic_temizlik then by price, '≈ N dk · Otomobil'. :1255-1268 and :1338 'Olanaklar' lists only what exists, in this order: Wi-Fi, Otopark, Çay / Kahve, Bekleme salonu, TV, Klima, WC, Vale, Kredi kartı, Online ödeme, Randevusuz, 7/24 açık.",
+     "web": "page.tsx:803-856 İmkanlar tab: 11 items with emoji icons, different labels ('Ücretsiz WiFi', 'Tuvalet', 'Vale Hizmeti', 'Randevusuz Kabul'), different order, plus a 'Mevcut Değil' list. No summary box and no popular services. Rating is only in the hero (:504) with a decimal point.",
+     "change": "Add the overview tab body in page.tsx. Rating button: rating.toFixed(1).replace('.',','). Popular list: detailPrices(attrs.car_wash_pricing, []) from serviceAvailability.ts sorted by the mobile key order, slice(0,3), formatMoney from homeRules.ts, labels from washCatalog SERVICE_LABELS; rows switch to the Hizmetler tab. Replace the AMENITIES array with the 12 mobile entries filtered by attrs[key] === true, lucide icons, no 'Mevcut Değil' list, section hidden when empty. Classes: `panel` from src/lib/mobil.ts; amenity grid grid-cols-3 md:grid-cols-4.",
+     "files": [
+      "src/app/(panel)/servis-ara/[id]/page.tsx"
+     ],
+     "test": "Browser probe with a fixture business: exact texts above, absent amenities not rendered, 'Tüm fiyatlar' and the rating box switch tabs, no horizontal overflow at 390/820/1366.",
+     "risk": "Low. Labels in washCatalog differ slightly from this mobile screen ('Pasta/Cila' vs 'Pasta Cila', 'Tavan/Döşeme Temizliği' vs 'Tavan Döşeme'). Mobile itself uses both sets; reuse the shared web set so booking and detail agree."
+    },
+    {
+     "id": "E35-3",
+     "title": "Status pill, Konum and Çalışma saatleri: texts, placement, and a working directions link",
+     "status": "open",
+     "mobile": "service-detail.tsx:1209 the word 'kapalı' is deliberately not used. :1220-1225 '7/24 açık', \"Şu an açık · HH:MM'e kadar\", \"Bugün HH:MM'da açılıyor\", 'Bugünkü mesai bitti', 'Bugün tatil'. :1355-1384 'Konum' map preview + address + 'Yol tarifi'. :691-701 directions go to the coordinates, or to the address text when there are none; disabled with no destination. :1393-1411 'Çalışma saatleri' hidden when unknown; 24/7 is one row 'Her gün' / '7/24 açık'; rows 'HH:MM – HH:MM' or 'Tatil', today marked ' · Bugün'. :1416-1437 'Müşteriler ne diyor?' + 'Tümü (N) ›'.",
+     "web": "page.tsx:440-456 and :486 'Şu an açık' / 'Şu an mesai dışı'. :866-870 card 'İletişim' with 'Haritada Göster' (maps?q=, not directions). `route` (:417) is only used to decide whether to draw the map. :877-909 'Çalışma Saatleri' with 'Kapalı', 'Çalışma saatleri bilgisi mevcut değil.', 'Kapanış:'. No review teaser.",
+     "change": "Replace the openStatus closure with the mobile rule returning {text, open} and show it in the overview summary; drop the hero open/closed badge. Rename the card to 'Konum': keep <ServiceMap single>, show address/location/neighborhood, and replace 'Haritada Göster' with 'Yol tarifi'. href = drivingLink(place) or, when that is null and an address exists, https://www.google.com/maps/dir/?api=1&destination=<encodeURIComponent(address)>&travelmode=driving. Keep the ServiceMap condition on drivingLink(place) alone. Hours card: mobile title and row texts; hide it when there are no hours and no 24/7. Layout: keep Konum, Çalışma saatleri and the review teaser (in that order) once, in the existing right column, with className cn(activeTab !== 'overview' && 'hidden lg:block') and lg:sticky lg:top-6. On a phone they follow the overview in mobile order; on desktop they stay beside every tab.",
+     "files": [
+      "src/app/(panel)/servis-ara/[id]/page.tsx"
+     ],
+     "test": "Pure unit test for the status rule with a fixed clock (before opening, open, after closing, day off, 24/7). Browser probe: the 'Yol tarifi' href for a business with coordinates, with only an address, and with neither (button disabled).",
+     "risk": "Low. The API normaliser turns a missing weekday into closed:true, so web shows 'Tatil' where mobile shows '—'; accept or treat open==null && close==null as '—'. ServiceMap has IntersectionObserver + ResizeObserver, so hidden-to-visible should work, but check it in the probe."
+    },
+    {
+     "id": "E35-4",
+     "title": "Hizmetler tab: one price list with the discount details inside it",
+     "status": "open",
+     "mobile": "service-detail.tsx:1449-1573 'Oto Yıkama Fiyat Listesi': otomobil price, 'N dk', discount badge ('%X indirim' / 'N indirim'), 'KDV Dahil', add/remove button; note '* Fiyatlar otomobil tipi için geçerlidir. SUV, Pickup ve Minibüs için fiyatlar farklılık gösterebilir.' The badge opens 'Mevcut İndirimler' (:2164) sorted by lowest price, first one 'EN UYGUN' (:2237), '… tasarruf' (:2299), 'Randevu Al' (:2324). Info window (:2340-2431): 'Açıklama', 'Katılım Şartları', 'Geçerli Hizmetler', 'Tamam'.",
+     "web": "Three separate blocks: rail 'Aktif Kampanyalar' (page.tsx:574-637), ServiceChoices 'Hizmet seçimi' (ServiceChoices.tsx:23-24, offers in <details> 'N kampanya · Fiyat ve koşullar', button 'Kampanyayla randevu al'), and the vehicle table 'Fiyat Listesi (KDV dahil)' (page.tsx:643-708). ServiceChoices is hidden when the business is not bookable (:639); mobile still shows the prices.",
+     "change": "Keep ServiceChoices as the only list. Text edits there: heading 'Oto Yıkama Fiyat Listesi'; subtitle 'KDV Dahil'; <summary> = one offer ? (percentage ? '%X indirim' : formatMoney(value)+' indirim') : N+' indirim'; inside it 'Mevcut İndirimler', 'EN UYGUN' on the first offer, 'Katılım Şartları' and 'Geçerli Hizmetler' labels, button 'Randevu Al'; the mobile note under the list. Add a boolean prop `bookable`: when false, hide the add buttons, campaign buttons and total, so a closed business still shows prices. Then delete the page's rail and the vehicle table. The offers already carry eligibility reason, description and terms, so nothing is lost. A native <details> replaces the two stacked mobile windows (web-adaptation: same data, fewer layers, keyboard accessible).",
+     "files": [
+      "src/components/service-search/ServiceChoices.tsx",
+      "src/app/(panel)/servis-ara/[id]/page.tsx",
+      "scripts/booking-category.test.cjs",
+      "scripts/service-entry.browser.cjs",
+      "scripts/provider-list.browser.cjs"
+     ],
+     "test": "Update on purpose: booking-category rail test and `canBook && … <ServiceChoices` assertion; service-entry.browser.cjs:942-943 and :1032-1085 (section 'Hizmet seçimi', 'Fiyat Listesi', campaign CTA). New probe: closed business shows prices without buttons; two campaigns give 'EN UYGUN' on the cheaper one; campaign 'Randevu Al' still POSTs wash-home-campaigns/:id/click and lands on /randevu?…&campaign=ID.",
+     "risk": "Medium: the largest test churn of the package. Removing the table hides SUV/Minibüs/Pickup prices before booking, as on mobile. A campaign that applies to no actively priced service is no longer visible on this page (also as on mobile). Keep the web rule that conflicting services cannot be combined (washCatalog conflictsWithSelection); mobile detail lacks it, but booking enforces it."
+    },
+    {
+     "id": "E35-5",
+     "title": "Hizmetler tab: Desteklenen Araçlar and hero brand chips",
+     "status": "open",
+     "mobile": "service-detail.tsx:1057-1105 hero chips: first 5 brands and '+N', or 'Tüm Markalar'; a tap opens Hizmetler and scrolls to the vehicles section (:746-768). :1596-1624 'Desteklenen Araçlar': 'Servis tüm araç markalarına hizmet veriyor' / brand grid / 'Desteklenen araç bilgisi bulunmuyor'.",
+     "web": "Absent on the detail page. A variant exists only in ServiceDetailPanel.tsx:310-374 ('Hizmet Verilen Markalar', 'Tüm Markalara Hizmet Verilmektedir', 'Marka bilgisi bulunmuyor').",
+     "change": "Needs E35-0. Add the section at the end of the Hizmetler tab with id='araclar' and the three mobile texts. In the hero add the chips as buttons: setActiveTab('services'), then in requestAnimationFrame scrollIntoView on #araclar. Skip the blink animation.",
+     "files": [
+      "src/app/(panel)/servis-ara/[id]/page.tsx"
+     ],
+     "test": "Browser probe with three fixtures: supports_all_vehicles, {brands:[7 items]} (5 chips and '+2'), and none.",
+     "risk": "Low."
+    },
+    {
+     "id": "E35-6",
+     "title": "'Hizmet Alanları' for non-wash businesses",
+     "status": "web-adaptation",
+     "mobile": "service-detail.tsx:1576-1584 'Hizmet Alanları' shows six hard-coded chips for every non-wash business: 'Motor Bakım', 'Fren Sistemi', 'Elektrik', 'Klima', 'Egzoz', 'Kaporta'.",
+     "web": "page.tsx:739-757 lists the business's real categories, no heading, fallback 'Hizmet bilgisi yok.'",
+     "change": "Add the heading 'Hizmet Alanları' and render the real categories as chips; show it only when there is no wash price list, like the mobile branch. Do not copy the fixed list: it states services the business may not offer.",
+     "files": [
+      "src/app/(panel)/servis-ara/[id]/page.tsx"
+     ],
+     "test": "Probe: an industrial fixture shows its own category names and none of the fixed six.",
+     "risk": "Low."
+    },
+    {
+     "id": "E35-7",
+     "title": "Quick actions: Yol Tarifi / Kampanyalar / Favori",
+     "status": "open",
+     "mobile": "service-detail.tsx:1112-1155 three round yellow icon buttons: 'Yol Tarifi' (disabled at 0.5 opacity without a destination), 'Kampanyalar', 'Favori' / 'Favoride' (red when active; accessibility labels 'Favorilere ekle' / 'Favorilerden çıkar'). Toasts: '<ad> favorilerinize eklendi' (:650, followed by an emoji) / '<ad> favorilerden kaldırıldı' (:625).",
+     "web": "page.tsx:543-567 grid of six: Randevu Al, Soru Sor, Kampanyalar, Teklif Al, Favorilere Ekle/Favorilerde, Paylaş. No directions. Paylaş appears twice (:508 icon, :566 button).",
+     "change": "Turn the grid into grid-cols-3 with the three mobile actions in that order, reusing the E35-3 href, the ServiceCampaigns button and handleFavoriteClick. Visible text 'Favori'/'Favoride' with the mobile aria-labels; keep 'Favoriyi tekrar kontrol et' for the unknown state. Move Randevu/Soru Sor to E35-8. Remove the second Paylaş and the 'Teklif Al' link (:551): mobile has no such entry here and it leaves the panel for a public page. Keep the server favourite message; skip the confetti.",
+     "files": [
+      "src/app/(panel)/servis-ara/[id]/page.tsx",
+      "src/components/service-search/ServiceCampaigns.tsx",
+      "scripts/favorites.browser.cjs",
+      "scripts/auth-host.browser.cjs"
+     ],
+     "test": "favorites.browser.cjs:201-240 and auth-host.browser.cjs:106-188 select 'Favorilere Ekle' / 'Favorilerde' by exact name; update them to the new accessible names. Then guest favourite → login → exactly one POST /api/favorites must still pass.",
+     "risk": "Low. The accessible name and the visible text must both be considered in the updated probes."
+    },
+    {
+     "id": "E35-8",
+     "title": "Booking entry: fixed bottom bar on phone, side card on desktop",
+     "status": "open",
+     "mobile": "service-detail.tsx:2496-2564 fixed bar 'Soru Sor' + 'Randevu Oluştur' (or bookingInfo.shortLabel, disabled), with the reason card above it (:2500-2516). With wash services selected it becomes 'N hizmet seçildi', 'N dk', struck-through and discounted total, 'KDV Dahil', 'Devam Et' (:2440-2494).",
+     "web": "page.tsx:544-549 'Randevu Al' and 'Soru Sor' sit in the hero grid and scroll away; the reason card is in the hero (:534). The selection total is at the end of ServiceChoices: 'N hizmet · N dk · tutar' and 'Seçilenlerle devam et' (ServiceChoices.tsx:63-69).",
+     "change": "One wrapper around the existing BookingLink / disabled button / Soru Sor / reason card. Phone and tablet: fixed inset-x-0 bottom-[calc(65px+env(safe-area-inset-bottom))] z-30 (above PanelTabBar) and bottom padding on the page. Desktop: lg:static as the first card of the right column. CTA text 'Randevu Oluştur'. When choices.length > 0 hide that wrapper below lg and make the ServiceChoices total block `sticky` at the same offset, with texts 'N hizmet seçildi', 'N dk', 'KDV Dahil', 'Devam Et'. No new component; the booking screen itself is untouched (P12).",
+     "files": [
+      "src/app/(panel)/servis-ara/[id]/page.tsx",
+      "src/components/service-search/ServiceChoices.tsx",
+      "scripts/service-entry.browser.cjs",
+      "scripts/provider-list.browser.cjs"
+     ],
+     "test": "Probe at 390: the bar is in the viewport after scrolling to the end, does not overlap the tab bar or the last content row, and only one bar shows once a service is selected. At 1366 it is in the right column. Update text selectors: provider-list.browser.cjs ('2 hizmet · 40 dk · 303,00 ₺', 'Seçilenlerle devam et') and the full-page 'Randevu Al' locators in service-entry.browser.cjs.",
+     "risk": "Medium. The disabled CTA markup and the href template are asserted verbatim in booking-category.test.cjs; move the JSX without editing those strings."
+    },
+    {
+     "id": "E35-9",
+     "title": "Yorumlar tab: title, author name, avatar, empty state",
+     "status": "open",
+     "mobile": "service-detail.tsx:1634 'Müşteri Yorumları' + rating badge; :1684 yorumcuAdi (utils/servisVitrin.ts: 'Tolga Berk' → 'Tolga B.', no name → 'Müşteri'); avatar photo (:1665-1680); comment or 'Yorum yok' (:1723); date tr-TR; :1734 'Henüz yorum yok'.",
+     "web": "page.tsx:758-802: no heading, letter avatar, the raw username (:779), 'Henüz yorum yok.'. src/app/api/services/[id]/reviews/route.ts returns only `username` and drops ratings that have no comment.",
+     "change": "In the reviews route build the display name with the mobile rule from profile.name / profile.surname ('Müşteri' when there is no name) and return it in the existing `username` field, so no client type changes; add avatar url (profile.avatar?.url). In the page: heading 'Müşteri Yorumları' with the rating, <img> avatar with the letter as fallback, 'Yorum yok' for ratings without a comment (stop dropping them in the route), empty text 'Henüz yorum yok'.",
+     "files": [
+      "src/app/api/services/[id]/reviews/route.ts",
+      "src/app/(panel)/servis-ara/[id]/page.tsx"
+     ],
+     "test": "Unit test on the route with a mocked fetch: {name:'Tolga',surname:'Berk',username:'x@y.com'} → 'Tolga B.'; {name:null,username:'05551234567'} → 'Müşteri'; the response body never contains the raw username. Existing probes that read reviewer names must be checked.",
+     "risk": "Low. The overview teaser must pick the first review with a non-empty comment (mobile :1269)."
+    },
+    {
+     "id": "E35-10",
+     "title": "Rating distribution bars",
+     "status": "web-adaptation",
+     "mobile": "service-detail.tsx:1644-1659 draws 5 to 1 star bars whose width is Math.random()*100, so the numbers are invented on every render.",
+     "web": "Not present.",
+     "change": "Do not port the random bars. Optional, about 6 lines: after E35-9 all ratings are loaded page by page, so compute the real share per star from `reviews` and draw the same bars. Reason: random values would mislead users.",
+     "files": [
+      "src/app/(panel)/servis-ara/[id]/page.tsx"
+     ],
+     "test": "If added: fixture 5,5,4 → 67% / 33% / 0 / 0 / 0.",
+     "risk": "None if skipped. The mobile code should be fixed separately."
+    },
+    {
+     "id": "E35-11",
+     "title": "Fotoğraflar tab",
+     "status": "open",
+     "mobile": "service-detail.tsx:1741-1777 heading 'Fotoğraflar', photo grid, empty text 'Henüz fotoğraf eklenmemiş'.",
+     "web": "page.tsx:710-727 a separate card that is always visible, hidden completely when empty; each photo opens in a new tab.",
+     "change": "Move the block into the photos tab, drop the length gate and add the empty text. Keep opening the full image (harmless web extra) and widen the grid with lg:grid-cols-4.",
+     "files": [
+      "src/app/(panel)/servis-ara/[id]/page.tsx"
+     ],
+     "test": "Same probe as E35-1 with an empty and a filled gallery; galleryUrls unit tests in service-detail.test.cjs stay.",
+     "risk": "Low."
+    },
+    {
+     "id": "E35-12",
+     "title": "Question window texts",
+     "status": "open",
+     "mobile": "service-detail.tsx:2011 'Servise Soru Sor'; business image, name, location (:2020-2032); label 'Sorunuz' (:2034); placeholder 'Sorunuzu buraya yazın...' (:2037); 'Gönder' disabled while empty (:2052); on success the window closes and a toast says 'Sorunuz başarıyla gönderildi!' plus an emoji (:806-808).",
+     "web": "page.tsx:1081-1115: 'Soru Sor', '<ad> servisine sorunuzu iletin.', placeholder 'Sorunuzu yazın...', no label, 'Gönder' enabled while empty; the success view links to Soru & Cevaplarım. It is a plain div with role=dialog: no Escape and no focus handling.",
+     "change": "Change the four texts, add <label> 'Sorunuz' and the business row, disable 'Gönder' when questionText.trim() is empty, and switch the wrapper to the native <dialog> pattern already used in BookingAccess/ServiceCampaigns (Escape and focus for free). Web-adaptation: keep the success view with its link (more useful than a toast) and keep asking a guest to log in before typing (mobile lets them type, then fails with 401).",
+     "files": [
+      "src/app/(panel)/servis-ara/[id]/page.tsx",
+      "scripts/auth-host.browser.cjs",
+      "scripts/notification-panel.browser.cjs"
+     ],
+     "test": "auth-host.browser.cjs:146 and notification-panel.browser.cjs:279 look for dialog name 'Soru Sor'; update to 'Servise Soru Sor'. Add: Escape closes, empty text keeps the button disabled, POST body is {serviceId, question}.",
+     "risk": "Low. src/components/shared/Questions.tsx is the P15 screen and is not affected."
+    },
+    {
+     "id": "E35-13",
+     "title": "Loading and load-failure states",
+     "status": "open",
+     "mobile": "service-detail.tsx:911-917 spinner + 'Yükleniyor...'; :509 on failure alert 'Servis bilgileri yüklenemedi' with the reason.",
+     "web": "page.tsx:401 the spinner is an empty div with animate-spin and no border or icon, so nothing is visible. :139-143 a network or 500 error only logs; :402 then says 'Servis Bulunamadı', the same as a real 404.",
+     "change": "Use the spinner classes already in this file (:1108 border-2 border-current border-t-transparent rounded-full) plus 'Yükleniyor...' with role=status. Keep a loadError flag: when the response status is not 404 show 'Servis bilgileri yüklenemedi' with 'Tekrar dene' (a retry counter in the effect deps). Reset loading and service at the start of the effect so moving to another id never shows the previous business.",
+     "files": [
+      "src/app/(panel)/servis-ara/[id]/page.tsx"
+     ],
+     "test": "Probe: API 500 → failure text, retry → page loads; API 404 → 'Servis Bulunamadı'; delayed API → visible 'Yükleniyor...'.",
+     "risk": "Low. service-detail-wash.test.cjs slices the source between setService(data.data) and const fetchAppointments; keep that order."
+    },
+    {
+     "id": "E35-14",
+     "title": "Phone number is shown to everyone",
+     "status": "needs-user-decision",
+     "mobile": "service-detail.tsx never renders the phone: it appears only in the TypeScript interface (:112). There is no call button.",
+     "web": "page.tsx:869 'Telefon' with a tel: link; ServiceDetailPanel.tsx:253-270 the same; both work for guests. On web appointments the phone is exposed only for an approved appointment after delivery (src/app/api/user/appointments/route.ts:291-293).",
+     "change": "Recommended: remove both blocks and the `phone` line from the detail API response, for 1:1 parity and the same privacy rule as appointments. Alternative: keep it as a deliberate web difference.",
+     "files": [
+      "src/app/(panel)/servis-ara/[id]/page.tsx",
+      "src/components/service-search/ServiceDetailPanel.tsx",
+      "src/app/api/services/[id]/route.ts"
+     ],
+     "test": "Probe: no a[href^='tel:'] in the detail page's main area or in the panel; the API body has no phone key.",
+     "risk": "Business decision: calls from the web page would stop. Check other consumers of /api/services/[id] before removing the API field."
+    },
+    {
+     "id": "E35-15",
+     "title": "AI summary in the hero ('AI Analizi')",
+     "status": "needs-user-decision",
+     "mobile": "No match for 'summary' in service-detail.tsx and no AI text on the screen. The web comment 'Mobile service-detail sends the wash price list with the summary' (page.tsx:163) is not true for the current mobile code.",
+     "web": "page.tsx:164-210 POSTs /api/services/summary when the service loads (model call through zaiPrompt), shown at :510-527 with the fallback 'Açıklama yok.' It is client-rendered, so it adds no text to the served HTML.",
+     "change": "Recommended: delete the effect, the two states and the block, and the two summary tests. That is 1:1 and removes a model call triggered by page views. If it stays, move it below the overview and hide the block instead of showing 'Açıklama yok.'.",
+     "files": [
+      "src/app/(panel)/servis-ara/[id]/page.tsx",
+      "scripts/service-detail-wash.test.cjs"
+     ],
+     "test": "Probe: no request to /api/services/summary on page load.",
+     "risk": "Low technically. The route file can stay or be deleted; the detail page is its only caller in src. I did not measure its cost or check for a cache."
+    },
+    {
+     "id": "E35-16",
+     "title": "Randevu Takvimi (month calendar with free slots)",
+     "status": "needs-user-decision",
+     "mobile": "No calendar on service-detail; date and time are chosen in the booking screen.",
+     "web": "page.tsx:924-1075 calendar in the right column; a slot opens /randevu?date=…&time=…&serviceId=…. Covered by service-entry.browser.cjs:736-748, :864 onwards and booking-category.test.cjs.",
+     "change": "Recommended: keep it as a desktop web-adaptation (it fills the side column and uses the existing endpoint) and hide it on phone and tablet with 'hidden lg:block', so the phone matches mobile. Strict 1:1 alternative: delete it with busySlots, scheduleState, isSlotBusy and the appointments fetch (about 180 lines).",
+     "files": [
+      "src/app/(panel)/servis-ara/[id]/page.tsx",
+      "scripts/service-entry.browser.cjs"
+     ],
+     "test": "Probe: calendar count visible at 1366 = 1, at 390 and 820 = 0; slot link assertions run only at 1366.",
+     "risk": "service-entry runs calendar steps at phone width too; those steps must be made width-conditional."
+    },
+    {
+     "id": "E35-17",
+     "title": "'Onaylı' badge",
+     "status": "needs-user-decision",
+     "mobile": "service-detail.tsx:1051-1054 shows 'Onaylı' for every business, with no condition.",
+     "web": "page.tsx:505 'Doğrulanmış' only when attrs.verified; the backend service schema has no `verified` field, so it never appears.",
+     "change": "Recommended: show 'Onaylı' next to the rating for every business except example businesses (businesses cannot be created through the public API; the backend comment says they are opened through the panel/KYC flow), and delete the dead `verified` line. If you do not want an unconditional claim on the web, only delete the dead line.",
+     "files": [
+      "src/app/(panel)/servis-ara/[id]/page.tsx",
+      "src/app/api/services/[id]/route.ts"
+     ],
+     "test": "Probe: badge present for a normal fixture, absent for ornek_isletme.",
+     "risk": "It is a trust claim with no data field behind it."
+    },
+    {
+     "id": "E35-18",
+     "title": "Hero: name, location and header",
+     "status": "web-adaptation",
+     "mobile": "service-detail.tsx:934 header 'Servis Detayı' / 'Hizmet bilgileri ve randevu'; hero overlay with example badge, name, map pin and location or 'Konum bilgisi yok' (:1032-1038), rating with decimal comma (:1048).",
+     "web": "page.tsx:461-469 breadcrumb Anasayfa / Servisler / ad; :502 h1 is the business name; the location is not in the hero; rating uses a decimal point (:504). The shared phone header has a back button and no titles by design (PanelHeader.tsx:14).",
+     "change": "Keep the business name as the only h1 and keep the breadcrumb on desktop: a constant 'Servis Detayı' h1 would be worse for search and screen readers. Small edits: breadcrumb 'hidden lg:block' (the phone already has Geri) and next/link instead of <a> for Anasayfa; add the location row under the name ('Konum bilgisi yok' fallback); rating with a comma.",
+     "files": [
+      "src/app/(panel)/servis-ara/[id]/page.tsx"
+     ],
+     "test": "Probe: exactly one h1 with the business name; at 390 no breadcrumb and one Geri button; rating '4,8'.",
+     "risk": "Low. No parallax or blur animation is ported."
+    },
+    {
+     "id": "E35-19",
+     "title": "Side panel in the list (ServiceDetailPanel)",
+     "status": "open",
+     "mobile": "CarWashServiceList.tsx:446-453 tapping a card opens service-detail directly; the button text is 'Detayları Gör' (:609). There is no intermediate panel.",
+     "web": "servis-ara/page.tsx:153 'Detay' opens ServiceDetailPanel (page.tsx:1292) at every width; full screen on a phone, with a second step 'Detaylı Bilgilendirme' (ServiceDetailPanel.tsx:424). Its texts 'Kapalı' (:191), 'Şu an kapalı' (:398) and 'Hizmet Verilen Markalar' (:313) differ from mobile.",
+     "change": "Below lg go straight to the page: the card name link already builds the correct /servis-ara/ID?tip&hizmet href, so render 'Detayları Gör' as that Link with lg:hidden and keep the panel button with hidden lg:inline-flex. Plan 4.7 asks for list + detail on desktop, so the panel stays there. In the panel change texts only: 'Detaylı Bilgilendirme' → 'Detayları Gör'; 'Hizmet Verilen Markalar' → 'Desteklenen Araçlar' with the mobile sentences; 'Kapalı'/'Şu an kapalı' → the E35-3 status text.",
+     "files": [
+      "src/app/(panel)/servis-ara/page.tsx",
+      "src/components/service-search/ServiceDetailPanel.tsx",
+      "scripts/service-entry.browser.cjs"
+     ],
+     "test": "service-entry.browser.cjs:698-709 and :813-818 open the panel; run those steps only at 1366 and assert at 390 that the click lands on /servis-ara/985?tip=industrial. booking-category.test.cjs href assertions stay unchanged.",
+     "risk": "servis-ara/page.tsx also belongs to the E12/E22 list work in P11; one agent should own that file."
+    },
+    {
+     "id": "E35-20",
+     "title": "General campaigns window (Kampanyalar)",
+     "status": "closed",
+     "mobile": "service-detail.tsx:1805-1836 'Aktif Kampanyalar', 'Aktif Kampanya Yok', 'Bu servis şu anda aktif bir kampanya sunmuyor. …', 'Tamam'; card 'Detaylar' (:1977) → campaign-detail; fetched only with a token (:376).",
+     "web": "src/components/service-search/ServiceCampaigns.tsx: same title, empty text, button and 'Detaylar' → /firsatlar/kampanya/ID; fetched only with a jwt; no flag prop (D1).",
+     "change": "None, except the button's look in E35-7. Removing the page rail (E35-4) also ends the duplicate title 'Aktif Kampanyalar'.",
+     "files": [],
+     "test": "Existing general-campaigns.test.cjs and general-campaigns.browser.cjs.",
+     "risk": "None. A guest sees 'Aktif Kampanya Yok' without a request, the same as mobile."
+    },
+    {
+     "id": "E35-21",
+     "title": "Closed business, example business and owner viewing own page",
+     "status": "closed",
+     "mobile": "service-detail.tsx:177 and :1011-1023 cover badge, :2500-2516 title + reason, :2559 short label; example badge and note (:1032, :1158); owner: only the booking button is blocked with 'Randevu Oluşturulamıyor' / 'İptal' / 'Hesap Değiştir' (:710-714, :2102-2129). Everything else on the page works for the owner.",
+     "web": "serviceAvailability.ts getServiceBookingInfo has the same three states and texts; page.tsx:490-541 cover badge, note and reason; BookingAccess.tsx has the same title, message and buttons; PanelDashboard.tsx:236-238 'Sayfam nasıl görünüyor?' opens /servis-ara/ID.",
+     "change": "None beyond moving the reason card (E35-8). Two stricter web rules stay: example businesses cannot be booked (their own note says 'Randevu ve ödeme alınmaz.'; mobile leaves the button active), and a business whose types are all closed shows 'Şu anda açık değil' (pinned by booking-category tests, and it is not the wash gate of D1).",
+     "files": [],
+     "test": "Existing booking-category, wash-gate-booking and service-detail tests.",
+     "risk": "None. The web owner block also covers the selection path; on mobile 'Devam Et' (:2470) skips the owner check."
+    },
+    {
+     "id": "E35-22",
+     "title": "Report / block on reviews, and share",
+     "status": "web-adaptation",
+     "mobile": "service-detail.tsx:1697-1720 '…' menu on other people's reviews → icerikBildirimi.ts: five reasons and block. No share action anywhere on the screen.",
+     "web": "ReportReview.tsx: same five reasons, same endpoints, same block confirmation; hidden for guests and on own reviews (page.tsx:789). Paylaş: page.tsx:56-70.",
+     "change": "Report/block: none, an inline <details> is fine on the web. Share: keep only the icon in the hero (:508), because sharing a URL is natural on the web, and fix the comment at :55 that claims mobile has a share sheet.",
+     "files": [
+      "src/app/(panel)/servis-ara/[id]/page.tsx"
+     ],
+     "test": "Probe: exactly one 'Paylaş' button.",
+     "risk": "None."
+    },
+    {
+     "id": "E35-23",
+     "title": "SEO of /servis-ara/[id]",
+     "status": "needs-user-decision",
+     "mobile": "Not applicable.",
+     "web": "There is little to protect today: page.tsx is 'use client' and renders only the loading state on the server; there is no [id]/layout.tsx or generateMetadata, so every business inherits the title 'Servis Ara | Tamirhanem' and the list description from servis-ara/layout.tsx; no JSON-LD was found in src for businesses; sitemap.ts:10 lists only /servis-ara. robots.ts allows the path.",
+     "change": "For parity work: keep the URL, guest access, the single h1 and the servis-ara/layout.tsx metadata. Optional and outside parity: a server file src/app/(panel)/servis-ara/[id]/layout.tsx of about 20 lines with generateMetadata (business name, location, canonical /servis-ara/ID without tip/hizmet, noindex for example businesses).",
+     "files": [
+      "src/app/(panel)/servis-ara/[id]/layout.tsx"
+     ],
+     "test": "curl of the built page: the <title> contains the business name and one canonical link exists.",
+     "risk": "generateMetadata adds one server request per page view; it must fall back to the generic title on failure. generateMetadata must fetch Strapi directly, not the app's own API route."
+    }
+   ],
+   "bugs": [
+    "PRIVACY: src/app/api/services/[id]/reviews/route.ts returns the reviewer's raw username and page.tsx:779 shows it to everyone, guests included. The backend (rating.js yorumuTemizle) deliberately filters e-mail- and phone-shaped usernames only in `name`; `username` stays raw. A user whose username is an e-mail or phone number is exposed. Fix in E35-9.",
+    "page.tsx:401 loading indicator is invisible: an empty div with animate-spin and no border or icon.",
+    "page.tsx:139-143 and :402: a network or 500 error is shown as 'Servis Bulunamadı' with no retry.",
+    "page.tsx:870 'Haritada Göster' only opens the map point, and `route` (:417) is computed but never offered as a link, so the detail page has no text directions link. It also has none at all when a business has only an address.",
+    "page.tsx:448-455 openStatus.nextTime is always 'Yarın', even before today's opening time. It is not rendered today; the E35-3 rewrite removes it.",
+    "src/app/api/services/[id]/route.ts omits supported_vehicles, so vehicle brands can never be shown on the detail page although the search API returns them.",
+    "page.tsx Hakkında tab and the 'Açıklama yok.' fallback read attrs.description, and :505 reads attrs.verified; neither field exists in the backend service schema, so they are dead.",
+    "page.tsx:55 and :163 comments claim mobile has a share sheet and an AI summary in service-detail; neither exists in the mobile file.",
+    "page.tsx:1082 question window is a div with role=dialog: Escape does not close it and focus is not moved or trapped.",
+    "src/app/api/services/[id]/route.ts: accepts_walk_in ?? true reports 'Randevusuz' for records where the field is null, while mobile requires === true. Affects only records without a value (the schema default is true).",
+    "page.tsx service-load effect does not reset loading/service when params.id changes, so a client-side move to another business shows the previous one until the new response arrives, and keeps it if that request fails. Code reading only; not reproduced.",
+    "MOBILE bugs, do not port: rating distribution widths are Math.random() (service-detail.tsx:1653); 'Hizmet Alanları' is a fixed list (:1578); supported_vehicles is accepted only as an array although the schema documents {brands:[…]} (:1058, :1609); 'Devam Et' skips the service-owner check (:2470); every campaign that is not first_wash is labelled 'Müdavim' (:2275)."
+   ],
+   "existingTests": [
+    "scripts/service-detail.test.cjs (booking info, gallery, campaign context)",
+    "scripts/service-detail-wash.test.cjs (summary effect, ServiceCampaigns signature; changes if E35-15 is accepted)",
+    "scripts/booking-category.test.cjs (source assertions on ctaLabel, disabled CTA markup, hrefs, campaign rail, ServiceChoices gate, panel links)",
+    "scripts/wash-entry.test.cjs and scripts/wash-gate-booking.test.cjs (no wash flag on the detail page, D1)",
+    "scripts/auth-host.test.cjs (login intent handlers in the detail page)",
+    "scripts/panel-shell.test.cjs (PanelPage use, parentPath of /servis-ara/3)",
+    "scripts/general-campaigns.test.cjs",
+    "scripts/service-entry.browser.cjs (panel, full page, calendar, 'Hizmet seçimi', 'Fiyat Listesi', campaign CTA)",
+    "scripts/provider-list.browser.cjs:181 (preselected service, total text, 'Seçilenlerle devam et')",
+    "scripts/favorites.browser.cjs:200-240 ('Favorilere Ekle' / 'Favorilerde')",
+    "scripts/auth-host.browser.cjs (guest favourite and 'Soru Sor' → login → action)",
+    "scripts/notification-panel.browser.cjs:273-279 (dialog 'Soru Sor')",
+    "scripts/general-campaigns.browser.cjs:139,159 (/servis-ara/9 campaigns window)"
+   ]
+  },
+  {
+   "part": "campaigns",
+   "items": [
+    {
+     "id": "P14-01",
+     "title": "Tüm İndirimler is its own screen on mobile; on web it is stacked under the Fırsatlar tab",
+     "status": "open",
+     "mobile": "app/(tabs)/Campaigns.tsx:467-564 contains only header, GuestBanner, chips and the campaign list. AllDiscounts is a separate stack screen, app/(screens)/AllDiscounts.tsx, title 'İndirimli Yıkamalar', subtitle 'Kampanyalı oto yıkamalar' (:561-562). It is opened only from the wash home: CarWashHome.tsx:2274 (see all) and :2464 (campaign search result without a business).",
+     "web": "src/app/(panel)/firsatlar/page.tsx:93 renders <AllDiscounts> below the feed. AllDiscounts.tsx:83-84 has h2 'Tüm İndirimler' and 'İndirimli Yıkamalar · Kampanyalı oto yıkamalar'. Links go to /firsatlar#tum-indirimler (HomeFeed.tsx:89, homeRules.ts:501), and page.tsx:29-46 needs a ResizeObserver scroll hack for them.",
+     "change": "Add src/app/(panel)/firsatlar/indirimler/page.tsx: useAccount with the same checking/error states as firsatlar/page.tsx:14-16, useWashRewards(customerId,'platform-loyalty/my-status') and campaignContext, then <AllDiscounts signedIn ctx/>. In AllDiscounts replace the h2 block with PanelPage variant=\"grid\" title='İndirimli Yıkamalar' subtitle='Kampanyalı oto yıkamalar' back, with the refresh button in actions. Drop the `enabled` prop and its pending shell (:23, :77), because mobile has no flag here. Point HomeFeed.tsx:89 and homeRules.ts:501 to /firsatlar/indirimler. Remove AllDiscounts, the intro ref and the scroll effect from firsatlar/page.tsx. For old links keep one effect in page.tsx: if location.hash==='#tum-indirimler' then router.replace('/firsatlar/indirimler'). panelTabs.ts needs no change: '/firsatlar/' sub-paths already keep the Fırsatlar tab selected (:46), show Geri on the phone, and parentPath returns /firsatlar.",
+     "files": [
+      "src/app/(panel)/firsatlar/indirimler/page.tsx (new)",
+      "src/app/(panel)/firsatlar/page.tsx",
+      "src/app/(panel)/firsatlar/AllDiscounts.tsx",
+      "src/app/(panel)/oto-yikama/HomeFeed.tsx",
+      "src/lib/homeRules.ts"
+     ],
+     "test": "discounts.browser.cjs: open /firsatlar/indirimler (:115), expect that URL after 'Tümünü Gör' (:210) and drop the section-top check (:212-215); add one check that /firsatlar#tum-indirimler lands on the new route. If the region label changes from 'Tüm İndirimler' (:100), update it. Update href expectations in home-rules.test.cjs:189, discovery.browser.cjs:258, stories.browser.cjs:131. Rewrite wash-entry.test.cjs:96-159 and the OFFERS part of wash-entry.browser.cjs:277-357, 494-571. Add a parentPath('/firsatlar/indirimler') assertion to panel-shell.test.cjs.",
+     "risk": "Medium. The code change is small, but wash-entry tests pin the current stacked page in detail. One new route (route count +1). Anything still on the old hash relies on the redirect."
+    },
+    {
+     "id": "P14-02",
+     "title": "Fırsatlar tab: web-only blocks (Müdavim progress, gift wash, sign-in card)",
+     "status": "open",
+     "mobile": "Campaigns.tsx:477-561 has none of these. The gift wash lives in the wash home bubble (CarWashHome.tsx:2930-2931).",
+     "web": "firsatlar/page.tsx:59-73 'Müdavim · n / n yıkama', :74-81 'n hediye yıkama hakkın var' / 'Hediye yıkamanı kullan', :82-90 'Hediye yıkama' / 'Müdavim hakkını görmek ve kullanmak için giriş yap.' The same data is already on /oto-yikama: page.tsx:277 and LoyaltyBubble in HomeCards.tsx:400-477, including the /randevu?hediye=1 link (:469).",
+     "change": "Delete the three blocks and the now unused useWashRewards, stats, giftCount, ctx, login and Link code from firsatlar/page.tsx. No replacement is needed; the rewards hook moves to the discounts route (P14-01).",
+     "files": [
+      "src/app/(panel)/firsatlar/page.tsx"
+     ],
+     "test": "Invert general-campaigns.test.cjs:98-101 and wash-entry.test.cjs:104-109: the page must not contain 'useWashRewards', 'hediye' or 'Müdavim'. Adjust wash-entry.browser.cjs:279-282, 320-323, 349-351. Keep the existing coverage of the gift link on /oto-yikama.",
+     "risk": "Low. The customer loses a duplicate entry. The bubble can be dismissed on the wash home, as on mobile."
+    },
+    {
+     "id": "P14-03",
+     "title": "'Genel indirimler' block from service-discounts/active",
+     "status": "open",
+     "mobile": "No consumer. The path only appears as an unused constant, CarWashHome.tsx:133 (no other use of DISCOUNTED found in that file), and Campaigns.tsx does not render it.",
+     "web": "firsatlar/page.tsx:47-54 fetches it and :94-110 lists 'Genel indirimler · n' with 'İncele' links.",
+     "change": "Delete the state, effect and section. With P14-01 and P14-02 the page is then only useAccount, useServiceMode and CampaignList. Keep the route allow-list entry in api/mobil/route.ts, because servis-ara/page.tsx:547 still uses the same endpoint for its discount data.",
+     "files": [
+      "src/app/(panel)/firsatlar/page.tsx"
+     ],
+     "test": "Remove the assertions in general-campaigns.test.cjs:102-103 and wash-entry.test.cjs:112-123 and assert that the page source no longer contains 'service-discounts/active'.",
+     "risk": "Low to medium. Discounts created by non-wash businesses lose their list on this tab; they remain in the servis-ara data. Mention this in the delivery note."
+    },
+    {
+     "id": "P14-04",
+     "title": "Duplicate title and service-type prefix in the subtitle",
+     "status": "open",
+     "mobile": "Campaigns.tsx:470-471: title 'Tamirhanem Fırsatları', subtitle 'Kaçırılmayacak Kampanyalar'.",
+     "web": "firsatlar/page.tsx:58 h1 'Fırsatlar', then CampaignList.tsx:40-41 h2 'Tamirhanem Fırsatları' and '{serviceLabels[type]} · Kaçırılmayacak Kampanyalar'.",
+     "change": "Use <PanelPage variant=\"list\" title=\"Tamirhanem Fırsatları\" subtitle=\"Kaçırılmayacak Kampanyalar\">. Remove the h1 and CampaignList's title block and the serviceLabels import. Keep the section aria-label and leave the refresh button right-aligned next to the chips.",
+     "files": [
+      "src/app/(panel)/firsatlar/page.tsx",
+      "src/app/(panel)/firsatlar/CampaignList.tsx"
+     ],
+     "test": "general-campaigns.browser.cjs:93 waits for 'Oto Yıkama · Kaçırılmayacak Kampanyalar'; wait for the car_wash request instead. wash-entry.browser.cjs:278 heading becomes 'Tamirhanem Fırsatları'. Assert exactly one h1.",
+     "risk": "Low. PanelPage truncates long titles; check that 'Tamirhanem Fırsatları' fits at 390 px."
+    },
+    {
+     "id": "P14-05",
+     "title": "GuestBanner missing on Fırsatlar",
+     "status": "open",
+     "mobile": "Campaigns.tsx:478 <GuestBanner/>, under the header and above the chips. Texts: 'TamirHanem'e Hoş Geldin!', 'Giriş yap veya kayıt ol, tüm özelliklerden faydalan' (components/GuestBanner.tsx:128-131), buttons 'Giriş Yap' and 'Kayıt Ol', dismissal stored in guestBannerDismissed (:53-60, :76).",
+     "web": "The ported component exists in oto-yikama/HomeCards.tsx:64-96 with the same texts and storage key, but it is used only in oto-yikama/page.tsx:245.",
+     "change": "Render {!account && <GuestBanner/>} above CampaignList. The component's root is 'section-container mb-6' (HomeCards.tsx:79), which would add a second side padding inside PanelPage. Give it an optional className prop that defaults to that value and pass an empty string here.",
+     "files": [
+      "src/app/(panel)/firsatlar/page.tsx",
+      "src/app/(panel)/oto-yikama/HomeCards.tsx"
+     ],
+     "test": "In general-campaigns.browser.cjs after change(null) (:152): the banner is visible as a guest, 'Misafir mesajını kapat' hides it and it stays hidden after reload; it is absent for signed-in user 71.",
+     "risk": "Low. Dismissal is shared with the wash home, as on mobile."
+    },
+    {
+     "id": "P14-06",
+     "title": "Business owner opening /firsatlar sees the customer list",
+     "status": "open",
+     "mobile": "Campaigns.tsx:568-570: isServiceOwner ? <OdemeTakibi sekme/> : <Campaigns/>. For an owner this tab is always Kazanç.",
+     "web": "The owner tab already points to /isletmem/kazanc (panelTabs.ts:32), but a direct URL or old bookmark renders CustomerOffers for accounts with a service (firsatlar/page.tsx:17-18).",
+     "change": "In Offers(): const owner=!!account?.service; useEffect(()=>{ if(owner) router.replace('/isletmem/kazanc') },[owner,router]); while owner, return the existing loading line. Then drop the 'business-' key branch. This is the same pattern as hizmet-sec/page.tsx:248 and oto-yikama/page.tsx:53. Do not redirect /firsatlar/kampanya/[id].",
+     "files": [
+      "src/app/(panel)/firsatlar/page.tsx"
+     ],
+     "test": "general-campaigns.browser.cjs:165-168: as owner, goto /firsatlar and expect /isletmem/kazanc. Re-run panel-guards.browser.cjs 'OWNER elsewhere' (:345-356), which signs in as an owner on /firsatlar and expects /isletmem.",
+     "risk": "Medium. After an owner signs in on /firsatlar, loginDestination navigates to /isletmem (loginDestination.ts:7) while this effect replaces to /isletmem/kazanc, so the two can race. If the probe flakes, redirect only when the account was already an owner at mount. I did not run it."
+    },
+    {
+     "id": "P14-07",
+     "title": "Filter chips: icons, single scrolling row, active colour",
+     "status": "open",
+     "mobile": "Campaigns.tsx:364-369: Tümü (grid-outline), Son Günler (flame-outline), En Yüksek İndirim (pricetag-outline), En Yeni (sparkles-outline). Horizontal ScrollView (:487-534). Active chip has a light yellow background with yellow border and dark yellow text (:513-515, :527). AllDiscounts.tsx:150-156: apps, gift, heart, time, pricetag icons, horizontal rows (:654-708), range chips without icons.",
+     "web": "CampaignList.tsx:45-51 and AllDiscounts.tsx:102-115 are text only and wrap ('flex gap-2 flex-wrap'); the active chip is the full yellow mobileButton. Labels, order and logic already match (campaignRules.ts:86-91, 216-233).",
+     "change": "Change both row containers to 'flex gap-2 overflow-x-auto md:flex-wrap' with shrink-0 chips. Add a small id-to-lucide icon map in each component (LayoutGrid, Flame, Tag, Sparkles; Gift, Heart, Clock, Tag). Campaign feed active class: 'bg-mobile-brand/10 border-mobile-brand' with readable dark text. Keep campaignRules.ts import-free, because its test compiles it standalone.",
+     "files": [
+      "src/app/(panel)/firsatlar/CampaignList.tsx",
+      "src/app/(panel)/firsatlar/AllDiscounts.tsx"
+     ],
+     "test": "The existing chip clicks by accessible name must stay green (icons aria-hidden). Add at 390 px that chips share one offsetTop and the document has no horizontal overflow; keep the scrollWidth check in discounts.browser.cjs:137 on the page or grid, since the chip row itself scrolls.",
+     "risk": "Low. An active chip that is part-hidden on a phone is acceptable, as on mobile."
+    },
+    {
+     "id": "P14-08",
+     "title": "Campaign card details and desktop columns",
+     "status": "open",
+     "mobile": "Campaigns.tsx:228-237 flame icon with 'Son Günler'; :250-268 calendar icon, end text in red and semibold when ending soon, chevron circle at the right.",
+     "web": "CampaignList.tsx:73-81 has the badge without an icon, grey end text always, and no calendar or chevron. The grid is sm:grid-cols-2 (:60), so the max-w-6xl page stays at 2 columns.",
+     "change": "Add aria-hidden Flame, CalendarDays and ChevronRight; colour the end line red when isEndingSoon(c.end_date). Change the grid to 'grid gap-3 md:grid-cols-2 xl:grid-cols-3' as in plan section 4.7.",
+     "files": [
+      "src/app/(panel)/firsatlar/CampaignList.tsx"
+     ],
+     "test": "general-campaigns.browser.cjs list screenshot at 390 and 1366; assert the grid column count per width. Date logic is already covered by campaign-rules.test.cjs:53-71.",
+     "risk": "Low, visual only."
+    },
+    {
+     "id": "P14-09",
+     "title": "AllDiscounts error state lacks the mobile title",
+     "status": "open",
+     "mobile": "AllDiscounts.tsx:773-790: 'Yüklenemedi' plus the error text (fallback 'İndirimli servisler yüklenirken hata oluştu', :367) and 'Filtreleri Temizle'.",
+     "web": "AllDiscounts.tsx:140 shows only a bare alert paragraph. The text 'Yüklenemedi' exists but is unused (campaignRules.ts:239).",
+     "change": "Render the error in the same panel as the empty state, with DISCOUNT_EMPTY.errorTitle and the text. Keep the existing 'Tekrar dene' button instead of 'Filtreleri Temizle', because clearing filters does not fix a failed load.",
+     "files": [
+      "src/app/(panel)/firsatlar/AllDiscounts.tsx"
+     ],
+     "test": "discounts.browser.cjs: the first read returns 503 (:50); assert 'Yüklenemedi' before clicking 'Tekrar dene' (:116).",
+     "risk": "Very low."
+    },
+    {
+     "id": "P14-10",
+     "title": "Rating uses a dot instead of the Turkish comma in the discount list and sheet",
+     "status": "open",
+     "mobile": "AllDiscounts.tsx:747 and :1105 use formatRatingValue, which returns '4,5' (utils/formatUnits.ts:14-17).",
+     "web": "AllDiscounts.tsx:156 and :171 use ratingLabel, which returns toFixed(1) with a dot (discovery.ts:59-61). The same business shows '4,4' on the wash home, where ratingText is used (HomeFeed.tsx:53, :122; homeRules.ts:36-40).",
+     "change": "Replace ratingLabel with ratingText from '@/lib/homeRules' (already imported in this file for distanceText). 'Yeni' for unrated businesses is kept.",
+     "files": [
+      "src/app/(panel)/firsatlar/AllDiscounts.tsx"
+     ],
+     "test": "discounts.browser.cjs: card 'Deniz' contains '4,4' and card 'Bulut' contains 'Yeni'.",
+     "risk": "Very low. Leave ratingLabel itself alone; other screens use it."
+    },
+    {
+     "id": "P14-11",
+     "title": "Campaign detail on a phone: service card falls below 'Randevu Al'",
+     "status": "open",
+     "mobile": "campaign-detail.tsx order: hero, title, dates, 'Kampanya Şartları' (:324), service card 'Geçerli Servisler' (:339-372), then the 'Randevu Al' button fixed at the bottom (:376-405).",
+     "web": "kampanya/[id]/page.tsx:96-108 puts the service card in PanelPage's aside while 'Randevu Al' is the last main child (:159-161). PanelPage stacks the aside after the children below lg, so on phone and tablet the order is terms, 'Randevu Al', service card. The desktop CTA is also at the end of the left column, away from the business.",
+     "change": "Move the notice and the 'Randevu Al' button into the aside, after the service card, and always pass the aside: aside={<div className=\"space-y-4\">{service && card}{notice}{button}</div>}. This gives the mobile order on phones and a sticky service-plus-CTA column on desktop.",
+     "files": [
+      "src/app/(panel)/firsatlar/kampanya/[id]/page.tsx"
+     ],
+     "test": "panel-shell.test.cjs:266 pins 'aside={service ? ('; change it. In general-campaigns.browser.cjs, compare bounding boxes on /firsatlar/kampanya/15: at 390 the service link is above 'Randevu Al', at 1366 both are in the right column. Campaign 17 (no service) must still show the button and the notice.",
+     "risk": "Low. The CTA is not fixed at the bottom as on mobile; see P14-16."
+    },
+    {
+     "id": "P14-12",
+     "title": "Campaign detail header and 'no service' alert",
+     "status": "open",
+     "mobile": "campaign-detail.tsx:216-221: title 'Kampanya Detayı', subtitle 'Fırsatlar' below it, share icon button. :170: appAlert.alert('Bilgi', 'Bu kampanyaya ait servis bilgisi bulunamadı.').",
+     "web": "kampanya/[id]/page.tsx:109-119: an underlined 'Fırsatlar' link above the h1, and no Geri from lg up. :158 prints the notice inline without the 'Bilgi' title.",
+     "change": "Use PanelPage title=\"Kampanya Detayı\" subtitle=\"Fırsatlar\" back actions={share button} and delete the header block. Use the existing components/shared/AppAlert with title 'Bilgi' for the no-service case; keep the inline text for the copied-link and expired messages.",
+     "files": [
+      "src/app/(panel)/firsatlar/kampanya/[id]/page.tsx"
+     ],
+     "test": "general-campaigns.browser.cjs:124-126: expect an alertdialog 'Bilgi' with the same message and 'Tamam'; share (:102) stays green. Assert one h1 and a Geri button at 1366.",
+     "risk": "Low. The 'Fırsatlar' text link goes away; Geri and the tab replace it."
+    },
+    {
+     "id": "P14-13",
+     "title": "Campaign detail badge position and data flow",
+     "status": "closed",
+     "mobile": "The %discount badge is at top right (campaign-detail.tsx:265-273), category bottom left, 'n gün kaldı' bottom right (:243-262). Mobile makes no request; it reads the campaign from AsyncStorage 'selectedCampaign' (:109).",
+     "web": "Badge positions already match (page.tsx:122-130); the audit's 'bottom right' note was wrong. The web reads GET /api/campaigns/[id], which proxies Strapi campaigns/:id. The open question in plan section 10 is answered in code: backend routes/campaign.js sets auth:false on find and findOne, and the controller returns only published records. The web proxy also rejects inactive, future and expired campaigns.",
+     "change": "None. Optionally tick the item in the plan's risk list. Remaining differences are colour only: mobile's category badge is green and its image fallback has a sale icon.",
+     "files": [],
+     "test": "general-campaigns.test.cjs:67-79 covers invalid, draft, future and expired ids. Public access was read from code only; one unauthenticated GET would confirm it on the live server.",
+     "risk": "None."
+    },
+    {
+     "id": "P14-14",
+     "title": "Eligibility and rights in the 'Detaylar' sheet",
+     "status": "closed",
+     "mobile": "AllDiscounts.tsx:854-866 reads my-status/:id when the sheet opens and hides a used first_wash (:892-895). Rules are in utils/campaign.ts:73-114. Texts: 'Bu serviste ilk yıkama hakkını kullandın', 'n yıkama sonra kullanabilirsin', 'Giriş yapmanız gerekli', 'Kampanya s-e saatleri arası geçerli'.",
+     "web": "The audit gap is closed: useDiscountRights calls service-user-wash-counts/my-status/:id per business (useWashRewards.ts:63-88) and DiscountPanel.tsx:34-37 uses it. The texts match (discovery.ts:129-147, discountRights.ts:143-172). The web is stricter where the booking would fail: pending first wash, spent loyalty reward, sample business, and the 'discount' type, which the backend resets to 'none' (appointment.js:1142-1146). Booking goes to /randevu?serviceId=&campaign=.",
+     "change": "None. Keep the stricter rules; copying mobile would offer discounts the booking endpoint does not apply.",
+     "files": [],
+     "test": "discount-rights.test.cjs and discounts.browser.cjs already cover pending, 4/5, spent, earned, used, failure and guest.",
+     "risk": "None."
+    },
+    {
+     "id": "P14-15",
+     "title": "Rating and distance sort, 'Yeni', distance on the card",
+     "status": "web-adaptation",
+     "mobile": "AllDiscounts.tsx:337 invents 4.5 for a business without a rating, and :459 sorts by it. 'En Yakın' (:462) sorts by item.distance, which services-with-campaigns never returns (wash-home-campaign.js:900-943), so it does nothing.",
+     "web": "campaignRules.ts:248 sorts unrated businesses as 0 and the card shows 'Yeni'. AllDiscounts.tsx:54-74 asks for the location only when 'En Yakın' is chosen and then sorts by real distance.",
+     "change": "None. Reason: copying mobile would show a made-up rating and a sort option that does nothing.",
+     "files": [],
+     "test": "discounts.browser.cjs:125-133 already proves both sorts.",
+     "risk": "None."
+    },
+    {
+     "id": "P14-16",
+     "title": "Sort select, refresh button, list error with retry, non-fixed CTA",
+     "status": "web-adaptation",
+     "mobile": "The funnel button opens the 'Sıralama' sheet (AllDiscounts.tsx:563-574, 597-649). Pull to refresh (:1060-1066, Campaigns.tsx:552-554). A failed campaign read shows the empty state (Campaigns.tsx:453-455). 'Randevu Al' is fixed at the bottom (campaign-detail.tsx:376).",
+     "web": "A native select labelled 'Sıralama' with the same three options (AllDiscounts.tsx:116-134), a 'Yenile' / 'Tekrar dene' button, and a visible error 'Kampanyalar alınamadı.' (CampaignList.tsx:43, 54). The CTA is in the page flow.",
+     "change": "None. Reasons: a native select opens the phone's own picker and is keyboard accessible; browsers already use pull-down for page reload; an error shown as 'no campaigns' misleads; a fixed CTA would stack on the 65 px tab bar, which mobile's detail screen does not have.",
+     "files": [],
+     "test": "Existing: #campaign-sort in discounts.browser.cjs:125-128 and the retry steps in both campaign probes.",
+     "risk": "None."
+    },
+    {
+     "id": "P14-17",
+     "title": "CreateCampaign header button",
+     "status": "closed",
+     "mobile": "Campaigns.tsx:474 shows it only for isServiceOwner, but owners never reach this component (:568-570).",
+     "web": "Not present in src/app/(panel)/firsatlar.",
+     "change": "None. E01 is not ported; remove the line from the matrix.",
+     "files": [],
+     "test": "None needed.",
+     "risk": "None."
+    }
+   ],
+   "bugs": [
+    "Web, campaignRules.ts:131 shareText: a campaign without a description is shared with the literal text 'undefined'. The description field is optional in the backend schema. Mobile has the same bug (campaign-detail.tsx:161). Fix: [c.title, c.description, 'Tamirhanem line'].filter(Boolean).join('\\n\\n').",
+    "Web and mobile, campaignRules.ts:205 and :253-259 (mobile AllDiscounts.tsx:346, 584): discountPercentage falls back to the fixed TL amount. A 100 TL discount shows as 'Max İndirim %100', matches the '%50+' filter and outranks percentage discounts. Smallest web fix: use only discountType==='percentage' rows in the maximum and in the range filter. It is a deliberate difference from mobile, so confirm it first.",
+    "Web phone and tablet, firsatlar/kampanya/[id]/page.tsx:96-161: the 'Geçerli Servisler' card renders after the 'Randevu Al' button. Introduced by the move to PanelPage's aside; covered by P14-11.",
+    "Mobile only, AllDiscounts.tsx:378-405: it reads data.services from my-loyalty-progress, but the backend response has no services field (service-user-wash-count.js:185-202). The user context is therefore always empty, loyalty progress always shows 0/target, and a loyalty discount already earned stays disabled. Web is correct because it uses my-all-service-stats and my-status/:id. Do not copy the mobile data source.",
+    "Mobile only, AllDiscounts.tsx:337: businesses with no rating are shown as 4,5.",
+    "Mobile only: campaigns of type 'discount' are bookable from AllDiscounts, but appointment.js:1142-1146 does not accept that type and resets it to 'none'. Web blocks it in discountRights.ts:147-149.",
+    "Backend note, no action in this package: campaign.js find ignores the sort, populate and service_type_filter query parameters and does not populate service categories. 'Tümü' therefore keeps database order, and the category-3142 fallback cannot match in the list on either client; car-wash campaigns appear only when service_type_filter is 'car_wash'."
+   ],
+   "existingTests": [
+    "scripts/campaign-rules.test.cjs: chips, sorts, day labels, terms, discount rows, ranges, labels",
+    "scripts/general-campaigns.test.cjs: API routes and source pins; lines 98-103 need changes for P14-02 and P14-03",
+    "scripts/general-campaigns.browser.cjs (run with: node scripts/inbox.browser.cjs --general-campaigns): list, detail, share, booking link, expiry, guest, owner; lines 93 and 124-126 and the owner step need changes",
+    "scripts/discounts.browser.cjs (run with: node scripts/inbox.browser.cjs --discounts): list, filters, sorts, sheet rights, booking, home link; lines 115 and 205-215 need changes for P14-01",
+    "scripts/discount-rights.test.cjs: eligibility rules, no change",
+    "scripts/wash-entry.test.cjs:96-175: pins the stacked page and the enabled prop; needs a rewrite for P14-01 to P14-03",
+    "scripts/wash-entry.browser.cjs:277-357 and 494-571 (OFFERS scenarios): needs changes for P14-01, P14-02 and P14-04",
+    "scripts/panel-shell.test.cjs:266 (aside pin), 336 and 376 (PanelPage use), 475-495 (parentPath)",
+    "scripts/panel-guards.browser.cjs:345-356: owner sign-in on /firsatlar, race check for P14-06",
+    "scripts/panel-guards.test.cjs:197-199: no RequireAccount or RequireBusiness under firsatlar; the new route must follow this",
+    "scripts/home-rules.test.cjs:189, scripts/discovery.browser.cjs:258, scripts/stories.browser.cjs:131: expect '/firsatlar#tum-indirimler'",
+    "No tests were run for this review; all findings come from reading code."
+   ]
+  }
+ ],
+ "review": {
+  "groups": [
+   {
+    "name": "P11-A Wash home (E10)",
+    "package": "P11",
+    "files": [
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/src/app/(panel)/oto-yikama/page.tsx",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/src/app/(panel)/oto-yikama/MobileExtras.tsx",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/src/app/(panel)/oto-yikama/HomeFeed.tsx",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/src/app/(panel)/oto-yikama/HomeCards.tsx",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/src/app/(panel)/oto-yikama/SponsorBanner.tsx (new)",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/src/app/(panel)/oto-yikama/ChargingStations.tsx (new)",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/src/components/panel/PanelHeader.tsx",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/src/components/panel/PanelRail.tsx",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/src/components/DiscountPanel.tsx",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/src/lib/homeRules.ts",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/src/app/api/ev-chargers/route.ts",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/public/sponsors/albaraka.jpg (new, copy)",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/public/sponsors/filtrebakim.jpg (new, copy)",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/public/sponsors/maxima.jpg (new, copy)",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/scripts/panel-shell.test.cjs",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/scripts/home-rules.test.cjs",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/scripts/wash-home.test.cjs (new)"
+    ],
+    "steps": [
+     "Rules for every group: edit only the files listed here; mobile (Z:\\my-strapi-v4-frontend) and backend are read-only; no commit, deploy, npm install, git checkout/restore/stash/reset. Line numbers are from the working tree at review time: match on the text if they moved.",
+     "1. E10-03/E10-04, page.tsx: delete the marketing blocks at the bottom (about 283-347) with the arrays that feed them, and the visible hero. Keep one <h1 className=\"sr-only\">Profesyonel Oto Yıkama</h1> (probes and screen readers rely on the h1). Mobile order to reach (CarWashHome 2612-2626): active appointment, weather, sponsor slider, region card + stories, categories, discounted, top rated, nearby, favourites, charging stations, referral, reviews, tips.",
+     "2. E10-04, page.tsx: the top becomes one row: HomeSearch with placeholder 'Servis, hizmet ya da kategori ara...' (mobile Header 862), FavoritesTrigger, and the existing 'Hizmet seç' Link. Keep that Link string byte for byte (wash-entry.test.cjs:68 pins it, class 'inline-flex min-h-11 items-center rounded-xl border border-th-border/25 px-4 font-semibold'). Row: flex flex-wrap items-center gap-2, search flex-1 min-w-0. Remove the other chips, #wash-city, the 'Yıkama Bul' button and popularCities. Keep id=\"wash-search\" on the search input.",
+     "3. E10-04, tour targets: the page no longer owns the bell and login buttons. In PanelHeader.tsx (bell about :39, login about :47) and PanelRail.tsx (bell about :79, login about :88) wrap the bell in <span data-tour=\"notification\" className=\"inline-flex\"> and add data-tour=\"login\" to the login button. Put data-tour BEFORE onClick in the rail button: panel-shell.test.cjs matches <button[^>]*onClick={login} aria-label=\"Giriş Yap\">. Keep the literal <NotificationBell account={account} compact /> and the header literal onClick={login}. HomeTutorial needs a visible match for every step, so confirm its lookup picks the visible element when header and rail both exist; if it uses the first match, stop and report instead of editing outside this list.",
+     "4. E10-05: delete the MobileExtras default export (starts about :141) and its use at page.tsx:281, with the imports that become unused (ServiceWaitlist, serviceLabels, serviceModes, ServiceMode). Keep the RegionAlert export and the file name.",
+     "5. E10-06, RegionAlert in MobileExtras.tsx: use the texts of mobile BolgeHaberKarti exactly, reading them from these lines while editing: title 'Bölgenizdeki işletmeler ekleniyor' (200, 238), body 203-204 (with 'Listedesiniz. ' when no place is known), 211, 219, 248, bullets 252-254, 269, 275. Error: title 'Kaydedilemedi', message 'Lütfen daha sonra tekrar deneyin.'. Keep the il/ilçe select, the 'Bölgemi seç' button, the login step 'Haber almak için giriş yapın', the button 'Eklendiğinde Haber Ver', the state 'Listedesiniz ✓' and aria-label 'Bölge bekleme listesi' (selection probe and test use them).",
+     "6. E10-01, new SponsorBanner.tsx, rendered right after WeatherCard. Copy the three JPGs from Z:\\my-strapi-v4-frontend\\assets\\images\\{albaraka,filtrebakim,maxima}.jpg to public/sponsors (54732, 61440, 29810 bytes; verify size after copy). Three <Link href=\"/firsatlar\"> with <Image> alt 'Albaraka Türk', 'Filtre Bakım', 'Maxima', aspect ratio 1.8, object-contain, rounded-2xl. Below md: native scroll-snap row, one slide wide, dots (active #FFC507), advance every 5000 ms, stop under prefers-reduced-motion and after the user scrolls; clear the timer on unmount. md and up: grid-cols-3, no timer, no dots (web-adaptation). No carousel library. Source: UltraModernSlider 37-56, 132-134.",
+     "7. E10-02, new ChargingStations.tsx, rendered after Favorites and before Referral. Fetch /api/ev-chargers?lat=<lat>&lng=<lng>; with no location use 41.1591, 27.8003 (Çorlu). Keep rows with source==='strapi' and distance<=15, sort by distance, max 30. Header 'Şarj İstasyonları'; the count chip and 'Tümünü Gör' (-> /sarj-istasyonlari) show only when count > 0 (EVChargingSection 673-691). First a map card linking to /sarj-istasyonlari (727-763): 'Haritada Keşfet', 'Tüm şarj noktaları tek ekranda', stats 'istasyon', 'hızlı DC', 'en yakın' ('—' when unknown). Station card: name, '<N> priz', '<mesafe> uzaklıkta', kW, type chips, 'Git' -> https://www.google.com/maps/dir/?api=1&destination=<lat>,<lng> (target _blank, rel noopener). Loading: skeleton cards. Empty: exact text from EVChargingSection 710-720. A failed request renders the empty state. Phone: horizontal scroll row; md: grid-cols-2; xl: grid-cols-3, first 6 cards. Do NOT copy mobile's OpenChargeMap key or call OCM.",
+     "8. E10-02, api/ev-chargers/route.ts: when lat and lng are present and city is absent, skip the Serper search and its save, the mock stations and logSearchQuery, and return only Strapi rows. Requests with city keep their behaviour. Do not print or move the hard-coded key at line 5 (see bugs).",
+     "9. E10-07, HomeCards ServiceCard (145-148): in the nearby section, when the distance is known show the distance pill INSTEAD of the rating; otherwise show the rating (CarWashHome 5688-5703). No open/closed badge (5650-5658). Other sections keep the rating.",
+     "10. E10-08, DiscountPanel.tsx: happy-hour campaigns get a live suffix computed with homeRules.happyWindow in Turkish time: ' · Yakında' (#FFB800) before today's window and ' · Şu an aktif' (#10B981) inside it (CarWashHome 3909-3918). Fix the wrong text at 113-115: the empty text about the used first wash shows only when the first wash really is used; other empties use the general empty text from CarWashHome 4147-4157, and that button only closes the sheet. Not-eligible title: 'Bu fırsattan yararlanamıyorsun' (audit cites CarWashHome:3131; the reviewer did not open that line, so confirm it before writing).",
+     "11. E10-09, HomeCards WeatherCard link (about :218): send every recommended service: hizmet=<card.services.join(',')> as mobile does (2575-2581). Keep only keys known to the web's wash service list; mobile spells one key jant_temizlik, so map it only if the web list uses jant_temizligi.",
+     "12. Links to the new discounts page: homeRules.ts:501 and HomeFeed.tsx:89 change '/firsatlar#tum-indirimler' to '/firsatlar/indirimler'. The page is created by P14; do not create it.",
+     "13. Contract for P14, HomeCards GuestBanner (root about :78): export function GuestBanner({ className = 'section-container mb-6' }: { className?: string }) and use className on the root. Keep aria-label 'Misafir'. Keep the Modal export (hizmet-sec/page.tsx:12 imports it).",
+     "14. Tests: panel-shell.test.cjs 219-223 (single '/sarj-istasyonlari' chip in the home page) becomes an assertion that page.tsx renders <ChargingStations after Favorites and before Referral and that ChargingStations.tsx links to /sarj-istasyonlari. home-rules.test.cjs:189 expects '/firsatlar/indirimler'. New wash-home.test.cjs: see tests."
+    ],
+    "acceptance": [
+     "390: header row, search row (search + heart + 'Hizmet seç'), then sections in the mobile order. One h1 in the DOM, not visible. No city select, no 'Yıkama Bul', no marketing block, no horizontal page scroll.",
+     "390: sponsor row shows one slide and advances after 5 s; with reduced motion it does not move. 820 and 1366: three sponsors side by side.",
+     "820: cards use two columns or wider rows; 1366: up to the PanelPage width (max-w-6xl) with the rail visible. No narrow phone column at either width.",
+     "'Şarj İstasyonları' shows only Strapi stations within 15 km; with none, the mobile empty text shows and 'Tümünü Gör' is absent. The network log shows /api/ev-chargers called with lat/lng and without city.",
+     "Nearest card with location: distance pill, no rating. Without location: rating, no pill.",
+     "Guest: login button carries data-tour=login in the header (below lg) or rail (lg and up); logged in: the bell carries data-tour=notification. The tutorial opens and highlights both.",
+     "'Tümünü Gör' of 'İndirimli Yıkamalar' opens /firsatlar/indirimler (404 until P14 lands is expected)."
+    ],
+    "tests": [
+     "scripts/wash-home.test.cjs (new): section order in page.tsx; no '#wash-city', 'Yıkama Bul' or 'popularCities'; sr-only h1; three sponsor files exist and match their alt texts; ev-chargers GET with lat/lng and no city makes no Serper, save or log request (stub fetch) while a request with city still does; GuestBanner default className; region texts; happy-hour suffix for before, inside and after the window in Turkish time.",
+     "scripts/panel-shell.test.cjs and scripts/home-rules.test.cjs: the edits in step 14; every other assertion stays.",
+     "Run: node --test scripts/wash-home.test.cjs scripts/panel-shell.test.cjs scripts/home-rules.test.cjs scripts/wash-entry.test.cjs scripts/selection.test.cjs. wash-entry assertions about /firsatlar belong to P14. Then npx.cmd tsc --noEmit --incremental false -p tsconfig.json and npx eslint --no-cache on the changed files."
+    ],
+    "dependsOn": []
+   },
+   {
+    "name": "P11-B Wash lists (E12, E22, E44) and shared service data",
+    "package": "P11",
+    "files": [
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/src/app/(panel)/servis-ara/page.tsx",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/src/components/service-search/WashCard.tsx (new)",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/src/components/service-search/TopRated.tsx (new)",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/src/components/service-search/ServiceMap.tsx (use the existing path of this component)",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/src/components/service-search/ServiceDetailPanel.tsx (use the existing path of this component)",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/src/lib/discovery.ts",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/src/lib/serviceCategory.ts",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/src/app/api/services/search/route.ts",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/src/app/api/services/[id]/route.ts",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/src/app/api/mobil/route.ts",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/scripts/discovery.test.cjs",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/scripts/wash-lists.test.cjs (new)"
+    ],
+    "steps": [
+     "1. S0, page.tsx: compute the view before the flags: !washLink || q || konum || kategori -> 'search'; else nearby -> 'near'; else sirala==='puan' -> 'top'; else 'wash'. washLink is tip=car_wash (about :411), nearby about :410. The 'search' view stays exactly as it is, except for steps 13 and 14; the wash views render from a separate branch.",
+     "2. S16 without touching booking-category.test.cjs: keep the hook call string useServiceMode(useAccount().account?.id || 0) and rename its returned enabled list to flags. Then const enabledModes = useMemo(() => view === 'search' ? flags : [...new Set(['car_wash', ...(flags ?? [])])], [view, flags]). D1: the wash flag gates only /hizmet-sec, so wash lists always book. Keep every literal that test pins in this file, ServiceMap and ServiceDetailPanel (typeAllowed expression at 398-400, component usages, wash-key chip, map targets memo, cardDetail and BookingLink href expressions).",
+     "3. Also keep what industrial-search.test.cjs pins: 'if (nearby) requestLocation()' followed by 'else if (washLink) navigator.permissions' (:332), city/district params (:334), the motion.div list with initial/animate/transition (:378-384), imports (:258).",
+     "4. S1: titles and subtitles come from mobile. 'wash': CarWashServiceList titles 126-157 (title depends on the selected service or sort), subtitle 673-679. 'near': the nearbyservices title. 'top': TopRated title (475). Copy the strings from those lines into PanelPage title/subtitle.",
+     "5. S2, 'wash' controls (726-783): label 'Sırala:' with chips 'Puan', 'Yakınlık', 'İndirim' and the toggle 'Sadece İndirimli (N)'. One scroll row at 390, aria-pressed on each chip.",
+     "6. S3: loading, empty and error texts for each view from mobile: CarWashServiceList 658, 629-646, 704-715; nearbyservices 934-938; TopRated 495, 189, 483. Each error state has the mobile retry button.",
+     "7. S4, new WashCard.tsx with prop variant 'wash' | 'near' (one component; top uses step 11). 'wash' follows CarWashServiceList 510-616: image, name, rating, district, distance, discount badge, price, booking button; the insurance badge is hidden for an örnek işletme. Grid: grid-cols-2 lg:grid-cols-3. Search route response map (427-474) gains district and neighborhood; the location field at 430 stays.",
+     "8. S5 and S6, 'near' view: chips from nearbyservices 85-89, banner 813-823, header button 'Haritada görüntüle' (857-867), map summary '<n> oto yıkama · en yakını <mesafe>' (801-805), preview limited to 15 pins (792). Section heading 'Harita'; the dialog keeps aria-label 'Servis haritası' and the select 'Haritadaki servis'. Below lg the map card is above the list; from lg it is a sticky right column of 360px (use sticky lg:top-0 style offsets, never top-16: panel-shell.test forbids it).",
+     "9. S7, 'near' card (625-768): 'Örnek' badge above the name, address order neighborhood || location || district || city || address (610), badge rules 611-620, at most 4 olanaklar. grid-cols-1 md:grid-cols-2.",
+     "10. S8, S9, S13: a shop that cannot be booked shows a disabled button with the short reason (shortLabel from the existing booking helper), no open/closed badge in wash views, and no paging: render every row.",
+     "11. S11, S12, new TopRated.tsx for 'top': chips 72-77 ('Yakın' disabled at opacity 50 without location, 454); score = adil puan with m=3 (rank rule 247-251); podium for the first three with 'Örnek' badge (276-323), then the list; semt = neighborhood || location || district || city; price label 'BAŞLANGIÇ FİYATI' / 'Serviste belirlenir'; latest review with the name rule 'Ad S.' (only the name without a surname, 'Müşteri' without both). Two requests: services and ratings; when ratings fail the list still renders without reviews (127-130). Phone: podium row then one column; md: two columns; xl: three.",
+     "12. S10, api/mobil/route.ts: add GET path 'ratings/car-wash' as a special branch like questions/wash-services (59-71) and to the guest whitelist (:55). Forward the visitor's Authorization when present, never a server token. Upstream: ratings filtered by service.service_type car_wash with user name/surname, appointment id and service id. Return {data:[{serviceId,value,comment,createdAt,person,verified}]}; person uses the name rule above, never username; verified = appointment.data.id exists. Upstream failure -> {data:[]}. Bound the page size; api/home?kind=reviews uses the same public read, but live permission was not tested. For the 'near' catalog (category 3142) also return shops without coordinates, listed last without distance.",
+     "13. S14, lib/discovery.ts:59-61 ratingLabel uses a comma ('4,8'), as homeRules.ratingText does. Update discovery.test.cjs:47. This also covers P14-10.",
+     "14. S22, page.tsx: remove section-container from the three sections (about 790, 804, 1108): PanelPage already pads. Lists there get xl:grid-cols-3. Remove the phone from the card (:151) (E35-14).",
+     "15. E35-19, ServiceDetailPanel.tsx: below lg a card's button is a link straight to the detail page, text 'Detayları Gör'; from lg the button 'Detay' (class 'hidden lg:inline-flex') opens the side panel as now, whose link 'Detaylı Bilgilendirme' stays. Remove the phone block (253-270). Keep the pinned disabled-CTA and link literals.",
+     "16. E35-0 and E35-14, api/services/[id]/route.ts (80-121): add to attributes supported_vehicles: string[] (through supportedBrands), service_type, neighborhood, success_rate, avg_response_time_minutes, unique_customer_count, experience_years (null when absent). Remove phone (:86); remove phone from the search route (:435) too. Line 118: accepts_walk_in === true instead of ?? true. Move supportedBrands from search/route.ts:228-233 to lib/serviceCategory.ts, imported on its own separate line, because tests pin the existing import lines literally.",
+     "17. When th-auth fires, reload the wash views' list (it is not reloaded today)."
+    ],
+    "acceptance": [
+     "390 /servis-ara?tip=car_wash: two-column wash cards, sort chips in one scroll row, no filter sidebar, no page numbers. 820: two columns, 1366: three.",
+     "390 near view: map summary card above a one-column list. 820: two columns. 1366: list left, sticky 360px map right.",
+     "390 top view: podium of three, then one column. 820: two columns, 1366: three.",
+     "/servis-ara, ?q=, ?konum=, ?kategori= and every non-wash tip look and behave as before, except comma ratings, no phone, one horizontal padding and the direct detail link below lg.",
+     "With the car_wash flag off, wash views still list and book. An unbookable shop shows its short reason on a disabled button.",
+     "No phone number appears in the /api/services/search or /api/services/[id] JSON.",
+     "Guest: the top view shows reviews with 'Ad S.' names, no username anywhere; with the ratings call failing the list still renders."
+    ],
+    "tests": [
+     "scripts/wash-lists.test.cjs (new): view selection for each parameter mix; enabledModes adds car_wash only outside 'search'; ratings/car-wash response shape, name rule, guest access, failure -> empty, no server token sent; adil puan order with m=3; search and [id] routes return the new fields and no phone; accepts_walk_in false when absent.",
+     "scripts/discovery.test.cjs:47: comma.",
+     "Run with node --test and do not edit: booking-category, industrial-search, provider-list, road-distance, panel-shell. booking-category must pass on every assertion about these files (its assertions about [id]/page.tsx belong to P11-C). Then tsc and eslint."
+    ],
+    "dependsOn": []
+   },
+   {
+    "name": "P11-C Service detail (E35)",
+    "package": "P11",
+    "files": [
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/src/app/(panel)/servis-ara/[id]/page.tsx",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/src/app/(panel)/servis-ara/[id]/ServiceChoices.tsx (use the existing path of this component)",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/src/app/(panel)/servis-ara/[id]/ServiceCampaigns.tsx (use the existing path of this component)",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/src/app/api/services/[id]/reviews/route.ts",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/src/app/api/services/summary/route.ts (delete)",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/src/lib/serviceAvailability.ts",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/scripts/booking-category.test.cjs",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/scripts/service-detail-wash.test.cjs",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/scripts/review-checks.test.cjs",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/scripts/service-detail-view.test.cjs (new)"
+    ],
+    "steps": [
+     "Mobile source: the service-detail screen; line numbers below refer to it. Contract with P11-B, all optional so this group can run first: supported_vehicles?: string[], service_type, neighborhood, success_rate, avg_response_time_minutes, unique_customer_count, experience_years.",
+     "1. Four tabs (1166-1202): Genel Bakış, Hizmetler, Yorumlar, Fotoğraflar, spelled as in those lines. role=tablist/tab/tabpanel. Initial tab: the services tab when the URL carries wanted wash keys (hizmet=), else the overview.",
+     "2. Hero and quick actions (1051-1155): name stays the h1; 'Onaylı' always shows (1051-1054), so delete the dead `verified` branch; exactly the three mobile actions, with the örnek işletme note under them. Remove 'Teklif Al', the second 'Paylaş', the AI summary with its fetch at :171, and the phone (:869). Keep one share icon and the report menu. Vehicle chips: first 5 brands + '+N', or 'Tüm Markalar', linking to #araclar.",
+     "3. Delete src/app/api/services/summary/route.ts: this page is its only consumer (checked by search).",
+     "4. Overview (1205-1440): description, weekly hours ('—' for a missing day), metrics (at most 3; customers over 100 as 'N+', response under 60 minutes 'N dk' else 'N sa', success '%N', experience 'N yıl'), location (fallback 'Haritada göster'; section hidden without a destination). Copy the labels from those lines.",
+     "5. Open status in serviceAvailability.ts: '7/24 açık', \"Şu an açık · HH:MM'e kadar\", \"Bugün HH:MM'da açılıyor\", 'Bugünkü mesai bitti', 'Bugün tatil'. With no hours data show no status; do not invent hours.",
+     "6. Services tab (1448-1573): title 'Oto Yıkama Fiyat Listesi'; row: name, 'N dk', discount badge ('%X indirim', 'TL indirim' for a fixed amount, 'N indirim' for several), struck original + discounted price, 'KDV Dahil', +/check button, note from 1571. ServiceChoices renders only this list and takes bookable: boolean. The list is visible even when not bookable; the +/check buttons render only when bookable. Delete its rail and vehicle table. Keep <section aria-label=\"Hizmet seçimi\"> and each button's aria-label = service name with aria-pressed.",
+     "7. Without wash prices show 'Hizmet Alanları' from the shop's real categories; mobile's list there is hard-coded (1576-1585) and is not copied. 'Desteklenen Araçlar' (1596-1625) with id=\"araclar\" and scroll-mt-16.",
+     "8. Bottom bar (2440-2565). Selected services: 'N hizmet seçildi', 'N dk', total, 'KDV Dahil', button 'Devam Et'. No selection: when blocked a card with the reason's title and message; then 'Soru Sor' and 'Randevu Oluştur' (or the shortLabel, disabled). Below lg: fixed, bottom-[calc(65px+env(safe-area-inset-bottom))], page gets matching bottom padding. From lg: not fixed; it is the first card of the right column. Render one instance of each control visible per width so accessible names stay unique.",
+     "9. Layout from lg: main column + right column (booking card, Konum, hours), sticky lg:top-6. The right-column Konum and hours use activeTab!=='overview' && 'hidden lg:block' logic so below lg they show only in the overview, and they are not shown twice at lg. The calendar stays but only 'hidden lg:block' (mobile has none). Breadcrumb 'hidden lg:block'.",
+     "10. ServiceCampaigns.tsx (2164-2433): section 'Mevcut İndirimler', badge 'EN UYGUN' (2237); info sheet 'İlk Yıkama Kampanyası' / 'Müdavim Kampanyası' with '(N yıkamada 1 ödül)', headings 'Açıklama', 'Katılım Şartları', 'Geçerli Hizmetler', fallback 'Bu kampanya için ek detay bulunmamaktadır.', button 'Tamam'. Keep it rendered as <ServiceCampaigns and keep the signature ({id,name,jwt}:{id:number; name:string; jwt?:string}).",
+     "11. Reviews route: stop dropping rows without a comment (:36); replace username (:43) with a display name: 'Ad S.', only the name without a surname, 'Müşteri' without both. The username never leaves the server. Keep `next`. UI (1634-1736): average, distribution bars computed from the loaded reviews (mobile's bars are random at 1653; not copied; label them for the loaded set when more pages exist), 'Yorum yok' for a rating without text, report menu kept.",
+     "12. Photos tab (1743-1776): grid 2 columns, md 3, xl 4, with the existing viewer if there is one; mobile empty text.",
+     "13. Question dialog (2011-2055): native dialog, title and accessible name 'Servise Soru Sor', service name, location or 'Konum bilgisi yok', send disabled when empty. The opener keeps the name 'Soru Sor'. Keep login-first (the question resumes after login) and the success view.",
+     "14. Loading and errors: visible 'Yükleniyor...' with a spinner that is visible on the panel background (:401 is invisible today). A real 404 keeps 'Servis Bulunamadı'; any other failure shows 'Servis bilgileri yüklenemedi' with 'Tekrar dene'. Clear the old service when the id changes.",
+     "15. Literals to keep: <button onClick={goBack} className=\"btn-gold px-6 py-3\">, 'const router = useRouter()' followed by 'const goBack = useGoBack()', and in booking-category.test.cjs: ctaLabel, canBook, typeOpen, bookingTip, wantedTip, onClosed, ctaEnabled, disabled CTA markup, clickable and the href templates. No 'sticky top-16', 'scroll-mt-20' or 'scroll-mt-24'.",
+     "16. Tests: booking-category.test.cjs change only :440 (rail), 458-459, 577-578 and 629 (ServiceChoices gate and table). service-detail-wash.test.cjs 7-25: assert there is no /api/services/summary fetch and the route file is gone. review-checks.test.cjs 74-89 and 104-111: rows without a comment are kept, names follow the rule, no username field."
+    ],
+    "acceptance": [
+     "390: hero, three actions, four tabs, one tab panel, fixed bar just above the tab bar; the last content is not covered. No calendar, breadcrumb or phone. No horizontal scroll.",
+     "820: same flow using the full width (hours and metrics side by side, photos three columns); bar full width.",
+     "1366: two columns, sticky right column with the booking card first, calendar present, no fixed bar, no duplicate Konum or hours.",
+     "/servis-ara/<id>?hizmet=dis_yikama opens on the services tab with 'Dış Yıkama' pressed and the bar showing '1 hizmet seçildi' and 'Devam Et'; the booking link keeps hizmet and tip.",
+     "A wash-only shop whose type is closed shows its price list without +/check buttons and a disabled 'Şu anda açık değil' button.",
+     "500 shows 'Servis bilgileri yüklenemedi' + 'Tekrar dene'; 404 shows 'Servis Bulunamadı'. Moving between two services never shows the first one's data.",
+     "The reviews JSON has no username; a rating without text shows 'Yorum yok'."
+    ],
+    "tests": [
+     "scripts/service-detail-view.test.cjs (new): initial tab rule; status texts for 24/7, open, before opening, after closing, holiday, no data; metric formatting; review names; bars sum to the loaded review count; removed items absent from the source (summary fetch, phone, 'Teklif Al'); ServiceChoices bookable=false shows rows without buttons.",
+     "The three edited tests. Then node --test scripts/panel-shell.test.cjs unchanged, tsc, eslint."
+    ],
+    "dependsOn": []
+   },
+   {
+    "name": "P14 Campaigns (E05, E07, E48)",
+    "package": "P14",
+    "files": [
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/src/app/(panel)/firsatlar/page.tsx",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/src/app/(panel)/firsatlar/CampaignList.tsx",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/src/app/(panel)/firsatlar/AllDiscounts.tsx",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/src/app/(panel)/firsatlar/indirimler/page.tsx (new)",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/src/app/(panel)/firsatlar/kampanya/[id]/page.tsx",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/src/lib/campaignRules.ts",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/scripts/wash-entry.test.cjs",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/scripts/general-campaigns.test.cjs",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/scripts/campaign-rules.test.cjs"
+    ],
+    "steps": [
+     "1. P14-01, new firsatlar/indirimler/page.tsx: 'use client' page that takes over from firsatlar/page.tsx the account states, useWashRewards(customerId, 'platform-loyalty/my-status') and campaignContext that AllDiscounts needs, and renders AllDiscounts in <PanelPage back title=\"İndirimli Yıkamalar\" subtitle=\"Kampanyalı oto yıkamalar\" actions={refresh}>. No RequireAccount (panel-guards.test 197-199). panelTabs needs no change: /firsatlar/* keeps the Fırsatlar tab and its parent is /firsatlar.",
+     "2. AllDiscounts.tsx: drop the `enabled` prop and the pending shell; the page title replaces its own heading. Stats 'Servis', 'Max İndirim', 'Kampanya'; the 'Sıralama' button with a funnel icon opens the sort choice (mobile AllDiscounts 559-573); keep #campaign-sort as the control from lg. Error (776-787): 'Yüklenemedi' + error text + retry. Keep a region with aria-label 'Tüm İndirimler'. Cards: 1 column, md 2, xl 3.",
+     "3. firsatlar/page.tsx: when location.hash is '#tum-indirimler', router.replace('/firsatlar/indirimler') (old links and shared URLs).",
+     "4. P14-02, P14-03: delete the Müdavim progress, the gift block with its link, the guest gift sign-in prompt, the stats and the 'Genel indirimler' section with their reads. Mobile's Campaigns screen has none of them. Leave the service-discounts/active entry in the api/mobil allow-list: servis-ara uses it.",
+     "5. P14-04: <PanelPage title=\"Tamirhanem Fırsatları\" subtitle=\"Kaçırılmayacak Kampanyalar\"> (Campaigns 470-471), one h1. CampaignList drops its own heading and subtitle but keeps aria-label 'Tamirhanem Fırsatları' on its region. Keep useServiceMode(accountId) once and <CampaignList enabled={enabled} type={type}/>.",
+     "6. P14-05: guests see <GuestBanner className=\"mb-4\"/> above the chips (478). The className prop is added by P11-A; until then tsc reports one error here. Do not edit HomeCards.tsx.",
+     "7. P14-06: when the account is a business owner, router.replace('/isletmem/kazanc') and render nothing meanwhile (568-571). A login made on this page may still land on /isletmem through loginDestination; that is accepted.",
+     "8. P14-07, chips (364-369, 502-517): 'Tümü' grid icon, 'En Yüksek İndirim' flame, 'Son Günler' tag, 'En Yeni' sparkles: confirm the label-icon pairs in 364-369. One horizontal scroll row, active: primary at 20% background with 1.5px border, aria-pressed kept.",
+     "9. P14-08, cards: flame on the discount, calendar with the end date in red, chevron at the right. grid 1, md 2, xl 3.",
+     "10. P14-09: the list error title is DISCOUNT_EMPTY.errorTitle ('Yüklenemedi', campaignRules:239) with 'Tekrar dene'.",
+     "11. P14-12, kampanya/[id]/page.tsx (217-220): title 'Kampanya Detayı', back label 'Fırsatlar', share icon button aria-label 'Paylaş'. Sections 'Başlangıç', 'Bitiş', 'Kampanya Şartları', 'Geçerli Servisler'. Missing service: AppAlert (components/shared/AppAlert.tsx) with title 'Bilgi' and the existing message 'Bu kampanyaya ait servis bilgisi bulunamadı.' (170).",
+     "12. P14-11 (376-404): 'Randevu Al' shows for every valid campaign. Keep the literal <PanelPage variant=\"split\" className=\"space-y-4\" aside={service ? ( from panel-shell.test:266: aside={service ? (<>service card + button</>) : (<button/>)} and put any other prop after aside. Below lg the button is fixed above the tab bar (same offset as service detail) with page bottom padding; from lg it is in the aside. One visible button per width. An expired or inactive campaign keeps its notice and has no booking button.",
+     "13. campaignRules.ts:131 shareText: skip empty parts so 'undefined' never appears.",
+     "14. Tests: wash-entry.test.cjs 96-126 and 128-159 rewritten for the new split; keep :68 ('Hizmet seç') and the effect deps [signedIn,revision] assertion wherever that effect now lives. general-campaigns.test.cjs 98-103 rewritten. campaign-rules.test.cjs: shareText with missing fields."
+    ],
+    "acceptance": [
+     "390 /firsatlar: title, subtitle, chips in one row, one-column cards; no gift, loyalty, stats or discount list. 820: two columns, 1366: three.",
+     "/firsatlar/indirimler: 390 one column, 820 two, 1366 three; Fırsatlar tab selected; back goes to /firsatlar. /firsatlar#tum-indirimler ends on it, and browser Back does not loop.",
+     "Guest: the guest banner once and no account request. Owner opening /firsatlar ends on /isletmem/kazanc.",
+     "Campaign detail 390: 'Randevu Al' fixed above the tab bar, content not covered; 1366: in the right column, no fixed bar. A campaign without a service opens the 'Bilgi' alert.",
+     "Shared text never contains 'undefined'. Exactly one h1 on each of the three pages."
+    ],
+    "tests": [
+     "The three edited tests, plus in wash-entry.test.cjs: the indirimler page renders AllDiscounts without `enabled`; /firsatlar has no useWashRewards; the hash redirect; the owner redirect target.",
+     "node --test on those and panel-shell, panel-guards, service-discounts unchanged; tsc (only the GuestBanner className error may remain until P11-A lands); eslint."
+    ],
+    "dependsOn": []
+   },
+   {
+    "name": "P11+P14 Browser probes, docs and full verification",
+    "package": "P14",
+    "files": [
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/scripts/search.browser.cjs",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/scripts/discovery.browser.cjs",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/scripts/stories.browser.cjs",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/scripts/discounts.browser.cjs",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/scripts/general-campaigns.browser.cjs",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/scripts/wash-entry.browser.cjs",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/scripts/selection.browser.cjs",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/scripts/service-entry.browser.cjs",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/scripts/notification-panel.browser.cjs",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/scripts/auth-host.browser.cjs",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/scripts/provider-list.browser.cjs",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/scripts/favorites.browser.cjs",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/scripts/panel-guards.browser.cjs",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/docs/panel-parity/PANEL_PARITY_PLAN.md",
+     "the SCREEN-STATUS file named in PANEL_PARITY_PLAN.md",
+     "C:/Users/tolgabrk/projects/tamirhanemcom/web2/WEB2_AGENT_HANDOFF.md"
+    ],
+    "steps": [
+     "1. After the four groups: run node --test scripts/*.test.cjs, npx.cmd tsc --noEmit --incremental false -p tsconfig.json, npx eslint --no-cache src and next build. The plan's baseline is 1004/1004 tests and 177 routes; expect one page more (/firsatlar/indirimler) and one API route fewer (/api/services/summary), so check how the count is made before comparing.",
+     "2. Update the probes as listed in probesAffected. Change selectors and expected texts only; never weaken a write, account or privacy assertion. Where a removed control only served as page state (#wash-city in favorites and notification-panel), use #wash-search with a typed value instead.",
+     "3. Run the probes with scripts/run-probes.sh. Module probes run through node scripts/inbox.browser.cjs --selection|--discovery|--stories|--discounts|--general-campaigns|--providers|--search|--favorites|--panel; run directly they exit 0 without testing anything.",
+     "4. Take 390, 820 and 1366 screenshots of: /oto-yikama (guest and logged in), the three wash views, plain /servis-ara, a detail page on each tab, /firsatlar, /firsatlar/indirimler, a campaign detail.",
+     "5. A product failure goes back to the owning group; do not fix product files here. Then update plan §8, SCREEN-STATUS and the handoff with real numbers. No commit or deploy."
+    ],
+    "acceptance": [
+     "All unit tests, tsc, eslint and build pass, with real output recorded.",
+     "Every probe in probesAffected passes at its own widths; unrelated probes still pass.",
+     "Screenshots exist for each page at 390, 820 and 1366 and show no horizontal scroll, covered content or narrow phone column on wide screens."
+    ],
+    "tests": [
+     "Full node --test suite, tsc, eslint, next build, scripts/run-probes.sh."
+    ],
+    "dependsOn": [
+     "P11-A Wash home (E10)",
+     "P11-B Wash lists (E12, E22, E44) and shared service data",
+     "P11-C Service detail (E35)",
+     "P14 Campaigns (E05, E07, E48)"
+    ]
+   }
+  ],
+  "rejected": [
+   "E10-13, E10-14, S17, S18, E35-20, E35-21, P14-13, P14-14, P14-17: closed on review; no work needed.",
+   "P14-10 (comma in ratings): no separate code; covered by ratingLabel in P11-B step 13.",
+   "Changing booking-category.test.cjs for the list page (S16): not needed. Deriving enabledModes keeps every pinned literal, so the test has one owner (P11-C).",
+   "Changing panel-shell.test.cjs for the campaign detail page: not needed; the pinned aside literal is kept.",
+   "E35-23 (SEO for the detail page): outside the mobile parity goal.",
+   "E35-10 random rating bars: mobile draws them with random numbers (service-detail 1653). Copying would show false data.",
+   "Mobile's fallback 4.5 rating and hard-coded 'Hizmet Alanları' list: not copied for the same reason.",
+   "'Max İndirim' counting a TL amount as a percentage: mobile does the same, so it is reported under bugs and not changed for parity.",
+   "Re-adding a wash flag gate to lists, home, campaigns or detail: against D1.",
+   "Removing 'Hizmet seç' from the home page: no such link was found in mobile's CarWashHome or Header, but the web has no other visible way there from this page and a unit test pins it. Kept."
+  ],
+  "webAdaptations": [
+   "E10-10 location: asked by the browser on a user action or when already granted, because a prompt on load is often blocked for good.",
+   "Pull to refresh becomes a refresh button: the gesture belongs to the browser.",
+   "Loading overlay becomes skeletons in place: a full overlay blocks the rail and tabs.",
+   "Sponsor slider is a static three-column row from md: a single slide would be stretched or leave empty space.",
+   "Region card keeps il/ilçe selects and a login step: the web has no reliable place name from the device.",
+   "'Hizmet seç' link stays in the home search row (reason in rejected).",
+   "S8: the reason is on the disabled booking button instead of an alert after a tap; works with mouse and keyboard.",
+   "S15: 'Yeni' for a shop without ratings stays; an empty rating is unclear.",
+   "S19-S21 list details (hover, keyboard, sticky map from lg): needed for a pointer and wide screens.",
+   "Wash lists use 3 columns from lg and the near view a sticky map column: phone layout would waste the width.",
+   "E35-6: real categories instead of mobile's hard-coded service areas; the fixed list is wrong for many shops.",
+   "E35-16: the calendar stays from lg only; useful in the wide right column, absent on phones as on mobile.",
+   "E35-18 and E35-22: booking card and location sit in the right column from lg; a fixed bottom bar is wrong on a wide page.",
+   "Rating bars use the loaded reviews instead of random values.",
+   "E35-19: the side panel stays from lg; phones go straight to the page as on mobile.",
+   "P14-15, P14-16: campaign grid of 2 or 3 columns and booking button in the aside on wide screens.",
+   "Charging stations use only Strapi data: mobile's OpenChargeMap call would expose its key in the browser, and adding one is new backend work.",
+   "D8: background pattern not ported."
+  ],
+  "probesAffected": [
+   "search.browser.cjs: 100-164 (select 'Sıralama', .glass-card, 'Sayfa 2 / 3', 'Sadece indirimli', list view, 'Detay' panel, 25-id distance) breaks where the URL is a wash view: use the chips, 'Sadece İndirimli (N)' and no paging; keep it for the search view. :77 remove the summary mock. :126 'Haritada görüntüle' only where the map button exists. 171-187 'Hizmet seçimi' now needs the services tab and 'Seçilenlerle devam et' is 'Devam Et'. :191 'Haritadan yol tarifi al', 200-204 nearest, :210 'Konum izni yok', 223-241 'Kampanyayla randevu al' need re-checking against the new texts. 243-246 calendar is absent below lg.",
+   "discovery.browser.cjs: 143-147, 233, 308 tour targets are now in the header (below lg) or rail (lg up). :258 href becomes /firsatlar/indirimler. 266-272 and 299 use #wash-city and 'Yıkama Bul': removed.",
+   "stories.browser.cjs:131 expects '/firsatlar#tum-indirimler': now '/firsatlar/indirimler'.",
+   "discounts.browser.cjs: :115 goto /firsatlar becomes /firsatlar/indirimler; :100 region name 'Tüm İndirimler' kept; :120-:128 filters and #campaign-sort: below lg open the 'Sıralama' choice first; :210 waitForURL becomes /firsatlar/indirimler; 213-214 section-top check no longer applies (it is a page). Its 'Tekrar dene' at :116 stays valid.",
+   "general-campaigns.browser.cjs: :70 region name kept; :93 waits for 'Oto Yıkama · Kaçırılmayacak Kampanyalar' inside the feed, but the subtitle moves to the page header as 'Kaçırılmayacak Kampanyalar': assert the car_wash request instead. :102 'Paylaş' kept. 124-126 the missing-service text is now inside the 'Bilgi' alert and must be closed. 129-136 no 'Randevu Al' for invalid or expired campaigns stays. :152, 165-168: an owner on /firsatlar is redirected to /isletmem/kazanc.",
+   "wash-entry.browser.cjs: 265-270 login moved out of <main>, a[href=\"/randevu\"], the washSearch chip and #wash-city are removed. 278-302: h1 is 'Tamirhanem Fırsatları'; gift count, gift link, progress and guest gift prompt are removed; section#tum-indirimler moved to /firsatlar/indirimler. 316-358 and 494-571: split into a campaign feed check on /firsatlar and a wash discounts check on /firsatlar/indirimler; the pending shell check goes. The D1 point stays: wash discounts show with the wash flag off.",
+   "selection.browser.cjs: 921-948, 1096-1116 use the region card's kept names ('Bölgemi seç', 'Eklendiğinde Haber Ver', 'Listedesiniz ✓', 'Haber almak için giriş yapın'); :924 text 'bekleme listesi kapalı', :927 'Tekrar dene' and :931 'Geçerli bir il' must stay or be updated. 918-920 and 1111 popup 'Bölge duyurusu' unchanged. :1123 heading /Servis/ on a wash view needs the new title. 1009: the 'Yakında açılacak hizmetler' link is on /profilim, unaffected.",
+   "service-entry.browser.cjs: 698-709, 726, 814-831 'Detay' panel exists only from lg; below lg follow 'Detayları Gör' to the page. 742-752, 946-954 calendar only from lg. 904-908 industrial map sort is search view: unchanged. 977-1000 tip=car_wash&hizmet=dis_yikama is now a wash view: no category select, no 'Sıralama' select, no .glass-card; use the 'Yakınlık' chip and WashCard links, and the map only if that view offers it. 942 and 1033 'Fiyat Listesi' becomes 'Oto Yıkama Fiyat Listesi' and needs the services tab. 1061 expects no 'Hizmet seçimi' section for a closed wash-only shop: it now shows without buttons, so assert zero buttons. 1036 and 1049-1055 campaign buttons need their tab checked.",
+   "notification-panel.browser.cjs: 118-121, 160, 172 use #wash-city as page state: use #wash-search. :162 focus return to the bell stays. :279 dialog 'Soru Sor' becomes 'Servise Soru Sor'; the opener at :274 keeps its name.",
+   "auth-host.browser.cjs: :146 dialog name becomes 'Servise Soru Sor'; :209 opener unchanged, but exactly one 'Soru Sor' button must be visible at each width.",
+   "provider-list.browser.cjs: :181-185 selection text '2 hizmet · 40 dk · 303,00 ₺' becomes '2 hizmet seçildi', '40 dk' and the total separately; :187 'Seçilenlerle devam et' becomes 'Devam Et'. :182 the services tab is open because the URL has hizmet=.",
+   "favorites.browser.cjs: 175 and 193 use #wash-city: use #wash-search. 200-240 'Favorilere Ekle' / 'Favorilerde' on the detail page: names must stay with one visible instance; :211 compares innerText, so an icon-only button would break it.",
+   "panel-guards.browser.cjs 345-356: an owner logging in on /firsatlar may land on /isletmem or /isletmem/kazanc; accept both.",
+   "hero-flags.browser.cjs 21, 79: h1 is still in the DOM; passes unless it checks visibility. Check only.",
+   "industrial-search, intro-flags and booking-category browser probes: use the unchanged search view and home mocks; re-run, no change expected. Not run in this review."
+  ],
+  "questions": [],
+  "bugs": [
+   "SECURITY src/app/api/ev-chargers/route.ts:5: a Serper API key is hard-coded [REDACTED]. The owner should rotate it and move it to a secret. The same public route starts paid searches, writes to Strapi and returns made-up stations without a login. P11-A only stops this for lat/lng calls.",
+   "PRIVACY src/app/api/services/[id]/reviews/route.ts:43 returns the raw username to everyone. Fixed in P11-C.",
+   "Public charging page sarj-istasyonlari/page.tsx:179-180 sends 'ilçe, il' as city, so the filter never matches and each search falls to the paid search. Not in these packages.",
+   "DiscountPanel.tsx:113-115 shows the 'first wash used' text in cases where it was not used. Fixed in P11-A.",
+   "Service detail: spinner is invisible (:401), a 500 is shown as 'Servis Bulunamadı', and the previous service stays on screen when the id changes. Fixed in P11-C.",
+   "api/services/[id]/route.ts:118 treats a missing accepts_walk_in as true. Fixed in P11-B.",
+   "campaignRules.ts:131 share text can contain 'undefined'. Fixed in P14.",
+   "Fixed TL discounts are handled as percentages: campaignRules.ts:205 and 253-258, servis-ara/page.tsx:146 and 552. Mobile has the same fault; left for a decision on both sides.",
+   "isServiceOpen can invent opening hours when a shop has none; the new status texts must not. P11-C.",
+   "The wash list is not reloaded after login or logout. Fixed in P11-B.",
+   "Reviews drop ratings without a comment, so counts and averages disagree. Fixed in P11-C.",
+   "servis-ara map takes the first 20 rows in the current sort order, so near shops can be missing. The near view is fixed; the search view stays.",
+   "Fair-score mean is computed from the filtered set, so a shop's score changes with the filter. Mobile has the same rule.",
+   "oto-yikama/page.tsx:55: a failed account check hides the whole public wash home. Not in scope of the audits; worth fixing on its own.",
+   "The region card's guest 'joined' state comes from localStorage and can be wrong on a shared device; the welcome window depends on the tour having run.",
+   "Detail page typeOpen still disables wash booking when the car_wash flag is off, while lists allow it under D1. booking-category.test.cjs and the WASH-OFF probe pin this, so the spec leaves it; a user can press a booking button in the list and find it disabled on the detail page.",
+   "Mobile only: random rating bars, fallback rating 4.5, key jant_temizlik differs from the price key, supported_vehicles handled only as an array, 'Devam Et' skips the owner check.",
+   "Backend only: the car-wash list has a default limit of 20, campaign find ignores sort and filter, saat-kapatmalari ignores ?service=.",
+   "Not verified: no test, build, server or live API was run for this review. The live public permission of the ratings endpoint, the mobile line CarWashHome:3131 and HomeTutorial's choice between two matching targets still need checking by the implementers."
+  ]
+ }
+}

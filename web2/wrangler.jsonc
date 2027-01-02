@@ -1,0 +1,40 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Our entry (worker.js in the repo root): answers the prerendered pages from .open-next/assets/cdn-cgi/_pages
+  // (scripts/gen-static-pages.cjs) and hands every other request to .open-next/worker.js.
+  "main": "worker.js",
+  "name": "tamirhanem-web",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": [
+    // Enable Node.js API
+    "nodejs_compat",
+    // Allow to fetch URLs in your app
+    "global_fetch_strictly_public",
+    // API routes pass redirect: 'error' to fetch() so Strapi redirects are never followed
+    "fetch_redirect_error"
+  ],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      // Self-reference binding used by OpenNext (must match "name")
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "tamirhanem-web"
+    }
+  ],
+  "images": {
+    // next/image optimization via Cloudflare Images
+    "binding": "IMAGES"
+  },
+  "workers_dev": true,
+  "routes": [
+    { "pattern": "tamirhanem.com", "custom_domain": true },
+    // www keeps its existing proxied DNS record; a zone route sends it to this Worker
+    { "pattern": "www.tamirhanem.com/*", "zone_name": "tamirhanem.com" }
+  ],
+  "observability": {
+    "enabled": true
+  }
+}

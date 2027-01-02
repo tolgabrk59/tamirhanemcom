@@ -25,7 +25,6 @@ export interface EncyclopediaSystem {
     slug: string;
     description: string;
     icon: string;
-    color: string;
     subsystems?: (EncyclopediaSubsystem | undefined)[];
     components: EncyclopediaComponent[];
 }
@@ -37,7 +36,6 @@ export const encyclopediaSystems: EncyclopediaSystem[] = [
         slug: 'motor-sistemi',
         description: 'Aracınızın kalbi olan motor sistemi, yakıtı güce dönüştürerek aracınızı hareket ettirir.',
         icon: 'engine',
-        color: 'red',
         subsystems: [
             {
                 id: 'zamanlama',
@@ -1240,7 +1238,6 @@ export const encyclopediaSystems: EncyclopediaSystem[] = [
         slug: 'fren-sistemi',
         description: 'Aracınızı güvenli bir şekilde yavaşlatıp durduran hayati güvenlik sistemi.',
         icon: 'brake',
-        color: 'orange',
         subsystems: [
             {
                 id: 'fren-bilesenleri',
@@ -1462,7 +1459,6 @@ export const encyclopediaSystems: EncyclopediaSystem[] = [
         slug: 'suspansiyon-sistemi',
         description: 'Sürüş konforunu sağlayan ve yol tutuşunu iyileştiren sistem.',
         icon: 'suspension',
-        color: 'blue',
         subsystems: [
             {
                 id: 'suspansiyon-bilesenleri',
@@ -1825,7 +1821,6 @@ export const encyclopediaSystems: EncyclopediaSystem[] = [
         slug: 'elektrik-sistemi',
         description: 'Aracın tüm elektrikli bileşenlerini besleyen ve kontrol eden sistem.',
         icon: 'electric',
-        color: 'yellow',
         subsystems: [
             {
                 id: 'elektrik-bilesenleri',
@@ -2034,7 +2029,6 @@ export const encyclopediaSystems: EncyclopediaSystem[] = [
         slug: 'yakit-sistemi',
         description: 'Yakıtı depodan motora ileten ve püskürten sistem.',
         icon: 'fuel',
-        color: 'green',
         subsystems: [
             {
                 id: 'yakit-bilesenleri',
@@ -2232,7 +2226,6 @@ export const encyclopediaSystems: EncyclopediaSystem[] = [
         slug: 'sogutma-sistemi',
         description: 'Motorun aşırı ısınmasını önleyen sistem.',
         icon: 'cooling',
-        color: 'cyan',
         subsystems: [
             {
                 id: 'sogutma-bilesenleri',
@@ -2474,7 +2467,6 @@ export const encyclopediaSystems: EncyclopediaSystem[] = [
         slug: 'egzoz-sistemi',
         description: 'Yanma gazlarını dışarı atan ve emisyonları azaltan sistem.',
         icon: 'exhaust',
-        color: 'gray',
         subsystems: [
             {
                 id: 'egzoz-bilesenleri',
@@ -2717,7 +2709,6 @@ export const encyclopediaSystems: EncyclopediaSystem[] = [
         slug: 'iletim-sistemi',
         description: 'Motor gücünü tekerleklere ileten sistem.',
         icon: 'transmission',
-        color: 'purple',
         subsystems: [
             {
                 id: 'iletim-bilesenleri',

@@ -1,138 +1,35 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { getJwtFromRequest } from '@/lib/auth'
+import { deleteFavorite, favoriteFailure, favoriteFetch, favoriteReply, positiveId, readFavorites } from '@/lib/favoriteApi'
 
-const STRAPI_API = (process.env.STRAPI_API_URL || 'https://api.tamirhanem.net/api').trim()
-const STRAPI_TOKEN = process.env.STRAPI_API_TOKEN
-
-// GET /api/favorites?serviceId=X&userId=Y — favoriye eklenmiş mi kontrol et
-export async function GET(request: NextRequest) {
+export async function GET(request: Request) {
+  const jwt = getJwtFromRequest(request)
+  if (!jwt) return favoriteFailure(401,'Giriş gerekli.')
+  const params = new URL(request.url).searchParams
+  const serviceId = positiveId(params.get('serviceId'))
+  if (!serviceId || params.getAll('serviceId').length !== 1) return favoriteFailure(400,'Geçersiz servis.')
   try {
-    const { searchParams } = new URL(request.url)
-    const serviceId = searchParams.get('serviceId')
-    const userId = searchParams.get('userId')
-
-    if (!serviceId || !userId) {
-      return NextResponse.json({ success: false, error: 'serviceId ve userId gerekli' }, { status: 400 })
-    }
-
-    const res = await fetch(
-      `${STRAPI_API}/favorites?filters%5Bservice%5D%5Bid%5D%5B%24eq%5D=${serviceId}&filters%5Buser%5D%5Bid%5D%5B%24eq%5D=${userId}&pagination%5BpageSize%5D=1`,
-      { headers: { Authorization: `Bearer ${STRAPI_TOKEN}` } }
-    )
-
-    const data = await res.json()
-    const existing = data?.data?.[0] || null
-
-    return NextResponse.json({
-      success: true,
-      isFavorited: !!existing,
-      favoriteId: existing?.id || null,
-    })
-  } catch {
-    return NextResponse.json({ success: false, error: 'Sunucu hatası' }, { status: 500 })
-  }
+    const rows = await readFavorites(jwt,request,serviceId)
+    if (!Array.isArray(rows)) return rows
+    const match = rows.find(f => f.serviceId === serviceId)
+    return favoriteReply({success:true,isFavorited:!!match,favoriteId:match?.id ?? null})
+  } catch { return favoriteFailure(502,'Favori durumu alınamadı.') }
 }
 
-// POST /api/favorites — favoriye ekle
-// Body: { serviceId, jwt }
-export async function POST(request: NextRequest) {
+export async function POST(request: Request) {
+  const input = await request.json().catch(() => null)
+  const jwt = getJwtFromRequest(request) || (typeof input?.jwt === 'string' ? input.jwt.trim() : '')
+  if (!jwt) return favoriteFailure(401,'Giriş gerekli.')
+  const service = positiveId(input?.serviceId)
+  if (!service) return favoriteFailure(400,'Geçersiz servis.')
   try {
-    const { serviceId, jwt } = await request.json()
-
-    if (!serviceId || !jwt) {
-      return NextResponse.json({ success: false, error: 'serviceId ve jwt gerekli' }, { status: 400 })
-    }
-
-    // JWT'den kullanıcıyı al
-    const meRes = await fetch(`${STRAPI_API}/users/me`, {
-      headers: { Authorization: `Bearer ${jwt}` },
-    })
-
-    if (!meRes.ok) {
-      return NextResponse.json({ success: false, error: 'Geçersiz oturum' }, { status: 401 })
-    }
-
-    const me = await meRes.json()
-    const userId = me.id
-
-    // Zaten favoride mi?
-    const checkRes = await fetch(
-      `${STRAPI_API}/favorites?filters%5Bservice%5D%5Bid%5D%5B%24eq%5D=${serviceId}&filters%5Buser%5D%5Bid%5D%5B%24eq%5D=${userId}&pagination%5BpageSize%5D=1`,
-      { headers: { Authorization: `Bearer ${STRAPI_TOKEN}` } }
-    )
-    const checkData = await checkRes.json()
-
-    if (checkData?.data?.length > 0) {
-      return NextResponse.json({
-        success: true,
-        alreadyExists: true,
-        favoriteId: checkData.data[0].id,
-        message: 'Zaten favorilerde',
-      })
-    }
-
-    // Favoriye ekle
-    const addRes = await fetch(`${STRAPI_API}/favorites`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${STRAPI_TOKEN}`,
-      },
-      body: JSON.stringify({
-        data: {
-          service: serviceId,
-          user: userId,
-          temp: null,
-        },
-      }),
-    })
-
-    if (!addRes.ok) {
-      const err = await addRes.json().catch(() => ({}))
-      console.error('[favorites POST] Strapi error:', err)
-      return NextResponse.json({ success: false, error: 'Favoriye eklenemedi' }, { status: 500 })
-    }
-
-    const result = await addRes.json()
-    return NextResponse.json({
-      success: true,
-      favoriteId: result?.data?.id,
-      message: 'Favorilere eklendi',
-    })
-  } catch {
-    return NextResponse.json({ success: false, error: 'Sunucu hatası' }, { status: 500 })
-  }
+    const response = await favoriteFetch(jwt,'/favorites',request,{method:'POST',body:JSON.stringify({data:{service}})})
+    if (!response.ok) return favoriteFailure(response.status)
+    const result = await response.json()
+    const favoriteId = positiveId(result?.data?.id)
+    if (!favoriteId || result.error || result.success === false) return favoriteFailure(502)
+    const alreadyExists = result.meta?.reused === true
+    return favoriteReply({success:true, favoriteId, alreadyExists, message:alreadyExists ? 'Zaten favorilerde' : 'Favorilere eklendi'})
+  } catch { return favoriteFailure(502) }
 }
 
-// DELETE /api/favorites?id=X — favoriden çıkar
-export async function DELETE(request: NextRequest) {
-  try {
-    const { searchParams } = new URL(request.url)
-    const id = searchParams.get('id')
-    const jwt = request.headers.get('authorization')?.replace('Bearer ', '')
-
-    if (!id || !jwt) {
-      return NextResponse.json({ success: false, error: 'id ve jwt gerekli' }, { status: 400 })
-    }
-
-    // JWT doğrula
-    const meRes = await fetch(`${STRAPI_API}/users/me`, {
-      headers: { Authorization: `Bearer ${jwt}` },
-    })
-    if (!meRes.ok) {
-      return NextResponse.json({ success: false, error: 'Geçersiz oturum' }, { status: 401 })
-    }
-
-    const delRes = await fetch(`${STRAPI_API}/favorites/${id}`, {
-      method: 'DELETE',
-      headers: { Authorization: `Bearer ${STRAPI_TOKEN}` },
-    })
-
-    if (!delRes.ok) {
-      return NextResponse.json({ success: false, error: 'Favoriden çıkarılamadı' }, { status: 500 })
-    }
-
-    return NextResponse.json({ success: true, message: 'Favorilerden çıkarıldı' })
-  } catch {
-    return NextResponse.json({ success: false, error: 'Sunucu hatası' }, { status: 500 })
-  }
-}
+export { deleteFavorite as DELETE }

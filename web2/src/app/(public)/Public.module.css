@@ -1,0 +1,105 @@
+/* Giriş öncesi sayfaların ortak yüzeyi: ana sayfanın genişliği, düz kartlar ve aynı alt bilgi. */
+
+.site :global(.section-container):not([class*="max-w-"]) {
+  max-width: 1680px;
+  padding-inline: clamp(1rem, 4vw, 4.25rem);
+}
+
+/* Alt bilgi: ana sayfadakiyle aynı (eski Home.module.css kuralları). */
+.site :global(main) + footer {
+  background: rgb(var(--th-bg-alt));
+  border-top: 1px solid rgb(var(--th-border) / .1);
+}
+
+.site :global(main) + footer :global(.section-container) {
+  max-width: 1680px;
+  padding-inline: clamp(1rem, 4vw, 4.25rem);
+}
+
+.site :global(main) + footer :is(p, li, li a, li div) {
+  color: rgb(var(--th-fg-sub));
+}
+
+.site :global(main) + footer a:hover {
+  color: rgb(var(--th-fg));
+  text-decoration: underline;
+  text-decoration-color: #FBC300;
+  text-underline-offset: 4px;
+}
+
+.site :global(main) + footer :global(.text-gold) {
+  color: rgb(var(--th-fg));
+  display: inline-flex;
+  align-items: center;
+  gap: .625rem;
+}
+
+.site :global(main) + footer :global(.text-gold)::before {
+  content: '';
+  width: 2rem;
+  height: 2rem;
+  background: url('/brand-logo.png') center / contain no-repeat;
+}
+
+.site :global(main) + footer :global(.section-divider) {
+  display: none;
+}
+
+:global(.light) .site :global(main) + footer img[src*="logolar-v2"] {
+  filter: none;
+  opacity: 1;
+}
+
+@media (min-width: 640px) and (max-width: 1023px) {
+  .site :global(main) + footer :global(.section-container) > :global(.grid) {
+    grid-template-columns: 1fr 1fr 1.3fr;
+    gap: 2rem 1rem;
+  }
+
+  .site :global(main) + footer :global(.grid) > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 639px) {
+  .site :global(main) + footer :global(.section-container) > :global(.grid) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2rem 1rem;
+  }
+
+  .site :global(main) + footer :global(.grid) > :is(:first-child, :last-child) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Açık tema: kartlar düz beyaz, ince kenar; degrade kenar, parıltı ve hover kaldırma yok. */
+:global(.light) .site :global(main) :global(.glass-card) {
+  background: #fff;
+  border: 1px solid rgb(var(--th-border) / .1);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+:global(.light) .site :global(main) :global(.glass-card)::before {
+  content: none;
+}
+
+:global(.light) .site :global(main) :global(.glass-card):hover {
+  border-color: rgb(var(--th-border) / .18);
+  box-shadow: none;
+  transform: none;
+}
+
+:global(.light) .site :global(main) :global(.badge-gold) {
+  background: rgb(var(--th-bg-alt));
+  border-color: rgb(var(--th-border) / .12);
+  color: rgb(var(--th-fg-sub));
+}
+
+/* Açık tema: sarı düğme düz (ana sayfadaki gibi); hale ve hover kaldırma yok. */
+:global(.light) .site :global(main) :global(.btn-gold),
+:global(.light) .site :global(main) :global(.btn-gold):hover {
+  box-shadow: none;
+  transform: none;
+}

@@ -58,13 +58,13 @@ export async function POST(request: NextRequest) {
           parse_mode: 'Markdown',
         }),
       }).catch((sendError: unknown) => {
-        console.error(`[notifications/whatsapp] Telegram mesaj gonderilemedi chatId=${chatId}:`, sendError instanceof Error ? sendError.message : sendError)
+        console.error(`[notifications/whatsapp] Telegram mesaj gonderilemedi chatId=${chatId}:`, sendError instanceof Error ? sendError.name : 'Hata')
       })
     }
 
     return success({ sent: true })
   } catch (error: unknown) {
-    console.error('[notifications/whatsapp] Notification error:', error instanceof Error ? error.message : error)
+    console.error('[notifications/whatsapp] Notification error:', error instanceof Error ? error.name : 'Hata')
     return serverError('Bildirim gonderilemedi')
   }
 }

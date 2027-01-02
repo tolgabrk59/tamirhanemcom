@@ -1,9 +1,7 @@
 import { NextResponse } from 'next/server'
+import { zaiPrompt, ZaiError } from '@/lib/zai'
 
 export const dynamic = 'force-dynamic'
-
-const ZAI_URL = 'https://api.z.ai/api/anthropic/v1/messages'
-const ZAI_KEY = process.env.ZAI_API_KEY || '042213d5518349509f67b0dcabb054d2.CrALf2SAl4jKXBgw'
 
 const SYSTEM_PROMPT = `Sen TamirHanem'in yapay zeka araç bakım asistanısın. Görevin kullanıcıların araç sorunlarını analiz edip doğru servise yönlendirmek.
 
@@ -35,30 +33,8 @@ Sorun tipi: "{issue_type}"
 
 Araç bilgisi verilmediyse genel araçlar için yanıt ver. JSON formatında yanıt ver.`
 
-async function callZai(prompt: string): Promise<string> {
-  const res = await fetch(ZAI_URL, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-api-key': ZAI_KEY,
-      'anthropic-version': '2023-06-01',
-    },
-    body: JSON.stringify({
-      model: 'glm-4.5-air',
-      max_tokens: 1024,
-      system: SYSTEM_PROMPT,
-      messages: [{ role: 'user', content: prompt }],
-    }),
-    signal: AbortSignal.timeout(15000),
-  })
-  if (!res.ok) {
-    const err = await res.text()
-    throw new Error(`ZAI API hatası: ${res.status} - ${err}`)
-  }
-  const data = await res.json()
-  const text = data.content?.[0]?.text?.trim()
-  if (!text) throw new Error('ZAI boş yanıt döndü')
-  return text
+function callZai(prompt: string): Promise<string> {
+  return zaiPrompt(prompt, { system: SYSTEM_PROMPT, maxTokens: 1024, timeoutMs: 20000 })
 }
 
 export async function POST(request: Request) {
@@ -109,10 +85,11 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ success: true, data: parsed })
   } catch (error) {
-    console.error('[AI] Recommend error:', error)
+    console.error('[AI] Recommend error:', error instanceof Error ? error.name : 'Hata')
+    const upstream = error instanceof ZaiError
     return NextResponse.json(
       { success: false, error: 'AI yanıt veremedi, lütfen tekrar deneyin.' },
-      { status: 500 }
+      { status: upstream ? 503 : 500 }
     )
   }
 }

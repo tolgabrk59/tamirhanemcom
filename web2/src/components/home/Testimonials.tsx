@@ -1,7 +1,7 @@
 'use client'
 
-import { Star, Quote } from 'lucide-react'
-import AnimatedSection from '@/components/shared/AnimatedSection'
+import { useState } from 'react'
+import { Star, ArrowRight } from '@/components/icons'
 import { cn } from '@/lib/utils'
 
 interface TestimonialItem {
@@ -54,7 +54,7 @@ const testimonials: TestimonialItem[] = [
 
 function StarRating({ rating }: { rating: number }) {
   return (
-    <div className="flex items-center gap-0.5">
+    <div role="img" aria-label={`5 üzerinden ${rating} yıldız`} className="flex items-center gap-0.5">
       {Array.from({ length: 5 }).map((_, i) => (
         <Star
           key={i}
@@ -62,7 +62,7 @@ function StarRating({ rating }: { rating: number }) {
             'w-4 h-4',
             i < rating
               ? 'fill-brand-500 text-brand-500'
-              : 'fill-surface-700 text-surface-700'
+              : 'fill-transparent text-th-fg-muted/40'
           )}
         />
       ))}
@@ -71,69 +71,35 @@ function StarRating({ rating }: { rating: number }) {
 }
 
 export default function Testimonials() {
+  const [current, setCurrent] = useState(0)
+  const item = testimonials[current]
+
   return (
-    <section className="relative py-10 md:py-20">
-      <div className="section-container">
-        {/* Section Header */}
-        <AnimatedSection className="text-center mb-16">
-          <div className="flex items-center justify-center gap-3 mb-4">
-            <div className="w-8 h-px bg-brand-500/50" />
-            <span className="text-brand-500 text-sm font-semibold tracking-widest uppercase">
-              Yorumlar
-            </span>
-            <div className="w-8 h-px bg-brand-500/50" />
-          </div>
-          <h2 className="font-display text-3xl md:text-5xl font-extrabold mb-4">
-            Kullanıcılarımız Ne <span className="text-gold">Diyor?</span>
-          </h2>
-          <p className="text-th-fg text-lg max-w-xl mx-auto">
-            Binlerce mutlu kullanıcının deneyimlerinden bazıları
-          </p>
-        </AnimatedSection>
-
-        {/* Testimonials Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {testimonials.map((testimonial, idx) => (
-            <AnimatedSection key={testimonial.name} delay={idx * 0.1}>
-              <div className="glass-card p-8 h-full flex flex-col hover:shadow-glow-sm transition-all duration-300">
-                {/* Quote icon + Stars */}
-                <div className="flex items-center justify-between mb-5">
-                  <Quote className="w-8 h-8 text-brand-500/20" />
-                  <StarRating rating={testimonial.rating} />
-                </div>
-
-                {/* Quote */}
-                <blockquote className="flex-1 mb-6">
-                  <p className="text-surface-200 text-base leading-relaxed">
-                    &ldquo;{testimonial.quote}&rdquo;
-                  </p>
-                </blockquote>
-
-                {/* Author */}
-                <div className="flex items-center gap-3 pt-5 border-t border-th-border/[0.06]">
-                  {/* Avatar placeholder */}
-                  <div className="w-10 h-10 rounded-full bg-brand-500/10 border border-brand-500/20 flex items-center justify-center shrink-0">
-                    <span className="text-brand-500 text-xs font-semibold font-display">
-                      {testimonial.initials}
-                    </span>
-                  </div>
-                  <div>
-                    <div className="font-display font-semibold text-sm text-th-fg">
-                      {testimonial.name}
-                    </div>
-                    <div className="text-th-fg-muted text-xs">
-                      {testimonial.role} &middot; {testimonial.city}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </AnimatedSection>
-          ))}
+    <section aria-label="Araç sahiplerinin yorumları" className="mx-auto grid max-w-[1680px] gap-5 px-4 py-10 sm:px-8 md:grid-cols-[1fr_2fr] md:gap-12 lg:px-[4vw] lg:py-16">
+      <div>
+        <h2 className="max-w-[16ch] font-display text-2xl font-extrabold tracking-tight lg:text-3xl">Araç sahiplerinin yorumları</h2>
+        <div className="mt-4 flex items-center gap-4">
+          <button type="button" aria-label="Önceki yorum" className="grid size-11 place-items-center rounded-full border border-th-border/20 hover:border-brand-500"
+            onClick={() => setCurrent(i => (i + testimonials.length - 1) % testimonials.length)}>
+            <ArrowRight className="size-5 rotate-180" aria-hidden />
+          </button>
+          <span className="text-sm tabular-nums">{current + 1} / {testimonials.length}</span>
+          <button type="button" aria-label="Sonraki yorum" className="grid size-11 place-items-center rounded-full border border-th-border/20 hover:border-brand-500"
+            onClick={() => setCurrent(i => (i + 1) % testimonials.length)}>
+            <ArrowRight className="size-5" aria-hidden />
+          </button>
         </div>
       </div>
-
-      {/* Section divider */}
-      <div className="section-divider mt-6 md:mt-16" />
+      <figure aria-live="polite" aria-atomic="true" className="max-w-3xl">
+        <StarRating rating={item.rating} />
+        <blockquote className="my-4 text-pretty text-xl italic leading-relaxed sm:text-2xl sm:leading-relaxed" style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}>
+          “{item.quote}”
+        </blockquote>
+        <figcaption className="flex items-center gap-3 text-sm">
+          <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-500/20 font-bold">{item.initials}</span>
+          <span><strong>{item.name}</strong> · {item.role} · {item.city}</span>
+        </figcaption>
+      </figure>
     </section>
   )
 }

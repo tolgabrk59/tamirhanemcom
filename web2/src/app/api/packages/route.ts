@@ -19,7 +19,7 @@ export async function GET(request: Request) {
     const packages = await getPackagesByBrandModel(brand, model)
     return NextResponse.json({ success: true, data: packages })
   } catch (error) {
-    console.error('Packages API Error:', error)
+    console.error('Packages API Error:', error instanceof Error ? error.name : 'Hata')
     return NextResponse.json(
       { success: false, error: 'Paketler yüklenemedi' },
       { status: 500 }

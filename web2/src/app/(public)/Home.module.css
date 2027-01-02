@@ -1,0 +1,11 @@
+.sections {
+  color: rgb(var(--th-fg));
+  background: rgb(var(--th-bg));
+}
+
+.sections > section:nth-child(2),
+.sections > section:nth-child(4),
+.sections > section:nth-child(6),
+.sections > section:nth-child(8) {
+  background: rgb(var(--th-bg-alt));
+}

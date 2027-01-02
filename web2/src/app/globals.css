@@ -31,53 +31,66 @@
     --th-overlay: 255 255 255;
     --th-border: 255 255 255;
 
+    /* Marka paleti (RGB) — tema bazında değişebilir */
+    --brand-50: 255 254 245;
+    --brand-100: 255 252 224;
+    --brand-200: 255 248 184;
+    --brand-300: 255 242 133;
+    --brand-400: 255 233 77;
+    --brand-500: 251 195 0;
+    --brand-600: 230 181 25;
+    --brand-700: 201 154 14;
+    --brand-800: 164 122 11;
+    --brand-900: 122 98 0;
+    --brand-950: 74 59 0;
+
     /* Component-level tokens */
-    --brand: #FBC91D;
+    --brand: #FBC300;
     --brand-light: #fff8b8;
     --brand-dark: #c99a0e;
     --surface: #0a0a12;
     --surface-elevated: #14172a;
     --glass-bg: rgba(14, 16, 32, 0.7);
-    --glass-border: rgba(255, 255, 255, 0.08);
-    --glass-hover-border: rgba(251, 201, 29, 0.15);
-    --glass-hover-shadow: 0 0 30px rgba(251, 201, 29, 0.08);
-    --glass-gradient-from: rgba(251, 201, 29, 0.1);
-    --glass-gradient-to: rgba(251, 201, 29, 0.05);
+    --glass-border: rgba(255, 255, 255, 0.07);
+    --glass-hover-border: rgba(251, 195, 0, 0.15);
+    --glass-hover-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.5);
+    --glass-gradient-from: rgba(251, 195, 0, 0.1);
+    --glass-gradient-to: rgba(251, 195, 0, 0.05);
     --input-bg: rgba(255, 255, 255, 0.04);
     --input-border: rgba(255, 255, 255, 0.06);
-    --input-focus-border: rgba(251, 201, 29, 0.4);
-    --input-focus-ring: rgba(251, 201, 29, 0.08);
+    --input-focus-border: rgba(251, 195, 0, 0.4);
+    --input-focus-ring: rgba(251, 195, 0, 0.08);
     --input-placeholder: #64748b;
-    --badge-bg: rgba(251, 201, 29, 0.1);
-    --badge-border: rgba(251, 201, 29, 0.2);
-    --ghost-border: rgba(251, 201, 29, 0.3);
-    --ghost-hover-bg: rgba(251, 201, 29, 0.08);
-    --ghost-hover-border: rgba(251, 201, 29, 0.5);
-    --selection-bg: rgba(251, 201, 29, 0.25);
+    --badge-bg: rgba(251, 195, 0, 0.1);
+    --badge-border: rgba(251, 195, 0, 0.2);
+    --ghost-border: rgba(251, 195, 0, 0.3);
+    --ghost-hover-bg: rgba(251, 195, 0, 0.08);
+    --ghost-hover-border: rgba(251, 195, 0, 0.5);
+    --selection-bg: rgba(251, 195, 0, 0.25);
     --selection-color: #fff;
     --scrollbar-track: #0a0a12;
-    --scrollbar-thumb: rgba(251, 201, 29, 0.3);
-    --scrollbar-thumb-hover: rgba(251, 201, 29, 0.5);
-    --noise-opacity: 0.015;
-    --glow-color: rgba(251, 201, 29, 0.4);
-    --divider-color: rgba(251, 201, 29, 0.15);
-    --divider-center: rgba(251, 201, 29, 0.25);
+    --scrollbar-thumb: rgba(251, 195, 0, 0.3);
+    --scrollbar-thumb-hover: rgba(251, 195, 0, 0.5);
+    --noise-opacity: 0;
+    --glow-color: rgba(251, 195, 0, 0.4);
+    --divider-color: rgba(251, 195, 0, 0.15);
+    --divider-center: rgba(251, 195, 0, 0.25);
     --shimmer-color: rgba(255, 255, 255, 0.08);
   }
 
   .light {
-    /* Ana proje renk paleti: secondary-50 arkaplan, beyaz kartlar, FBC91D altın baskın */
+    /* Ana proje renk paleti: secondary-50 arkaplan, beyaz kartlar, FBC300 altın baskın */
     --th-bg: 248 250 252;
     --th-bg-alt: 255 255 255;
-    --th-fg: 15 23 42;
-    --th-fg-sub: 71 85 105;
+    --th-fg: 90 90 90;
+    --th-fg-sub: 90 90 90;
     --th-fg-muted: 148 163 184;
     --th-fg-invert: 255 255 255;
     --th-overlay: 0 0 0;
     --th-border: 0 0 0;
 
-    /* Primary: ana projedeki #FBC91D sarı paleti */
-    --brand: #FBC91D;
+    /* Primary: ana projedeki #FBC300 sarı paleti */
+    --brand: #FBC300;
     --brand-light: #fffef5;
     --brand-dark: #e6b519;
     --surface: #f8fafc;
@@ -86,37 +99,89 @@
     /* Kartlar: beyaz bg, hafif shadow, altın border hover */
     --glass-bg: #ffffff;
     --glass-border: #e2e8f0;
-    --glass-hover-border: rgba(251, 201, 29, 0.4);
+    --glass-hover-border: rgba(251, 195, 0, 0.4);
     --glass-hover-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-    --glass-gradient-from: rgba(251, 201, 29, 0.08);
-    --glass-gradient-to: rgba(251, 201, 29, 0.03);
+    --glass-gradient-from: rgba(251, 195, 0, 0.08);
+    --glass-gradient-to: rgba(251, 195, 0, 0.03);
 
     /* Input: secondary-200 border, primary-500 focus */
     --input-bg: #ffffff;
     --input-border: #e2e8f0;
-    --input-focus-border: #FBC91D;
-    --input-focus-ring: rgba(251, 201, 29, 0.15);
+    --input-focus-border: #FBC300;
+    --input-focus-ring: rgba(251, 195, 0, 0.15);
     --input-placeholder: #94a3b8;
 
     /* Badge: primary-50 bg, primary-200 border */
     --badge-bg: #fffef5;
-    --badge-border: rgba(251, 201, 29, 0.3);
+    --badge-border: rgba(251, 195, 0, 0.3);
 
     /* Ghost btn: altın border */
-    --ghost-border: rgba(251, 201, 29, 0.4);
-    --ghost-hover-bg: rgba(251, 201, 29, 0.08);
-    --ghost-hover-border: #FBC91D;
+    --ghost-border: rgba(251, 195, 0, 0.4);
+    --ghost-hover-bg: rgba(251, 195, 0, 0.08);
+    --ghost-hover-border: #FBC300;
 
-    --selection-bg: rgba(251, 201, 29, 0.25);
-    --selection-color: #0f172a;
+    --selection-bg: rgba(251, 195, 0, 0.25);
+    --selection-color: #5A5A5A;
     --scrollbar-track: #f1f5f9;
     --scrollbar-thumb: #94a3b8;
     --scrollbar-thumb-hover: #64748b;
     --noise-opacity: 0;
-    --glow-color: rgba(251, 201, 29, 0.2);
-    --divider-color: rgba(251, 201, 29, 0.15);
-    --divider-center: rgba(251, 201, 29, 0.3);
-    --shimmer-color: rgba(251, 201, 29, 0.06);
+    --glow-color: rgba(251, 195, 0, 0.2);
+    --divider-color: rgba(251, 195, 0, 0.15);
+    --divider-center: rgba(251, 195, 0, 0.3);
+    --shimmer-color: rgba(251, 195, 0, 0.06);
+  }
+
+  /* Panel (route group (panel), marked with data-panel): the mobile palette in light mode only.
+     Only variables change here; the public :root/.light/.dark values above stay as they are. */
+  .light [data-panel] {
+    --brand-500: 251 195 0;
+    --brand-400: 255 211 46;
+    --th-fg: 90 90 90;
+    --th-fg-sub: 107 114 128;
+    --th-fg-muted: 156 163 175;
+    --th-bg: 250 251 252;
+    --brand: #FBC300;
+    --brand-light: #FFD32E;
+    --brand-dark: #FBC300;
+    --glass-hover-border: rgba(251, 195, 0, 0.4);
+    --glass-gradient-from: rgba(251, 195, 0, 0.08);
+    --glass-gradient-to: rgba(251, 195, 0, 0.03);
+    --input-focus-border: #FBC300;
+    --input-focus-ring: rgba(251, 195, 0, 0.15);
+    --badge-border: rgba(251, 195, 0, 0.3);
+    --ghost-border: rgba(251, 195, 0, 0.4);
+    --ghost-hover-bg: rgba(251, 195, 0, 0.08);
+    --ghost-hover-border: #FBC300;
+    --selection-bg: rgba(251, 195, 0, 0.25);
+    --glow-color: rgba(251, 195, 0, 0.2);
+    --divider-color: rgba(251, 195, 0, 0.15);
+    --divider-center: rgba(251, 195, 0, 0.3);
+    --shimmer-color: rgba(251, 195, 0, 0.06);
+    --glass-border: #E7E7E7;
+    --input-border: #E3E3E3;
+  }
+  .light [data-panel] .btn-gold {
+    background: #FBC300;
+    color: #5A5A5A;
+    box-shadow: 0 1px 2px rgba(53, 53, 53, 0.12);
+  }
+  .light [data-panel] .btn-gold:hover {
+    box-shadow: 0 2px 6px rgba(53, 53, 53, 0.16);
+  }
+  /* P19: the ghost button's text was var(--brand) = #FFC507, 1,59:1 on the panel's white cards (measured
+     on /randevu "Geri"); ink reads at 6,9:1. The yellow outline stays as it is. */
+  .light [data-panel] .btn-ghost {
+    color: rgb(var(--th-fg));
+  }
+  /* Panel typeface: Poppins (loaded in (panel)/layout.tsx) everywhere in scope, display headings and
+     font-body included; the public site keeps Inter/Jakarta. */
+  [data-panel] {
+    --font-jakarta: var(--font-poppins);
+    font-family: var(--font-poppins), Inter, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  }
+  [data-panel] .font-body {
+    font-family: var(--font-poppins), Inter, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   }
 
   * {
@@ -136,7 +201,7 @@
     background-color: var(--surface);
     color: rgb(var(--th-fg));
     font-family: var(--font-inter), system-ui, sans-serif;
-    overflow-x: hidden;
+    overflow-x: clip;
     transition: background-color 0.3s ease, color 0.3s ease;
   }
 
@@ -215,38 +280,34 @@
   .light .glass-card::before {
     background: linear-gradient(
       135deg,
-      rgba(251, 201, 29, 0.12) 0%,
+      rgba(251, 195, 0, 0.12) 0%,
       transparent 40%,
       transparent 60%,
-      rgba(251, 201, 29, 0.06) 100%
+      rgba(251, 195, 0, 0.06) 100%
     );
   }
 
   .light .glass-card:hover {
-    border-color: rgba(251, 201, 29, 0.35);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(251, 201, 29, 0.15);
+    border-color: rgba(251, 195, 0, 0.35);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(251, 195, 0, 0.15);
   }
 
-  /* Gold Text Gradient */
   .text-gold {
-    background: linear-gradient(135deg, var(--brand) 0%, var(--brand-light) 40%, var(--brand) 60%, var(--brand-dark) 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
+    color: var(--brand);
   }
 
   /* Gold Button */
   .btn-gold {
     @apply relative inline-flex items-center justify-center gap-2 font-display font-semibold
            px-8 py-4 rounded-xl transition-all duration-300;
-    background: linear-gradient(135deg, var(--brand) 0%, var(--brand-dark) 100%);
-    box-shadow: 0 4px 20px rgba(251, 201, 29, 0.25);
-    color: rgb(var(--th-fg-invert));
+    background: var(--brand);
+    box-shadow: 0 4px 20px rgba(251, 195, 0, 0.25);
+    color: #5A5A5A;
   }
 
   .btn-gold:hover {
     transform: translateY(-2px);
-    box-shadow: 0 8px 30px rgba(251, 201, 29, 0.35);
+    box-shadow: 0 8px 30px rgba(251, 195, 0, 0.35);
   }
 
   .btn-gold:active {
@@ -254,13 +315,41 @@
   }
 
   .light .btn-gold {
-    color: #ffffff;
-    background: linear-gradient(135deg, #e6b519 0%, #d4a800 100%);
-    box-shadow: 0 4px 16px rgba(251, 201, 29, 0.35);
+    color: #5A5A5A;
+    background: var(--brand);
+    box-shadow: 0 4px 16px rgba(251, 195, 0, 0.35);
   }
 
   .light .btn-gold:hover {
-    box-shadow: 0 8px 28px rgba(251, 201, 29, 0.45);
+    box-shadow: 0 8px 28px rgba(251, 195, 0, 0.45);
+  }
+
+  /* Sign-in window buttons: one 48px box, the icon on the left out of the flow so the text stays centred. */
+  .auth-button {
+    @apply relative flex h-12 w-full items-center justify-center rounded-xl px-11 text-[15px] font-bold leading-none
+           transition-[filter,opacity] duration-200;
+  }
+
+  .auth-button:hover:not(:disabled), .auth-google:hover .auth-button {
+    filter: brightness(0.95);
+  }
+
+  .auth-button:focus-visible, .auth-google:focus-within, .auth-google[data-focus] {
+    outline: 2px solid rgb(var(--th-fg));
+    outline-offset: 2px;
+  }
+
+  .auth-button:disabled {
+    @apply cursor-not-allowed opacity-50;
+  }
+
+  .auth-button-icon {
+    @apply absolute inset-y-0 left-4 my-auto h-5 w-5 shrink-0;
+  }
+
+  /* The slanted light band sits between the icon and the text; a background image, so nothing for a screen reader. */
+  .auth-stripe {
+    background-image: linear-gradient(110deg, transparent 15%, rgb(255 255 255 / 0.24) 15.3%, transparent 27%);
   }
 
   /* Ghost Button */
@@ -381,7 +470,7 @@
 
   .light .input-dark option {
     background: #ffffff;
-    color: #1a1a2e;
+    color: #5A5A5A;
   }
 
   /* Stat Card Number */
@@ -407,11 +496,11 @@
 
   /* Shadow Glow (theme-aware) */
   .shadow-glow {
-    box-shadow: 0 0 30px rgba(251, 201, 29, 0.2);
+    box-shadow: 0 0 30px rgba(251, 195, 0, 0.2);
   }
 
   .light .shadow-glow {
-    box-shadow: 0 0 20px rgba(251, 201, 29, 0.3);
+    box-shadow: 0 0 20px rgba(251, 195, 0, 0.3);
   }
 
   /* Light mode: input'lar beyaz bg, düzgün border */
@@ -420,27 +509,20 @@
   }
 
   .light .input-dark:focus {
-    box-shadow: 0 0 0 3px rgba(251, 201, 29, 0.15), 0 1px 2px rgba(0, 0, 0, 0.05);
+    box-shadow: 0 0 0 3px rgba(251, 195, 0, 0.15), 0 1px 2px rgba(0, 0, 0, 0.05);
   }
 
   /* Light mode: badge daha sıcak altın tonu */
   .light .badge-gold {
     background: #fffef5;
-    border-color: rgba(251, 201, 29, 0.25);
+    border-color: rgba(251, 195, 0, 0.25);
     color: #a47a0b;
   }
 
-  /* Light mode: text-gold daha koyu/kontrastlı */
-  .light .text-gold {
-    background: linear-gradient(135deg, #d4a800 0%, #FBC91D 40%, #e6b519 60%, #c99a0e 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
 
   /* Light mode: glow-dot daha sıcak */
   .light .glow-dot {
-    background: radial-gradient(circle, rgba(251, 201, 29, 0.15) 0%, transparent 70%);
+    background: radial-gradient(circle, rgba(251, 195, 0, 0.15) 0%, transparent 70%);
   }
 
   /* Hero Section Background - theme-aware */
@@ -450,21 +532,21 @@
 
   /* Hero glow overlay - dark default */
   .hero-glow-overlay {
-    background: radial-gradient(ellipse 80% 60% at 50% -10%, rgba(251,201,29,0.08) 0%, transparent 60%);
+    background: radial-gradient(ellipse 80% 60% at 50% -10%, rgba(251,195,0,0.08) 0%, transparent 60%);
   }
 
   .light .hero-glow-overlay {
-    background: radial-gradient(ellipse 80% 60% at 50% -10%, rgba(251,201,29,0.15) 0%, transparent 60%);
+    background: radial-gradient(ellipse 80% 60% at 50% -10%, rgba(251,195,0,0.15) 0%, transparent 60%);
   }
 
   /* Hero mesh overlay - dark default */
   .hero-mesh-overlay {
-    background: radial-gradient(at 20% 80%, rgba(251,201,29,0.06) 0%, transparent 50%),
+    background: radial-gradient(at 20% 80%, rgba(251,195,0,0.06) 0%, transparent 50%),
                 radial-gradient(at 80% 20%, rgba(59,130,246,0.04) 0%, transparent 50%);
   }
 
   .light .hero-mesh-overlay {
-    background: radial-gradient(at 20% 80%, rgba(251,201,29,0.1) 0%, transparent 50%),
+    background: radial-gradient(at 20% 80%, rgba(251,195,0,0.1) 0%, transparent 50%),
                 radial-gradient(at 80% 20%, rgba(59,130,246,0.06) 0%, transparent 50%);
   }
 
@@ -484,7 +566,7 @@
 
   .store-badge:hover {
     background: rgb(var(--th-overlay) / 0.1);
-    border-color: rgba(251, 201, 29, 0.3);
+    border-color: rgba(251, 195, 0, 0.3);
   }
 
   .light .store-badge {
@@ -495,12 +577,15 @@
   }
 
   .light .store-badge:hover {
-    border-color: rgba(251, 201, 29, 0.4);
+    border-color: rgba(251, 195, 0, 0.4);
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
   }
 }
 
 @layer utilities {
+  /* Two-tone icons (components/icons): the second layer in brand yellow; the main layer keeps the text color */
+  .icon-accent { --icon-accent: #FBC300; --icon-accent-opacity: 1; }
+
   .text-balance {
     text-wrap: balance;
   }
@@ -513,4 +598,130 @@
   .animate-delay-600 { animation-delay: 600ms; }
   .animate-delay-700 { animation-delay: 700ms; }
   .animate-delay-800 { animation-delay: 800ms; }
+}
+
+
+/* Yasal belgeler (Strapi markdown) */
+.legal-md h1, .legal-md h2, .legal-md h3 { font-family: var(--font-display, inherit); font-weight: 700; color: inherit; margin: 1.75rem 0 0.75rem; }
+.legal-md h1 { font-size: 1.5rem; }
+.legal-md h2 { font-size: 1.25rem; }
+.legal-md h3 { font-size: 1.1rem; }
+.legal-md p { margin: 0 0 0.85rem; }
+.legal-md strong { color: inherit; font-weight: 600; }
+.legal-md ul, .legal-md ol { margin: 0 0 1rem 1.25rem; }
+.legal-md ul { list-style: disc; }
+.legal-md ol { list-style: decimal; }
+.legal-md li { margin: 0.25rem 0; }
+.legal-md a { text-decoration: underline; }
+.legal-md hr { border: 0; border-top: 1px solid rgba(128,128,128,0.25); margin: 1.5rem 0; }
+.legal-md table { display: block; width: 100%; overflow-x: auto; border-collapse: collapse; margin: 1rem 0; font-size: 0.8125rem; }
+.legal-md th, .legal-md td { border: 1px solid rgba(128,128,128,0.25); padding: 0.5rem 0.75rem; text-align: left; vertical-align: top; }
+.legal-md th { background: rgba(128,128,128,0.1); font-weight: 600; }
+
+
+/* ═══════ Modern yüzey ve tipografi katmanı ═══════ */
+/* Başlıklar: Plus Jakarta Sans, sıkı iz, net hiyerarşi */
+h1, h2, h3, h4 {
+  font-family: var(--font-jakarta), var(--font-inter), system-ui, sans-serif;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+body { font-feature-settings: 'cv11', 'ss01'; }
+
+/* Kartlar: daha yumuşak köşe, hafif kaldırma, ince marka çizgisi */
+.glass-card { border-radius: 1.25rem; }
+.glass-card:hover { transform: translateY(-2px); }
+/* Panel (P19): the big cards do not lift on hover. A pointer resting 1 px above a card's bottom edge made the card
+   rise from under it, fall back and rise again (2 px flicker, measured on /randevu at 1366; the discounts probe's
+   "Devam Et" click timed out on it). Mobile has no hover; the public site keeps the lift. */
+[data-panel] .glass-card:hover { transform: none; }
+
+/* Birincil düğme: düz sarı, pill, yumuşak gölge */
+.btn-gold {
+  border-radius: 9999px;
+  background: var(--brand);
+  box-shadow: 0 8px 24px -10px rgba(251, 195, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  font-weight: 600;
+}
+.btn-gold:hover { transform: translateY(-1px); box-shadow: 0 12px 28px -10px rgba(251, 195, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.35); }
+.btn-ghost { border-radius: 9999px; }
+
+/* Hero: süs şekilleri ve ağır parıltılar sadeleşti */
+main > section:first-child [class*="border-brand-500/10"] { display: none; }
+.glow-dot { opacity: 0.55; }
+
+/* Rozet ve girişler: pill / yumuşak */
+.badge-gold { border-radius: 9999px; }
+
+/* Hero başlığı: dönen kelimenin alt kısmı kesilmesin */
+main > section:first-child h1 { line-height: 1.18 !important; padding-bottom: 0.12em; }
+
+/* Yasal belgeler: içindekiler bağlantısına tıklayınca başlık sabit üst menünün altında kalmasın */
+.legal-md h2, .legal-md h3 { scroll-margin-top: 6rem; }
+
+/* Tek sütunlu (sütun şablonu verilmemiş) ızgaralar: içerik genişliği sütunu ekran dışına taşırmasın.
+   (İçinde yatay kaydırmalı satır bulunan ızgara öğeleri aksi halde otomatik sütunu genişletir.) */
+:where(.grid:not([class*=" grid-cols-"]):not([class^="grid-cols-"]):not([class*="grid-flow"]):not([class*="grid-rows"])) { grid-template-columns: minmax(0, 1fr); }
+
+/* Owner and account panels: give the function-first pages the site's type and control language */
+@layer components {
+  [data-owner-panel] h2,
+  [data-account-panel] h2 {
+    @apply font-display text-lg font-bold text-th-fg;
+  }
+  [data-owner-panel] h3,
+  [data-account-panel] h3 {
+    @apply font-display text-base font-bold text-th-fg;
+  }
+  [data-owner-panel] label,
+  [data-account-panel] label {
+    @apply text-sm font-medium text-th-fg-sub;
+  }
+  [data-owner-panel] label > select,
+  [data-owner-panel] label > input,
+  [data-owner-panel] label > textarea,
+  [data-account-panel] label > select,
+  [data-account-panel] label > input,
+  [data-account-panel] label > textarea {
+    @apply mt-1;
+  }
+  [data-owner-panel] p,
+  [data-account-panel] p {
+    @apply text-sm text-th-fg;
+  }
+  [data-owner-panel] a:not([class]),
+  [data-account-panel] a:not([class]) {
+    @apply font-semibold text-th-fg underline decoration-[#FBC300] underline-offset-4 hover:text-mobile-text dark:hover:text-gold;
+  }
+  [data-owner-panel] button.underline,
+  [data-owner-panel] button:not([class]),
+  [data-account-panel] button.underline,
+  [data-account-panel] button:not([class]) {
+    @apply font-semibold text-mobile-text dark:text-gold no-underline;
+  }
+}
+
+/* Tailwind utilities outrank @layer components; body copy in the panels uses muted text instead of opacity */
+[data-owner-panel] .opacity-70,
+[data-account-panel] .opacity-70 {
+  opacity: 1;
+  color: rgb(var(--th-fg-sub));
+}
+[data-account-panel] .opacity-60 {
+  opacity: 1;
+  color: rgb(var(--th-fg-muted));
+}
+
+/* UI-NOTLARI B.15: a select that gave up the native arrow (appearance-none) and draws no chevron of its own
+   looked like a text box on /randevu. It gets the arrow, like the mobile pickers; a select with an icon beside it
+   (servis-ara: ChevronDownIcon after the select) is left alone. Unlayered on purpose: it outranks the utilities. */
+[data-panel] select.appearance-none:not(:has(~ svg)) {
+  padding-right: 2.25rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236B7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 1rem;
+}
+body:has(dialog[data-notification-panel][open], dialog[data-favorites-panel][open], #wash-results, [data-home-guide][open]) [data-loyalty-bubble] {
+  visibility: hidden;
 }

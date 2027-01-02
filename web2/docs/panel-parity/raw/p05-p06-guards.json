@@ -1,0 +1,214 @@
+{
+  "items": [
+    {
+      "name": "Shared 0 — how the account state behaves today (base for every page)",
+      "evidence": "src/lib/mobil.ts:58-134 (useAccount), :15-25 (confirmExpired), :41; src/components/SessionGates.tsx:36-64, 80-84; live P05 tree: src/lib/mobil.ts:137-140 (useRole)",
+      "detail": "useAccount gives {account,error,checking,retryAccount}. Initial state is checking=true, account=null, so SSR and first client render agree. No token: checking=false, account=null, error=''. Failure: account=null, checking=false, error='Oturum doğrulanamadı. Yeniden giriş yapın.' for ANY failure (network, 10 s timeout, 5xx, 401), and th_user stays. th-auth/storage with a changed token resets to checking; th-auth with the same token does not. A 401 on `account` itself never triggers confirmExpired (line 41 excludes paths containing 'account'). An expired token on a guarded page is therefore cleared only through another 401; SessionGates' legal-consent/status call supplies it, then confirmExpired removes th_user, fires th-auth and th-session-expired, and opens login.\n\nCONSEQUENCE: test order must be checking -> error -> !account -> children. `!account` alone means guest OR loading OR failed. useRole() must NOT be used in guards: it returns 'guest' on failure and has no error field.",
+      "mobile": "contexts/AuthContext.tsx:1053-1087: 401/403 clears the session; a network error keeps it, state becomes offline/guest and is retried at 3/5/10/20/30 s (:1160-1190). Web uses a manual retry card instead (plan 4.4).",
+      "roles": "all"
+    },
+    {
+      "name": "New file — src/components/panel/RequireAccount.tsx",
+      "evidence": "Plan 4.4 and 4.5; existing texts: src/lib/profileMenu.ts:22-27 (LOGIN_REQUIRED), :28-33 (LOGOUT_CONFIRM); src/app/(panel)/profilim/page.tsx:118-133, 147-152 (error + logout pattern)",
+      "detail": "Client component on useAccount(), no localStorage read in render.\n1. checking: skeleton with role=status.\n2. error: role=alert 'Hesap bilgileri alınamadı.', button named exactly 'Tekrar dene' (retryAccount; the inbox probe looks for that name), and 'Çıkış Yap' (AppAlert confirm; remove th_user, dispatch th-auth and th-logout, no navigation).\n3. !account: exported <LoginRequired/> card: h1/h2 'Giriş Gerekli', message, 'Giriş Yap' -> login(), 'Kayıt Ol' -> open-login-modal {tab:'register'}. Do not auto-open the modal; SessionGates already does on expiry.\n4. children, wrapped in a Fragment keyed by account.id.\nThe card text in LOGIN_REQUIRED ends with a question written for a dialog; a one-line card message ('Bu sayfayı görmek için giriş yapın.') reads better. That wording is my suggestion, not mobile text.\nBecause children unmount on logout/account change, stale data of the previous user disappears on every guarded page.",
+      "mobile": "Closest mobile render: EditProfile.tsx:737-745 ('Giriş Gerekli' status screen with button) and ProfileTab.tsx:331-341 (alert, Vazgeç / Giriş Yap).",
+      "roles": "guest blocked; customer and owner pass"
+    },
+    {
+      "name": "New file — src/components/panel/RequireBusiness.tsx",
+      "evidence": "Plan 4.4; src/components/shared/AppAlert.tsx:8-60; mobile (user)/_layout.tsx:28-58",
+      "detail": "Used only inside RequireAccount, so checking and error never reach it. If account.service is null: render a role=status line 'Erişim yok', and in one effect router.replace('/profilim'). Never redirect while checking or on error, otherwise an owner is thrown out on a slow or failed /account.\nTRAP: an AppAlert mounted here disappears with the redirect. Carry the notice across: router.replace('/profilim?erisim=yok'), and profilim/page.tsx shows AppAlert {title:'Erişim yok', message:'Bu sayfa yalnız işletme hesapları içindir.'} once, then removes the query with history.replaceState. This makes the acceptance test pathname === '/profilim', not full URL equality.",
+      "mobile": "(user)/_layout.tsx:44-55: spinner until isInitialized, then appAlert 'Erişim yok' / 'Bu sayfa yalnız işletme hesapları içindir.' and Redirect to ProfileTab. In mobile a guest is redirected too (isServiceOwner=false); web shows the login card to guests by plan.",
+      "roles": "owner only"
+    },
+    {
+      "name": "Route move — src/app/(panel)/profilim/(hesap)/layout.tsx",
+      "evidence": "Plan 4.3 and P06. Cross-imports: randevular/AppointmentList.tsx:9-10; oto-yikama/page.tsx:19; odeme/gecmis/page.tsx:1; scripts/noshow-visibility.test.cjs:111",
+      "detail": "layout.tsx = <RequireAccount>{children}</RequireAccount>.\nMOVE into (hesap): araclar, duzenle, cuzdanim, favoriler, degerlendirmeler, bildirimler, odeme (with gecmis), teklifler, gizlilik, engellenenler, plus tercihler and sorular, which plan 4.5 does not name among its 10 but which are account screens.\nSTAY outside: profilim/page.tsx, destek, randevular.\nMove page.tsx only and leave shared modules where they are: favoriler/FavoritePanel.tsx, teklifler/OfferInfo.tsx, teklifler/useOfferHistory.ts. Then AppointmentList, oto-yikama and the noshow test keep their imports, and only the moved pages change to '../../favoriler/FavoritePanel', '../../teklifler/OfferInfo', '../../teklifler/useOfferHistory'. WalletView can move with cuzdanim because odeme/gecmis moves too.\nUse plain mv, not git mv (plan P03 note). URLs do not change; diff the build route list before and after.",
+      "mobile": "No mobile counterpart; mobile gates at the ProfileTab menu, not per route group.",
+      "roles": "-"
+    },
+    {
+      "name": "/profilim (page.tsx) — stays open to guests",
+      "evidence": "src/app/(panel)/profilim/page.tsx:97-116, 118-123, 145-152, 154, 234-243, 311-312; src/lib/profileMenu.ts:19-20",
+      "detail": "TODAY. Guest: page with banner; closed menu items open the 'Giriş Gerekli' alert; no redirect. Customer: customer menu. Owner: owner menu. Loading: blank until ready, then 'Profil yükleniyor…'. Failure: 'Hesap bilgileri alınamadı.' with retry and logout.\nREDIRECT TO '/': handleLogout, line 121, followed by openLogin.\nCHANGE. (a) Show the ?erisim=yok notice (see RequireBusiness). (b) Remove router.push('/') at 121: stay on the guest view and open login, which is the nearest equivalent of mobile's SignIn. The plan does not list this redirect, so confirm (b) with the plan owner. Otherwise no change.",
+      "mobile": "(tabs)/ProfileTab.tsx:329-341 (MISAFIRE_ACIK = HelpCenter, Support, LegalPolicies), :668 GuestBanner; logout resets the stack to SignIn, :343-390.",
+      "roles": "guest, customer, owner"
+    },
+    {
+      "name": "/profilim/araclar",
+      "evidence": "src/app/(panel)/profilim/araclar/page.tsx:103-132 (redirect 112), :183-212, :234",
+      "detail": "TODAY. Guest: router.replace('/') and null. Customer and owner: Garage opens from th_user alone, without waiting for /account. Loading: nothing of the account state is shown; the list has its own loading. /account failure: not noticed; the page still works.\nCHANGE. Move to (hesap). Delete the redirect at 112 and the router dependency (Garage has its own useRouter). Keep the session/revision logic. If th_user has a jwt but no id the page would become blank after the change: return <LoginRequired/> instead of null. ?ekle=1 (line 234) is read when Garage mounts, so it still works after an in-place login; cover it in a probe.",
+      "mobile": "(user)/MyVehicles.tsx: no screen guard, only `if (!token)` returns (:403, :725, :756, :791); guest is stopped at ProfileTab.tsx:700.",
+      "roles": "guest -> card; customer and owner pass"
+    },
+    {
+      "name": "/profilim/duzenle",
+      "evidence": "src/app/(panel)/profilim/duzenle/page.tsx:71-97 (redirect 82), :148-183",
+      "detail": "TODAY. Guest or logout: router.push('/') and null. Customer/owner: editor from th_user. Loading: editor mounts at once with loadingProfile. Failure: /account is not used; a failed /api/auth/profile is silent and leaves the form empty (175-177).\nCHANGE. Move to (hesap). In sync(), keep controller.abort() and setSession(null), delete router.push('/') and the router dependency; return <LoginRequired/> when session is null. Do not touch the generation/abort logic. The silent profile failure belongs to P15.",
+      "mobile": "(user)/EditProfile.tsx:287-289 replaces to SignUp when not authenticated; :725-735 'Profil Yükleniyor...'; :737-745 'Giriş Gerekli' screen. This is the only customer screen with a real mobile guard. Web keeps the user on the page instead of navigating.",
+      "roles": "guest -> card; customer and owner pass"
+    },
+    {
+      "name": "/profilim/cuzdanim and /profilim/odeme/gecmis",
+      "evidence": "src/app/(panel)/profilim/cuzdanim/WalletView.tsx:47-74, 75-107 (redirect 77), :145; cuzdanim/page.tsx:1-2; odeme/gecmis/page.tsx:1-2",
+      "detail": "TODAY. Guest: header renders busy, then router.replace('/'). Customer/owner: data by token. Loading: spinner in the header button. /account failure: not used; wallet errors show 'Ödeme bilgileri alınamadı.' with retry.\nCHANGE. Move both. Line 77 becomes `if(!jwt) return`. This is mandatory, not cosmetic: on logout reset() (53-61) reruns the load effect with an empty token and can navigate to '/' before the guard unmounts the view. Remove 'router' from the deps at 107; keep router for the Back button (137).",
+      "mobile": "(user)/Wallet.tsx:152-162 and PaymentHistory.tsx:250-260: only a data error screen, no guest guard; menu gate at ProfileTab.tsx:702 and :712.",
+      "roles": "guest -> card; customer and owner pass"
+    },
+    {
+      "name": "/profilim/favoriler",
+      "evidence": "src/app/(panel)/profilim/favoriler/page.tsx:8-19 (redirect 12)",
+      "detail": "TODAY. Guest: 'Favoriler yükleniyor...' then replace('/'). Customer/owner: FavoritePanel. Loading: 'Favoriler yükleniyor...'. Failure: message with 'Tekrar dene'.\nCHANGE. Move page.tsx only. Delete the redirect effect and the page's own error branch; keep useAccount for account.id and `if (!account) return null`. FavoritePanel.tsx stays in place because /oto-yikama imports it.",
+      "mobile": "(user)/FavoriteServices.tsx renders FavoriteServicesPanel without an auth check in the screen file; panel-internal guest behaviour unverified. Menu gate at ProfileTab.tsx:710.",
+      "roles": "guest -> card; customer and owner pass"
+    },
+    {
+      "name": "/profilim/degerlendirmeler",
+      "evidence": "src/app/(panel)/profilim/degerlendirmeler/page.tsx:81-107 (redirect 102), :137-142",
+      "detail": "TODAY. Guest: router.push('/') and null. Customer/owner: data by token. Loading: own skeleton. /account failure: not used. The token is checked only on mount and there is no th-auth listener, so after logout or account change the previous user's reviews stay on screen.\nCHANGE. Move. Replace the effect with `void load()`; delete the redirect, router dependency and `ready` state. Keep router for Back (118). The keyed guard fixes the stale data.",
+      "mobile": "(user)/UserRating.tsx:123, 204-209, 446-450: error screen only, no login guard; menu gate at ProfileTab.tsx:718.",
+      "roles": "guest -> card; customer and owner pass"
+    },
+    {
+      "name": "/profilim/bildirimler",
+      "evidence": "src/app/(panel)/profilim/bildirimler/page.tsx:78-87 (redirect 82)",
+      "detail": "TODAY. Guest: 'Yükleniyor…' then replace('/'). Customer: Inbox owner=false; owner: Inbox owner=true. Loading: 'Yükleniyor…'. Failure: message with 'Tekrar dene'.\nCHANGE. Move. Delete the redirect effect and duplicate error branch; keep `if(!account) return null` and Inbox key/owner. The route must stay because push clicks open it (decision D7).",
+      "mobile": "No separate screen; web-only route (D7).",
+      "roles": "guest -> card; customer and owner pass"
+    },
+    {
+      "name": "/profilim/odeme",
+      "evidence": "src/app/(panel)/profilim/odeme/page.tsx:28-50 (redirects 37 and 39)",
+      "detail": "TODAY. Guest: router.push('/') and null. Any parseable th_user passes, even one without a jwt. Loading and /account failure: not used. No th-auth listener, so the page stays open after logout.\nCHANGE. Move. Delete the user state, the effect, `if (!user) return null` and the now unused ThUser type. Keep router for Back (57).",
+      "mobile": "No counterpart; web-only (D7).",
+      "roles": "guest -> card; customer and owner pass"
+    },
+    {
+      "name": "/profilim/teklifler (also ?gecmis=1)",
+      "evidence": "src/app/(panel)/profilim/teklifler/page.tsx:46-70 (redirect 59), :110-123",
+      "detail": "TODAY. Guest: router.replace('/') and null. Customer/owner: list by token. Loading: own skeleton. /account failure: not used.\nCHANGE. Move page.tsx only. Delete line 59 and the router dependency in OfferSession; keep the version key and Suspense. OfferInfo.tsx and useOfferHistory.ts stay in place.",
+      "mobile": "(user)/PastOffers.tsx:177-178 returns without a token; no guest screen. Menu gate at ProfileTab.tsx:716.",
+      "roles": "guest -> card; customer and owner pass"
+    },
+    {
+      "name": "/profilim/gizlilik — contains the biggest trap",
+      "evidence": "src/app/(panel)/profilim/gizlilik/page.tsx:73-94, 161-164 (redirect 162), 166-190, 192-193; AppAlert.tsx:13-15, 48-51",
+      "detail": "TODAY. Guest: the whole page opens; the marketing toggle changes locally and is not saved (115), download does nothing (137), delete opens login (193). Customer/owner: works. Loading: no indicator. Failure: silent (93), marketing appears off.\nREDIRECT TO '/': goHome, only after account deletion.\nCHANGE. Move to (hesap). TRAP: confirmDelete removes th_user and dispatches th-auth at 174-176, then shows 'Hesabınız Silindi'. Under the guard th-auth unmounts the page at once, so the confirmation is never seen and goHome never runs. Fix: remove th_user immediately, but dispatch th-auth and th-logout inside goHome (the 'Tamam' handler; the alert has no cancel button, so Escape cannot skip it). goHome then does router.replace('/profilim') and login(), not '/'. The now redundant login() branch in askDelete may stay. Add a browser test for the deletion message.",
+      "mobile": "(user)/PrivacySettings.tsx: no guest guard in the screen, token checks at :118, :143, :208; menu gate at ProfileTab.tsx:784 (not in MISAFIRE_ACIK). After deletion: logout, alert, 'Tamam' -> SignIn (:220-227).",
+      "roles": "guest -> card; customer and owner pass"
+    },
+    {
+      "name": "/profilim/engellenenler",
+      "evidence": "src/app/(panel)/profilim/engellenenler/page.tsx (whole file, 51 lines): load on mount, no token or account check; src/app/api/mobil/route.ts:53-57",
+      "detail": "TODAY. No guard and no redirect. Guest: the proxy answers 401 and the page shows the alert 'Giriş yapın' with no login button. Customer/owner: list. Loading: 'Yükleniyor...'. /account failure: not used. No th-auth listener, so the list goes stale after an account change.\nCHANGE. Move to (hesap); no code change in the page. Folding it into gizlilik is D7 work, not P06.",
+      "mobile": "No separate screen; the feature is part of PrivacySettings.tsx (grep match for the block list endpoint/wording in that file; exact lines not read).",
+      "roles": "guest -> card; customer and owner pass"
+    },
+    {
+      "name": "/profilim/tercihler",
+      "evidence": "src/app/(panel)/profilim/tercihler/page.tsx:17-23; scripts/inbox.browser.cjs:83, 215, 218-224, 291",
+      "detail": "TODAY. The only page with the correct order. Guest: text 'Bildirim ayarları için giriş yapın.' with no button. Loading: 'Bildirim ayarları yükleniyor…'. Failure: message with 'Tekrar dene'. Customer/owner: PreferenceForm. No redirect.\nCHANGE. Move to (hesap); drop the three branches, keep `if (!account) return null`. Update the inbox probe: line 224 waits for the old guest text, and the 'guest flash' watchers at 83 and 291 look for the same text, so they would pass without testing anything. Point them at 'Giriş Gerekli'.",
+      "mobile": "(user)/NotificationSettings.tsx:367-369 (categories by role), no guest guard; menu gate at ProfileTab.tsx:617 and :781.",
+      "roles": "guest -> card; customer and owner pass"
+    },
+    {
+      "name": "/profilim/sorular",
+      "evidence": "src/app/(panel)/profilim/sorular/page.tsx:1-5; src/components/shared/Questions.tsx:13-20",
+      "detail": "TODAY. Guest: 'Sorularınızı görmek için giriş yapın.' with a login button. Loading: the SAME guest text appears for signed-in users because `checking` is ignored. Failure: error text with login only, no retry. Customer: own questions. Owner: business questions. No redirect.\nCHANGE. Move to (hesap). In Questions replace the !account block with `return null`, since both routes using it are guarded, and remove unused `login`/`error` if nothing else needs them.",
+      "mobile": "(user)/QuestionsAndAnswers.tsx:256-260 'Giriş yapmanız gerekir.'; one screen for both roles (:322).",
+      "roles": "guest -> card; customer and owner pass"
+    },
+    {
+      "name": "/profilim/destek — stays open to guests",
+      "evidence": "src/app/(panel)/profilim/destek/page.tsx:47-54, 80-84, 148-154; src/lib/profileMenu.ts:19",
+      "detail": "TODAY. Guest: categories and message form open; sending shows 'Giriş Gerekli — Destek almak için lütfen giriş yapın.' Customer/owner: works by token. Loading: no account gate. Failure: silent. No redirect.\nCHANGE. Do not guard and do not move. One fix is needed: the th-auth listener only calls loadStats, which returns early without a token, so after logout or account change the previous user's statistics, conversations and messages remain in state. On a token change reset view, category, conversation, conversations, messages, stats and totalUnread, then loadStats. Keep the typed text so a guest who logs in does not lose the message. Optional: a login button beside the error (mobile shows only a toast).",
+      "mobile": "(user)/Support.tsx:184-250 returns early without auth; :254-256 the same 'Giriş Gerekli' toast. Open to guests by ProfileTab.tsx:328-329 (Apple 5.1.1 note).",
+      "roles": "guest, customer, owner"
+    },
+    {
+      "name": "/profilim/randevular — own guest state, outside (hesap)",
+      "evidence": "src/app/(panel)/profilim/randevular/page.tsx:1-8; AppointmentList.tsx:352-354, 742-750",
+      "detail": "TODAY. Guest: a bare 'Giriş yap' button. Loading: the same login button, so signed-in users see a false guest state. Failure: 'Oturum doğrulanamadı. Yeniden giriş yapın.' with login, no retry. Customer: own list. Owner: business list. No redirect.\nCHANGE. In page.tsx only, before <AppointmentList>: checking -> skeleton; error -> the shared error card; !account -> guest state with title 'Randevularınız Burada Görünür', text 'Oto yıkama randevularınızı görüntülemek ve yönetmek için giriş yapın.', buttons 'Giriş Yap' and 'Kayıt Ol'. Leave AppointmentList alone: PanelDashboard embeds it. ?appointmentId= is consumed only once the scope is loaded (AppointmentList 722-741), so it should survive in-place login. RequireAccount can take an optional `guest` prop to avoid a second copy of the branches.\nThe future /randevular/gecmis (P08) needs RequireAccount.",
+      "mobile": "(tabs)/CarWashMyAppointments.tsx:7988-8016 (guest state), :8045-8056 (order guest -> loading -> error -> list), :1199-1206 (no fetch for guests).",
+      "roles": "guest state; customer and owner lists"
+    },
+    {
+      "name": "/isletmem",
+      "evidence": "src/app/(panel)/isletmem/page.tsx:20-25, 136-146, 224",
+      "detail": "TODAY. Guest: 'İşletme hesabı gerekiyor.' with 'Giriş yap'. Customer: the same text without a button; stays there, no redirect. Owner: panel. Loading: the guest text and login button flash for an owner. Failure: error text with login, no retry. No redirect to '/'.\nCHANGE. New src/app/(panel)/isletmem/layout.tsx = <RequireAccount><RequireBusiness>{children}</RequireBusiness></RequireAccount>. Replace the `!s` block with `if (!s) return null` and drop the unused imports `login` and `error`. BusinessProvider is P07. Keep the inner Suspense for useSearchParams.",
+      "mobile": "(user)/_layout.tsx:14-26 BUSINESS_ROUTES, :48-55. The owner panel itself is the CarWashHome tab, so its per-role choice there is not a route guard.",
+      "roles": "guest -> card; customer -> /profilim with notice; owner passes"
+    },
+    {
+      "name": "/isletmem/sorular",
+      "evidence": "src/app/(panel)/isletmem/sorular/page.tsx:1-5; Questions.tsx:13-20, 41, 53",
+      "detail": "TODAY. Same component as the customer page. Guest: login text. Customer: opens the CUSTOMER question list under the owner URL, because selected=null. Owner: business questions. Loading and failure: as /profilim/sorular.\nCHANGE. None in the page; the isletmem layout guards it.",
+      "mobile": "QuestionsAndAnswers is not in BUSINESS_ROUTES ((user)/_layout.tsx:14-26); it is one shared screen. The web redirect applies because the URL is owner-only.",
+      "roles": "guest -> card; customer -> /profilim; owner passes"
+    },
+    {
+      "name": "Inventory — every redirect to '/' in scope",
+      "evidence": "araclar/page.tsx:112; bildirimler/page.tsx:82; cuzdanim/WalletView.tsx:77; degerlendirmeler/page.tsx:102; duzenle/page.tsx:82; favoriler/page.tsx:12; gizlilik/page.tsx:162; odeme/page.tsx:37 and 39; teklifler/page.tsx:59; profilim/page.tsx:121",
+      "detail": "11 calls in 10 files. Nine calls in eight files are guest redirects: delete. gizlilik:162 runs after account deletion: change to '/profilim' + login(). profilim:121 runs on logout and is not in the plan's list: remove, or record why it stays. No such redirect exists in engellenenler, tercihler, sorular, destek, randevular or /isletmem.\nWhy it matters more later: with D3 (P10) '/' will itself redirect signed-in users, so a leftover redirect would chain.\nSource test: no router.(push|replace)('/') under (panel)/profilim and (panel)/isletmem.",
+      "mobile": "No mobile account screen sends a guest to a landing page; targets are SignIn, SignUp or ProfileTab.",
+      "roles": "-"
+    },
+    {
+      "name": "LoginModal.finishLogin and closeWelcome",
+      "evidence": "src/components/shared/LoginModal.tsx:112-121 (119, 120), :123-133, :315-320, :483-491, :520-525, :565; src/components/layout/AuthHost.tsx:33-45",
+      "detail": "TODAY. Owner: always location.assign('/isletmem'), from any page; on /isletmem?bolum=kazanc this reloads and loses the query, and on /profilim/* it takes the user off the page. Customer: only from bare '/' -> /hizmet-sec, otherwise stays. New registration: welcome step, then 'Aracımı Ekle' -> /profilim/araclar?ekle=1, or skip with the same '/' rule.\nCHANGE at 119 only: for an owner, assign '/isletmem' unless the path is /isletmem, /isletmem/*, /profilim or /profilim/*. Match with /^\\/(isletmem|profilim)(\\/|$)/ rather than bare startsWith. The `else if` must not be reached by an owner; that is harmless anyway because those paths are not '/'. Keep the order selectBusiness -> th_user -> th-auth -> onLogin -> requestClose, since the guard then resolves the chosen business in place. The three other steps need no change.\nResults: guest on /isletmem logging in as customer -> /profilim; as owner -> stays, query kept. Owner logging in from /randevu, /servis-ara, /firsatlar or /oto-yikama still goes to /isletmem.\nExtract a pure helper (e.g. loginDestination(pathname, search, hash, owner)) for the unit test.",
+      "mobile": "(auth)/SignIn.tsx:498-508 customer -> ServiceTypeSelection; :529-560 owner -> CarWashHome or Home by service type. Mobile has no return-to-page; staying in place is a deliberate web rule (plan 4.5).",
+      "roles": "guest becoming customer or owner"
+    },
+    {
+      "name": "SessionGates — unchanged",
+      "evidence": "src/components/SessionGates.tsx:66-101, 140-149, 153-219; src/app/layout.tsx:98; src/components/shared/IntroModal.tsx:374-390",
+      "detail": "Stays at the root around both groups. Flows to verify with the guard:\n- Session expiry: token removed -> th-auth -> guard shows 'Giriş Gerekli' -> banner and login modal open -> login reopens the same page.\n- Legal re-consent is an overlay above the page; the guard does not wait for it and must not.\n- Declining consent calls logout() and dispatches only th-auth, not th-logout; useAccount listens to th-auth, so the guard reacts.\n- A first-time guest on a guarded page still gets IntroModal after 800 ms over the card. Existing behaviour; no change.",
+      "mobile": "The file names contexts/AuthContext.tsx, usePendingConsents.ts and ReConsentGate.tsx as its reference (lines 2-3).",
+      "roles": "signed-in; expired session"
+    },
+    {
+      "name": "th-auth handling rules",
+      "evidence": "src/lib/mobil.ts:65-79, 112-119; emitters: LoginModal.tsx:116, 315, 483; SessionGates.tsx:20; mobil.ts:22; profilim/page.tsx:119; gizlilik/page.tsx:175; Header.tsx:193; BookingAccess.tsx:36",
+      "detail": "1. Guard state comes only from useAccount, which already covers th-auth, other-tab storage and retry; add no new listener.\n2. No guarded child may navigate on an empty token; it returns early or renders LoginRequired.\n3. Any code that must show something after removing the session has to delay th-auth or live outside the guard (gizlilik).\n4. th-auth with the same token does not unmount children, so forms are safe; a changed token does.\n5. Business switching uses th-business-change (mobil.ts:51, 104-111), keeps account.id and must not remount the page. Key the guard by account.id, not by service id.",
+      "mobile": "AuthContext state change re-renders screens.",
+      "roles": "all"
+    },
+    {
+      "name": "Pages that must stay open to guests",
+      "evidence": "Plan 4.5; src/app/(panel)/layout.tsx:13-19; hizmet-sec/page.tsx:177; oto-yikama/page.tsx:46-57; src/lib/profileMenu.ts:19-20",
+      "detail": "/hizmet-sec, /oto-yikama, /servis-ara and /servis-ara/[id], /firsatlar and /firsatlar/kampanya/[id], /asistan, /profilim, /profilim/destek, /yardim, all public and legal pages; also /randevu, which plan 4.5 omits but keeps outside (hesap) in 4.3 (its guest flow was not analysed here). /profilim/randevular opens with its own guest state.\nNever put a guard in (panel)/layout.tsx or PanelShell. The owner redirects at hizmet-sec:177 (D5) and oto-yikama:52 remain. No loop arises: customer goes /isletmem -> /profilim, owner goes /oto-yikama -> /isletmem.\nKnown gap outside P06: /oto-yikama blocks the whole page when /account fails (line 54), for signed-in users only.",
+      "mobile": "ProfileTab.tsx:328-329; CarWashMyAppointments.tsx:8045; Assistant.tsx:337 and :768-782 (login modal per action).",
+      "roles": "guest, customer, owner"
+    },
+    {
+      "name": "Acceptance correction — backend 403 test",
+      "evidence": "src/app/api/mobil/route.ts:194-198, 252-265; backend technician.js:63-77, 163-168; saat-kapatma.js:36-40; randevu-hesaplasma.js:68-85; scripts/review-checks.test.cjs:586-615",
+      "detail": "The plan asks that all four owner endpoints return 403 for a customer JWT. Expected from source:\n- business-settlements/ID/1: 403 from the web proxy.\n- business-reviews/ID/1: 403 from the same check.\n- saat-kapatmalari/benim?service=ID: 403 from Strapi, passed through.\n- technicians?service=ID: NOT 403. Strapi restricts the filter to the caller's own services and returns 200 with an empty list. No leak, but a 403 assertion would fail.\n- technicians/atamalar?service=ID: 403.\nChange the criterion to '403, or 200 with empty data for technicians', and use technicians/atamalar as the 403 case. Unit tests with a mocked Strapi prove only the proxy; the two proxy-side 403s are real tests, the Strapi ones only prove pass-through. Settlements and campaigns already have a foreign-service 403 test with an owner; add the no-service customer case and business-reviews. No live request was made, so live behaviour is unverified.",
+      "mobile": "Same Strapi controllers.",
+      "roles": "customer JWT"
+    },
+    {
+      "name": "Tests to add and existing tests that will break",
+      "evidence": "scripts/design-tokens.test.cjs:81, 87, 95, 128; scripts/_paths.cjs:36-72; scripts/route-groups.test.cjs:44-48, 60-66; scripts/inbox.browser.cjs:83, 98, 224, 291; scripts/discovery.browser.cjs:335-338; scripts/service-discounts.browser.cjs:145, 356",
+      "detail": "ADD scripts/panel-guards.test.cjs: state table of RequireAccount (checking, error, guest, account); RequireBusiness never redirects while checking or on error; no push/replace to '/' in both trees; the 12 pages live under (hesap) while profilim, destek and randevular do not; loginDestination table; proxy 403 cases.\nADD a browser probe at 390, 820 and 1366 for: guest card on every (hesap) URL with unchanged URL, login in place, customer /isletmem and /isletmem/sorular -> /profilim with notice, owner login on /isletmem?bolum=kazanc keeps the query, /account 503 then retry, logout on a guarded page, deletion message, delayed /account shows no login card.\nFIX: design-tokens builds direct paths for degerlendirmeler (81) and six moved pages (87, read again at 95); switch to appPath. Line 128 keeps working if FavoritePanel.tsx stays in place. inbox probe as noted under tercihler.\nSHOULD KEEP WORKING: appPath resolves nested groups; the chunk regex at inbox:98 still matches; route-groups (b) lists only first-level folders. Re-run the discovery (?ekle=1) and service-discounts (/profilim/teklifler) probes, since those pages now need a successful /account.",
+      "mobile": "-",
+      "roles": "-"
+    }
+  ],
+  "risks": [
+    "gizlilik: under the guard, the th-auth fired in confirmDelete unmounts the page before 'Hesabınız Silindi' is shown. The event must be delayed until 'Tamam' (gizlilik/page.tsx:174-181).",
+    "WalletView: leaving the redirect at line 77 creates a race on logout; the page can still jump to '/' even with the guard in place.",
+    "New dependency on /account: araclar, duzenle, cuzdanim, degerlendirmeler, odeme, teklifler, gizlilik and engellenenler work today even when /account fails. After P06 they show the retry card. The plan wants this, but it is an availability change; useAccount does not retry by itself, unlike mobile (AuthContext.tsx:1179-1190).",
+    "Plan acceptance error: technicians?service= returns 200 with an empty list for a customer, not 403. Correct the criterion before writing the test.",
+    "Plan 4.5 names 10 files but omits tercihler and sorular (account pages without redirects) and the logout redirect at profilim/page.tsx:121. Including tercihler and sorular in (hesap) is my reading of the plan's '...'.",
+    "Expired token: useAccount shows a generic error first, and the switch to the login card depends on SessionGates' legal-consent/status returning 401 and on the 30 s throttle in confirmExpired (mobil.ts:16). The live status code for an expired token is unverified.",
+    "The 'Erişim yok' notice is lost if it is rendered inside RequireBusiness, because the redirect unmounts it. The ?erisim=yok query is my proposal, not in the plan.",
+    "Moving FavoritePanel, OfferInfo or useOfferHistory into (hesap) would break imports in AppointmentList and oto-yikama plus noshow-visibility.test.cjs:111 and design-tokens.test.cjs:128. Move only page.tsx.",
+    "P05 is being edited in parallel. At the time of reading, the live tree already had PanelShell, PanelHeader, PanelPage and useRole, but no RequireAccount or RequireBusiness. Snapshot line numbers may have shifted; re-check before editing. PanelPage was not read, so whether the guard cards should use it is open.",
+    "route-groups.test.cjs:64 and design-tokens.test.cjs:70 still require <SiteChrome> in the (panel) layout in the snapshot; P05 must update these, and P06 should not touch that layout.",
+    "Intentional differences from mobile to record: a guest on /isletmem/* sees the login card (mobile redirects to ProfileTab), and login returns to the same page (mobile goes to ServiceTypeSelection or the home tab).",
+    "This is a source review only. Nothing was built, run or tested, and no live backend request was made. Some shell calls failed late in the session; the affected reads were repeated with the file tools."
+  ]
+}

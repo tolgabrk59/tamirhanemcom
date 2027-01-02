@@ -1,0 +1,2050 @@
+[
+ {
+  "summary": "Read-only özet: 7 plan belgesi (docs/mobil-uygulama-haritasi) ve web2/WEB2_AGENT_HANDOFF.md başlıkları ile ilgili bölümleri okundu. Kod, build, git veya sunucu değişikliği yapılmadı.\n\nBelgeler ayrı bir public/panel route-group yapısı ya da merkezi (middleware) auth guard kararı içermiyor. Mevcut model şöyle:\n- Tek web2 uygulaması: Next 15, React 19, OpenNext/Cloudflare Workers.\n- Oturum localStorage'daki th_user JWT ile tutuluyor; istekler Bearer ile gidiyor.\n- Sunucu rotaları users/me çağırıyor; Strapi'ye erişim /api/mobil allow-list proxy'si üzerinden.\n- İşletme girişi /isletmem'e yönleniyor, müşteri sitede kalıyor.\n- Misafir hesap sayfalarından ana sayfaya yönlendiriliyor. Bu davranış handoff'ta yalnız smoke testle kayıtlı; uygulama yeri belgelerde yok.\n- Mobilde auth guard (tabs) ve root _layout katmanında.\n\nRN-Web/Expo Web, üretim yolu olarak reddedildi: export 0 dosya üretti, 7 engel var. Üretim için web2 seçildi.\n\nParite çalışması ilerledi: 639/639 Node testi, 128/128 izole build, canlı uçtan uca randevu ve telafi akışları geçti. Açık kalanlar:\n- request-new-date 500 (backend hatası)\n- Gerçek kart ödemesi\n- Google/Facebook OAuth tamamlanması\n- Apple girişi\n- Desktop'a özel layout'lar ve işletme paneli görselleri\n- Socket.io (yerine HTTP polling kullanılıyor)\n\nTeknik plan \"başla\" onayı bekleyen PLAN durumunda. ISLEV-LISTESI'nin \"Mevcut\" sütunu güvenilmez sayıldı.",
+  "items": [
+   {
+    "name": "Hedef uygulama web2 (Next 15 + OpenNext/CF Workers); kök Next 14 uygulamasına dokunulmaz",
+    "path": "docs/mobil-uygulama-haritasi/WEB-UYARLAMA-TEKNIK-PLAN.md",
+    "auth": "unknown",
+    "details": "Karar: tüm mobil uyarlama web2 içinde. Kök Next 14 uygulaması ayrı kalıyor ve dokunulmuyor. web2 üretim hedefi (tamirhanem.com custom_domain ve www zone rotası). Canlıda hangi sürümün çalıştığı doğrulanmadı.",
+    "evidence": "WEB-UYARLAMA-TEKNIK-PLAN.md:24-25 (Next 15.5.29 + React 19, üretim hedefi), :41 (Hedef uygulama satırı), :195 (canlı sürüm doğrulanacak); WEB2_AGENT_HANDOFF.md:7-8"
+   },
+   {
+    "name": "Katman mimarisi: Tarayıcı -> web2 /api sunucu rotaları -> Strapi; yeni backend yok",
+    "path": "web2/src/app/api/mobil/route.ts, web2/src/lib/mobil.ts",
+    "auth": "auth",
+    "details": "Karar: mevcut desen korunuyor. Tarayıcı web2 sunucu rotalarına gidiyor (doğrulama ve oran sınırı orada). Bu rotalar Strapi /api'ye iletiyor. Sözleşme denetim noktası api/mobil yöntem başına allow-list. Yeni bir Strapi yolu önce sözleşme tablosuna, sonra allow-list'e ekleniyor. Bu yapı 'aynı API, yeni backend yok' hedefiyle uyumlu. Handoff kuralı: mobil kaynak SALT OKUNUR, Strapi değiştirilmez ('identical behaviour').",
+    "evidence": "WEB-UYARLAMA-TEKNIK-PLAN.md:42-43; WEB2_AGENT_HANDOFF.md:16 (proxy allowlist, bearer auth), :51 (mobile READ ONLY), :58 (identical behaviour directive)"
+   },
+   {
+    "name": "Oturum modeli: localStorage th_user JWT + Bearer; cookie oturumu ayrı proje",
+    "path": "web2/src/lib/mobil.ts",
+    "auth": "auth",
+    "details": "Karar: Strapi JWT tarayıcıda localStorage'daki th_user anahtarında tutuluyor ve her istekte Bearer olarak gönderiliyor. Sunucu rotaları jwt + userId'yi users/me ile doğruluyor. Cookie tabanlı oturuma geçiş ayrı bir proje sayıldı. Sonuç: sunucu tarafı (SSR/middleware) guard bu modelde JWT'yi göremez. Kullanıcıya özel veri istemcide kalmalı (R4). Sonradan eklenenler: 401'de th_user temizleniyor ve th-session-expired olayı tetikleniyor; SessionGates.tsx yasal yeniden onay kapısı layout'a takıldı.",
+    "evidence": "WEB-UYARLAMA-TEKNIK-PLAN.md:31 (madde 8), :44 (Oturum satırı), :180 (R4 SEO/oturum riski); WEB2_AGENT_HANDOFF.md:70 (session expiry, SessionGates)"
+   },
+   {
+    "name": "Rol çözümü: işletme ve müşteri ayrımı users/me?populate=services ile; role alanı çözülmüyor (BE-1)",
+    "path": "web2/src/app/api/mobil/route.ts",
+    "auth": "mixed",
+    "details": "Plan bulgusu: account uç noktası yalnız id ve ilk service değerini döndürüyor, role alanını çözmüyor. Bu yüzden rol doğrulaması yapılamıyordu; BE-1/FE-1 paketlerine rol alanı eklenmesi yazıldı. Handoff: işletme girişi /isletmem'e yönleniyor, müşteri sitede kalıyor. Sonradan account sahip olunan servisleri döndürüyor; işletme seçimi sessionStorage'da tutuluyor. Pratikte rol = services[] dolu mu. Strapi role alanının bu kontrole eklenip eklenmediği belgelerde kapanmış görünmüyor (açık soru).",
+    "evidence": "WEB-UYARLAMA-TEKNIK-PLAN.md:31, :124 (BE-1), :131 (FE-1 işletme rolünde panele yönlendirme), :249 (Kalite bulgusu 4); WEB2_AGENT_HANDOFF.md:11, :37, :46"
+   },
+   {
+    "name": "Auth guard: merkezi middleware veya route-group kararı YOK; sayfa bazlı misafir yönlendirmesi var",
+    "path": "web2/src/app/(profilim, isletmem, randevu)",
+    "auth": "auth",
+    "details": "Açık soru. Planda (public) ve (panel) route group, middleware ya da layout guard kararı yok. Gözlenen davranış: misafir kullanıcı /profilim/randevular, /isletmem ve /profilim/odeme'den ana sayfaya yönleniyor. Bu yalnız smoke testle kayıtlı; uygulama yeri belgelerde yok. Mobil referans: root _layout auth guard'ı var, (tabs) 'auth guard' işaretli; index.tsx oturuma göre (auth)/Onboarding ya da (tabs)'a yönlendiriyor. Mobil misafir modu da var: CarWashHome, service-detail, nearbyservices, Campaigns, AllDiscounts, TopRated, CarWashServiceList, campaign-detail misafire açık. Handoff H25/P9: sekme çubuğunda misafir engellenmiyor; profil, yardım, destek ve yasal sayfalar misafire açık.",
+    "evidence": "WEB2_AGENT_HANDOFF.md:626, :683; EKRAN-HARITASI.md:22 ((tabs) auth guard), :155-156 (root _layout/index redirect), :173-177 (Guest/Kayıtlı/Servis listeleri); WEB2_AGENT_HANDOFF.md:95 (H25), :97 (P9)"
+   },
+   {
+    "name": "Ekran yetki sınıfları (mobil): misafir / kayıtlı / servis (işletme)",
+    "path": "docs/mobil-uygulama-haritasi/EKRAN-HARITASI.md",
+    "auth": "mixed",
+    "details": "Guard tasarımında kullanılacak mobil sınıflandırma:\n- Misafir: 8 keşif ekranı.\n- Kayıtlı kullanıcı: tüm (tabs) ve (user) ekranları.\n- Servis (işletme): 14 ekran (CarWashMyAppointments, OdemeTakibi, PastOffers, TechnicianManagement, EditServiceProfile, EditServiceAmenities, EditWorkingHours, SaatKapatma, ServiceDiscounts, CarWashDiscounts, CreateCarWashCampaign, EditCarWashPricing, CreateCampaign, QuestionsAndAnswers).\nMobil navigasyon: (auth) 9, (tabs) 7, (screens) 10, (user) 25 sayfa adayı. Toplam 53 sayfa adayı, 60 kod dosyası.",
+    "evidence": "EKRAN-HARITASI.md:4, :9-73 (ağaç), :162-171 (özet), :173-177 (Auth Gereksinimleri)"
+   },
+   {
+    "name": "Public ve panel ayrımı: web-only menü ve sayfalar korunur, panel mobile eşitlenir",
+    "path": "web2/WEB2_AGENT_HANDOFF.md",
+    "auth": "public",
+    "details": "Karar (kullanıcı yönergesi): web-only özellikler silinmez. Örnekler: araç araçları, ansiklopedi, OBD, otopark, plaka, sigorta, bakım takvimi, /ai/sohbet. Profil menüsünde mobil ProfileTab grupları (GENEL, GECMIS VE FAVORILER, ISLETME, MUSTERILER, AYARLAR VE DESTEK) aynı sırada; Web2 ek olarak web-only DIGER grubunu tutuyor. Yeni mobil-eşdeğer sayfalar web-only olanlardan ayrı tutuldu: /asistan (mobil Assistant) ile /ai/sohbet (web-only, dokunulmadı); /oto-yikama mobil CarWashHome'dan yeniden kuruldu. Açık karar: P5 /profilim/odeme'nin mobil karşılığı yok (DIGER altında tutuluyor, kullanıcı kararı bekliyor).",
+    "evidence": "WEB2_AGENT_HANDOFF.md:4, :25, :82, :105 (/asistan vs /ai/sohbet), :106 (/oto-yikama), :108 (P5 açık), :222 (ProfileTab menü karşılaştırması)"
+   },
+   {
+    "name": "İşletme paneli tek rota: /isletmem (alt hedefler ?bolum= ile)",
+    "path": "web2/src/app/isletmem",
+    "auth": "role:business",
+    "details": "Mevcut yapı: işletme paneli /isletmem altında (page, Settings, BusinessRecords, Panel*, EarningsPending, /isletmem/sorular). Kurulum kapısı (PanelSetup) ve çoklu işletme seçici var. Sahip menü öğeleri '/isletmem?bolum=ayarlar' biçimine yönlendirildi. Açık: sahip menüsündeki öğelerin alt hedefleri önceden tümüyle /isletmem'e gidiyordu. Mobilde ise her biri ayrı stack ekranı (TechnicianManagement, EditWorkingHours, SaatKapatma vb.). Yani 1:1 menü ve alt menü hiyerarşisi henüz rota düzeyinde yok. Randevu listesi (AppointmentList) hem /profilim/randevular'da hem panel dashboard'ında kullanılıyor.",
+    "evidence": "WEB2_AGENT_HANDOFF.md:14, :74 (setup gate, PanelDashboard), :104 (owner menu -> /isletmem), :110 (?bolum=ayarlar), :381 (AppointmentList gömülü); EKRAN-HARITASI.md:141-149"
+   },
+   {
+    "name": "Mobil sekme yapısı web'de MobileTabs ile; desktop düzeni açık",
+    "path": "web2/src/components/layout/MobileTabs.tsx",
+    "auth": "mixed",
+    "details": "Mobil 5 sekmeli Tab.Navigator: CarWashHome, CarWashMyAppointments, Assistant, Campaigns, ProfileTab. Web'deki karşılığı MobileTabs: Asistan sekmesi /asistan'a gidiyor, misafir sekme çubuğunda engellenmiyor, rozet 99+ ile sınırlı. İşletme için Header/Sidebar bağlantıları var. Desktop'a özel layout'lar, web-only ana sayfa ve sahip dashboard görselleri tasarım fazında açık bırakıldı.",
+    "evidence": "EKRAN-HARITASI.md:22-30, :95; WEB2_AGENT_HANDOFF.md:12, :101 (H25 MobileTabs), :221 (desktop layout açık), :218 (crawl yalnız 390 px, header/sidebar/bottom-tab dışında)"
+   },
+   {
+    "name": "RN-Web/Expo Web: mevcut mobil kopya yayınlanabilir değil; üretim için web2",
+    "path": "docs/mobil-uygulama-haritasi/WEB-RN-WEB-FIZIBILITE.md",
+    "auth": "unknown",
+    "details": "Karar: Expo export iki denemede de başarısız oldu ve 0 dosya üretti. Engeller:\n- 2 derleme engeli: lottie-react-native web eşi, react-native-maps native codegen.\n- 5 işlev engeli: Google signin, Facebook fbsdk, react-native-webview ile kart/3DS, datetimepicker, expo-notifications push.\nÜretim için web2 seçildi. Expo için en fazla 5-9 kişi-günlük teknik pilot önerildi (yalnız giriş ve servis keşfi, yazma yok); temiz export ve tarayıcı yüklemesi geçmeden yatırım yapılmayacak. Tahmin: Expo Web 36-69, web2 45-84 kişi-gün. Belgede web2 sütunu yanlışlıkla 'Next.js 14' diye geçiyor.",
+    "evidence": "WEB-RN-WEB-FIZIBILITE.md:3, :13-21, :25-35, :154-159"
+   },
+   {
+    "name": "Sabit kısıtlar: deploy/push/canlı ödeme yok; Strapi ve mobil salt okunur; worktree kararı",
+    "path": "docs/mobil-uygulama-haritasi/WEB-UYARLAMA-TEKNIK-PLAN.md",
+    "auth": "unknown",
+    "details": "Kurallar:\n- npm run deploy ve git push ancak ayrı onayla.\n- Canlı ödeme testi ayrı onay ister.\n- Kaydedilmemiş dosyalara dokunulmaz.\n- Geliştirme feat/mobil-web worktree'sinde yapılır.\n- Doğrulama yerelde (dev -p 3333) ve test Strapi'sinde yapılır.\nPlan durumu: 'PLAN, başla onayı bekliyor'. Handoff'a göre çalışma fiilen cloudflare-workers çalışma ağacında devam etmiş: HEAD 977794b, commit yok.",
+    "evidence": "WEB-UYARLAMA-TEKNIK-PLAN.md:3, :46-47, :201-208, :212-219; WEB2_AGENT_HANDOFF.md:9, :1216 (HEAD 977794b korundu, commit yok)"
+   },
+   {
+    "name": "Faz planı (teknik plan) ve öncelik taslağı: ilk 20 işlev",
+    "path": "docs/mobil-uygulama-haritasi/WEB-UYARLAMA-ONCELIK-TASLAGI.md",
+    "auth": "mixed",
+    "details": "Fazlar:\n- Faz 1: müşteri dikey dilimi (giriş/OTP/rol, keşif, detay, araç, randevu).\n- Faz 2: işletme operasyonu.\n- Faz 3: teslim, tamamlama ve istisnalar.\n- Faz 4: ödeme ve mutabakat.\n- Faz 5: bildirim, destek, yol yardım.\nİlk 20 işlev 4 S + 13 M + 3 L, yaklaşık 45-84 kişi-gün. Ertelenebilenler: pattern/biyometri, sosyal giriş, referral deep link, Web Push, acil çekici sevki, gizlilik arayüzü. Handoff'a göre bunların bir kısmı sonradan yapıldı: referral, Web Push, sosyal giriş köprüsü.",
+    "evidence": "WEB-UYARLAMA-TEKNIK-PLAN.md:85-113; WEB-UYARLAMA-ONCELIK-TASLAGI.md:9-32, :59-78"
+   },
+   {
+    "name": "ISLEV-LISTESI 'Mevcut' sütunu güvenilmez; envanter kaynak taramasına dayanır",
+    "path": "docs/mobil-uygulama-haritasi/ISLEV-LISTESI-VE-ONCELIK.md",
+    "auth": "unknown",
+    "details": "Karar: ISLEV-LISTESI'nin P0 tablosu giris, kampanyalar, referral ve sifre-sifirla dizinlerini '✓ Mevcut' gösteriyor, ama bu dizinler web2'de yok. Bu yüzden envanter ISLEV-LISTESI'ne değil, teknik plandaki kaynak taramasına dayanıyor. ISLEV-LISTESI'nin önerdiği /profilim/* altında servis paneli sayfaları (teknisyenler, saat-kapatma vb.) uygulanmadı; bunun yerine /isletmem kullanıldı.",
+    "evidence": "ISLEV-LISTESI-VE-ONCELIK.md:12-31, :37-50; WEB-UYARLAMA-TEKNIK-PLAN.md:26 (madde 3), :181 (R5)"
+   },
+   {
+    "name": "Socket.io yerine HTTP polling; PayTR/NomuPay istemci akışı",
+    "path": "web2/src/app/randevu/page.tsx",
+    "auth": "auth",
+    "details": "Plan bulgusu: web2'de Socket.io istemcisi yok, canlı güncelleme HTTP yoklamasıyla yapılıyor. İlk sürüm için ekran yenilemesi yeterli sayıldı; Socket.io isteğe bağlı ikinci adım. Mobilde Socket.io _layout, CarWashHome ve CarWashMyAppointments'ta kullanılıyor; 1:1 hedefi için bu açık bir fark. Kart ödeme: CardPayment redirectUrl açıyor, durum /api/payment/status ile doğrulanıyor. Gerçek kart tahsilatında NomuPay provizyon reddi bulunmuş; gerçek ödeme doğrulanmadı.",
+    "evidence": "WEB-UYARLAMA-TEKNIK-PLAN.md:28, :110-111; WEB-UYARLAMA-ONCELIK-TASLAGI.md:30; EKRAN-HARITASI.md:191; WEB2_AGENT_HANDOFF.md:708, :813, :845"
+   },
+   {
+    "name": "API host tutarsızlığı (.com / .net) açık soru",
+    "path": "web2/src/app/api/auth/otp/send/route.ts",
+    "auth": "public",
+    "details": "Açık soru: auth/otp/send varsayılanı api.tamirhanem.com; register ve otp/verify-and-register varsayılanı api.tamirhanem.net. Handoff üretim API'sini https://api.tamirhanem.net/api olarak yazıyor. Mobil de .net kullanıyor. Plana göre Faz 1 öncesi tek ortam değişkenine indirilmeli.",
+    "evidence": "WEB-UYARLAMA-TEKNIK-PLAN.md:30, :183 (R7); WEB2_AGENT_HANDOFF.md:8; WEB-RN-WEB-FIZIBILITE.md:7"
+   },
+   {
+    "name": "Mevcut ilerleme: parite çalışması ileri aşamada, son doğrulama 639/639",
+    "path": "web2/WEB2_AGENT_HANDOFF.md",
+    "auth": "mixed",
+    "details": "Son kayıtlar (2026-12-21): 639/639 Node testi, tsc, ESLint, 128/128 izole build; Chrome 390/1366 senaryoları geçti.\n\nCanlı uçtan uca doğrulananlar (2026-12-18/19):\n- Randevu, kabul ve SLOT_CONFLICT force\n- Saat kapatma\n- İptal bantları ve iadeler\n- Telafi randevusunun tamamlanması ve puanlama\n- Kampanya CRUD\n- Personel\n- Soru-cevap\n- Web Push ve SMS\n\nEnvanter: mobil 53 ekran, 1157 aksiyon, 336 istek; Web2 84 ekran, 746 aksiyon, 382 istek. Ham fark kanıt sayılmadı. Graphify haritası: 53 satırdan 50'sinde rota adayı var. Pattern/SetPattern cihaz özelliği; CreateCampaign eşleşmesi açık.",
+    "evidence": "WEB2_AGENT_HANDOFF.md:1283 (639/639), :73, :91, :114, :706-707 (Web Push, SMS), :646, :1215"
+   },
+   {
+    "name": "Açık engeller ve bekleyenler",
+    "path": "web2/WEB2_AGENT_HANDOFF.md",
+    "auth": "mixed",
+    "details": "Engeller ve bekleyenler:\n- Strapi request-new-date 500: lifecycle 'Tüm matchedDate slotları aynı tarihte olmalı' kuralı; backend hatası, mobilde de aynı şekilde kırık.\n- Google/Facebook OAuth tamamlanması ve gerçek kart ödemesi doğrulanmadı.\n- Apple girişi web yapılandırması olmadan yapılamıyor.\n- Desktop layout'lar ve işletme dashboard görselleri açık.\n- Çoklu işletmede canlı test eksik.\n- service 12 ornek_isletme bayrağı geri açılamadı (admin gerekiyor).\n- Mobilde servis-detail 728'deki yıkama dışı create-appointment rotası incelenen ağaçta bulunmuyor.\n- Çalışma commit edilmedi.",
+    "evidence": "WEB2_AGENT_HANDOFF.md:227, :708-710, :103 (Apple), :221, :115, :1215, :1217, :1279-1283"
+   }
+  ]
+ },
+ {
+  "summary": "Web2 (C:/Users/tolgabrk/projects/tamirhanemcom/web2) is a Next.js 15 App Router site with one flat src/app tree. It has no route groups, no middleware.ts (neither src/middleware.ts nor ./middleware.ts exists), no redirects or rewrites in next.config.js, and every nested layout.tsx only carries metadata: grep finds no 'use client', redirect, useAccount or token in any layout. The landing chrome and the app chrome sit in the same root layout. src/app/layout.tsx:96-106 renders IntroModal, Sidebar, Header and MobileTabs for every route, plus PushSession and SessionGates, which wrap main and Footer. Sidebar, Header and IntroModal load client-only through src/components/layout/ClientChrome.tsx:7-9.\n\nHow auth works. The session lives only in the browser, in localStorage key 'th_user' as {jwt,id,...}. token() reads th_user.jwt (src/lib/mobil.ts:3-9). login() fires the 'open-login-modal' event (mobil.ts:10-12), and Header listens for it and opens LoginModal (Header.tsx:138-149). LoginModal writes th_user and fires 'th-auth' (LoginModal.tsx:115-116, 315, 483). useAccount() calls GET /api/mobil?path=account and reacts to th-auth, storage and th-business-change events (mobil.ts:58-134). Role is derived on the client: owner/business = !!account.service (MobileTabs.tsx:25, profilim/page.tsx:154). If an API call returns 401, mobil.ts re-checks /account, then clears th_user and fires th-session-expired (mobil.ts:15-25, 41). SessionGates handles session expiry and the forced legal re-consent via legal-consent/status (SessionGates.tsx:36-64). Logout clears th_user (Header.tsx:216-221, profilim/page.tsx:118-123).\n\nThere is no server-side page guard: every page is server-rendered for everyone. Auth is enforced in three places:\n(a) per page in client code, either redirecting to '/' (router.replace('/')) or showing an inline 'Giriş yap' prompt;\n(b) in the API proxies, which return 401 when there is no Bearer token;\n(c) per component, through login modals.\n\nNavigation follows the mobile app this way:\n- MobileTabs (MobileTabs.tsx:58-76) shows Ana Sayfa/Panel, Randevular, Asistan, Fırsatlar/Kazanç and Profil/İşletmem. Its targets differ by role: the home tab goes to /isletmem for an owner, otherwise /oto-yikama or /hizmet-sec (homeTarget, lines 13-16). On desktop the bar only shows on app paths (regex at line 82). Guests are deliberately not stopped (line 107).\n- The Header and Sidebar menus are landing/web-only (Header.tsx:36-97, Sidebar.tsx:17-128).\n- The profile menu mirrors the mobile ProfileTab (src/lib/profileMenu.ts:63-115).\n\nThe /api routes are a thin BFF to Strapi (STRAPI_API_URL, default https://api.tamirhanem.net/api). Most forward the user's Bearer JWT. The generic /api/mobil proxy whitelists the mobile endpoints and requires Bearer except for 5 public paths (mobil/route.ts:4-10, 52-57). Several routes use the server STRAPI_API_TOKEN instead, which is not the user's token.\n\nIn practice the app area for the 1:1 panel is /profilim/**, /isletmem/**, /randevu, /asistan, /firsatlar, /oto-yikama, /hizmet-sec and /servis-ara, which matches the MobileTabs desktop regex at MobileTabs.tsx:82. Everything else is the public landing or content.",
+  "items": [
+   {
+    "name": "Root layout",
+    "path": "src/app/layout.tsx",
+    "auth": "public",
+    "details": "Single global shell. Renders ThemeProvider, IntroModal, Sidebar (desktop rail), Header, MobileTabs, PushSession, then SessionGates wrapping main and Footer. Fixed padding lg:pl-16 / pt-14. There is no separate public or panel layout and no route groups.",
+    "evidence": "src/app/layout.tsx:79-110; ClientChrome.tsx:7-9 (dynamic ssr:false)"
+   },
+   {
+    "name": "Nested layouts (metadata only)",
+    "path": "src/app/**/layout.tsx (ai/*, api-docs, arac/*, arac-degeri, ariza-bul, ariza-rehberi, bakim-*, belirtiler, blog, geri-cagrima, guvenilirlik, hata-bildir, iletisim, incelemeler, karsilastirma/*, kronik-sorunlar, kurumsal, lastikler, obd, oto-*, randevu, sarj-istasyonlari, servis-ara, sss, yardim)",
+    "auth": "public",
+    "details": "None of them has 'use client', a redirect, useAccount or token, so they carry no guard. They are SEO metadata wrappers only. /profilim and /isletmem have no layout.",
+    "evidence": "grep -l 'use client|redirect|useAccount|token' over all layout.tsx returned nothing"
+   },
+   {
+    "name": "Middleware / route groups / config redirects",
+    "path": "src/middleware.ts, next.config.js",
+    "auth": "public",
+    "details": "There is no middleware.ts at src/ or at the project root, and no (group) folders exist. Nothing protects routes on the server; every guard runs on the client.",
+    "evidence": "ls src/middleware.ts middleware.ts -> No such file; grep redirects/rewrites in next.config.js -> none"
+   },
+   {
+    "name": "Auth core (th_user / th-auth / useAccount / login modal)",
+    "path": "src/lib/mobil.ts",
+    "auth": "mixed",
+    "details": "token() reads localStorage th_user.jwt. login() dispatches 'open-login-modal'. api() sends to /api/mobil?path=... with a Bearer header; on 401 it calls confirmExpired, which removes th_user and fires th-auth and th-session-expired. useAccount() calls GET account and returns {account, error, checking, setSelected (business switch), retryAccount}; it listens to th-auth, storage and th-business-change. Owner role = account.service. src/lib/auth.ts:1-5 is only the server-side Bearer extractor.",
+    "evidence": "mobil.ts:3-12, 15-25, 26-49, 58-134; auth.ts:1-5"
+   },
+   {
+    "name": "Header (desktop/mobile top bar, login modal host)",
+    "path": "src/components/layout/Header.tsx",
+    "auth": "mixed",
+    "details": "Web-only mega menus: Kurumsal and İletişim; 'Araç Bilgi Bankası' (Temel Bilgiler and Sorun Giderme); 'Araç Rehberi' (Araştırma). When signed in it shows a BUSINESS_LINKS dropdown for owners (/isletmem, /profilim/randevular, ?bolum=kazanc, ?bolum=ayarlar), a wallet balance from /api/user/wallet, an offer counter from /api/user/notifications, NotificationBell, and a profile dropdown (/profilim, /profilim/favoriler, /profilim/teklifler). Guests get Giriş/Kayıt buttons. Header hosts LoginModal and listens for 'open-login-modal'.",
+    "evidence": "Header.tsx:36-97, 106, 138-149, 151-167, 170-200, 216-221, 449-524, 545, 607-634"
+   },
+   {
+    "name": "Sidebar (desktop rail)",
+    "path": "src/components/layout/Sidebar.tsx",
+    "auth": "mixed",
+    "details": "Main links: / Ana Sayfa, /servis-ara, /randevu, /teklif-al, /sarj-istasyonlari. Hizmetler: /hizmet-sec, /oto-yikama, /oto-sanayi, /oto-kiralama, /oto-sigorta. Also the Araç Bilgi groups, the Araç Rehberi group, AI (/ai/ariza-tespit, /ai/sohbet) and Kurumsal/İletişim. Owners get BUSINESS_LINKS and signed-in users get NotificationBell; guests get login/register buttons that dispatch open-login-modal. Footer shortcuts: WhatsApp, /arac/park-mesaj, /hata-bildir, /ai/sohbet.",
+    "evidence": "Sidebar.tsx:17-21, 47-51, 61-65, 76-120, 127-128, 136, 179, 224, 364-372, 521-559"
+   },
+   {
+    "name": "MobileTabs (mobile-parity bottom tab bar)",
+    "path": "src/components/layout/MobileTabs.tsx",
+    "auth": "role:business",
+    "details": "Five tabs. Customer: Ana Sayfa (/oto-yikama or /hizmet-sec), Randevular (/profilim/randevular), Asistan (/asistan), Fırsatlar (/firsatlar), Profil (/profilim). Owner: Panel (/isletmem), Randevular, Asistan, Kazanç (/isletmem?bolum=kazanc), İşletmem (/isletmem?bolum=ayarlar). The appointment badge polls /api/user/appointments every 60s. On lg screens the bar is visible only on the app paths in regex line 82. Guests are not blocked.",
+    "evidence": "MobileTabs.tsx:13-16, 24-26, 35-46, 58-76, 82-84, 101-108"
+   },
+   {
+    "name": "NotificationBell",
+    "path": "src/components/layout/NotificationBell.tsx",
+    "auth": "auth",
+    "details": "Links to /profilim/bildirimler. Rendered only when an account is present (Sidebar.tsx:179) or in the Header logged-in branch.",
+    "evidence": "NotificationBell.tsx:29; Sidebar.tsx:179; Header.tsx:524"
+   },
+   {
+    "name": "Profile menu definition (mobile ProfileTab mirror)",
+    "path": "src/lib/profileMenu.ts",
+    "auth": "role:customer",
+    "details": "Customer sections: GENEL (duzenle, araclar, cuzdanim if payments), GEÇMİŞ VE FAVORİLER (favoriler, odeme/gecmis, randevular#gecmis, teklifler?gecmis=1, degerlendirmeler, sorular), AYARLAR VE DESTEK, plus web-only DİĞER. Owner sections: İŞLETME (anchors under /isletmem?bolum=ayarlar), MÜŞTERİLER (/profilim/randevular#gecmis, /isletmem/sorular, ...). GUEST_OPEN allows /yardim, /profilim/destek, #yasal and /iletisim; everything else prompts LOGIN_REQUIRED.",
+    "evidence": "profileMenu.ts:19-27, 35-60, 63-115"
+   },
+   {
+    "name": "SessionGates (expiry + legal re-consent gate)",
+    "path": "src/components/SessionGates.tsx",
+    "auth": "auth",
+    "details": "Wraps all page content. With a JWT it calls GET legal-consent/status and forces acceptance of pending documents, retrying with backoff on failure. It also shows the session-expired state. Guests pass straight through.",
+    "evidence": "SessionGates.tsx:25-64, 66-80"
+   },
+   {
+    "name": "/ (landing home)",
+    "path": "src/app/page.tsx",
+    "auth": "public",
+    "details": "Server component made of marketing sections: Hero, Categories, VehicleGuide, AIRecommendation, CommonProblems, ObdInfo, HowItWorks, Benefits, Testimonials, CTA. This is the web-specific landing.",
+    "evidence": "src/app/page.tsx:12-26"
+   },
+   {
+    "name": "/profilim (profile hub)",
+    "path": "src/app/profilim/page.tsx",
+    "auth": "mixed",
+    "details": "Renders for guests as 'Misafir Kullanıcı'; tapping a non-guest item shows the LOGIN_REQUIRED dialog, which opens the login modal. Signed-in users get profileMenu(owner, payments, ...). Logout clears th_user, pushes '/' and reopens login.",
+    "evidence": "profilim/page.tsx:118-123, 135-143, 145-161; profileMenu.ts:19-27"
+   },
+   {
+    "name": "/profilim/duzenle",
+    "path": "src/app/profilim/duzenle/page.tsx",
+    "auth": "auth",
+    "details": "Edit profile. With no th_user it does router.push('/'). Writes th_user back on save.",
+    "evidence": "duzenle/page.tsx:46, 62, 75-82"
+   },
+   {
+    "name": "/profilim/araclar",
+    "path": "src/app/profilim/araclar/page.tsx",
+    "auth": "auth",
+    "details": "My vehicles (CRUD through /api/user/vehicles*). With no th_user: router.replace('/').",
+    "evidence": "araclar/page.tsx:108-120"
+   },
+   {
+    "name": "/profilim/cuzdanim",
+    "path": "src/app/profilim/cuzdanim/page.tsx",
+    "auth": "auth",
+    "details": "Wallet view (WalletView). With no JWT: router.replace('/'). Shown only when payments mode is on.",
+    "evidence": "cuzdanim/page.tsx:1-2; cuzdanim/WalletView.tsx:76-79"
+   },
+   {
+    "name": "/profilim/odeme/gecmis",
+    "path": "src/app/profilim/odeme/gecmis/page.tsx",
+    "auth": "auth",
+    "details": "Payment history, the same WalletView with historyOnly. Same redirect to '/'.",
+    "evidence": "odeme/gecmis/page.tsx:1-2; WalletView.tsx:77"
+   },
+   {
+    "name": "/profilim/odeme",
+    "path": "src/app/profilim/odeme/page.tsx",
+    "auth": "role:customer",
+    "details": "Payment methods (web-only menu item, non-owner with payments on). With no th_user: router.push('/').",
+    "evidence": "odeme/page.tsx:36-39; profileMenu.ts:54"
+   },
+   {
+    "name": "/profilim/randevular",
+    "path": "src/app/profilim/randevular/page.tsx",
+    "auth": "mixed",
+    "details": "Appointment list for both customer and owner (passes the useAccount session). Without an account it shows an inline error and a 'Giriş yap' button calling login(). Owner mode is scoped by serviceId. Also includes DamageReport and PaymentStatus.",
+    "evidence": "randevular/page.tsx:5-8; AppointmentList.tsx:18, 747-754"
+   },
+   {
+    "name": "/profilim/favoriler",
+    "path": "src/app/profilim/favoriler/page.tsx",
+    "auth": "auth",
+    "details": "Favorite services (FavoritePanel). With no token: router.replace('/').",
+    "evidence": "favoriler/page.tsx:5-12"
+   },
+   {
+    "name": "/profilim/teklifler",
+    "path": "src/app/profilim/teklifler/page.tsx",
+    "auth": "role:customer",
+    "details": "Offers; ?gecmis=1 shows history. With no JWT: router.replace('/'). Hidden from owners in the menu.",
+    "evidence": "teklifler/page.tsx:56-59; profileMenu.ts:53, 107"
+   },
+   {
+    "name": "/profilim/degerlendirmeler",
+    "path": "src/app/profilim/degerlendirmeler/page.tsx",
+    "auth": "auth",
+    "details": "My reviews and likes. With no token: router.push('/').",
+    "evidence": "degerlendirmeler/page.tsx:102"
+   },
+   {
+    "name": "/profilim/sorular",
+    "path": "src/app/profilim/sorular/page.tsx",
+    "auth": "auth",
+    "details": "Shared Questions component. Without an account it shows the inline status 'Sorularınızı görmek için giriş yapın.'. Calls questions/my-questions.",
+    "evidence": "profilim/sorular/page.tsx:1-5; components/shared/Questions.tsx:15-20, 56"
+   },
+   {
+    "name": "/profilim/bildirimler",
+    "path": "src/app/profilim/bildirimler/page.tsx",
+    "auth": "auth",
+    "details": "Inbox (useInbox(owner)). With no token: router.replace('/').",
+    "evidence": "bildirimler/page.tsx:80-95"
+   },
+   {
+    "name": "/profilim/tercihler",
+    "path": "src/app/profilim/tercihler/page.tsx",
+    "auth": "auth",
+    "details": "Notification preferences (notifications/preferences). Without an account it shows inline 'Bildirim ayarları için giriş yapın.'.",
+    "evidence": "tercihler/page.tsx:18-21, 44-48"
+   },
+   {
+    "name": "/profilim/gizlilik",
+    "path": "src/app/profilim/gizlilik/page.tsx",
+    "auth": "auth",
+    "details": "KVKK/privacy: consents, marketing, data export, account deletion. After delete or logout it does router.replace('/') and login().",
+    "evidence": "gizlilik/page.tsx:33, 77, 115, 137, 162-175"
+   },
+   {
+    "name": "/profilim/destek",
+    "path": "src/app/profilim/destek/page.tsx",
+    "auth": "mixed",
+    "details": "Support chat. Guests can open the page (GUEST_OPEN), but starting a conversation shows the error 'Destek almak için lütfen giriş yapın.'.",
+    "evidence": "destek/page.tsx:48-70, 151-152; profileMenu.ts:19"
+   },
+   {
+    "name": "/profilim/engellenenler",
+    "path": "src/app/profilim/engellenenler/page.tsx",
+    "auth": "auth",
+    "details": "Blocked users list (GET/DELETE kullanici-engelleri). There is no explicit guard; a guest gets the proxy's 401 'Giriş yapın' message as the error.",
+    "evidence": "engellenenler/page.tsx:13, 16, 42; api/mobil/route.ts:53-57"
+   },
+   {
+    "name": "/isletmem (business panel: panel / kazanc / ayarlar)",
+    "path": "src/app/isletmem/page.tsx",
+    "auth": "role:business",
+    "details": "Owner dashboard. ?bolum=kazanc|ayarlar selects the mode. Includes PanelDashboard, PanelExtras, PanelSetup and Settings, and a multi-business selector (setSelected). Without account.service it shows 'İşletme hesabı gerekiyor.', plus a 'Giriş yap' button when there is no account.",
+    "evidence": "isletmem/page.tsx:20-25, 137-148, 150"
+   },
+   {
+    "name": "/isletmem/sorular",
+    "path": "src/app/isletmem/sorular/page.tsx",
+    "auth": "role:business",
+    "details": "Shared Questions component in owner mode (questions/service-questions). Shows an inline login prompt without an account.",
+    "evidence": "isletmem/sorular/page.tsx:1-5; Questions.tsx:15-20, 54-56"
+   },
+   {
+    "name": "/oto-yikama (customer wash home)",
+    "path": "src/app/oto-yikama/page.tsx",
+    "auth": "mixed",
+    "details": "Mobile customer home tab. Guests see the guest state (HomeCards login and register buttons dispatch open-login-modal). Owners are redirected with router.replace('/isletmem'). Shows WashClosed when the car_wash service flag is off.",
+    "evidence": "oto-yikama/page.tsx:48-58; HomeCards.tsx:23, 76; MobileExtras.tsx:83-86"
+   },
+   {
+    "name": "/hizmet-sec (service selection)",
+    "path": "src/app/hizmet-sec/page.tsx",
+    "auth": "mixed",
+    "details": "Customer home when wash is off: category selection plus Asistan. Owners are routed to /isletmem (router.replace). Works for guests.",
+    "evidence": "hizmet-sec/page.tsx:7, 24, 52, 84-101, 177"
+   },
+   {
+    "name": "/firsatlar (campaigns / offers tab)",
+    "path": "src/app/firsatlar/page.tsx",
+    "auth": "mixed",
+    "details": "Campaign list and AllDiscounts. Guests see an inline 'Müdavim hakkını görmek ve kullanmak için giriş yap.' with a Giriş yap button.",
+    "evidence": "firsatlar/page.tsx:4, 21-25, 98-100; AllDiscounts.tsx:41"
+   },
+   {
+    "name": "/firsatlar/kampanya/[id]",
+    "path": "src/app/firsatlar/kampanya/[id]/page.tsx",
+    "auth": "public",
+    "details": "Campaign detail. No auth check in the page; data comes from /api/campaigns/[id], which forwards optional auth.",
+    "evidence": "grep of page shows no token/useAccount/login; api/campaigns/[id]/route.ts:11"
+   },
+   {
+    "name": "/asistan (AI assistant tab)",
+    "path": "src/app/asistan/page.tsx",
+    "auth": "mixed",
+    "details": "AssistantChat. The page opens for anyone; sending requires a signed-in user with a phone number, otherwise a 'Giriş Yapmanız Gerekiyor' dialog calls login(). The API returns 401 without a JWT.",
+    "evidence": "asistan/page.tsx:1-5; AssistantChat.tsx:6, 149-158, 361-366; api/assistant/route.ts:10-11"
+   },
+   {
+    "name": "/randevu (booking flow)",
+    "path": "src/app/randevu/page.tsx",
+    "auth": "mixed",
+    "details": "Large booking wizard (~2990 lines). Supports guest booking via phone OTP (/api/otp/*), with an inline 'giriş yapın' link for registered users. A business account is blocked ('Servis hesabı ile başka bir servisten randevu alamazsınız', with a Hesap Değiştir button calling login). Rebook and telafi flows redirect to /profilim/randevular.",
+    "evidence": "randevu/page.tsx:5, 285, 711, 1198, 1446, 1575-1578, 1844, 2535, 2701"
+   },
+   {
+    "name": "/servis-ara (service search + map)",
+    "path": "src/app/servis-ara/page.tsx",
+    "auth": "public",
+    "details": "Search and list services. Reads useAccount only for service-mode flags; works for guests.",
+    "evidence": "servis-ara/page.tsx:38, 393, 598"
+   },
+   {
+    "name": "/servis-ara/[id] (service detail)",
+    "path": "src/app/servis-ara/[id]/page.tsx",
+    "auth": "mixed",
+    "details": "Public detail page. Favorites, booking access and inline login need a JWT; it can write th_user and fire th-auth after inline login (BookingAccess).",
+    "evidence": "servis-ara/[id]/page.tsx:91, 237-260, 284, 388-389; components/service-search/BookingAccess.tsx:36"
+   },
+   {
+    "name": "/teklif-al (quote request)",
+    "path": "src/app/teklif-al/page.tsx",
+    "auth": "mixed",
+    "details": "The form renders for guests with a 'Giriş yapmanız gerekiyor' banner; submit is blocked without th_user ('Teklif göndermek için giriş yapmanız gerekiyor.').",
+    "evidence": "teklif-al/page.tsx:56, 132, 219-239"
+   },
+   {
+    "name": "/ref/[code] (referral landing)",
+    "path": "src/app/ref/[code]/page.tsx",
+    "auth": "public",
+    "details": "Stores the referral code, does router.replace('/'), then opens the register modal.",
+    "evidence": "ref/[code]/page.tsx:16, 24"
+   },
+   {
+    "name": "/sifremi-unuttum",
+    "path": "src/app/sifremi-unuttum/page.tsx",
+    "auth": "public",
+    "details": "Password recovery (/api/auth/recovery). Opens the login modal on success.",
+    "evidence": "sifremi-unuttum/page.tsx:111, 166"
+   },
+   {
+    "name": "/bakim-takvimi",
+    "path": "src/app/bakim-takvimi/page.tsx",
+    "auth": "public",
+    "details": "Maintenance calendar tool. The reminder CTA opens the register modal with an email prefilled.",
+    "evidence": "bakim-takvimi/page.tsx:305"
+   },
+   {
+    "name": "/ai/ariza-tespit",
+    "path": "src/app/ai/ariza-tespit/page.tsx",
+    "auth": "public",
+    "details": "AI fault detection (landing content). No auth check in the page.",
+    "evidence": "no token/useAccount/login matches (grep)"
+   },
+   {
+    "name": "/ai/sohbet",
+    "path": "src/app/ai/sohbet/page.tsx",
+    "auth": "public",
+    "details": "AI chat page. No auth check in the page. Listed in the MobileTabs desktop regex.",
+    "evidence": "no auth matches; MobileTabs.tsx:82"
+   },
+   {
+    "name": "/arac (vehicle hub) + /arac/loading",
+    "path": "src/app/arac/page.tsx",
+    "auth": "public",
+    "details": "Vehicle info hub.",
+    "evidence": "no auth matches (grep)"
+   },
+   {
+    "name": "/arac/analiz",
+    "path": "src/app/arac/analiz/page.tsx",
+    "auth": "public",
+    "details": "Vehicle AI analysis via /api/ai/research, which uses the server STRAPI_API_TOKEN, not the user's token.",
+    "evidence": "no auth matches; api/ai/research/route.ts:9-13"
+   },
+   {
+    "name": "/arac/ansiklopedi",
+    "path": "src/app/arac/ansiklopedi/page.tsx",
+    "auth": "public",
+    "details": "Encyclopedia index.",
+    "evidence": "no auth matches"
+   },
+   {
+    "name": "/arac/ansiklopedi/[system]",
+    "path": "src/app/arac/ansiklopedi/[system]/page.tsx",
+    "auth": "public",
+    "details": "Encyclopedia system detail (dynamic route).",
+    "evidence": "no auth matches"
+   },
+   {
+    "name": "/arac/ariza-lambalari",
+    "path": "src/app/arac/ariza-lambalari/page.tsx",
+    "auth": "public",
+    "details": "Warning lights content.",
+    "evidence": "no auth matches"
+   },
+   {
+    "name": "/arac/bakim-tavsiyeleri",
+    "path": "src/app/arac/bakim-tavsiyeleri/page.tsx",
+    "auth": "public",
+    "details": "Maintenance tips.",
+    "evidence": "no auth matches"
+   },
+   {
+    "name": "/arac/genel-bakis",
+    "path": "src/app/arac/genel-bakis/page.tsx",
+    "auth": "public",
+    "details": "Vehicle overview.",
+    "evidence": "no auth matches"
+   },
+   {
+    "name": "/arac/lastik-secimi",
+    "path": "src/app/arac/lastik-secimi/page.tsx",
+    "auth": "public",
+    "details": "Tire selection (/api/ai/tire-research, server token).",
+    "evidence": "no auth matches; api/ai/tire-research/route.ts:8-12"
+   },
+   {
+    "name": "/arac/park-mesaj",
+    "path": "src/app/arac/park-mesaj/page.tsx",
+    "auth": "public",
+    "details": "Wrong-parking report (/api/park-mesaj/*, server token).",
+    "evidence": "no auth matches; api/park-mesaj/send/route.ts:7-11"
+   },
+   {
+    "name": "/arac/plaka-kayit",
+    "path": "src/app/arac/plaka-kayit/page.tsx",
+    "auth": "public",
+    "details": "Plate registration (/api/plaka-kayit, server token).",
+    "evidence": "no auth matches; api/plaka-kayit/route.ts:2, 22"
+   },
+   {
+    "name": "/arac/videolar",
+    "path": "src/app/arac/videolar/page.tsx",
+    "auth": "public",
+    "details": "Video hub.",
+    "evidence": "no auth matches"
+   },
+   {
+    "name": "/arac/workshop-kilavuzlari",
+    "path": "src/app/arac/workshop-kilavuzlari/page.tsx",
+    "auth": "public",
+    "details": "'Coming soon' placeholder.",
+    "evidence": "workshop-kilavuzlari/page.tsx:5-31"
+   },
+   {
+    "name": "/arac/yedek-parca",
+    "path": "src/app/arac/yedek-parca/page.tsx",
+    "auth": "public",
+    "details": "Parts library.",
+    "evidence": "no auth matches"
+   },
+   {
+    "name": "/arac/2-el-parca",
+    "path": "src/app/arac/2-el-parca/page.tsx",
+    "auth": "public",
+    "details": "Small server-rendered static page (31 lines); not linked from Header or Sidebar.",
+    "evidence": "server component, no auth"
+   },
+   {
+    "name": "/arac-degeri",
+    "path": "src/app/arac-degeri/page.tsx",
+    "auth": "public",
+    "details": "Car value calculator (/api/arac-degeri uses the arabam scraper).",
+    "evidence": "no auth matches; api/arac-degeri/route.ts:2"
+   },
+   {
+    "name": "/ariza-bul",
+    "path": "src/app/ariza-bul/page.tsx",
+    "auth": "public",
+    "details": "Fault finder.",
+    "evidence": "no auth matches"
+   },
+   {
+    "name": "/ariza-rehberi",
+    "path": "src/app/ariza-rehberi/page.tsx",
+    "auth": "public",
+    "details": "Fault guide.",
+    "evidence": "no auth matches"
+   },
+   {
+    "name": "/bakim-planlama",
+    "path": "src/app/bakim-planlama/page.tsx",
+    "auth": "public",
+    "details": "Maintenance planning.",
+    "evidence": "no auth matches"
+   },
+   {
+    "name": "/belirtiler",
+    "path": "src/app/belirtiler/page.tsx",
+    "auth": "public",
+    "details": "Symptoms content.",
+    "evidence": "no auth matches"
+   },
+   {
+    "name": "/blog",
+    "path": "src/app/blog/page.tsx",
+    "auth": "public",
+    "details": "Blog.",
+    "evidence": "no auth matches"
+   },
+   {
+    "name": "/geri-cagrima",
+    "path": "src/app/geri-cagrima/page.tsx",
+    "auth": "public",
+    "details": "Recalls (/api/geri-cagirmalar, which calls NHTSA).",
+    "evidence": "no auth matches"
+   },
+   {
+    "name": "/guvenilirlik",
+    "path": "src/app/guvenilirlik/page.tsx",
+    "auth": "public",
+    "details": "Reliability ratings.",
+    "evidence": "no auth matches"
+   },
+   {
+    "name": "/hata-bildir",
+    "path": "src/app/hata-bildir/page.tsx",
+    "auth": "public",
+    "details": "Bug report form.",
+    "evidence": "no auth matches"
+   },
+   {
+    "name": "/iletisim",
+    "path": "src/app/iletisim/page.tsx",
+    "auth": "public",
+    "details": "Contact page (in GUEST_OPEN).",
+    "evidence": "no auth matches; profileMenu.ts:19"
+   },
+   {
+    "name": "/incelemeler",
+    "path": "src/app/incelemeler/page.tsx",
+    "auth": "public",
+    "details": "Car reviews list.",
+    "evidence": "no auth matches"
+   },
+   {
+    "name": "/incelemeler/[id]",
+    "path": "src/app/incelemeler/[id]/page.tsx",
+    "auth": "public",
+    "details": "Review detail; may window.location.replace to an external or canonical URL.",
+    "evidence": "incelemeler/[id]/page.tsx:34"
+   },
+   {
+    "name": "/karsilastirma",
+    "path": "src/app/karsilastirma/page.tsx",
+    "auth": "public",
+    "details": "Previous comparisons.",
+    "evidence": "no auth matches"
+   },
+   {
+    "name": "/karsilastirma/olustur",
+    "path": "src/app/karsilastirma/olustur/page.tsx",
+    "auth": "public",
+    "details": "Create a comparison (/api/comparisons, server token).",
+    "evidence": "no auth matches; api/comparisons/route.ts:6"
+   },
+   {
+    "name": "/karsilastirma/sonuc",
+    "path": "src/app/karsilastirma/sonuc/page.tsx",
+    "auth": "public",
+    "details": "Comparison result.",
+    "evidence": "no auth matches"
+   },
+   {
+    "name": "/kronik-sorunlar",
+    "path": "src/app/kronik-sorunlar/page.tsx",
+    "auth": "public",
+    "details": "Chronic problems.",
+    "evidence": "no auth matches"
+   },
+   {
+    "name": "/kurumsal",
+    "path": "src/app/kurumsal/page.tsx",
+    "auth": "public",
+    "details": "Corporate page.",
+    "evidence": "no auth matches"
+   },
+   {
+    "name": "/lastikler",
+    "path": "src/app/lastikler/page.tsx",
+    "auth": "public",
+    "details": "Tires.",
+    "evidence": "no auth matches"
+   },
+   {
+    "name": "/obd",
+    "path": "src/app/obd/page.tsx",
+    "auth": "public",
+    "details": "OBD code index.",
+    "evidence": "no auth matches"
+   },
+   {
+    "name": "/obd/[code]",
+    "path": "src/app/obd/[code]/page.tsx",
+    "auth": "public",
+    "details": "OBD code detail (dynamic route).",
+    "evidence": "no auth matches"
+   },
+   {
+    "name": "/oto-kiralama",
+    "path": "src/app/oto-kiralama/page.tsx",
+    "auth": "public",
+    "details": "Rental landing.",
+    "evidence": "no auth matches"
+   },
+   {
+    "name": "/oto-sanayi",
+    "path": "src/app/oto-sanayi/page.tsx",
+    "auth": "public",
+    "details": "Repair-shop landing.",
+    "evidence": "no auth matches"
+   },
+   {
+    "name": "/oto-sigorta",
+    "path": "src/app/oto-sigorta/page.tsx",
+    "auth": "public",
+    "details": "Insurance landing.",
+    "evidence": "no auth matches"
+   },
+   {
+    "name": "/sarj-istasyonlari",
+    "path": "src/app/sarj-istasyonlari/page.tsx",
+    "auth": "public",
+    "details": "EV chargers (/api/ev-chargers).",
+    "evidence": "no auth matches"
+   },
+   {
+    "name": "/sss",
+    "path": "src/app/sss/page.tsx",
+    "auth": "public",
+    "details": "FAQ.",
+    "evidence": "no auth matches"
+   },
+   {
+    "name": "/yardim",
+    "path": "src/app/yardim/page.tsx",
+    "auth": "public",
+    "details": "Help center (in GUEST_OPEN).",
+    "evidence": "no auth matches; profileMenu.ts:19"
+   },
+   {
+    "name": "/api-docs",
+    "path": "src/app/api-docs/page.tsx",
+    "auth": "public",
+    "details": "API documentation page, a client page with no auth check.",
+    "evidence": "no auth matches"
+   },
+   {
+    "name": "Legal pages: /kvkk /gizlilik /acik-riza /kullanim-sartlari /cerez-politikasi /etk /iptal-iade /mesafeli-satis-sozlesmesi /on-bilgilendirme-formu /teslimat-kosullari /hesap-silme",
+    "path": "src/app/{kvkk,gizlilik,acik-riza,kullanim-sartlari,cerez-politikasi,etk,iptal-iade,mesafeli-satis-sozlesmesi,on-bilgilendirme-formu,teslimat-kosullari,hesap-silme}/page.tsx",
+    "auth": "public",
+    "details": "Server components (15 lines each) rendering <LegalDocument slug=...>, revalidated every 300s. The seven mobile legal documents are listed in LEGAL_DOCUMENTS.",
+    "evidence": "kvkk/page.tsx:5-15; profileMenu.ts:8-16"
+   },
+   {
+    "name": "loading / not-found",
+    "path": "src/app/loading.tsx, src/app/not-found.tsx, src/app/arac/loading.tsx",
+    "auth": "public",
+    "details": "Global loading and 404 screens.",
+    "evidence": "file list"
+   },
+   {
+    "name": "API /api/mobil (generic mobile proxy)",
+    "path": "src/app/api/mobil/route.ts",
+    "auth": "auth",
+    "details": "GET/POST/PUT/PATCH/DELETE ?path=... to Strapi base/<path>, restricted to per-method regex whitelists of the mobile endpoints (account, appointments/*/actions, questions, support-conversations, technicians, saat-kapatmalari, wash-home-campaigns/my-service, legal-consent, notifications/preferences, kullanici-engelleri, users/delete-account, ...). Requires a Bearer token except service-flags, bolge-bekleme/durum, app-config, service-discounts/active and wash-home-campaigns/grouped. Has special shaping for odeme-durumu, appointment-note, customer-profile and the waitlist joins.",
+    "evidence": "mobil/route.ts:3-10, 14-22, 52-57, 59-150, 336"
+   },
+   {
+    "name": "API /api/auth/login",
+    "path": "src/app/api/auth/login/route.ts",
+    "auth": "public",
+    "details": "POST to Strapi /auth/local, then /users/me.",
+    "evidence": "route.ts:39 (Authorization for /users/me), 401 path"
+   },
+   {
+    "name": "API /api/auth/register",
+    "path": "src/app/api/auth/register/route.ts",
+    "auth": "public",
+    "details": "POST to /auth/local/register, /otp/verify, /users and /referrals/apply. Uses the server admin token at line 18.",
+    "evidence": "route.ts:18, 39"
+   },
+   {
+    "name": "API /api/auth/social",
+    "path": "src/app/api/auth/social/route.ts",
+    "auth": "public",
+    "details": "POST social (Google/Apple) login to Strapi.",
+    "evidence": "route.ts base+'/' target"
+   },
+   {
+    "name": "API /api/auth/otp/send",
+    "path": "src/app/api/auth/otp/send/route.ts",
+    "auth": "public",
+    "details": "POST to /otp/send.",
+    "evidence": "route.ts target ${STRAPI_API}/otp/send"
+   },
+   {
+    "name": "API /api/auth/availability",
+    "path": "src/app/api/auth/availability/route.ts",
+    "auth": "public",
+    "details": "GET to /auth/check-* (username/email/phone availability).",
+    "evidence": "route.ts target"
+   },
+   {
+    "name": "API /api/auth/recovery",
+    "path": "src/app/api/auth/recovery/route.ts",
+    "auth": "public",
+    "details": "POST to /password-recovery/*.",
+    "evidence": "route.ts target"
+   },
+   {
+    "name": "API /api/auth/referral",
+    "path": "src/app/api/auth/referral/route.ts",
+    "auth": "public",
+    "details": "GET to /referrals/validate/*.",
+    "evidence": "route.ts target"
+   },
+   {
+    "name": "API /api/auth/profile",
+    "path": "src/app/api/auth/profile/route.ts",
+    "auth": "auth",
+    "details": "GET/PUT to /users/me and /users/:id with the user JWT.",
+    "evidence": "route.ts:2"
+   },
+   {
+    "name": "API /api/auth/change-password",
+    "path": "src/app/api/auth/change-password/route.ts",
+    "auth": "auth",
+    "details": "PUT to /auth/change-password.",
+    "evidence": "route.ts:7"
+   },
+   {
+    "name": "API /api/auth/create-profile",
+    "path": "src/app/api/auth/create-profile/route.ts",
+    "auth": "mixed",
+    "details": "POST; user JWT plus the server admin token.",
+    "evidence": "route.ts:7, 55"
+   },
+   {
+    "name": "API /api/profile/verify",
+    "path": "src/app/api/profile/verify/route.ts",
+    "auth": "auth",
+    "details": "POST/PUT OTP verification of profile phone/email via /otp/* and /users/*.",
+    "evidence": "route.ts:16; 401 x2"
+   },
+   {
+    "name": "API /api/otp/send + /api/otp/verify-and-register",
+    "path": "src/app/api/otp/send/route.ts, src/app/api/otp/verify-and-register/route.ts",
+    "auth": "public",
+    "details": "Guest booking OTP: /web-guest-booking/send-otp and /web-guest-booking/verify-and-register.",
+    "evidence": "route targets"
+   },
+   {
+    "name": "API /api/user/appointments",
+    "path": "src/app/api/user/appointments/route.ts",
+    "auth": "auth",
+    "details": "GET to /appointments (customer, or owner when ?serviceId is set). Used by the MobileTabs badge and AppointmentList.",
+    "evidence": "route.ts:3; MobileTabs.tsx:39"
+   },
+   {
+    "name": "API /api/user/appointments/damage",
+    "path": "src/app/api/user/appointments/damage/route.ts",
+    "auth": "auth",
+    "details": "GET/POST damage report; validates the user via /users/me.",
+    "evidence": "route.ts:2; 401 x7"
+   },
+   {
+    "name": "API /api/user/* (avatar, export, favorites, favorites/distance, likes, notifications, notifications-full, offers, ratings, stats, telafi, transactions, wallet, service-discounts)",
+    "path": "src/app/api/user/{avatar,export,favorites,favorites/distance,likes,notifications,notifications-full,offers,ratings,stats,telafi,transactions,wallet,service-discounts}/route.ts",
+    "auth": "auth",
+    "details": "Each reads the user Bearer (getJwtFromRequest, line 1-4) and forwards it to Strapi: /upload and /users (avatar), /wallets/me (wallet), /notifications (notifications-full), /users/me (likes, offers, ratings, telafi), and /arac-dataveri for service-discounts, which handles GET/POST/PUT/DELETE.",
+    "evidence": "authL column of route grep (lines 1-21); wallet ${STRAPI_API}/wallets/me; service-discounts/route.ts:219"
+   },
+   {
+    "name": "API /api/user/vehicles (+ [id], [id]/image, [id]/registration, catalog, countries)",
+    "path": "src/app/api/user/vehicles/**/route.ts",
+    "auth": "mixed",
+    "details": "/vehicles GET/POST, [id] PUT/DELETE, image and registration uploads, and check-plate all require the user JWT. catalog (/arac-dataveri) and countries (/vehicles/supported-countries) are public.",
+    "evidence": "vehicles/route.ts:2; [id]/route.ts:2; catalog and countries have no auth line"
+   },
+   {
+    "name": "API /api/user/check-phone",
+    "path": "src/app/api/user/check-phone/route.ts",
+    "auth": "mixed",
+    "details": "GET to /users-customers and /vehicles using the server admin token.",
+    "evidence": "route.ts:5, 78"
+   },
+   {
+    "name": "API /api/randevu-talebi",
+    "path": "src/app/api/randevu-talebi/route.ts",
+    "auth": "auth",
+    "details": "POST booking: /users/me, /vehicles, /appointments and /payment/initialize-card.",
+    "evidence": "route.ts:42; 401 x2"
+   },
+   {
+    "name": "API /api/payment/status",
+    "path": "src/app/api/payment/status/route.ts",
+    "auth": "auth",
+    "details": "GET to /appointments/* and /payment/pending/*.",
+    "evidence": "route.ts:3; 401"
+   },
+   {
+    "name": "API /api/teklif-gonder",
+    "path": "src/app/api/teklif-gonder/route.ts",
+    "auth": "auth",
+    "details": "POST to /teklifler (validated via /users/me).",
+    "evidence": "route.ts:27; 401"
+   },
+   {
+    "name": "API /api/assistant",
+    "path": "src/app/api/assistant/route.ts",
+    "auth": "auth",
+    "details": "POST to /assistant/chat; returns 401 without a JWT.",
+    "evidence": "route.ts:9-11"
+   },
+   {
+    "name": "API /api/questions",
+    "path": "src/app/api/questions/route.ts",
+    "auth": "auth",
+    "details": "GET/POST to /questions/my-questions and /questions/ask.",
+    "evidence": "route.ts:2; 401 x2"
+   },
+   {
+    "name": "API /api/favorites",
+    "path": "src/app/api/favorites/route.ts",
+    "auth": "auth",
+    "details": "GET/POST/DELETE favorite status; JWT from the header or body.",
+    "evidence": "favorites/route.ts:4-6, 18-20, 35"
+   },
+   {
+    "name": "API /api/home",
+    "path": "src/app/api/home/route.ts",
+    "auth": "mixed",
+    "details": "GET/POST wash-home campaigns plus home data; optional JWT, 401 on the auth-only branch.",
+    "evidence": "route.ts:2; 401"
+   },
+   {
+    "name": "API /api/campaigns, /api/campaigns/[id], /api/campaigns/wash-services",
+    "path": "src/app/api/campaigns/**/route.ts",
+    "auth": "mixed",
+    "details": "GET to /campaigns, /campaigns/:id and /wash-home-campaigns/services-with-campaigns, forwarding an optional user JWT (campaigns/route.ts has a 401 branch).",
+    "evidence": "campaigns/route.ts:12; [id]/route.ts:11; wash-services/route.ts:8"
+   },
+   {
+    "name": "API /api/services/search, /api/services/[id], /api/services/[id]/reviews, /api/services/summary, /api/services/distance, /api/services/[id]/appointments",
+    "path": "src/app/api/services/**/route.ts",
+    "auth": "mixed",
+    "details": "Public service discovery: /services, /services/car-wash, /ratings, /distance-matrix and /saat-kapatmalari/servis/:id. Several use the server admin token and forward an optional user JWT.",
+    "evidence": "search/route.ts:6, 12; [id]/route.ts:5, 53; reviews/route.ts:4, 12; summary/route.ts:7, 53"
+   },
+   {
+    "name": "API /api/ai/* (analyses, research, tire-research, validate-vehicle, recommend)",
+    "path": "src/app/api/ai/**/route.ts",
+    "auth": "public",
+    "details": "Landing AI tools backed by Strapi /vehicle-analyses, /tire-researches and /vehicle-validations with the server STRAPI_API_TOKEN. research has a 401 branch. recommend calls no Strapi endpoint.",
+    "evidence": "research/route.ts:9-13; tire-research:8, 12; validate-vehicle:7, 11; analyses:6, 86"
+   },
+   {
+    "name": "API /api/comparisons",
+    "path": "src/app/api/comparisons/route.ts",
+    "auth": "public",
+    "details": "GET/POST to /vehicle-comparisons; also uses the Strapi admin login and content-manager with server credentials.",
+    "evidence": "route.ts:6, 13"
+   },
+   {
+    "name": "API /api/park-mesaj/check-plaka, /api/park-mesaj/send, /api/plaka-kayit",
+    "path": "src/app/api/park-mesaj/**, src/app/api/plaka-kayit/route.ts",
+    "auth": "mixed",
+    "details": "Plate and parking-message tools: /arac-plakalar, /park-mesajlari, /vehicles and /users with the server admin token, plus an optional user JWT.",
+    "evidence": "check-plaka:6, 10; send:7, 11; plaka-kayit:2, 22"
+   },
+   {
+    "name": "API /api/ev-chargers",
+    "path": "src/app/api/ev-chargers/route.ts",
+    "auth": "public",
+    "details": "GET to /sarj-istasyonlari and /sarj-istasyonu-arama (admin token), plus Serper.",
+    "evidence": "route.ts:4, 13"
+   },
+   {
+    "name": "API public data (categories, brands, models, packages, arac-degeri, geocode, geolocation, geri-cagirmalar, legal/versions)",
+    "path": "src/app/api/{categories,brands,models,packages,arac-degeri,geocode,geolocation,geri-cagirmalar,legal/versions}/route.ts",
+    "auth": "public",
+    "details": "categories calls Strapi /categories (default host api.tamirhanem.com). brands, models and packages use the local lib/cache/vehicle-data. Others: arac-degeri (arabam scraper), geocode (Nominatim), geri-cagirmalar (NHTSA), legal/versions (lib/legal).",
+    "evidence": "brands/route.ts:2; models:2; packages:2; arac-degeri:2; legal/versions:2-3"
+   },
+   {
+    "name": "API notifications/sms, notifications/whatsapp, debug-smtp",
+    "path": "src/app/api/notifications/{sms,whatsapp}/route.ts, src/app/api/debug-smtp/route.ts",
+    "auth": "public",
+    "details": "Server notification helpers (netgsm; the whatsapp route actually calls api.telegram.org). debug-smtp returns 404 in production.",
+    "evidence": "debug-smtp/route.ts:6-8"
+   }
+  ]
+ },
+ {
+  "summary": "Backend auth map for Z:/my-strapi-v4-backend (Strapi v4), read-only. Main findings:\n\n(1) Roles. There is no customer/business role. Four role types exist: `public`, `authenticated`, a custom `guest` (src/api/guest-auth/controllers/guest-auth.js:48-50) and `admin`, which is only checked in payment.js:1304 and 1424. A business owner is an ordinary `authenticated` user who owns at least one service. The link is user.services (oneToMany, users-permissions user/schema.json:85-90), the inverse of service.user (service/schema.json:337-341). Ownership is checked inside each controller, for example `isServiceOwner = appointment.service?.user?.id === user.id` (appointment.js:480, 525, 5228-5241). The web2 panel's customer-or-business choice should therefore come from data (`users/me` plus the services the user owns), not from a role.\n\n(2) The public/authenticated permission matrix lives in the database, not in the repo. The only places it is set in code are the src/index.js bootstrap functions, which are idempotent (they only add missing permissions).\n\n(3) Middleware order in config/middlewares.js:3-9 is istemci-ip, yonetim-kapisi, kapali-uclar, arac-veri-siniri. kapali-uclar.js:60-68 returns a hard 403 before any permission check, including for API tokens.\n\n(4) Feature flags: `/api/app-config` is public (auth:false) and returns the static APP_CONFIG (paymentMode, creditSystemActive, betaModeActive, …). The per-service flags (`feature_flags.service_types`) are stored in the remote-config collection type. However, `/api/remote-configs` is on the kapali-uclar blocklist (kapali-uclar.js:44, 48). The web2 proxy fetches `base + '/remote-configs'` (web2 src/app/api/mobil/route.ts:157). If that base is the live Strapi API (I did not check its value) and the middleware is deployed as written, the call gets 403, and `service-flags` returns 503 (route.ts:164-165). There is no `/configs` endpoint. The mobile app's own configStore is not in this repo, so I could not see how mobile reads these flags.\n\n(5) web-guest-booking gets public permissions in bootstrap (index.js:1019-1021) but is also on the blocklist (kapali-uclar.js:46), so it always returns 403.\n\nAll findings come from reading the files. Nothing was run against a live server, and the role permissions stored in the database were not read.",
+  "items": [
+   {
+    "name": "Role model: public / authenticated / guest / admin; no business role",
+    "path": "Z:/my-strapi-v4-backend/src/extensions/users-permissions/content-types/user/schema.json",
+    "auth": "mixed",
+    "details": "user.role is a manyToOne link to plugin::users-permissions.role (schema.json:61-67). A business owner is not a role: an authenticated user who has services (user.services, oneToMany to api::service.service, mappedBy 'user', schema.json:85-90; the inverse service.user, manyToOne, is at service/schema.json:337-341) counts as a business. Controllers check ownership themselves (appointment.js:480-491, 525-536, 5228-5241; 5241 picks rol='servis' unless ?rol=musteri). A custom 'guest' role is looked up in guest-auth.js:48-50. role.type 'admin' is checked only in payment.js:1304 and 1424. Other relevant user fields: isWebGuest, referral_code, consents, password_changed_at (schema.json, roughly lines 195-273). Allowed register fields: config/plugins.js:11-13.",
+    "evidence": "schema.json:61-67, 85-90; service/schema.json:337-341; appointment.js:480,525,5228-5241; guest-auth.js:48-50; payment.js:1304,1424; config/plugins.js:8-14"
+   },
+   {
+    "name": "Global middleware chain (admin gate + closed endpoints)",
+    "path": "Z:/my-strapi-v4-backend/config/middlewares.js",
+    "auth": "public",
+    "details": "Order: istemci-ip, yonetim-kapisi, kapali-uclar, arac-veri-siniri, then the strapi defaults (lines 1-66). yonetim-kapisi: a request carrying cf-connecting-ip or cf-ray (i.e. from the internet) may only reach /api/, /uploads/, /socket.io/ and a few root files; everything else gets 404 (yonetim-kapisi.js:10-35). The admin panel is reachable only over Tailscale. CORS origins are tamirhanem.com/.net plus www and localhost:3000/8081/19006 (middlewares.js:27-39). The 'global::api-token-auth' god-mode middleware has been removed (middlewares.js:61-62).",
+    "evidence": "config/middlewares.js:3-9, 27-39, 61-62; src/middlewares/yonetim-kapisi.js:10-35"
+   },
+   {
+    "name": "kapali-uclar: hard-closed collections and endpoints",
+    "path": "Z:/my-strapi-v4-backend/src/middlewares/kapali-uclar.js",
+    "auth": "public",
+    "details": "The path is lowercased and matched against regexes (line 51). A match gets 403 'Bu işlem kullanılamaz.' before any permission or auth check, for every caller including API tokens (lines 60-68). Closed: /api/messages, conversations, support-tickets, cart-items, carts, orders, pending-payments, inventories, platform-loyalty/(use-reward|cancel-reward), appointments/:id/check-location-completion, user-loyalty/calculate, payment/initialize (exact), payment/wallet, payment/refund, appointments/general-pool, appointments/:id/(claim-from-pool|send-offer-from-pool|accept-pool-offer), and services/(recommended|by-vehicle|nearest-by-category|top-rated-by-category|roadside-assistance) (lines 12-36). Every resource outside car wash is closed as well (lines 40-48): arac-plakalar, articles, available-dates, customer-debts, faqs, financial-reports, geri-cagirmalar, invoices, kronik-sorun(lar), merchants, merchant-kyc-documents, obd-codes, park-mesajlari, part-trackings, payouts, platform-kredi-fiyatlari, quotes, remote-configs, risk-events, service-category-pricings, service-pricings, statistics, teslim-anlasmazliklari, tire-researches, vehicle-analyses, vehicle-comparisons, vehicle-validations, waitinglists, web-guest-booking. The web2 panel must not call any of these.",
+    "evidence": "kapali-uclar.js:12-36, 40-48, 51, 60-68"
+   },
+   {
+    "name": "Bootstrap permission seeding (only roles/permissions defined in code)",
+    "path": "Z:/my-strapi-v4-backend/src/index.js",
+    "auth": "mixed",
+    "details": "bootstrap() calls the permission setup functions (index.js:63-79). Authenticated: icerik-bildirimi.create; kullanici-engeli.engelle/engeliKaldir/listem; hizmet-bekleme.listem/katil; saat-kapatma.benim/kapat/ac; technician.ata/atamalar (904-923). Also legal-document.consentStatus/acceptConsents (932-939), platform-loyalty.getMyStatus/getEligibleServices (~954-985), and appointment.refundWallet/refundCard (1095-1112). Public: web-guest-booking.sendOtp/verifyAndRegister/check (1008-1037, but blocked by kapali-uclar) and ipucu.find/findOne (1059-1076). All other role permissions live only in the database; there are no seed or data files (the repo has no data/ directory; fix-permissions.js only covers admin-panel permissions for the u-p plugin). The bootstrap also overrides JWT verify so that API-token-shaped strings (more than 100 characters, no dot) return null (index.js:25-47).",
+    "evidence": "src/index.js:25-47, 63-79, 904-923, 932-939, 954-985, 1008-1037, 1059-1076, 1095-1112; fix-permissions.js:10-36"
+   },
+   {
+    "name": "users-permissions extension: users/me, account, pattern, preference, loyalty",
+    "path": "Z:/my-strapi-v4-backend/src/extensions/users-permissions/strapi-server.js",
+    "auth": "auth",
+    "details": "user.update is wrapped by guardUserProfileUpdate (line 8). Custom routes: POST /users/set-pattern, /users/verify-pattern, /users/remove-pattern (240-270); GET/PUT /user-preference (613-630); /users/me/loyalty-status, claim-reward, generate-reward-token, validate-reward-token (routes/loyalty.js:5-32); POST /auth/change-password with auth:true (routes/auth.js:3-10). DELETE /users/delete-account is auth:false at the route level, but the controller checks the JWT itself (661-676). forgotPassword and resetPassword are disabled in favour of SMS recovery (833-834). The JWT service override rejects tokens issued before password_changed_at and tokens of blocked users (980-1020). JWT_SECRET is required in production (config/jwt.js:1-9). auth.callback and auth.register are also overridden (840-880).",
+    "evidence": "strapi-server.js:8, 240-270, 613-630, 661-676, 833-834, 840-880, 980-1020; routes/auth.js:3-10; routes/loyalty.js:5-32; config/jwt.js:1-9"
+   },
+   {
+    "name": "Public auth endpoints (login/register/OTP/social/guest)",
+    "path": "Z:/my-strapi-v4-backend/src/api/*-auth, otp, password-recovery, auth-availability",
+    "auth": "public",
+    "details": "auth:false: POST /apple-auth/login and /register (apple-auth.js:10,20); /google-auth/login and /register (google-auth.js:10,20); /facebook-auth/login and /register (facebook-auth.js:10,20); POST /guest-auth/login (guest-auth.js:10, creates a user with the guest role); POST /otp/send and /otp/verify (otp.js:15,25); POST /password-recovery/send-otp and /reset (password-recovery.js:10,20); GET /auth/check-phone (auth-availability.js:28). The core /auth/local and /auth/local/register are standard u-p routes (public permission stored in the DB).",
+    "evidence": "routes files at the cited lines (from grep for auth: false)"
+   },
+   {
+    "name": "Feature flags: /api/app-config (public) vs remote-configs (closed); no /configs",
+    "path": "Z:/my-strapi-v4-backend/src/api/app-config/routes/app-config.js",
+    "auth": "public",
+    "details": "GET /api/app-config is auth:false (app-config.js:5-9). It serves the static APP_CONFIG from src/utils/appConfig.js:16-64: features.paymentMode (env PAYMENT_MODE, fail-closed to lead_gen, line 28), creditSystemActive, campaignCost and limits, betaModeActive, messages, pricing.packages, limits. Per-service flags (feature_flags JSON, including service_types) live in the remote-config collection type (remote-config/schema.json:28-31; also appMinimumVersion*, maintenanceMode, car_wash_categories, vehicle_types, amenities_list). It uses a default core router (remote-config/routes/remote-config.js:9), but '/api/remote-configs' is in kapali-uclar OTO_YIKAMA_DISI (kapali-uclar.js:44, 48), so it returns 403 for every caller. No /configs API exists. Mismatch: the web2 proxy service-flags path fetches base + '/remote-configs' (web2 src/app/api/mobil/route.ts:157) and on failure returns 503 (route.ts:164-165), which means it would always fail against this backend if that base is the live Strapi API (I did not check its value).",
+    "evidence": "app-config/routes/app-config.js:5-9; app-config/controllers/app-config.js:10-28; utils/appConfig.js:16-64; remote-config/schema.json:28-31; remote-config/routes/remote-config.js:9; kapali-uclar.js:44,48; web2/src/app/api/mobil/route.ts:152-165"
+   },
+   {
+    "name": "Public service / car-wash browse endpoints",
+    "path": "Z:/my-strapi-v4-backend/src/api/service/routes/car-wash.js",
+    "auth": "public",
+    "details": "auth:false: GET /services/car-wash, /services/car-wash/:id, /services/car-wash/:id/availability (car-wash.js:8,18,28). roadside.js declares /services/roadside-assistance, top-rated-by-category, nearest-by-category, by-vehicle and recommended as auth:false (roadside.js:8-61), but all except /services/car-wash are 403 through kapali-uclar.js:35. GET /saat-kapatmalari/servis/:servisId is public (saat-kapatma.js:7). /distance-matrix (distance-matrix.js:8) and /weather, /weather/scenarios, /weather/status (weather.js:10,30,50) are public.",
+    "evidence": "car-wash.js:8,18,28; roadside.js:8-61; kapali-uclar.js:35; saat-kapatma.js:7; distance-matrix.js:8; weather.js:10,30,50"
+   },
+   {
+    "name": "Campaigns / discounts / wash-home campaigns",
+    "path": "Z:/my-strapi-v4-backend/src/api/campaign/routes/campaign.js",
+    "auth": "mixed",
+    "details": "Campaign core find and findOne are auth:false (campaign.js:11-23); GET /campaigns/recommended is public (campaign/routes/custom.js:11). service-discount routes are all auth:false at route level: /service-discounts/my, /active, /featured, /service/:serviceId, POST /:id/view and /:id/click (service-discount/routes/custom.js:14-69). The '/my' endpoint and create/update/delete check the token and ownership inside the controller (service-discount controller lines 15, 34, 59, 72, 92, 105, 119-132). wash-home-campaigns: /grouped, /type/:type, POST /:id/click, /:id/eligibility, /services-with-campaigns are public (wash-home-campaign/routes/custom-routes.js:15-120). GET /referrals/validate/:code is public (referral.js:45).",
+    "evidence": "campaign.js:11-23; campaign/routes/custom.js:11; service-discount/routes/custom.js:14-69; service-discount/controllers/service-discount.js:15-132; wash-home-campaign/routes/custom-routes.js:15,26,57,79,120; referral.js:45"
+   },
+   {
+    "name": "Vehicle / catalog data (public, rate-limited)",
+    "path": "Z:/my-strapi-v4-backend/src/api/vehicle/routes/01-custom-vehicle.js",
+    "auth": "public",
+    "details": "GET /vehicles/check-plate and /vehicles/supported-countries are auth:false (01-custom-vehicle.js:15,25). GET /arac-dataveri/paketler/:brand/:model is public (arac-dataveri/routes/custom-routes.js:22-27). The global arac-veri-siniri middleware applies an IP rate limit to vehicle make/model data (middlewares.js:8-9). The kronik-sorun public routes (01-custom-kronik.js:14,22) are blocked with 403 by kapali-uclar (kronik-sorun is in OTO_YIKAMA_DISI, line 42).",
+    "evidence": "01-custom-vehicle.js:15,25; arac-dataveri/routes/custom-routes.js:22-27; config/middlewares.js:8-9; kronik-sorun/routes/01-custom-kronik.js:14,22; kapali-uclar.js:42"
+   },
+   {
+    "name": "Waitlists / legal / region waiting",
+    "path": "Z:/my-strapi-v4-backend/src/api/bolge-bekleme/routes/bolge-bekleme.js",
+    "auth": "mixed",
+    "details": "GET /bolge-bekleme/durum and POST /bolge-bekleme are auth:false (bolge-bekleme.js:7-8, 3 occurrences). hizmet-bekleme.listem/katil are authenticated (index.js:904-923 block). GET /legal/:slug is public (legal-public.js:23); consentStatus and acceptConsents are authenticated (index.js:932-939). web-guest-booking send-otp, verify-and-register and check are auth:false (web-guest-booking.js:17,30,43) but blocked with 403 by kapali-uclar.js:46.",
+    "evidence": "bolge-bekleme.js:7-8; legal-public.js:23; web-guest-booking.js:17,30,43; kapali-uclar.js:46; index.js:904-939"
+   },
+   {
+    "name": "Payment callbacks/webhook (public) vs payment actions (auth)",
+    "path": "Z:/my-strapi-v4-backend/src/api/payment/routes/payment.js",
+    "auth": "mixed",
+    "details": "Public: POST /payment/callback, GET/POST /payment/callback/success, GET/POST /payment/callback/fail, POST /payment/webhook, GET /payment/provider (payment.js:45-135). Closed by kapali-uclar: /payment/initialize (exact), /payment/wallet, /payment/refund (kapali-uclar.js:26-29). Card payment before an appointment is created goes through /payment/initialize-card (comment at kapali-uclar.js:24-25). The whole flow depends on app-config paymentMode (utils/appConfig.js:28).",
+    "evidence": "payment.js:45,56,66,77,87,98,135; kapali-uclar.js:24-29; utils/appConfig.js:28"
+   },
+   {
+    "name": "Push token test/validate (public)",
+    "path": "Z:/my-strapi-v4-backend/src/api/push-token/routes/custom-push-routes.js",
+    "auth": "public",
+    "details": "POST /push-tokens/test and /push-tokens/validate are auth:false (custom-push-routes.js:10,20). This is not needed for a web panel, but it is an unauthenticated surface.",
+    "evidence": "custom-push-routes.js:10,20"
+   }
+  ]
+ },
+ {
+  "summary": "The mobile app (Z:/my-strapi-v4-frontend, expo-router, Strapi v4) has one root Stack (app/_layout.tsx:430-506) with 4 route groups and a referral deep link: (auth) has 9 screens, (tabs) has 5 visible tabs plus 2 hidden ones, (screens) has 10 public or customer screens, (user) has 25 account and business screens, and ref/[code] handles referral links. There is no drawer. The \"profile menu\" is ProfileTab, and its sections change by role.\n\nENTRY FLOW: the native splash stays up until fonts and the OTA check finish (_layout.tsx:119, 568-630). Then checkInitialRoute (_layout.tsx:241-298) runs, with app/index.tsx:11-32 as a 1.5 s fallback. If jwt+userId are set and userType===\"authenticated\", it goes to ServiceTypeSelection. If hasSeenOnboarding!==\"true\", it goes to Onboarding. Otherwise it goes to ServiceTypeSelection. Logged-in users therefore also pass through ServiceTypeSelection; they are not sent straight to the tabs. ServiceTypeSelection.doNavigate (1687-1694) sets the selectedServiceType store and goes to /(tabs)/CarWashHome, or to /(tabs)/Home for other types. The config store's isServiceTypeEnabled blocks closed types (1701). After a business owner logs in, SignIn skips ServiceTypeSelection and calls router.replace(/(tabs)/CarWashHome) (SignIn.tsx:513-560). When there are several services, a service-select modal appears first (SignIn.tsx:483-494).\n\nSESSION STORAGE: AsyncStorage only, no SecureStore. Keys: jwt, userId, userType ('guest'|'authenticated'), isServiceOwner, selectedServiceId, serviceName, userEmail/username/userPhone/userFullName/userName/userSurname/userBirthDate/userGender, hasSeenOnboarding, selectedServiceType, patternEnabled/userPattern/patternVerified/patternVerifiedAt, skipAuthNavigation, pending_referral_code (AuthContext.tsx:392-425, 729-776; serviceTypeStore.ts:65). Anonymous users get a guest JWT from POST /guest-auth/login (AuthContext.tsx:159-191) with userType='guest'. detectUserType calls /users/me?populate=avatar,services,services.ProfilePicture and treats any username starting with 'Misafir' as a guest (AuthContext.tsx:203-236). isServiceOwner = !!userData.service, the first or selected item of the services relation (AuthContext.tsx:408, 999).\n\nGUARDS: no group requires a login. Tabs and screens render for guests, and each action asks for login itself through a \"Giriş Gerekli\" alert that pushes /(auth)/SignIn (e.g. ProfileTab.tsx:329-341, which leaves HelpCenter, Support and LegalPolicies open to guests). There are 3 hard guards. (1) The (user)/_layout.tsx:14-55 role gate: 11 BUSINESS_ROUTES redirect non-owners to /(tabs)/ProfileTab. (2) The pattern lock: if patternEnabled and the last verification is more than 5 minutes old, go to /(auth)/Pattern (_layout.tsx:334-421). (3) CarWashHome sends users who have not seen onboarding back to Onboarding (CarWashHome.tsx:804-813).\n\nROLE SPLIT: the same 5 tab routes serve both roles. Customer labels: Ana Sayfa (home), Randevular (calendar), center TamirAsistan robot button, Fırsatlar (pricetag), Profil (person). Owner labels: Panel (grid), Randevular, center TamirAsistan, Kazanç (wallet), İşletmem (storefront) ((tabs)/_layout.tsx:252-279, 430-431, 636-654). The content also switches by role: CarWashHome shows ServisPaneli for owners (CarWashHome.tsx:7999-8002), Campaigns shows OdemeTakibi (Campaigns.tsx:568-570), ProfileTab shows business sections, and CarWashMyAppointments uses scope 'service' for owners. Home and MyAppointment are only redirects to CarWashHome and CarWashMyAppointments.\n\nODDITIES THAT MATTER FOR WEB PARITY:\n- (screens)/_layout.tsx:42-48 declares Stack screens (WriteReview, EndChatSession, Chat, AudioCall, VideoCall) that have no files.\n- No inbound link to SetPattern was found in app/ or components/.\n- CreateCampaign is only reachable from the owner button in the Campaigns component, which owners no longer see.\n- Logout clears many keys but deliberately keeps hasSeenOnboarding, then issues a new guest token (AuthContext.tsx:729-794).\n- app/config/api.ts and app/data/brands.json sit inside app/ but are not screens.",
+  "items": [
+   {
+    "name": "Root layout / splash / initial redirect",
+    "path": "app/_layout.tsx",
+    "auth": "mixed",
+    "details": "Native splash is held until fonts load and the OTA check finishes (max 3 s), then hidden. Root Stack registers (auth)/Onboarding, (tabs), ForgetPassword, Pattern, SetPattern, SignIn, SignUp, CompleteGoogleProfile and AddVehiclePostRegister. checkInitialRoute: authenticated user goes to /(auth)/ServiceTypeSelection; user who has not seen onboarding goes to /(auth)/Onboarding; everyone else goes to ServiceTypeSelection. Pattern lock check runs on start and on AppState 'active' (5-minute session). Global overlays: PushNotificationHandler (real users only), ReConsentGate (legal re-consent), ChargingMapOverlay, OtoYikamaGecisKatmani, ToastContainer, ReleaseNotesModal, AppAlertHost. Provider tree: AuthProvider > SafeAreaProvider > BottomSheetModalProvider > ToastProvider.",
+    "evidence": "_layout.tsx:119 SplashScreen.preventAutoHideAsync; 241-298 checkInitialRoute (277-280 auth->ServiceTypeSelection, 284-290); 334-381 runPatternCheck (364-375 -> /(auth)/Pattern); 384-421 AppState re-check; 430-506 Stack.Screen list; 512-530 global overlays; 598-626 OTA; 638-654 providers"
+   },
+   {
+    "name": "Index fallback",
+    "path": "app/index.tsx",
+    "auth": "public",
+    "details": "Shows a spinner. After 1.5 s it repeats the root redirect logic, reading AsyncStorage jwt, userId, userType and hasSeenOnboarding.",
+    "evidence": "index.tsx:11-32"
+   },
+   {
+    "name": "Onboarding",
+    "path": "app/(auth)/Onboarding.tsx",
+    "auth": "public",
+    "details": "First-run intro of about 6100 lines with embedded Google, Apple and Facebook social sign-in. Sets hasSeenOnboarding=true. Continues to ServiceTypeSelection, CompleteGoogleProfile (new social users) or SignIn.",
+    "evidence": "Onboarding.tsx:1270-1342 social -> CompleteGoogleProfile/ServiceTypeSelection; 1557,1867 setItem hasSeenOnboarding; 1878 push ServiceTypeSelection; 3437 push SignIn mode=signin"
+   },
+   {
+    "name": "ServiceTypeSelection (post-login hub / service-type picker)",
+    "path": "app/(auth)/ServiceTypeSelection.tsx",
+    "auth": "mixed",
+    "details": "Every user lands here after launch, both guests and logged-in customers. Grid order: Oto Yıkama (large main card); Oto Sanayi and Yol Yardım (right); Araç Kiralama, Sigorta and Tüm Hizmetler (bottom). Types closed in the remote config are disabled. Choosing a type writes selectedServiceType and goes to /(tabs)/CarWashHome for car_wash, otherwise /(tabs)/Home. Also includes global search (service types, car-wash services, services, appointments, campaigns, vehicles), a banner/campaign carousel and an inline assistant chat that asks guests to log in.",
+    "evidence": "ServiceTypeSelection.tsx:276-283 ORDERED_SERVICE_TYPES; 596-598 layout; 1687-1694 doNavigate; 1696-1734 handleSelectType + isServiceTypeEnabled guard; 1746-1755 guest gate; 1819-1872 search result routing; 330 push /(tabs)/Campaigns; store/configStore.ts:186 isServiceTypeEnabled"
+   },
+   {
+    "name": "SignIn",
+    "path": "app/(auth)/SignIn.tsx",
+    "auth": "public",
+    "details": "Email/phone and password login (AuthContext.login -> POST /auth/local, then GET /users/me?populate=avatar,services,services.ProfilePicture), plus Google, Apple and Facebook. A user with no service goes to ServiceTypeSelection. A business owner with 1 service is auto-selected; with several services the last selection is reused or a modal is shown. Owners are then sent straight to /(tabs)/CarWashHome (car_wash) or /(tabs)/Home. Links: ForgetPassword, SignUp, and a guest-continue option that goes to ServiceTypeSelection. The back button returns to ServiceTypeSelection.",
+    "evidence": "SignIn.tsx:176-178,236,299-300 -> CompleteGoogleProfile; 483-501 service branching; 513-526 getTargetRouteByServiceType; 529-565 handleServiceSelect + setServiceType; 569-572 guest continue; 693 ForgetPassword; 787 SignUp; contexts/AuthContext.tsx:331-437 login"
+   },
+   {
+    "name": "SignUp",
+    "path": "app/(auth)/SignUp.tsx",
+    "auth": "public",
+    "details": "Multi-step registration of about 3350 lines (also accepts mode/ref params from a referral link) with social sign-up. Ends at ServiceTypeSelection. Registration writes isServiceOwner=false and skipAuthNavigation=true.",
+    "evidence": "SignUp.tsx:389,778,807,862,1721,1777,2022 replace ServiceTypeSelection; 760-761,801,843-844 CompleteGoogleProfile; 1497 -> SignIn; 1946 -> /(user)/Support; contexts/AuthContext.tsx:565-608 register storage"
+   },
+   {
+    "name": "CompleteGoogleProfile",
+    "path": "app/(auth)/CompleteGoogleProfile.tsx",
+    "auth": "auth",
+    "details": "Collects missing profile fields (phone and others) after a social sign-in, then goes to AddVehiclePostRegister.",
+    "evidence": "CompleteGoogleProfile.tsx:417 replace AddVehiclePostRegister; 436 back"
+   },
+   {
+    "name": "AddVehiclePostRegister",
+    "path": "app/(auth)/AddVehiclePostRegister.tsx",
+    "auth": "auth",
+    "details": "Optional vehicle entry after registration. Swipe-back is disabled. Ends at ServiceTypeSelection.",
+    "evidence": "AddVehiclePostRegister.tsx:104,215 replace ServiceTypeSelection; _layout.tsx:498-505 gestureEnabled:false"
+   },
+   {
+    "name": "ForgetPassword",
+    "path": "app/(auth)/ForgetPassword.tsx",
+    "auth": "public",
+    "details": "Password reset flow. Ends with back or with replace to SignIn.",
+    "evidence": "ForgetPassword.tsx:280 back; 702 replace SignIn"
+   },
+   {
+    "name": "Pattern (app lock)",
+    "path": "app/(auth)/Pattern.tsx",
+    "auth": "auth",
+    "details": "Pattern unlock screen that the root layout forces when patternEnabled is true and the last verification is more than 5 minutes old. Success goes to /(tabs)/Home. Failure or reset goes to SignIn. This is mobile-only device security.",
+    "evidence": "Pattern.tsx:204,213,239 -> SignIn; 555-569 -> /(tabs)/Home; _layout.tsx:359-375"
+   },
+   {
+    "name": "SetPattern",
+    "path": "app/(auth)/SetPattern.tsx",
+    "auth": "auth",
+    "details": "Sets the pattern lock. Registered in the root Stack, but no inbound router link was found in app/ or components/. Redirects to Pattern if a pattern is already active.",
+    "evidence": "_layout.tsx:470-476; SetPattern.tsx:191 -> Pattern; 468-479 -> Home"
+   },
+   {
+    "name": "Tab bar (custom)",
+    "path": "app/(tabs)/_layout.tsx",
+    "auth": "mixed",
+    "details": "Custom curved yellow-gradient bar. Order: Home, MyAppointment, Assistant (raised center robot button labelled 'TamirAsistan', which shows 'Hazır Mesajlar' when tapped again on the Assistant screen), Campaigns, ProfileTab. Customer labels/icons: Ana Sayfa/home, Randevular/calendar, Fırsatlar/pricetag, Profil/person. Business owner: Panel/grid, Randevular/calendar, Kazanç/wallet, İşletmem/storefront. Hidden tabs: CarWashHome and CarWashMyAppointments. In car_wash mode, Home maps to CarWashHome and Randevular to CarWashMyAppointments. The appointments badge shows pendingActionCount and is kept current over socket.io. The home tutorial is hidden for owners.",
+    "evidence": "(tabs)/_layout.tsx:165-249 RotatingBorderButton; 252-279 ICON_MAP/LABEL_MAP/ISLETME_*; 360-396 focus + car_wash redirect; 398-427 assistant; 430-438 role maps + badge; 529 owner no tutorial; 564-595 socket badge; 636-654 Tabs.Screen order"
+   },
+   {
+    "name": "Home (redirect)",
+    "path": "app/(tabs)/Home.tsx",
+    "auth": "public",
+    "details": "Only a redirect to /(tabs)/CarWashHome. The generic home was moved to legacy/.",
+    "evidence": "Home.tsx:8-10"
+   },
+   {
+    "name": "CarWashHome (customer home) / ServisPaneli (owner Panel)",
+    "path": "app/(tabs)/CarWashHome.tsx",
+    "auth": "mixed",
+    "details": "Gate component: isServiceOwner renders ServisPaneli; otherwise the customer CarWashHome. Customer actions: service-detail, CarWashServiceList (category), CarWashAppointment, nearbyservices, TopRated, AllDiscounts, Wallet / MyVehicles / loyalty modal (logged-in only, otherwise SignIn), notification modal, favourites, CarWashMyAppointments. Redirects to Onboarding if not seen. ServisPaneli (components/servisPaneli/ServisPaneli.tsx) has KPI cards (today's appointments and pending actions, both going to CarWashMyAppointments), an earnings card (Campaigns tab), a setup checklist (EditCarWashPricing, EditWorkingHours, EditServiceProfile, EditServiceAmenities), Bugünün Akışı (SaatKapatma, all appointments), quick actions (Saat Kapat→SaatKapatma, Fiyatlar→EditCarWashPricing, Çalışma Saatleri→EditWorkingHours, İndirimler→CarWashDiscounts, Yorumlar→ServiceRating, Sorular→QuestionsAndAnswers) and latest review → ServiceRating.",
+    "evidence": "CarWashHome.tsx:7999-8002 gate; 804-813 onboarding guard; 2114-2580 router pushes; 2249-2271 login-gated wallet/vehicles/loyalty; components/servisPaneli/ServisPaneli.tsx:115,404-409,571-576,660-673,784-796,830,851; kurulum.ts:61-81"
+   },
+   {
+    "name": "MyAppointment (redirect)",
+    "path": "app/(tabs)/MyAppointment.tsx",
+    "auth": "public",
+    "details": "Redirects to /(tabs)/CarWashMyAppointments and passes through query params (appointmentId and others from notifications).",
+    "evidence": "MyAppointment.tsx:8-15"
+   },
+   {
+    "name": "CarWashMyAppointments (Randevularım / owner Randevular)",
+    "path": "app/(tabs)/CarWashMyAppointments.tsx",
+    "auth": "mixed",
+    "details": "Appointment list of about 8400 lines. Header 'Randevularım' for customers, 'Randevular' for owners. Guests see a guest view. Owner mode fetches with scope 'service', has service-owner filters, staff assignment (usePersonelAtama), owner-only actions and action-required sorting. Customer mode shows delay, ready, no-show and rebook states. Supports deep-link params appointmentId/openModal/openAt.",
+    "evidence": "CarWashMyAppointments.tsx:383-389 isGuest/isServiceOwner/personel; 424 scope; 1159-1165,1251 isServiceOwner from AsyncStorage; 8022 title; 8045 guest branch"
+   },
+   {
+    "name": "Assistant (TamirAsistan)",
+    "path": "app/(tabs)/Assistant.tsx",
+    "auth": "mixed",
+    "details": "AI assistant chat with a quick-messages panel controlled from the tab-bar center button. Guests, or users without a phone number, are asked to log in.",
+    "evidence": "Assistant.tsx:170 useAuth; 337 guest gate; 842 title 'TamirHanem Asistan'; (tabs)/_layout.tsx:398-407"
+   },
+   {
+    "name": "Campaigns (customer Fırsatlar) / OdemeTakibi (owner Kazanç)",
+    "path": "app/(tabs)/Campaigns.tsx",
+    "auth": "mixed",
+    "details": "The exported component switches on role: owners get <OdemeTakibi sekme/> (earnings and payment tracking), customers get the campaign list 'Tamirhanem Fırsatları', where each item opens /(screens)/campaign-detail. The inner component still has a CreateCampaign header button for owners, but owners never reach this component.",
+    "evidence": "Campaigns.tsx:3 import OdemeTakibi; 153-155 campaign-detail; 324 CreateCampaign; 470-474 header; 568-570 role switch"
+   },
+   {
+    "name": "ProfileTab (Profilim / İşletmem menu)",
+    "path": "app/(tabs)/ProfileTab.tsx",
+    "auth": "mixed",
+    "details": "Acts as the app's menu (there is no drawer). Header has back, title Profilim or İşletmem, and a bell → NotificationSettings. Avatar: tap to change photo (owners PUT /services/:id ProfilePicture, customers PUT /users/:id avatar). Guests see a GuestBanner and get a login prompt for every link except HelpCenter, Support and LegalPolicies. CUSTOMER sections: GENEL [Profili Düzenle→EditProfile, Araçlarım→MyVehicles, TamirHanem Cüzdan→Wallet (hidden in lead-gen mode)]; GEÇMİŞ VE FAVORİLER [Favori (Oto Yıkama) Servislerim→FavoriteServices, Geçmiş Ödemelerim→PaymentHistory (hidden in lead-gen), Geçmiş Randevularım→PastAppointments, Geçmiş Tekliflerim→PastOffers (non-car_wash only), Yorum ve Beğenilerim→UserRating, Soru ve Yanıtlarım→QuestionsAndAnswers]; AYARLAR VE DESTEK [Bildirimler, Yardım Merkezi, Bize Ulaşın→Support, Gizlilik ve Veri (KVKK)→PrivacySettings, Yasal Dokümanlar]. OWNER sections: a missing-working-hours warning banner → EditWorkingHours; İŞLETME [Servis Bilgileri→EditServiceProfile, Hizmetler ve Fiyatlar→EditCarWashPricing (car_wash), Servis İmkanları→EditServiceAmenities, Çalışma Saatleri→EditWorkingHours, Kapalı Saatler→SaatKapatma (car_wash), Personel→TechnicianManagement?personel=1 (car_wash) or Teknisyen Yönetimi]; MÜŞTERİLER [Geçmiş Randevular→PastAppointments, Geçmiş Servis Teklifleri→PastOffers (non-car_wash), Servis İndirimleri→CarWashDiscounts or ServiceDiscounts, Müşteri Yorumları→ServiceRating, Soru ve Yanıtlarım→QuestionsAndAnswers]; AYARLAR VE DESTEK (same 5 items). ÇIKIŞ YAP opens a confirm modal, clears caches and resets to SignIn.",
+    "evidence": "ProfileTab.tsx:276-325 settingsList (owner); 329-341 handleNavigation/MISAFIRE_ACIK; 343-400 logout; 609-620 header; 673-690 working-hours banner; 693-723 customer menu; 726-762 owner menu; 765-789 settings; 792-797 logout button; 135 hidePaymentMenus"
+   },
+   {
+    "name": "(screens) group layout",
+    "path": "app/(screens)/_layout.tsx",
+    "auth": "public",
+    "details": "Stack with no auth guard. Declares service-detail, campaign-detail, CarWashServiceList, AllDiscounts, nearbyservices, TopRated, PaymentScreen (modal animation) and PaymentResult. Also declares WriteReview, EndChatSession, Chat, AudioCall and VideoCall, which have no files in the folder.",
+    "evidence": "(screens)/_layout.tsx:24-54 (WriteReview 42, EndChatSession 43, Chat 46, AudioCall 47, VideoCall 48)"
+   },
+   {
+    "name": "service-detail",
+    "path": "app/(screens)/service-detail.tsx",
+    "auth": "mixed",
+    "details": "'Servis Detayı': service info, campaigns, Q&A (login needed to ask) and a booking CTA that opens CarWashAppointment and campaign-detail. Receives service JSON or an id param. Also used by the owner panel to preview their own service.",
+    "evidence": "service-detail.tsx:720,2308 -> CarWashAppointment; 815 login gate; 934 title; 1880 campaign-detail; ServisPaneli.tsx:450-451"
+   },
+   {
+    "name": "CarWashAppointment (booking flow)",
+    "path": "app/(screens)/CarWashAppointment.tsx",
+    "auth": "mixed",
+    "details": "'Oto Yıkama Randevusu' booking wizard (about 8000 lines). Guests are asked to log in, and guest-token vehicle calls return 403. Continues to PaymentScreen. Opened from service-detail, AllDiscounts and CarWashHome (including the fromGiftWash param).",
+    "evidence": "CarWashAppointment.tsx:182 Giriş Gerekli; 1826 guest 403 note; 3922 -> PaymentScreen; 8014 title"
+   },
+   {
+    "name": "CarWashServiceList",
+    "path": "app/(screens)/CarWashServiceList.tsx",
+    "auth": "public",
+    "details": "List of car-wash services by category (category and categoryName params).",
+    "evidence": "CarWashServiceList.tsx:672 title={displayTitle}; CarWashHome.tsx:2139,2279,2440; ServiceTypeSelection.tsx:1867-1869"
+   },
+   {
+    "name": "nearbyservices",
+    "path": "app/(screens)/nearbyservices.tsx",
+    "auth": "public",
+    "details": "Nearby services list/map, using the userLat/userLng params.",
+    "evidence": "nearbyservices.tsx:855 title={pageTitle}; CarWashHome.tsx:2235-2246"
+   },
+   {
+    "name": "TopRated",
+    "path": "app/(screens)/TopRated.tsx",
+    "auth": "public",
+    "details": "'En Beğenilenler': services ranked by rating.",
+    "evidence": "TopRated.tsx:475; CarWashHome.tsx:2244"
+   },
+   {
+    "name": "AllDiscounts",
+    "path": "app/(screens)/AllDiscounts.tsx",
+    "auth": "mixed",
+    "details": "'İndirimli Yıkamalar': all discounted washes. Each item books via CarWashAppointment. Personalised parts are skipped for guests.",
+    "evidence": "AllDiscounts.tsx:236,375 isGuest; 561 title; 944,1273 -> CarWashAppointment; CarWashHome.tsx:2274,2464"
+   },
+   {
+    "name": "campaign-detail",
+    "path": "app/(screens)/campaign-detail.tsx",
+    "auth": "public",
+    "details": "'Kampanya Detayı', using a campaign JSON param.",
+    "evidence": "campaign-detail.tsx:217; Campaigns.tsx:153-155; service-detail.tsx:1880"
+   },
+   {
+    "name": "CreateCampaign",
+    "path": "app/(screens)/CreateCampaign.tsx",
+    "auth": "role:business",
+    "details": "'Kampanya Oluştur' (non-car_wash owner campaign). Its only entry is the owner header button in the Campaigns component, which owners no longer see because the tab shows OdemeTakibi. In practice it is unreachable. The car-wash equivalent is (user)/CreateCarWashCampaign.",
+    "evidence": "CreateCampaign.tsx:1164; Campaigns.tsx:324,474,568-570"
+   },
+   {
+    "name": "PaymentScreen",
+    "path": "app/(screens)/PaymentScreen.tsx",
+    "auth": "auth",
+    "details": "'Ödeme' screen (modal presentation) for paying an appointment. Replaces itself with PaymentResult (success / failed / pending refund).",
+    "evidence": "PaymentScreen.tsx:131,219-223 -> PaymentResult; 266 title; (screens)/_layout.tsx:52"
+   },
+   {
+    "name": "PaymentResult",
+    "path": "app/(screens)/PaymentResult.tsx",
+    "auth": "auth",
+    "details": "Payment outcome screen (params status, appointmentId, error).",
+    "evidence": "PaymentScreen.tsx:219-223; (screens)/_layout.tsx:53"
+   },
+   {
+    "name": "(user) group layout / business role guard",
+    "path": "app/(user)/_layout.tsx",
+    "auth": "mixed",
+    "details": "Stack with headerShown:false. Role gate: if the last segment is in BUSINESS_ROUTES (EditServiceProfile, EditCarWashPricing, EditWorkingHours, EditServiceAmenities, CarWashDiscounts, CreateCarWashCampaign, ServiceRating, OdemeTakibi, TechnicianManagement, ServiceDiscounts, SaatKapatma) and !isServiceOwner, it shows the 'Erişim yok' alert and redirects to /(tabs)/ProfileTab. A spinner shows until auth is initialised. Other (user) routes have no layout-level login check; the screens themselves or ProfileTab handle it.",
+    "evidence": "(user)/_layout.tsx:14-26 BUSINESS_ROUTES; 30-33 useAuth/blocked; 44-46 alert; 48-54 spinner; 55 <Redirect href=\"/(tabs)/ProfileTab\"/>"
+   },
+   {
+    "name": "EditProfile",
+    "path": "app/(user)/EditProfile.tsx",
+    "auth": "role:customer",
+    "details": "'Profili Düzenle': personal info form.",
+    "evidence": "EditProfile.tsx:89,272 auth; 757 title; ProfileTab.tsx:699"
+   },
+   {
+    "name": "MyVehicles",
+    "path": "app/(user)/MyVehicles.tsx",
+    "auth": "role:customer",
+    "details": "'Araçlarım': vehicle CRUD.",
+    "evidence": "MyVehicles.tsx:1152; ProfileTab.tsx:700; CarWashHome.tsx:2259"
+   },
+   {
+    "name": "Wallet",
+    "path": "app/(user)/Wallet.tsx",
+    "auth": "role:customer",
+    "details": "'TamirHanem Cüzdan'. Hidden in lead-gen payment mode.",
+    "evidence": "Wallet.tsx:126; ProfileTab.tsx:702; CarWashHome.tsx:2251"
+   },
+   {
+    "name": "FavoriteServices",
+    "path": "app/(user)/FavoriteServices.tsx",
+    "auth": "role:customer",
+    "details": "Favourite (car-wash) services.",
+    "evidence": "FavoriteServices.tsx:40; ProfileTab.tsx:710"
+   },
+   {
+    "name": "PaymentHistory",
+    "path": "app/(user)/PaymentHistory.tsx",
+    "auth": "role:customer",
+    "details": "'Geçmiş Ödemelerim'. Hidden in lead-gen mode.",
+    "evidence": "PaymentHistory.tsx:227; ProfileTab.tsx:712"
+   },
+   {
+    "name": "PastAppointments",
+    "path": "app/(user)/PastAppointments.tsx",
+    "auth": "mixed",
+    "details": "Shared by both roles. Title is 'Servis Geçmişi' for owners, 'Geçmiş Randevular' for customers.",
+    "evidence": "PastAppointments.tsx:620; ProfileTab.tsx:306,713"
+   },
+   {
+    "name": "PastOffers",
+    "path": "app/(user)/PastOffers.tsx",
+    "auth": "mixed",
+    "details": "'Geçmiş Teklifler'. Shown only for service types other than car_wash, in both roles.",
+    "evidence": "PastOffers.tsx:942; ProfileTab.tsx:307,715-717"
+   },
+   {
+    "name": "UserRating",
+    "path": "app/(user)/UserRating.tsx",
+    "auth": "role:customer",
+    "details": "'Yorum ve Beğenilerim': the customer's own reviews and likes.",
+    "evidence": "UserRating.tsx:469; ProfileTab.tsx:718"
+   },
+   {
+    "name": "QuestionsAndAnswers",
+    "path": "app/(user)/QuestionsAndAnswers.tsx",
+    "auth": "mixed",
+    "details": "'Soru ve Yanıtlarım'. Customers see the questions they asked; owners answer customer questions (panel 'Sorular' tile).",
+    "evidence": "QuestionsAndAnswers.tsx:425,478 login feedback; 841; ProfileTab.tsx:310,719; ServisPaneli.tsx:576"
+   },
+   {
+    "name": "NotificationSettings",
+    "path": "app/(user)/NotificationSettings.tsx",
+    "auth": "auth",
+    "details": "'Bildirim Ayarları', for both roles. Also opened from the ProfileTab header bell.",
+    "evidence": "NotificationSettings.tsx:540; ProfileTab.tsx:617,781,315"
+   },
+   {
+    "name": "HelpCenter",
+    "path": "app/(user)/HelpCenter.tsx",
+    "auth": "public",
+    "details": "'Yardım Merkezi'. Guests can open it (Apple 5.1.1).",
+    "evidence": "HelpCenter.tsx:304; ProfileTab.tsx:329,782"
+   },
+   {
+    "name": "Support",
+    "path": "app/(user)/Support.tsx",
+    "auth": "public",
+    "details": "'Bize Ulaşın' contact/support. Open to guests; ticket loading requires authentication.",
+    "evidence": "Support.tsx:133,185 auth check; 778; ProfileTab.tsx:329,783"
+   },
+   {
+    "name": "PrivacySettings",
+    "path": "app/(user)/PrivacySettings.tsx",
+    "auth": "auth",
+    "details": "'Gizlilik ve Veri (KVKK)': consents, data and account deletion.",
+    "evidence": "PrivacySettings.tsx:251; ProfileTab.tsx:784"
+   },
+   {
+    "name": "LegalPolicies",
+    "path": "app/(user)/LegalPolicies.tsx",
+    "auth": "public",
+    "details": "'Yasal Dokümanlar'. Open to guests.",
+    "evidence": "LegalPolicies.tsx:49; ProfileTab.tsx:329,785"
+   },
+   {
+    "name": "EditServiceProfile",
+    "path": "app/(user)/EditServiceProfile.tsx",
+    "auth": "role:business",
+    "details": "'Servis Profilini Düzenle' (menu item 'Servis Bilgileri').",
+    "evidence": "EditServiceProfile.tsx:697; (user)/_layout.tsx:15; ProfileTab.tsx:292; kurulum.ts:71"
+   },
+   {
+    "name": "EditCarWashPricing",
+    "path": "app/(user)/EditCarWashPricing.tsx",
+    "auth": "role:business",
+    "details": "'Hizmetler ve Fiyatlar' (car_wash owners).",
+    "evidence": "EditCarWashPricing.tsx:606; (user)/_layout.tsx:16; ProfileTab.tsx:293; ServisPaneli.tsx:572"
+   },
+   {
+    "name": "EditServiceAmenities",
+    "path": "app/(user)/EditServiceAmenities.tsx",
+    "auth": "role:business",
+    "details": "'Servis İmkanları'.",
+    "evidence": "EditServiceAmenities.tsx:515; (user)/_layout.tsx:18; ProfileTab.tsx:294"
+   },
+   {
+    "name": "EditWorkingHours",
+    "path": "app/(user)/EditWorkingHours.tsx",
+    "auth": "role:business",
+    "details": "'Çalışma Saatleri'. No appointments can be booked until it is set; a warning banner appears in ProfileTab and ServisPaneli.",
+    "evidence": "EditWorkingHours.tsx:218; (user)/_layout.tsx:17; ProfileTab.tsx:296,673-690; ServisPaneli.tsx:404,573"
+   },
+   {
+    "name": "SaatKapatma",
+    "path": "app/(user)/SaatKapatma.tsx",
+    "auth": "role:business",
+    "details": "'Kapalı Saatler': block time slots (car_wash).",
+    "evidence": "SaatKapatma.tsx:146; (user)/_layout.tsx:25; ProfileTab.tsx:297; ServisPaneli.tsx:571,784"
+   },
+   {
+    "name": "TechnicianManagement",
+    "path": "app/(user)/TechnicianManagement.tsx",
+    "auth": "role:business",
+    "details": "Title 'Personel' for car_wash (param personel=1), otherwise 'Teknisyen Yönetimi'. Staff are assigned to appointments.",
+    "evidence": "TechnicianManagement.tsx:654; (user)/_layout.tsx:23; ProfileTab.tsx:299-301"
+   },
+   {
+    "name": "CarWashDiscounts",
+    "path": "app/(user)/CarWashDiscounts.tsx",
+    "auth": "role:business",
+    "details": "'Servis İndirimlerim': list of car-wash discounts. Create or edit opens CreateCarWashCampaign.",
+    "evidence": "CarWashDiscounts.tsx:200-202,380; (user)/_layout.tsx:19; ProfileTab.tsx:279-282,308; ServisPaneli.tsx:574"
+   },
+   {
+    "name": "CreateCarWashCampaign",
+    "path": "app/(user)/CreateCarWashCampaign.tsx",
+    "auth": "role:business",
+    "details": "Discount form. Title 'Yeni İndirim', or 'İndirimi Düzenle' when the campaignId param is set.",
+    "evidence": "CreateCarWashCampaign.tsx:871; (user)/_layout.tsx:20; CarWashDiscounts.tsx:200-202"
+   },
+   {
+    "name": "ServiceDiscounts",
+    "path": "app/(user)/ServiceDiscounts.tsx",
+    "auth": "role:business",
+    "details": "Discount management for owners whose service is not car_wash.",
+    "evidence": "ServiceDiscounts.tsx:699; (user)/_layout.tsx:24; ProfileTab.tsx:279-282"
+   },
+   {
+    "name": "ServiceRating",
+    "path": "app/(user)/ServiceRating.tsx",
+    "auth": "role:business",
+    "details": "'Servis Değerlendirme': customer reviews of the owner's service (menu 'Müşteri Yorumları').",
+    "evidence": "ServiceRating.tsx:492; (user)/_layout.tsx:21; ProfileTab.tsx:309; ServisPaneli.tsx:575,851"
+   },
+   {
+    "name": "OdemeTakibi",
+    "path": "app/(user)/OdemeTakibi.tsx",
+    "auth": "role:business",
+    "details": "'Ödeme Takibi': earnings and commission tracking. Shown in tab mode as the owner's Kazanç tab, and also exists as a standalone (user) route.",
+    "evidence": "OdemeTakibi.tsx:853; (user)/_layout.tsx:22; Campaigns.tsx:568-570"
+   },
+   {
+    "name": "Referral deep link",
+    "path": "app/ref/[code].tsx (+ app/ref/_layout.tsx)",
+    "auth": "public",
+    "details": "tamirhanem://ref/CODE stores pending_referral_code in AsyncStorage and replaces to /(auth)/SignUp with mode=signup and ref=CODE. Without a code it goes to /. The layout is a fade Stack.",
+    "evidence": "ref/[code].tsx:21 setItem pending_referral_code; 25-28 replace SignUp; 31 replace '/'; ref/_layout.tsx:1-23"
+   },
+   {
+    "name": "Auth/session state store",
+    "path": "contexts/AuthContext.tsx",
+    "auth": "unknown",
+    "details": "Holds isInitialized, isAuthenticated, isGuest, user, guestUser, serviceData, isServiceOwner, token, userId, selectedServiceId and cevrimdisi (offline flag). Everything is stored in AsyncStorage; SecureStore is not used. When no token exists, a guest JWT is minted via POST /guest-auth/login. On startup the stored token is checked with GET /users/me?populate=avatar,services,services.ProfilePicture; a 401/403 clears storage and falls back to a guest. A user is a guest if their username starts with 'Misafir'. isServiceOwner = !!user.service (from the services relation); it also stores isServiceOwner, selectedServiceId and serviceName. Logout multiRemoves the session, profile, pattern and profileTab-cache keys but keeps hasSeenOnboarding, calls resetLayoutFlags(), then mints a new guest token. selectedServiceType is persisted by serviceTypeStore (zustand).",
+    "evidence": "AuthContext.tsx:159-191 guest token; 203-236 detectUserType; 269-293 state shape; 331-437 login; 565-608 register; 657-794 logout (691 resetLayoutFlags, 729-776 keys); 946-1060 initializeAuth; 1093 guest fallback; 1232-1302 loginWithGoogle; store/serviceTypeStore.ts:65-80"
+   }
+  ]
+ },
+ {
+  "summary": "Mobile app data layer, Z:/my-strapi-v4-frontend (Expo 54 + expo-router + axios + zustand + socket.io-client). I only read files; nothing was changed.\n\nAPI BASE: app/config/api.ts:4-5 sets API_HOST = EXPO_PUBLIC_API_HOST ?? \"https://api.tamirhanem.net\" and API_BASE = `${API_HOST}/api`. Every caller imports these. Some files alias them locally: STRAPI_API_URL = API_BASE (Onboarding.tsx:372, ServiceTypeSelection.tsx:72, ServiceDiscounts.tsx:36, AddVehiclePostRegister.tsx:37, RegistrationUploadModal.tsx:44) and API_URL = API_BASE (store/configStore.ts:5, scripts/articleApi.ts:7).\n\nHTTP CLIENT AND AUTH HEADER: utils/apiClient.ts\n- `api` is an axios instance with baseURL API_BASE and a 30s timeout (:92). A request interceptor adds `Authorization: Bearer <jwt>` from storage key 'jwt' (:94-100).\n- The same 401 handler is attached globally to raw axios (:104). That covers the many legacy `axios.get(`${API_BASE}/...`)` calls, which set the header themselves.\n- `apiFetch(path)` (:115-130) wraps fetch the same way: it prefixes relative paths, adds Bearer, and runs the 401 logic.\n- The 401 logic (:66-89) is skipped for AUTH_PATHS ['/auth/','/guest-auth/','/otp','/password-recovery','/users-permissions'] (:34). Otherwise it re-checks the session with GET /users/me (:50-64) and only then fires the session-expired handler. It only applies when userType==='authenticated', and has a 15s cooldown.\n- Strapi v4 REST conventions throughout: filters[..][$eq], populate, pagination, and responses read as data.attributes.\n\nSESSION STORAGE (contexts/AuthContext.tsx):\n- Guest login writes jwt, userType=guest, userId, guestUser (:185-188).\n- Local login writes jwt, userId, userType=authenticated and user profile fields (:393-404).\n- Business role is derived as isServiceOwner = !!userData.service (:408). It stores isServiceOwner and selectedServiceId/serviceName (:417-425).\n- On native, utils/guvenliDepo.ts:19 moves 'jwt' and 'userPattern' to SecureStore (it is off on web, :29).\n- Role-dependent behaviour reads AsyncStorage 'isServiceOwner' and 'selectedServiceId', for example store/appointmentBadgeStore.ts:202-213, which appends &serviceId= to /appointments (:224-226).\n\nSOCKET: scripts/socket.js:10-24 calls io(API_HOST) with websocket+polling transports, autoConnect:false and auth {token: jwt}. It emits 'joinRoom' {userId, serviceId} (:27-44) on connect (:52-55, 70).\n- Consumers: CarWashHome.tsx:1218-1256 listens to newNotification, notificationUpdated and appointment:* events.\n- CarWashMyAppointments.tsx:1674 listens to the full appointment:* / offer:* list.\n- hooks/useActiveCarWashAppointments.ts:47-53,147 listens to 15 appointment events.\n- store/appointmentBadgeStore.ts:300-325 re-runs the badge fetch on every event.\n- components/home/WeatherSection.tsx:180 listens to weather:updated.\n\nZUSTAND STORES (store/): appointmentBadgeStore, notificationStore, configStore, favoriteStore, serviceTypeStore, assistantStore, chargingMapStore, tutorialStore, acilisPencereStore, gecisYuklemeStore.\n- configStore reads GET /configs?populate=* (store/configStore.ts:139) and caches it in AsyncStorage (:122,164).\n- serviceTypeStore persists the chosen service type (store/serviceTypeStore.ts:84-100).\n- notificationStore reads notification preferences and the list, and marks items read (store/notificationStore.ts:131,201,311).\n\nNAVIGATION:\n- app/index.tsx:24-30 routes to /(auth)/ServiceTypeSelection or /(auth)/Onboarding.\n- The tabs in app/(tabs)/_layout.tsx:636-650 are Home, MyAppointment, Assistant, Campaigns, ProfileTab, CarWashHome, CarWashMyAppointments.\n- Sub-screens live in app/(screens) and app/(user) (profile/business menus).\n\nTHIRD-PARTY ENDPOINTS (not Strapi): carapi.app (components/VehicleSelectorModern.tsx:22) and openchargemap (components/home/EVChargingSection.tsx:33).\n\nLIMITS:\n- The endpoint list comes from a regex scan of app/components/hooks/store/utils/contexts/scripts plus manual resolution of dynamic URLs. Calls built in deeply indirect ways may be missing.\n- I did not read the backend, so the auth requirement of each endpoint is inferred from the caller (whether a Bearer token is sent and which screen role calls it) and is not verified server-side.\n- Line numbers point to the first call site per file.",
+  "items": [
+   {
+    "name": "API base config",
+    "path": "app/config/api.ts",
+    "auth": "public",
+    "details": "API_HOST = env EXPO_PUBLIC_API_HOST or https://api.tamirhanem.net; API_BASE = API_HOST + /api. Single source for all callers and for the socket.",
+    "evidence": "app/config/api.ts:4-5"
+   },
+   {
+    "name": "HTTP client + Bearer + 401 handling",
+    "path": "utils/apiClient.ts",
+    "auth": "mixed",
+    "details": "axios instance `api` (baseURL API_BASE) and `apiFetch` both add Bearer jwt from storage. A global axios 401 interceptor confirms expiry via GET /users/me, then calls the registered logout handler. AUTH_PATHS are excluded.",
+    "evidence": "utils/apiClient.ts:34,50-64,92-104,115-130"
+   },
+   {
+    "name": "Socket.IO joinRoom + realtime events",
+    "path": "scripts/socket.js",
+    "auth": "auth",
+    "details": "io(API_HOST) with auth {token: jwt}; emit joinRoom {userId, serviceId}. Events: newNotification, notificationUpdated, appointment:created/updated/dateMatched/accepted/offered/offerAccepted/offerRejected/completed/cancelled/rejected/processStarted/vehicleReady/progressUpdated/vehicleReceived/noShow/autoNoShow/customerNoShow/customerClaimedDelivery/customerReportProgress/completionConfirmed/issue_reported/reportDelay/confirmAttendance, offer:updated, weather:updated.",
+    "evidence": "scripts/socket.js:10-24,27-44; app/(tabs)/CarWashHome.tsx:1218-1256; app/(tabs)/CarWashMyAppointments.tsx:1674; hooks/useActiveCarWashAppointments.ts:47-53; store/appointmentBadgeStore.ts:300-325; components/home/WeatherSection.tsx:180"
+   },
+   {
+    "name": "POST /auth/local",
+    "path": "contexts/AuthContext.tsx",
+    "auth": "public",
+    "details": "[Auth/SignIn] Login. On success stores jwt, userId, userType=authenticated, profile fields, isServiceOwner, selectedServiceId.",
+    "evidence": "contexts/AuthContext.tsx:336,393-425"
+   },
+   {
+    "name": "POST /auth/local/register",
+    "path": "contexts/AuthContext.tsx",
+    "auth": "public",
+    "details": "[Auth/SignUp] Registration, followed by PUT /users/:id to save the profile.",
+    "evidence": "contexts/AuthContext.tsx:504,537"
+   },
+   {
+    "name": "POST /guest-auth/login",
+    "path": "contexts/AuthContext.tsx",
+    "auth": "public",
+    "details": "[Auth] Guest session; stores userType=guest and guestUser.",
+    "evidence": "contexts/AuthContext.tsx:164,185-188"
+   },
+   {
+    "name": "GET /users/me",
+    "path": "contexts/AuthContext.tsx; app/(auth)/SignIn.tsx; app/(user)/EditServiceProfile.tsx; app/(user)/OdemeTakibi.tsx; app/(user)/PrivacySettings.tsx; app/(user)/QuestionsAndAnswers.tsx; app/(user)/UserRating.tsx; components/appointments/CustomerBookingGuard.tsx; utils/apiClient.ts",
+    "auth": "auth",
+    "details": "Current user, often with populate[services][populate]=ProfilePicture. Used to determine the role (service owner) and as the session check.",
+    "evidence": "contexts/AuthContext.tsx:206,354,871,1240; app/(auth)/SignIn.tsx:451; components/appointments/CustomerBookingGuard.tsx:26; utils/apiClient.ts:57"
+   },
+   {
+    "name": "PUT /users/:id",
+    "path": "contexts/AuthContext.tsx; app/(user)/EditProfile.tsx; app/(tabs)/ProfileTab.tsx; app/(auth)/Onboarding.tsx; components/homePage/Header.tsx",
+    "auth": "auth",
+    "details": "[Profile] Update user profile and avatar (after POST /upload).",
+    "evidence": "app/(user)/EditProfile.tsx:563; app/(tabs)/ProfileTab.tsx:476,516; app/(auth)/Onboarding.tsx:1819; components/homePage/Header.tsx:484"
+   },
+   {
+    "name": "DELETE /users/delete-account",
+    "path": "app/(user)/EditProfile.tsx; app/(user)/PrivacySettings.tsx",
+    "auth": "auth",
+    "details": "[Profile/Privacy] Account deletion.",
+    "evidence": "app/(user)/EditProfile.tsx:677; app/(user)/PrivacySettings.tsx:212"
+   },
+   {
+    "name": "POST /users/set-pattern",
+    "path": "app/(auth)/SetPattern.tsx",
+    "auth": "auth",
+    "details": "[Auth] Set unlock pattern.",
+    "evidence": "app/(auth)/SetPattern.tsx:75"
+   },
+   {
+    "name": "GET /auth/check-username | /auth/check-phone",
+    "path": "hooks/useAvailabilityCheck.ts",
+    "auth": "public",
+    "details": "[SignUp/EditProfile] Debounced availability check, ?value=; returns available/format_valid/reason.",
+    "evidence": "hooks/useAvailabilityCheck.ts:26,55"
+   },
+   {
+    "name": "POST /otp/send",
+    "path": "app/(auth)/SignUp.tsx; app/(auth)/Onboarding.tsx; app/(auth)/CompleteGoogleProfile.tsx; app/(user)/EditProfile.tsx",
+    "auth": "public",
+    "details": "[Auth/Profile] Send SMS OTP (registration, phone change).",
+    "evidence": "app/(auth)/SignUp.tsx:224; app/(auth)/Onboarding.tsx:1403; app/(auth)/CompleteGoogleProfile.tsx:226; app/(user)/EditProfile.tsx:603,638"
+   },
+   {
+    "name": "POST /otp/verify",
+    "path": "app/(auth)/SignUp.tsx; app/(auth)/Onboarding.tsx; app/(user)/EditProfile.tsx",
+    "auth": "public",
+    "details": "[Auth/Profile] Verify OTP.",
+    "evidence": "app/(auth)/SignUp.tsx:986; app/(auth)/Onboarding.tsx:2241; app/(user)/EditProfile.tsx:619,659"
+   },
+   {
+    "name": "POST /password-recovery/send-otp",
+    "path": "app/(auth)/ForgetPassword.tsx",
+    "auth": "public",
+    "details": "[ForgetPassword] Send recovery OTP.",
+    "evidence": "app/(auth)/ForgetPassword.tsx:157,207"
+   },
+   {
+    "name": "POST /password-recovery/reset",
+    "path": "app/(auth)/ForgetPassword.tsx",
+    "auth": "public",
+    "details": "[ForgetPassword] Reset password.",
+    "evidence": "app/(auth)/ForgetPassword.tsx:244"
+   },
+   {
+    "name": "POST /google-auth/login | /google-auth/register",
+    "path": "hooks/useGoogleAuth.ts",
+    "auth": "public",
+    "details": "[Auth] Google social login and registration.",
+    "evidence": "hooks/useGoogleAuth.ts:108,169"
+   },
+   {
+    "name": "POST /facebook-auth/login | /facebook-auth/register",
+    "path": "hooks/useFacebookAuth.ts",
+    "auth": "public",
+    "details": "[Auth] Facebook social login and registration.",
+    "evidence": "hooks/useFacebookAuth.ts:102,163"
+   },
+   {
+    "name": "POST /apple-auth/login | /apple-auth/register",
+    "path": "hooks/useAppleAuth.ts",
+    "auth": "public",
+    "details": "[Auth] Apple login. Register takes kayitBileti, username, phone, otpCode, agreements.",
+    "evidence": "hooks/useAppleAuth.ts:43-44,94,115"
+   },
+   {
+    "name": "POST /push-tokens",
+    "path": "components/PushNotificationHandler.tsx",
+    "auth": "auth",
+    "details": "[Global] Register Expo push token (mobile-only concern).",
+    "evidence": "components/PushNotificationHandler.tsx:493"
+   },
+   {
+    "name": "POST /push-tokens/deactivate-mine",
+    "path": "contexts/AuthContext.tsx",
+    "auth": "auth",
+    "details": "[Logout] Deactivate push tokens.",
+    "evidence": "contexts/AuthContext.tsx:669"
+   },
+   {
+    "name": "GET /legal-consent/status | POST /legal-consent/accept",
+    "path": "hooks/usePendingConsents.ts",
+    "auth": "auth",
+    "details": "[Global] Pending legal consent gate.",
+    "evidence": "hooks/usePendingConsents.ts:50,101"
+   },
+   {
+    "name": "GET/POST /user-consents",
+    "path": "app/(user)/PrivacySettings.tsx",
+    "auth": "auth",
+    "details": "[PrivacySettings] Read and update consents.",
+    "evidence": "app/(user)/PrivacySettings.tsx:120,154"
+   },
+   {
+    "name": "GET /kullanici-engelleri | POST /kullanici-engelleri | DELETE /kullanici-engelleri/:id",
+    "path": "app/(user)/PrivacySettings.tsx; utils/icerikBildirimi.ts",
+    "auth": "auth",
+    "details": "[Privacy] User blocks list, block and unblock.",
+    "evidence": "app/(user)/PrivacySettings.tsx:63; utils/icerikBildirimi.ts:48,64"
+   },
+   {
+    "name": "POST /icerik-bildirimleri",
+    "path": "utils/icerikBildirimi.ts",
+    "auth": "auth",
+    "details": "[Content report] Report content.",
+    "evidence": "utils/icerikBildirimi.ts:32"
+   },
+   {
+    "name": "GET /configs?populate=*",
+    "path": "store/configStore.ts",
+    "auth": "public",
+    "details": "[Global] Feature flags and service-type flags (useConfigStore), cached in AsyncStorage.",
+    "evidence": "store/configStore.ts:96,122,139,164"
+   },
+   {
+    "name": "GET /app-config",
+    "path": "hooks/usePaymentMode.ts",
+    "auth": "public",
+    "details": "[Payment] Payment mode config.",
+    "evidence": "hooks/usePaymentMode.ts:71"
+   },
+   {
+    "name": "GET /home-page-sliders?populate=*",
+    "path": "app/(auth)/ServiceTypeSelection.tsx",
+    "auth": "public",
+    "details": "[ServiceTypeSelection/home] Sliders.",
+    "evidence": "app/(auth)/ServiceTypeSelection.tsx:1060"
+   },
+   {
+    "name": "GET /categories",
+    "path": "app/(auth)/ServiceTypeSelection.tsx; app/(tabs)/CarWashHome.tsx; app/(user)/EditServiceProfile.tsx; app/(user)/ServiceDiscounts.tsx",
+    "auth": "public",
+    "details": "Categories with icons (populate=icon, pageSize=100 or id filters).",
+    "evidence": "app/(auth)/ServiceTypeSelection.tsx:1293; app/(tabs)/CarWashHome.tsx:134,920,1655; app/(user)/EditServiceProfile.tsx:263; app/(user)/ServiceDiscounts.tsx:212"
+   },
+   {
+    "name": "GET /services (list)",
+    "path": "app/(auth)/ServiceTypeSelection.tsx; app/(screens)/nearbyservices.tsx; app/(screens)/TopRated.tsx; app/(tabs)/CarWashHome.tsx; app/(user)/QuestionsAndAnswers.tsx; scripts/articleApi.ts",
+    "auth": "public",
+    "details": "Service list with filters (service_type, categories id 3142 for car_wash), populate ProfilePicture/categories/working_hours.",
+    "evidence": "app/(screens)/nearbyservices.tsx:381-393; app/(tabs)/CarWashHome.tsx:1292; app/(screens)/TopRated.tsx:128; app/(auth)/ServiceTypeSelection.tsx:1379; scripts/articleApi.ts:327"
+   },
+   {
+    "name": "GET /services/car-wash",
+    "path": "app/(auth)/ServiceTypeSelection.tsx; app/(tabs)/CarWashHome.tsx; app/(screens)/CarWashServiceList.tsx; app/(screens)/CarWashAppointment.tsx",
+    "auth": "public",
+    "details": "Car-wash service list (custom route).",
+    "evidence": "app/(tabs)/CarWashHome.tsx:127,2319; app/(screens)/CarWashServiceList.tsx:289; app/(screens)/CarWashAppointment.tsx:1987; app/(auth)/ServiceTypeSelection.tsx:1419"
+   },
+   {
+    "name": "GET /services/:id",
+    "path": "app/(screens)/service-detail.tsx; app/(screens)/AllDiscounts.tsx; app/(screens)/CarWashAppointment.tsx; app/(screens)/CreateCampaign.tsx; app/(tabs)/CarWashHome.tsx; app/(tabs)/CarWashMyAppointments.tsx; app/(tabs)/ProfileTab.tsx; app/(user)/*; components/servisPaneli/ServisPaneli.tsx; contexts/AuthContext.tsx",
+    "auth": "mixed",
+    "details": "Service detail. Public on service-detail; business owner reads their own service in panel/edit screens.",
+    "evidence": "app/(screens)/service-detail.tsx:374; app/(screens)/AllDiscounts.tsx:483; app/(screens)/CarWashAppointment.tsx:2631,2771; components/servisPaneli/ServisPaneli.tsx:285; contexts/AuthContext.tsx:248"
+   },
+   {
+    "name": "PUT /services/:id",
+    "path": "app/(user)/EditServiceProfile.tsx; app/(user)/EditWorkingHours.tsx; app/(user)/EditServiceAmenities.tsx; app/(user)/EditCarWashPricing.tsx; app/(tabs)/ProfileTab.tsx; components/homePage/Header.tsx; components/servisPaneli/ServisPaneli.tsx; components/servisPaneli/kurulum.ts",
+    "auth": "role:business",
+    "details": "[Business] Edit service profile, working hours, amenities, car-wash pricing, logo.",
+    "evidence": "app/(user)/EditServiceProfile.tsx:310,400,474,560; app/(user)/EditWorkingHours.tsx:189; app/(user)/EditServiceAmenities.tsx:302; app/(user)/EditCarWashPricing.tsx:406; components/servisPaneli/kurulum.ts:109,121; components/servisPaneli/ServisPaneli.tsx:422"
+   },
+   {
+    "name": "POST /upload",
+    "path": "app/(auth)/Onboarding.tsx; app/(tabs)/ProfileTab.tsx; app/(user)/EditProfile.tsx; app/(user)/EditServiceProfile.tsx; app/(user)/MyVehicles.tsx; app/(user)/CreateCarWashCampaign.tsx; components/homePage/Header.tsx; components/legal/HasarBildirimModal.tsx; components/servisPaneli/kurulum.ts",
+    "auth": "auth",
+    "details": "Strapi media upload (multipart), then linked via PUT.",
+    "evidence": "app/(user)/EditProfile.tsx:537; app/(user)/MyVehicles.tsx:595; app/(user)/CreateCarWashCampaign.tsx:636; components/legal/HasarBildirimModal.tsx:195"
+   },
+   {
+    "name": "GET /vehicles",
+    "path": "app/(user)/MyVehicles.tsx; app/(screens)/CarWashAppointment.tsx; app/(tabs)/CarWashHome.tsx; app/(tabs)/CarWashMyAppointments.tsx; app/(auth)/ServiceTypeSelection.tsx; components/appointments/AppointmentDetailModals.tsx",
+    "auth": "auth",
+    "details": "[MyVehicles/booking] User vehicles, populate=*.",
+    "evidence": "app/(user)/MyVehicles.tsx:392,656; app/(screens)/CarWashAppointment.tsx:1830; app/(tabs)/CarWashHome.tsx:1410; app/(auth)/ServiceTypeSelection.tsx:1514"
+   },
+   {
+    "name": "POST /vehicles",
+    "path": "app/(user)/MyVehicles.tsx; app/(auth)/SignUp.tsx; app/(auth)/Onboarding.tsx; app/(auth)/AddVehiclePostRegister.tsx",
+    "auth": "auth",
+    "details": "Add vehicle.",
+    "evidence": "app/(user)/MyVehicles.tsx:637,705; app/(auth)/SignUp.tsx:612; app/(auth)/Onboarding.tsx:2346; app/(auth)/AddVehiclePostRegister.tsx:268"
+   },
+   {
+    "name": "PUT /vehicles/:id | DELETE /vehicles/:id",
+    "path": "app/(user)/MyVehicles.tsx",
+    "auth": "auth",
+    "details": "[MyVehicles] Edit and delete vehicle.",
+    "evidence": "app/(user)/MyVehicles.tsx:606,773,793,1457"
+   },
+   {
+    "name": "GET /vehicles/check-plate | GET /vehicles/supported-countries",
+    "path": "app/(user)/MyVehicles.tsx; app/(auth)/SignUp.tsx; app/(auth)/Onboarding.tsx",
+    "auth": "public",
+    "details": "Plate validation (?plate&countryCode) and supported countries.",
+    "evidence": "app/(user)/MyVehicles.tsx:325,366,737; app/(auth)/SignUp.tsx:339; app/(auth)/Onboarding.tsx:1169,1188"
+   },
+   {
+    "name": "POST /vehicles/:id/upload-registration",
+    "path": "components/RegistrationUploadModal.tsx",
+    "auth": "auth",
+    "details": "[MyVehicles] Upload vehicle registration document.",
+    "evidence": "components/RegistrationUploadModal.tsx:157"
+   },
+   {
+    "name": "PUT /user-preference",
+    "path": "app/(user)/MyVehicles.tsx",
+    "auth": "auth",
+    "details": "[MyVehicles] Default vehicle / preference.",
+    "evidence": "app/(user)/MyVehicles.tsx:404"
+   },
+   {
+    "name": "GET /arac-dataveri/unique-brands | /arac-dataveri/models/:make | /arac-dataveri/paketler/:a/:b",
+    "path": "app/(user)/MyVehicles.tsx; app/(auth)/SignUp.tsx; app/(auth)/Onboarding.tsx; app/(auth)/AddVehiclePostRegister.tsx",
+    "auth": "public",
+    "details": "Vehicle brand/model/package catalog.",
+    "evidence": "app/(user)/MyVehicles.tsx:452,509,541; app/(auth)/SignUp.tsx:517,541; app/(auth)/AddVehiclePostRegister.tsx:135,177"
+   },
+   {
+    "name": "GET /arac-datasi/unique-brands | /arac-datasi/models/:brand",
+    "path": "app/(user)/ServiceDiscounts.tsx",
+    "auth": "public",
+    "details": "[ServiceDiscounts] A differently named catalog route (arac-datasi, not arac-dataveri). Possibly a legacy inconsistency; not verified against the backend.",
+    "evidence": "app/(user)/ServiceDiscounts.tsx:226,246"
+   },
+   {
+    "name": "GET carapi.app /makes/v2, /models/v2 (external)",
+    "path": "components/VehicleSelectorModern.tsx",
+    "auth": "public",
+    "details": "Third-party vehicle API, not Strapi.",
+    "evidence": "components/VehicleSelectorModern.tsx:22,118,155"
+   },
+   {
+    "name": "GET /appointments (list/filters)",
+    "path": "app/(tabs)/CarWashMyAppointments.tsx; app/(user)/PastAppointments.tsx; app/(user)/PastOffers.tsx; app/(user)/OdemeTakibi.tsx; app/(user)/PrivacySettings.tsx; app/(screens)/CarWashAppointment.tsx; app/(auth)/ServiceTypeSelection.tsx; hooks/useActiveCarWashAppointments.ts; store/appointmentBadgeStore.ts; components/servisPaneli/ServisPaneli.tsx; utils/ucretsizHak.ts; scripts/appointments.ts",
+    "auth": "auth",
+    "details": "Customer and business appointments (business adds &serviceId=selectedServiceId). Filters: hidden_by_user, status, noShow/free_rebook, includeArchived.",
+    "evidence": "store/appointmentBadgeStore.ts:224-226; app/(tabs)/CarWashMyAppointments.tsx:1225; app/(user)/PastAppointments.tsx:243; app/(screens)/CarWashAppointment.tsx:1779,2946; hooks/useActiveCarWashAppointments.ts:113; utils/ucretsizHak.ts:129,168"
+   },
+   {
+    "name": "POST /appointments",
+    "path": "app/(screens)/CarWashAppointment.tsx",
+    "auth": "role:customer",
+    "details": "[CarWashAppointment] Create booking.",
+    "evidence": "app/(screens)/CarWashAppointment.tsx:3939"
+   },
+   {
+    "name": "GET /appointments/:id | PUT /appointments/:id",
+    "path": "app/(screens)/PaymentResult.tsx; app/(screens)/PaymentScreen.tsx; app/(user)/PastAppointments.tsx; app/(user)/PastOffers.tsx",
+    "auth": "auth",
+    "details": "Single appointment detail and update.",
+    "evidence": "app/(screens)/PaymentResult.tsx:63; app/(screens)/PaymentScreen.tsx:207; app/(user)/PastAppointments.tsx:398; app/(user)/PastOffers.tsx:568,742,840"
+   },
+   {
+    "name": "POST /appointments/:id/accept | /reject | /matchDate | /offer",
+    "path": "app/(tabs)/CarWashMyAppointments.tsx; components/appointments/AppointmentDetailModals.tsx; components/PushNotificationHandler.tsx; scripts/appointments.ts",
+    "auth": "role:business",
+    "details": "[Business appointments] Accept, reject, propose date, offer. matchDate is also used by the customer to accept a date.",
+    "evidence": "app/(tabs)/CarWashMyAppointments.tsx:1740,1854,1886,1926,7838; components/appointments/AppointmentDetailModals.tsx:747,915,946; components/PushNotificationHandler.tsx:210,219; scripts/appointments.ts:69,89,107,126"
+   },
+   {
+    "name": "POST /appointments/:id/cancel | /service-cancel | /request-new-date",
+    "path": "app/(tabs)/CarWashMyAppointments.tsx; components/appointments/AppointmentDetailModals.tsx",
+    "auth": "mixed",
+    "details": "cancel is used by the customer; service-cancel and request-new-date by the business.",
+    "evidence": "app/(tabs)/CarWashMyAppointments.tsx:1959,2004,2088; components/appointments/AppointmentDetailModals.tsx:988"
+   },
+   {
+    "name": "POST /appointments/:id/vehicle-received | /vehicle-delivered | PUT /update-progress | POST /extend-duration",
+    "path": "app/(tabs)/CarWashMyAppointments.tsx; components/appointments/AppointmentDetailModals.tsx",
+    "auth": "role:business",
+    "details": "[Business] Progress flow.",
+    "evidence": "app/(tabs)/CarWashMyAppointments.tsx:2211,2333,2500; components/appointments/AppointmentDetailModals.tsx:797,840,1061"
+   },
+   {
+    "name": "POST /appointments/:id/confirm-completion",
+    "path": "app/(tabs)/CarWashMyAppointments.tsx; components/appointments/AppointmentDetailModals.tsx; app/(user)/OdemeTakibi.tsx (PUT)",
+    "auth": "auth",
+    "details": "Completion confirmation. OdemeTakibi uses PUT; the others use POST.",
+    "evidence": "app/(tabs)/CarWashMyAppointments.tsx:2169; components/appointments/AppointmentDetailModals.tsx:710,1013; app/(user)/OdemeTakibi.tsx:504"
+   },
+   {
+    "name": "POST /appointments/:id/no-show | /customer-no-show | /confirm-attendance | /report-delay | /customer-report-progress | /report-issue",
+    "path": "app/(tabs)/CarWashMyAppointments.tsx; components/appointments/AppointmentDetailModals.tsx",
+    "auth": "mixed",
+    "details": "No-show and attendance rules. no-show is used by the business; customer-* calls by the customer.",
+    "evidence": "app/(tabs)/CarWashMyAppointments.tsx:2276,2381,2408,2431,2465,2634; components/appointments/AppointmentDetailModals.tsx:1090,6183"
+   },
+   {
+    "name": "POST /appointments/:id/send-reminder | /archive | /hide-history",
+    "path": "app/(tabs)/CarWashMyAppointments.tsx; app/(user)/OdemeTakibi.tsx; app/(user)/PastAppointments.tsx; app/(user)/PastOffers.tsx",
+    "auth": "auth",
+    "details": "Reminder, archive, hide from history.",
+    "evidence": "app/(tabs)/CarWashMyAppointments.tsx:419,742; app/(user)/OdemeTakibi.tsx:540; app/(user)/PastAppointments.tsx:443; app/(user)/PastOffers.tsx:659"
+   },
+   {
+    "name": "POST /appointments/:id/refund-card | /refund-wallet",
+    "path": "components/appointments/AppointmentDetailModals.tsx",
+    "auth": "auth",
+    "details": "Refund choice.",
+    "evidence": "components/appointments/AppointmentDetailModals.tsx:1122,1141"
+   },
+   {
+    "name": "PUT /appointments/:id/technician",
+    "path": "components/appointments/PersonelAtama.tsx",
+    "auth": "role:business",
+    "details": "Assign a technician.",
+    "evidence": "components/appointments/PersonelAtama.tsx:83"
+   },
+   {
+    "name": "GET /appointments-odeme-durumu | GET /appointments/:id/odeme-durumu",
+    "path": "hooks/useOdemeDurumu.ts",
+    "auth": "auth",
+    "details": "Payment status (role suffix).",
+    "evidence": "hooks/useOdemeDurumu.ts:27,66"
+   },
+   {
+    "name": "GET /randevu-hesaplasmalari",
+    "path": "app/(user)/OdemeTakibi.tsx; components/servisPaneli/ServisPaneli.tsx",
+    "auth": "role:business",
+    "details": "[OdemeTakibi/ServisPaneli] Settlements.",
+    "evidence": "app/(user)/OdemeTakibi.tsx:370; components/servisPaneli/ServisPaneli.tsx:305"
+   },
+   {
+    "name": "POST /servis-islem-gecikmeleri",
+    "path": "app/(tabs)/CarWashMyAppointments.tsx",
+    "auth": "role:business",
+    "details": "Report a service delay.",
+    "evidence": "app/(tabs)/CarWashMyAppointments.tsx:651"
+   },
+   {
+    "name": "GET /customer-profile/:id | /customer-profile/batch",
+    "path": "app/(tabs)/CarWashMyAppointments.tsx",
+    "auth": "role:business",
+    "details": "Customer profile card.",
+    "evidence": "app/(tabs)/CarWashMyAppointments.tsx:1378,2821"
+   },
+   {
+    "name": "GET /customer-reviews/batch | POST /customer-reviews",
+    "path": "app/(tabs)/CarWashMyAppointments.tsx",
+    "auth": "role:business",
+    "details": "Business rates the customer.",
+    "evidence": "app/(tabs)/CarWashMyAppointments.tsx:1310,2857"
+   },
+   {
+    "name": "GET /ratings | POST /ratings",
+    "path": "app/(screens)/service-detail.tsx; app/(screens)/TopRated.tsx; app/(tabs)/CarWashHome.tsx; app/(tabs)/CarWashMyAppointments.tsx; app/(user)/PastAppointments.tsx; app/(user)/PastOffers.tsx; app/(user)/ServiceRating.tsx; app/(user)/UserRating.tsx; components/servisPaneli/ServisPaneli.tsx",
+    "auth": "mixed",
+    "details": "Reviews (GET is public on detail/home). POST is the customer rating a service.",
+    "evidence": "app/(screens)/service-detail.tsx:375; app/(tabs)/CarWashHome.tsx:6339; app/(tabs)/CarWashMyAppointments.tsx:1301,2702; app/(user)/PastAppointments.tsx:528; app/(user)/ServiceRating.tsx:151"
+   },
+   {
+    "name": "GET /likes",
+    "path": "app/(user)/UserRating.tsx",
+    "auth": "auth",
+    "details": "[UserRating] Likes.",
+    "evidence": "app/(user)/UserRating.tsx:188"
+   },
+   {
+    "name": "GET /favorites | POST /favorites | DELETE /favorites/:id",
+    "path": "hooks/useFavoriteServices.ts; app/(screens)/service-detail.tsx; app/(tabs)/CarWashHome.tsx; components/favorites/FavoriteServicesPanel.tsx",
+    "auth": "role:customer",
+    "details": "Favorites. favoriteStore also holds favorite state.",
+    "evidence": "hooks/useFavoriteServices.ts:28,59,67; app/(screens)/service-detail.tsx:547,619,638; components/favorites/FavoriteServicesPanel.tsx:136,174"
+   },
+   {
+    "name": "GET /saat-kapatmalari/benim | /saat-kapatmalari/servis/:id | POST /saat-kapatmalari | DELETE /saat-kapatmalari/:id",
+    "path": "app/(user)/SaatKapatma.tsx; app/(screens)/CarWashAppointment.tsx; utils/onaySonrasiSaatKapat.ts; components/servisPaneli/ServisPaneli.tsx",
+    "auth": "mixed",
+    "details": "Closing time slots. The business manages them; the booking screen reads the closed slots for a service.",
+    "evidence": "app/(user)/SaatKapatma.tsx:50,92,124; app/(screens)/CarWashAppointment.tsx:3093; utils/onaySonrasiSaatKapat.ts:37"
+   },
+   {
+    "name": "GET /technicians | /technicians/atamalar | POST/PUT/DELETE /technicians",
+    "path": "app/(user)/TechnicianManagement.tsx; components/appointments/PersonelAtama.tsx",
+    "auth": "role:business",
+    "details": "Staff management.",
+    "evidence": "app/(user)/TechnicianManagement.tsx:199,212,327,336,388; components/appointments/PersonelAtama.tsx:34-35"
+   },
+   {
+    "name": "GET /campaigns | POST /campaigns",
+    "path": "app/(tabs)/Campaigns.tsx; app/(tabs)/CarWashHome.tsx; app/(screens)/service-detail.tsx; app/(screens)/CreateCampaign.tsx; app/(auth)/ServiceTypeSelection.tsx",
+    "auth": "mixed",
+    "details": "GET is the public campaigns list; POST is the business creating a campaign.",
+    "evidence": "app/(tabs)/Campaigns.tsx:411; app/(tabs)/CarWashHome.tsx:128,1358; app/(screens)/CreateCampaign.tsx:1107"
+   },
+   {
+    "name": "GET /wash-home-campaigns/grouped | /type/:t | /services-with-campaigns | /:id/eligibility | POST /:id/click",
+    "path": "hooks/useWashHomeCampaigns.ts; app/(tabs)/CarWashHome.tsx; app/(screens)/AllDiscounts.tsx; app/(screens)/service-detail.tsx; app/(screens)/CarWashAppointment.tsx",
+    "auth": "mixed",
+    "details": "Car-wash home campaigns. Eligibility needs auth.",
+    "evidence": "hooks/useWashHomeCampaigns.ts:33,58,73,82; app/(screens)/AllDiscounts.tsx:283; app/(tabs)/CarWashHome.tsx:1534,2370"
+   },
+   {
+    "name": "GET /wash-home-campaigns | /my-service | POST/PUT /my-service | PATCH /my-service/:id/toggle-active | DELETE /my-service/:id",
+    "path": "app/(user)/CarWashDiscounts.tsx; app/(user)/CreateCarWashCampaign.tsx",
+    "auth": "role:business",
+    "details": "Business car-wash campaign CRUD.",
+    "evidence": "app/(user)/CarWashDiscounts.tsx:130,168,188; app/(user)/CreateCarWashCampaign.tsx:551,814,820"
+   },
+   {
+    "name": "GET /service-discounts (+/active) | POST/PUT/DELETE /service-discounts",
+    "path": "app/(user)/ServiceDiscounts.tsx; app/(screens)/CarWashServiceList.tsx; app/(tabs)/CarWashHome.tsx",
+    "auth": "mixed",
+    "details": "Discounts. Writes are business-only.",
+    "evidence": "app/(user)/ServiceDiscounts.tsx:283,363,426,454; app/(screens)/CarWashServiceList.tsx:187; app/(tabs)/CarWashHome.tsx:133"
+   },
+   {
+    "name": "GET /service-user-wash-counts/my-loyalty-progress | /my-status/:id | /my-all-service-stats",
+    "path": "app/(screens)/AllDiscounts.tsx; app/(screens)/CarWashAppointment.tsx; app/(tabs)/CarWashHome.tsx",
+    "auth": "role:customer",
+    "details": "Per-service loyalty.",
+    "evidence": "app/(screens)/AllDiscounts.tsx:377,857; app/(screens)/CarWashAppointment.tsx:2699,2822; app/(tabs)/CarWashHome.tsx:1619,3784"
+   },
+   {
+    "name": "GET /platform-loyalty/my-status | /eligible-services",
+    "path": "app/(screens)/CarWashAppointment.tsx; app/(tabs)/CarWashHome.tsx",
+    "auth": "role:customer",
+    "details": "Platform free-wash loyalty.",
+    "evidence": "app/(screens)/CarWashAppointment.tsx:805,2142,2769; app/(tabs)/CarWashHome.tsx:1712"
+   },
+   {
+    "name": "GET /wallets/me | GET /transactions",
+    "path": "utils/walletApi.ts; app/(tabs)/CarWashHome.tsx",
+    "auth": "auth",
+    "details": "[Wallet/PaymentHistory] Balance and transactions.",
+    "evidence": "utils/walletApi.ts:31,92; app/(tabs)/CarWashHome.tsx:1385"
+   },
+   {
+    "name": "POST /payment/initialize | /initialize-card | /wallet | GET /payment/pending/:id",
+    "path": "app/(screens)/PaymentScreen.tsx; app/(screens)/CarWashAppointment.tsx",
+    "auth": "role:customer",
+    "details": "Payment flow; PaymentResult reads the appointment.",
+    "evidence": "app/(screens)/PaymentScreen.tsx:95,123,158,204; app/(screens)/CarWashAppointment.tsx:3911"
+   },
+   {
+    "name": "GET /referrals/my-code | GET /referrals/validate/:code",
+    "path": "app/(tabs)/CarWashHome.tsx; app/(auth)/SignUp.tsx; app/(auth)/Onboarding.tsx",
+    "auth": "mixed",
+    "details": "Referral code (validate is public at signup).",
+    "evidence": "app/(tabs)/CarWashHome.tsx:5867; app/(auth)/SignUp.tsx:692; app/(auth)/Onboarding.tsx:1480"
+   },
+   {
+    "name": "GET /notifications | PUT /notifications/mark-as-read | DELETE /notifications/:id",
+    "path": "store/notificationStore.ts; app/(tabs)/CarWashHome.tsx; components/homePage/modal/NotificationModal.tsx; components/PushNotificationHandler.tsx; components/servisPaneli/ServisPaneli.tsx",
+    "auth": "auth",
+    "details": "Notification center (useNotificationStore), plus socket newNotification.",
+    "evidence": "store/notificationStore.ts:201,311; components/homePage/modal/NotificationModal.tsx:184,203; app/(tabs)/CarWashHome.tsx:1771"
+   },
+   {
+    "name": "GET/PUT /notifications/preferences",
+    "path": "app/(user)/NotificationSettings.tsx; store/notificationStore.ts",
+    "auth": "auth",
+    "details": "Notification preferences.",
+    "evidence": "app/(user)/NotificationSettings.tsx:401,457; store/notificationStore.ts:131"
+   },
+   {
+    "name": "GET /questions/my-questions | /questions/service-questions | POST /questions/ask | PUT /questions/:id",
+    "path": "app/(user)/QuestionsAndAnswers.tsx; app/(screens)/service-detail.tsx; components/servisPaneli/ServisPaneli.tsx",
+    "auth": "mixed",
+    "details": "Customer asks a question; the business answers via PUT.",
+    "evidence": "app/(user)/QuestionsAndAnswers.tsx:324,429,482; app/(screens)/service-detail.tsx:793; components/servisPaneli/ServisPaneli.tsx:329"
+   },
+   {
+    "name": "GET/POST /support-conversations/* (my, category/:id, :id, :id/read, start, :id/message, DELETE :id)",
+    "path": "app/(user)/Support.tsx",
+    "auth": "auth",
+    "details": "[Support] Support chat via apiFetch.",
+    "evidence": "app/(user)/Support.tsx:180-186,189,211,234,242,260,282,302"
+   },
+   {
+    "name": "POST /assistant/chat",
+    "path": "app/(tabs)/Assistant.tsx; app/(auth)/ServiceTypeSelection.tsx",
+    "auth": "auth",
+    "details": "AI assistant (assistantStore).",
+    "evidence": "app/(tabs)/Assistant.tsx:415; app/(auth)/ServiceTypeSelection.tsx:1773"
+   },
+   {
+    "name": "GET/POST /hizmet-bekleme | GET /bolge-bekleme/durum | POST /bolge-bekleme",
+    "path": "app/(auth)/ServiceTypeSelection.tsx; components/home/BolgeHaberKarti.tsx",
+    "auth": "auth",
+    "details": "Waitlist for a service or region.",
+    "evidence": "app/(auth)/ServiceTypeSelection.tsx:963,2371; components/home/BolgeHaberKarti.tsx:122,164"
+   },
+   {
+    "name": "POST /fault-records",
+    "path": "components/legal/HasarBildirimModal.tsx",
+    "auth": "auth",
+    "details": "Damage report (with upload).",
+    "evidence": "components/legal/HasarBildirimModal.tsx:216"
+   },
+   {
+    "name": "GET /weather | GET /ipuclari | GET /distance-matrix | GET /sarj-istasyonlaris",
+    "path": "components/home/WeatherSection.tsx; app/(tabs)/CarWashHome.tsx; utils/yolMesafesi.ts; components/home/EVChargingSection.tsx",
+    "auth": "public",
+    "details": "Home widgets: weather (also socket weather:updated), tips, road distance, EV chargers (plus external openchargemap).",
+    "evidence": "components/home/WeatherSection.tsx:192; app/(tabs)/CarWashHome.tsx:6488; utils/yolMesafesi.ts:42; components/home/EVChargingSection.tsx:33-34,102,195"
+   },
+   {
+    "name": "GET /articles (+/slug/:s, /:id, /category/:id)",
+    "path": "scripts/articleApi.ts",
+    "auth": "public",
+    "details": "Articles/blog.",
+    "evidence": "scripts/articleApi.ts:101,155,205,227,295"
+   },
+   {
+    "name": "Zustand stores (state map)",
+    "path": "store/",
+    "auth": "mixed",
+    "details": "appointmentBadgeStore: action-required badge from /appointments, refreshed by socket. notificationStore: notifications and preferences. configStore: /configs feature flags. favoriteStore: favorites. serviceTypeStore: selected service type, persisted. assistantStore: chat. chargingMapStore, tutorialStore, acilisPencereStore, gecisYuklemeStore: UI only.",
+    "evidence": "store/appointmentBadgeStore.ts:172; store/notificationStore.ts:115; store/configStore.ts:96; store/favoriteStore.ts:9; store/serviceTypeStore.ts:68,84; store/assistantStore.ts:15"
+   }
+  ]
+ }
+]

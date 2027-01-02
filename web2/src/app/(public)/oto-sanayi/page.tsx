@@ -1,0 +1,274 @@
+'use client'
+
+import { useState } from 'react'
+import Link from 'next/link'
+import { motion } from 'framer-motion'
+import { Wrench, MapPin, Search, Shield, Clock, Star, ChevronRight, Cog, Hammer, PaintBucket, Zap, Car, Award } from '@/components/icons'
+import AnimatedSection from '@/components/shared/AnimatedSection'
+import ResponsiveRow from '@/components/shared/ResponsiveRow'
+import PublicPageHeader, { Mark } from '@/components/shared/PublicPageHeader'
+
+const serviceCategories = [
+  {
+    title: 'Mekanik Bakım',
+    description: 'Motor, şanzıman, fren ve süspansiyon onarımları',
+    icon: Cog,
+    count: '2.500+',
+  },
+  {
+    title: 'Elektrik & Elektronik',
+    description: 'Akü, alternatör, sensör ve beyin tamiri',
+    icon: Zap,
+    count: '1.200+',
+  },
+  {
+    title: 'Kaporta & Boya',
+    description: 'Kaporta düzeltme, boyama ve parlatma hizmetleri',
+    icon: PaintBucket,
+    count: '800+',
+  },
+  {
+    title: 'Periyodik Bakım',
+    description: 'Yağ değişimi, filtre, balata ve genel kontrol',
+    icon: Wrench,
+    count: '3.000+',
+  },
+  {
+    title: 'Egzoz & Emisyon',
+    description: 'Egzoz tamiri, katalitik konvertör ve emisyon ayarı',
+    icon: Car,
+    count: '600+',
+  },
+  {
+    title: 'Özel Servis',
+    description: 'Modifiye, aksesuar montajı ve özel projeler',
+    icon: Hammer,
+    count: '400+',
+  },
+]
+
+const stats = [
+  { value: '5.000+', label: 'Kayıtlı Oto Sanayi' },
+  { value: '81', label: 'İl Genelinde' },
+  { value: '50.000+', label: 'Tamamlanan İş' },
+  { value: '4.6', label: 'Ortalama Puan' },
+]
+
+const benefits = [
+  {
+    icon: Shield,
+    title: 'Servis Bilgileri',
+    description: 'Servisin hangi araçlara baktığını kontrol edin.',
+  },
+  {
+    icon: Star,
+    title: 'Kullanıcı Yorumları',
+    description: 'Servis puanına ve müşteri yorumlarına bakın.',
+  },
+  {
+    icon: Clock,
+    title: 'Randevu',
+    description: 'Uygun gün ve saati servise sorun.',
+  },
+  {
+    icon: Award,
+    title: 'Fiyat Karşılaştırma',
+    description: 'Aynı işlem için farklı servislerden fiyat alın.',
+  },
+]
+
+const steps = [
+  { step: '01', title: 'Hizmeti Seçin', description: 'Aracınız için gereken hizmeti belirleyin' },
+  { step: '02', title: 'Konum Belirleyin', description: 'Size en yakın oto sanayi noktalarını görün' },
+  { step: '03', title: 'Karşılaştırın', description: 'Fiyat, puan ve yorumları inceleyerek karar verin' },
+  { step: '04', title: 'Randevu Alın', description: 'Servisle gün ve saati netleştirin' },
+]
+
+const popularCities = [
+  'İstanbul', 'Ankara', 'İzmir', 'Bursa', 'Antalya', 'Konya', 'Adana', 'Gaziantep',
+]
+
+export default function OtoSanayiPage() {
+  const [selectedCity, setSelectedCity] = useState('')
+  const [searchQuery, setSearchQuery] = useState('')
+
+  return (
+    <div className="pb-16">
+
+      <section className="section-container mb-16">
+        <PublicPageHeader
+          title={<>Oto <Mark>Sanayi</Mark></>}
+          description="Şehir ve hizmet seçerek servis arayın."
+        />
+
+        {/* Search Card */}
+        <AnimatedSection delay={0.1}>
+          <div className="glass-card p-6 md:p-8">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="relative lg:col-span-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-th-fg-sub pointer-events-none" />
+                <input
+                  type="text"
+                  placeholder="Hizmet veya usta adı ara..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="input-dark pl-9"
+                />
+              </div>
+              <div className="relative">
+                <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-th-fg-sub pointer-events-none" />
+                <select
+                  value={selectedCity}
+                  onChange={(e) => setSelectedCity(e.target.value)}
+                  className="input-dark pl-9 appearance-none cursor-pointer"
+                >
+                  <option value="">Şehir Seçin</option>
+                  {popularCities.map((city) => (
+                    <option key={city} value={city}>{city}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <Link
+                  href={`/servis-ara?tip=industrial${selectedCity ? `&konum=${encodeURIComponent(selectedCity)}` : ''}${searchQuery ? `&q=${encodeURIComponent(searchQuery)}` : ''}`}
+                  className="btn-gold w-full py-3.5 text-sm flex items-center justify-center gap-2"
+                >
+                  <Search className="w-4 h-4" />
+                  Servis Bul
+                </Link>
+              </div>
+            </div>
+          </div>
+        </AnimatedSection>
+      </section>
+
+      {/* Stats */}
+      <section className="section-container mb-16">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          {stats.map((stat, index) => (
+            <AnimatedSection key={stat.label} delay={0.1 + index * 0.06}>
+              <div className="glass-card p-6 text-center">
+                <span className="text-2xl md:text-3xl font-display font-extrabold text-th-fg block mb-1 tabular-nums">
+                  {stat.value}
+                </span>
+                <span className="text-xs text-th-fg-sub">{stat.label}</span>
+              </div>
+            </AnimatedSection>
+          ))}
+        </div>
+      </section>
+
+      {/* Service Categories */}
+      <section className="section-container mb-16">
+        <AnimatedSection>
+          <div className="mb-10">
+            <h2 className="text-2xl md:text-3xl font-display font-extrabold text-th-fg mb-3">
+              Hizmet Kategorileri
+            </h2>
+            <p className="text-th-fg-sub text-sm max-w-xl">
+              Aracınızın ihtiyacı olan işlemi seçin.
+            </p>
+          </div>
+        </AnimatedSection>
+
+        <ResponsiveRow gridClassName="md:grid-cols-2 lg:grid-cols-3" mobileItemClassName="w-[80%]" gapClassName="gap-4 md:gap-6">
+          {serviceCategories.map((cat, index) => (
+            <AnimatedSection key={cat.title} delay={0.15 + index * 0.08}>
+              <motion.div
+                className="glass-card p-6 h-full"
+                whileHover={{ y: -4 }}
+                transition={{ duration: 0.2 }}
+              >
+                <div className="flex items-start justify-between mb-4">
+                  <div className="grid shrink-0 place-items-center size-12 rounded-xl bg-brand-500 text-mobile-text">
+                    <cat.icon className="size-7" />
+                  </div>
+                  <span className="badge-gold text-[10px]">{cat.count} servis</span>
+                </div>
+                <h3 className="text-lg font-display font-bold text-th-fg mb-1">{cat.title}</h3>
+                <p className="text-sm text-th-fg-sub">{cat.description}</p>
+              </motion.div>
+            </AnimatedSection>
+          ))}
+        </ResponsiveRow>
+      </section>
+
+      {/* How It Works */}
+      <section className="section-container mb-16">
+        <AnimatedSection>
+          <div className="mb-10">
+            <h2 className="text-2xl md:text-3xl font-display font-extrabold text-th-fg mb-3">
+              Nasıl Çalışır?
+            </h2>
+          </div>
+        </AnimatedSection>
+
+        <ResponsiveRow gridClassName="md:grid-cols-2 lg:grid-cols-4" mobileItemClassName="w-[68%]" gapClassName="gap-4 md:gap-6">
+          {steps.map((item, index) => (
+            <AnimatedSection key={item.step} delay={0.1 + index * 0.08}>
+              <div className="glass-card p-6 h-full relative">
+                <span className="text-4xl font-display font-extrabold text-brand-500/20 absolute top-4 right-4">
+                  {item.step}
+                </span>
+                <h3 className="text-lg font-display font-bold text-th-fg mb-2">{item.title}</h3>
+                <p className="text-sm text-th-fg-sub">{item.description}</p>
+              </div>
+            </AnimatedSection>
+          ))}
+        </ResponsiveRow>
+      </section>
+
+      {/* Benefits */}
+      <section className="section-container mb-16">
+        <AnimatedSection>
+          <div className="mb-10">
+            <h2 className="text-2xl md:text-3xl font-display font-extrabold text-th-fg mb-3">
+              Servis Seçerken
+            </h2>
+          </div>
+        </AnimatedSection>
+
+        <ResponsiveRow gridClassName="md:grid-cols-2" mobileItemClassName="w-[84%]" gapClassName="gap-4 md:gap-6">
+          {benefits.map((benefit, index) => (
+            <AnimatedSection key={benefit.title} delay={0.1 + index * 0.08}>
+              <motion.div
+                className="glass-card p-6 flex items-start gap-4 h-full"
+                whileHover={{ y: -2 }}
+                transition={{ duration: 0.2 }}
+              >
+                <div className="grid shrink-0 place-items-center size-12 rounded-xl bg-brand-500 text-mobile-text">
+                  <benefit.icon className="size-7" />
+                </div>
+                <div>
+                  <h3 className="text-base font-display font-bold text-th-fg mb-1">{benefit.title}</h3>
+                  <p className="text-sm text-th-fg-sub">{benefit.description}</p>
+                </div>
+              </motion.div>
+            </AnimatedSection>
+          ))}
+        </ResponsiveRow>
+      </section>
+
+      {/* CTA */}
+      <section className="section-container">
+        <AnimatedSection delay={0.2}>
+          <div className="glass-card p-8 md:p-12">
+            <h3 className="text-2xl md:text-3xl font-display font-extrabold text-th-fg mb-4">
+              Yakındaki Servisler
+            </h3>
+            <p className="text-th-fg-sub text-sm max-w-lg mb-8">
+              Servislerin adreslerini ve iletişim bilgilerini inceleyin.
+            </p>
+            <Link
+              href="/servis-ara?tip=industrial"
+              className="btn-gold px-10 py-4 text-sm inline-flex items-center gap-2"
+            >
+              Tüm Servisleri Gör
+              <ChevronRight className="w-4 h-4" />
+            </Link>
+          </div>
+        </AnimatedSection>
+      </section>
+    </div>
+  )
+}

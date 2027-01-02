@@ -1,65 +1,36 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getJwtFromRequest } from '@/lib/auth'
+import { readInbox } from '@/lib/inbox-request'
+import { flat } from '@/lib/pastOffer'
 
-const STRAPI_API = (process.env.STRAPI_API_URL || 'https://api.tamirhanem.net/api').trim()
-const STRAPI_TOKEN = process.env.STRAPI_API_TOKEN
+const headers = { 'Cache-Control': 'private, no-store' }
 
-// GET /api/user/notifications?jwt=X
-// Kullanıcının teklif taleplerinden cevap gelenlerin sayısını döner
+// Web offer replies are separate from the notification bell. Strapi's appointment
+// controller may also return visits at a business owned by this customer.
 export async function GET(request: NextRequest) {
-  try {
-    const { searchParams } = new URL(request.url)
-    const jwt = searchParams.get('jwt')
-
-    if (!jwt) {
-      return NextResponse.json({ success: false, count: 0 }, { status: 400 })
-    }
-
-    // JWT'den kullanıcıyı al
-    const meRes = await fetch(`${STRAPI_API}/users/me`, {
-      headers: { Authorization: `Bearer ${jwt}` },
+  const fail = (status: number) => NextResponse.json({ success: false, count: 0 }, { status, headers })
+  const jwt = getJwtFromRequest(request)
+  if (!jwt) return fail(401)
+  const me = await readInbox('users/me', jwt)
+  if (me.status >= 400) return fail(me.status)
+  const userId = me.body?.id
+  if (!Number.isSafeInteger(userId) || userId < 1) return fail(401)
+  const result = await readInbox('appointments', jwt)
+  if (result.status >= 400) return fail(result.status)
+  const rows = Array.isArray(result.body) ? result.body : result.body?.data
+  if (!Array.isArray(rows)) return fail(502)
+  const replies = new Map()
+  for (const row of rows) {
+    const item = flat(row)
+    if (Number(flat(item.user).id ?? item.user) !== userId || item.hidden_by_user || item.archived_by_user ||
+        item.isOfferRequest !== true || !Number.isSafeInteger(row.id) || row.id < 1 ||
+        typeof item.offerStatus !== 'string' || !item.offerStatus.trim() || item.offerStatus === 'Teklif Bekliyor') continue
+    const service = flat(item.service)
+    replies.set(row.id, {
+      id: row.id, offerStatus: item.offerStatus, offerPrice: item.offerPrice ?? null,
+      offerDate: item.offerDate ?? null, createdAt: item.createdAt || '',
+      serviceName: service.name || 'Bilinmiyor',
     })
-
-    if (!meRes.ok) {
-      return NextResponse.json({ success: false, count: 0 }, { status: 401 })
-    }
-
-    const me = await meRes.json()
-    const userId = me.id
-
-    // isOfferRequest=true ve offerStatus "Teklif Bekliyor" dışındaki randevuları getir (cevap gelmiş)
-    const res = await fetch(
-      `${STRAPI_API}/appointments?filters[user][id][$eq]=${userId}&filters[isOfferRequest][$eq]=true&filters[offerStatus][$ne]=Teklif Bekliyor&pagination[pageSize]=50`,
-      { headers: { Authorization: `Bearer ${STRAPI_TOKEN}` } }
-    )
-
-    if (!res.ok) {
-      return NextResponse.json({ success: true, count: 0 })
-    }
-
-    const data = await res.json()
-    const count = data?.meta?.pagination?.total || data?.data?.length || 0
-
-    // Bildirim detayları
-    const notifications = (data?.data || []).map((item: {
-      id: number
-      attributes: {
-        offerStatus?: string
-        offerPrice?: number
-        offerDate?: string
-        createdAt?: string
-        service?: { data?: { id?: number; attributes?: { name?: string } } }
-      }
-    }) => ({
-      id: item.id,
-      offerStatus: item.attributes?.offerStatus || '',
-      offerPrice: item.attributes?.offerPrice || null,
-      offerDate: item.attributes?.offerDate || null,
-      createdAt: item.attributes?.createdAt || '',
-      serviceName: item.attributes?.service?.data?.attributes?.name || 'Bilinmiyor',
-    }))
-
-    return NextResponse.json({ success: true, count, notifications })
-  } catch {
-    return NextResponse.json({ success: false, count: 0 }, { status: 500 })
   }
+  return NextResponse.json({ success: true, count: replies.size, notifications: [...replies.values()].slice(0, 50) }, { headers })
 }

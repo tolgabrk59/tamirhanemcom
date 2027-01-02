@@ -27,7 +27,7 @@ export async function GET(request: Request) {
     const formattedBrands = brands.map((b) => ({ brand: b }))
     return NextResponse.json({ success: true, data: formattedBrands })
   } catch (error) {
-    console.error('Brands API Error:', error)
+    console.error('Brands API Error:', error instanceof Error ? error.name : 'Hata')
     return NextResponse.json(
       { success: false, error: 'Markalar yüklenemedi' },
       { status: 500 }

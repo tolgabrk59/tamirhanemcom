@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getRedis } from '@/lib/cache/redis'
+import { zaiPrompt } from '@/lib/zai'
 
 export const dynamic = 'force-dynamic'
 
@@ -15,9 +16,6 @@ function getStrapiHeaders(contentType = false): Record<string, string> {
 
 const REDIS_TIRE_PREFIX = 'tires'
 const REDIS_TIRE_TTL = 60 * 60 * 24 * 90 // 90 gün
-
-const ZAI_URL = 'https://api.z.ai/api/anthropic/v1/messages'
-const ZAI_KEY = process.env.ZAI_API_KEY || '042213d5518349509f67b0dcabb054d2.CrALf2SAl4jKXBgw'
 
 interface TireResearchData {
   standard_size: string
@@ -67,7 +65,7 @@ async function getTireDataFromStrapi(brand: string, model: string, year: number,
     const attrs = (entry as Record<string, unknown>).attributes || entry
     return (attrs as Record<string, unknown>).data as TireResearchData
   } catch (err) {
-    console.warn('[Strapi] Okuma hatası:', err instanceof Error ? err.message : err)
+    console.warn('[Strapi] Okuma hatası:', err instanceof Error ? err.name : 'Hata')
     return null
   }
 }
@@ -89,13 +87,13 @@ async function saveTireDataToStrapi(brand: string, model: string, year: number, 
     })
 
     if (!res.ok) {
-      const errText = await res.text()
-      console.warn('[Strapi] Lastik kayıt hatası:', res.status, errText)
+      await res.text()
+      console.warn('[Strapi] Lastik kayıt hatası:', res.status)
     } else {
       console.log('[Strapi] Lastik kayıt başarılı:', brand, model, year, season)
     }
   } catch (err) {
-    console.warn('[Strapi] Lastik kayıt hatası:', err instanceof Error ? err.message : err)
+    console.warn('[Strapi] Lastik kayıt hatası:', err instanceof Error ? err.name : 'Hata')
   }
 }
 
@@ -125,35 +123,17 @@ async function saveTireDataToRedis(brand: string, model: string, year: number, s
     const key = tireKey(brand, model, year, season)
     await redis.set(key, { data, ts: Date.now() }, { ex: REDIS_TIRE_TTL })
   } catch (err) {
-    console.warn('[Redis] Lastik kayıt hatası:', err instanceof Error ? err.message : err)
+    console.warn('[Redis] Lastik kayıt hatası:', err instanceof Error ? err.name : 'Hata')
   }
 }
 
 // ─── AI Provider (ZAI) ────────────────────────────────
-async function generateWithRetry(prompt: string): Promise<string> {
-  const res = await fetch(ZAI_URL, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-api-key': ZAI_KEY,
-      'anthropic-version': '2023-06-01',
-    },
-    body: JSON.stringify({
-      model: 'glm-5',
-      max_tokens: 4000,
-      system: 'Sen uzman bir otomobil teknisyeni ve lastik uzmanısın. Türkçe yanıt ver. Sadece geçerli JSON döndür, markdown kullanma.',
-      messages: [{ role: 'user', content: prompt }],
-    }),
-    signal: AbortSignal.timeout(30000),
+function generateWithRetry(prompt: string): Promise<string> {
+  return zaiPrompt(prompt, {
+    system: 'Sen uzman bir otomobil teknisyeni ve lastik uzmanısın. Türkçe yanıt ver. Sadece geçerli JSON döndür, markdown kullanma.',
+    maxTokens: 4000,
+    timeoutMs: 45000,
   })
-  if (!res.ok) {
-    const err = await res.text()
-    throw new Error(`ZAI API hatası: ${res.status} - ${err}`)
-  }
-  const data = await res.json()
-  const text = data.content?.[0]?.text?.trim()
-  if (!text) throw new Error('ZAI boş yanıt döndü')
-  return text
 }
 
 const FALLBACK_DATA: TireResearchData = {
@@ -308,7 +288,7 @@ Aşağıdaki JSON formatında yanıt ver (Türkçe):
     return NextResponse.json(data)
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : 'Bilinmeyen hata'
-    console.error('[Tire Research] Hata:', msg)
+    console.error('[Tire Research] Hata:', error instanceof Error ? error.name : 'Hata')
     return NextResponse.json({ error: `Lastik verisi oluşturulamadı: ${msg}` }, { status: 500 })
   }
 }

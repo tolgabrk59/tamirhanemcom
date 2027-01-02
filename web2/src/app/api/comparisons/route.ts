@@ -241,8 +241,8 @@ export async function POST(request: NextRequest) {
       })
     }
 
-    const errText = await res.text()
-    console.warn('[Comparisons] Admin API hatası:', res.status, errText.substring(0, 200))
+    await res.text()
+    console.warn('[Comparisons] Admin API hatası:', res.status)
     return NextResponse.json({ data: null, warning: 'Kayıt yapılamadı' })
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : 'Bilinmeyen hata'

@@ -1,0 +1,316 @@
+{
+ "key": "backend",
+ "audit": {
+  "items": [
+   {
+    "name": "Proxy: overall ownership model (/api/mobil)",
+    "roles": "all",
+    "evidence": "src/app/api/mobil/route.ts:4-10 (allow list), :53-57 (Bearer required except 5 public paths), :194-198 (ownership check), :254-273 (generic forward)",
+    "detail": "The Next proxy checks ownership ONLY for business-campaigns/, story-upload, appointment-ratings/, business-reviews/ and business-settlements/. It calls /users/me?populate=services and returns 403 when the caller owns no service or not that service id (story-upload: any owned service is enough). Every other owner path (technicians, saat-kapatmalari, services PUT, wash-home-campaigns/my-service, questions, customer-profile, customer-reviews, appointments/*) is forwarded with the caller's own JWT and relies entirely on Strapi. The proxy does not attach STRAPI_API_TOKEN, so it adds no privilege."
+   },
+   {
+    "name": "business-settlements (GET /randevu-hesaplasmalari)",
+    "roles": "owner",
+    "evidence": "Proxy: src/app/api/mobil/route.ts:194-198, field whitelist :280-314. Strapi: src/api/randevu-hesaplasma/controllers/randevu-hesaplasma.js:6-14 (accessScope), :68-85 (find), :87-100 (findOne), :102-104 (writes forbidden), :34-65 (filter/sort allow list)",
+    "detail": "Customer: 403 at proxy. Owner of another service: 403 at proxy. Strapi called directly does NOT return 403: it returns 200 limited to the caller's own services plus records where the caller is the customer, and customer records are reduced to MUSTERI_ALANLARI (:17-18). No cross-owner read found. create/update/delete are always forbidden. An existing unit test already covers the proxy 403: scripts/review-checks.test.cjs:587-601."
+   },
+   {
+    "name": "business-reviews and appointment-ratings (GET /ratings)",
+    "roles": "owner in panel; public data in backend",
+    "evidence": "Proxy: src/app/api/mobil/route.ts:194-198, :229-245, :257. Strapi: src/api/rating/controllers/rating.js:263-309 (find, no ownership), :9-46 (filter allow list), :57-111 (safe output), :116-138 (update limited to rating author), :142-144 (delete forbidden), :146-174 (create: own completed appointment)",
+    "detail": "Customer and foreign owner get 403 at the proxy only. In Strapi the list is deliberately not owner-scoped: any caller with rating.find permission can read any service's published reviews. The web itself serves the same data without login at src/app/api/services/[id]/reviews/route.ts:8-47. So the proxy 403 is a panel rule, not data protection. Writes are safe."
+   },
+   {
+    "name": "saat-kapatmalari (benim / POST / DELETE :id)",
+    "roles": "owner",
+    "evidence": "Proxy: no ownership check; route.ts:18-22 only validates ?service= syntax, :265 forwards it. Strapi: src/api/saat-kapatma/routes/saat-kapatma.js:8-10; controllers/saat-kapatma.js:20-22, :36-40, :51-55, :73-76, :96-105. Role permission seeded for authenticated at src/index.js:914-917",
+    "detail": "Customer: 403 on all three. Foreign owner: GET benim returns only their own service; DELETE of another service's row is 404 (:103-104); POST always writes to their own service, and a foreign randevuId is 404. No cross-owner read or write. The ?service= value is IGNORED by the backend, so sending someone else's service id returns 200 with the caller's own data, not 403."
+   },
+   {
+    "name": "saat-kapatmalari/servis/:id",
+    "roles": "public",
+    "evidence": "src/api/saat-kapatma/routes/saat-kapatma.js:7 (auth:false); controllers/saat-kapatma.js:25-34",
+    "detail": "Public by design; returns only tarih, baslangic, bitis. No description or appointment id. The /api/mobil path still demands a Bearer header (route.ts:53-57); /api/services/[id]/appointments serves it anonymously."
+   },
+   {
+    "name": "technicians (GET list with ?service=, POST, PUT, DELETE)",
+    "roles": "owner",
+    "evidence": "Proxy: no ownership check, src/app/api/mobil/route.ts:252-265. Strapi: src/api/technician/controllers/technician.js:16-32, :63-77 (find), :86-97 (create), :99-107 (update), :109-120 (delete). Router is the core router with no policies (routes/technician.js:9)",
+    "detail": "GET technicians?service=X by a customer or foreign owner is HTTP 200 with an EMPTY list, not 403: the filter is ANDed with the caller's own service ids, [0] when none. POST by a customer or to a foreign service: 403. PUT/DELETE on a foreign technician: 404. The service relation cannot be changed on update. No cross-owner read or write."
+   },
+   {
+    "name": "technicians/atamalar and PUT appointments/:id/technician",
+    "roles": "owner",
+    "evidence": "src/api/technician/controllers/technician.js:163-168 (atamalar), :123-152 (ata); permissions seeded src/index.js:918-920",
+    "detail": "atamalar?service=X: 403 for a customer and for a foreign owner. This is the technicians endpoint that really returns 403. ata: appointment must belong to a service of the caller, else 404; the technician must belong to that same service, else 400."
+   },
+   {
+    "name": "Service discounts (/api/user/service-discounts)",
+    "roles": "owner of a non-car-wash service",
+    "evidence": "Web: src/app/api/user/service-discounts/route.ts:54-62 (checkOwner), :68-71 (checkDiscount), :138, :173, :204-209. Strapi: src/api/service-discount/controllers/service-discount.js:11-51 (create), :54-84 (update), :87-111 (delete), :114-158 (findMyDiscounts)",
+    "detail": "This route is separate from /api/mobil and checks ownership for every method: customer, foreign owner and car_wash services get 403. Strapi independently returns 403 on create/update/delete for non-owners and strips service, is_featured, views, clicks. Tests exist: scripts/service-discounts.test.cjs:110,183. Note: policies/is-owner.js exists but the router (routes/service-discount.js:9) does not attach it; protection is in the controller."
+   },
+   {
+    "name": "service-discounts/my and /active",
+    "roles": "my: owner; active: public",
+    "evidence": "route.ts:5 (allow list), :55; service-discount/routes/custom.js:9-32; controllers/service-discount.js:114-158, :161-196",
+    "detail": "my: auth:false on the route, but the controller verifies the JWT itself; customer gets 200 with [], foreign owner gets only their own rows. active: public, active published rows only."
+   },
+   {
+    "name": "Campaign writes: wash-home-campaigns/my-service (POST, PUT, DELETE, toggle-active)",
+    "roles": "owner of a car_wash service",
+    "evidence": "Proxy: no ownership check (route.ts:6-9). Strapi: src/api/wash-home-campaign/controllers/wash-home-campaign.js:334-395 (create), :571-622 (update), :631-670 (delete), :679-715 (toggle), :5-11 (platform fields stripped); media protection src/utils/dosyaSahipligi.js:48-90, installed at src/index.js:23",
+    "detail": "Foreign owner: 403 on create with foreign service_id and on update/delete/toggle of a foreign campaign. Customer: 400, not 403 ('Oto yıkama servisiniz bulunamadı') on update/delete/toggle and on create without service_id; 403 on create with a service_id they do not own. A foreign media id is rejected by the lifecycle guard."
+   },
+   {
+    "name": "Campaign reads: wash-home-campaigns/my-service and business-campaigns/:id",
+    "roles": "owner",
+    "evidence": "my-service: wash-home-campaign.js:280-326. business-campaigns: route.ts:194-228 forwards to core GET /wash-home-campaigns; no find override exists in the controller (handler list: :21,109,280,334,416,436,459,571,631,679,731)",
+    "detail": "my-service: customer gets 200 with [], owner only their own. business-campaigns: proxy gives 403 for customer and foreign owner (tested, scripts/review-checks.test.cjs:603-614). Behind it, Strapi core find has no ownership rule, so any token whose role holds find could read another service's campaigns, including is_active=false rows and views/clicks/conversions, by calling Strapi directly. Live role permission: unverified."
+   },
+   {
+    "name": "Campaign click counter (POST wash-home-campaigns/:id/click)",
+    "roles": "anyone",
+    "evidence": "wash-home-campaign/routes/custom-routes.js (path /wash-home-campaigns/:id/click, auth:false); controller :416-433; allowed in route.ts:6",
+    "detail": "Any caller can increment the click count of any campaign, with no deduplication in the controller. Public by design; it changes another owner's statistics only."
+   },
+   {
+    "name": "Service update (PUT services/:id)",
+    "roles": "owner",
+    "evidence": "Proxy: no ownership check (route.ts:7, generic forward :254-273). Strapi: src/api/service/controllers/service.js:33-75 (update), :7-15 (editable field allow list), :31-32 (create/delete forbidden), :49-69 (file ownership)",
+    "detail": "Customer or foreign owner: 404 'Servis bulunamadı veya düzenleme yetkiniz yok', not 403. Only listed fields are written; others are dropped. No cross-owner write."
+   },
+   {
+    "name": "Service read (GET services/:id)",
+    "roles": "public data",
+    "evidence": "service.js:120-144 (no owner check, sanitized output); internal fields removed in src/utils/servisIcAlanlari.js and src/middlewares/yanit-temizle.js:15-16",
+    "detail": "Any token with findOne permission can read any service profile. Expected for a public profile. The panel must not treat a 200 here as proof of ownership."
+   },
+   {
+    "name": "story-upload (POST /upload)",
+    "roles": "owner at proxy",
+    "evidence": "route.ts:194-198, :246-250; src/middlewares/upload-guard.js:47-90",
+    "detail": "Proxy requires at least one owned service and JPEG/PNG/WebP up to 5 MB. Strapi /upload itself has no owner rule; it blocks ref/refId attachment and records the uploader so another user cannot attach the file. Customers also upload through this backend endpoint (damage report), so that is expected."
+   },
+   {
+    "name": "questions/service-questions and questions/:id/answer",
+    "roles": "owner",
+    "evidence": "src/api/question/controllers/question.js:68-80, :121-126 (service-questions); :174-215, :236-239 (answer); :7-13 (first service only)",
+    "detail": "Both deny customers and foreign owners, but the client receives HTTP 500, not 403: ctx.throw(403) is inside a try whose catch rethrows ctx.throw(500). No data leaks and no write happens. The proxy passes the 500 through (route.ts:275-279)."
+   },
+   {
+    "name": "customer-profile/detail and /batch",
+    "roles": "owner",
+    "evidence": "Proxy: route.ts:116-151, no ownership check. Strapi: src/api/user-loyalty/controllers/user-loyalty.js:10-17 (appointment relation), :159-187 (batch), :223-248 (single)",
+    "detail": "Customers are rejected with 403; foreign owners get 403 (single) or profile:null (batch) unless that customer has an appointment with one of their services. The serviceId sent by the web is not read by the backend. Functional defect: both handlers test userWithService.service, but the user schema only has 'services' (extensions/users-permissions/content-types/user/schema.json:85-90), so by source reading real owners appear to be rejected too. Runtime behaviour unverified."
+   },
+   {
+    "name": "customer-reviews (POST, can-review, batch)",
+    "roles": "owner",
+    "evidence": "src/api/customer-review/controllers/customer-review.js:15-70 (create), :241-287 (canReview); routes/customer-review.js:7-52",
+    "detail": "create: 403 for customer and for a foreign appointment. can-review: always 200 with canReview:false and a reason ('not_service_owner' / 'not_your_appointment'); 'appointment_not_found' is distinguishable, so appointment id existence can be inferred by an owner. customer-reviews/batch is allowed in the proxy but has no route in this backend copy; the web falls back to can-review (src/lib/review-checks.ts:7-38)."
+   },
+   {
+    "name": "Owner-only appointment actions",
+    "roles": "owner",
+    "evidence": "src/api/appointment/controllers/appointment.js: matchDate :3404-3437, serviceCancel :3210-3237, updateProgress :5067-5085, extendDuration :5302-5309, noShow :5410-5429, sendReminder :5697-5715; servis-islem-gecikmeleri: src/api/servis-islem-gecikmesi/controllers/servis-islem-gecikmesi.js:52-55",
+    "detail": "Customer: 403 on all. Foreign owner: 404, except sendReminder and servis-islem-gecikmeleri which return 403. The proxy adds no check."
+   },
+   {
+    "name": "Dual-role appointment actions",
+    "roles": "customer of the appointment or owner of its service",
+    "evidence": "appointment.js: accept :3842-3864, :3893-3910; reject :643-660; cancel :2844-2897; confirmCompletion :4078-4116; archive :479-492; hide-history :524-537; odeme-durumu :5227-5233; batch :5277-5281",
+    "detail": "Unrelated users get 404 or 403; the batch payment endpoint silently omits unauthorized ids. A customer can act only on their own appointment, and accepting a 'Beklemede' request is limited to the service owner (:3893-3896)."
+   },
+   {
+    "name": "Customer-only appointment actions",
+    "roles": "customer",
+    "evidence": "appointment.js: vehicleDelivered :5877, vehicleReceived :5971, customerNoShow :6060, requestNewDate :6106, customerReportProgress :6157, reportDelay :6255, confirmAttendance :6347, refundWallet :6421, refundCard :6606, reportIssue :6819",
+    "detail": "All are scoped to the appointment's own customer. The service owner and any other user get 404, or 403 for reportIssue."
+   },
+   {
+    "name": "appointment-note (PUT appointments/:id)",
+    "roles": "owner in the web UI",
+    "evidence": "Web: route.ts:105-114 sends {data:{pastnote}}; caller src/app/(panel)/profilim/randevular/AppointmentList.tsx:1366. Strapi: appointment/routes/appointment.js:82-87 (global::is-owner); src/policies/is-owner.js section 5 (PUT matches record user = caller); appointment.js:3382-3390 (only note, vehicleCondition allowed)",
+    "detail": "No unauthorized write: foreign users are blocked by the policy and again at appointment.js:3397-3399. Functional consequence: a service owner who is not the appointment's customer is rejected by the policy (403), and pastnote is refused with 400 even for the customer. By source reading this web action cannot succeed; unverified at runtime."
+   },
+   {
+    "name": "/api/user/appointments?serviceId= (panel list)",
+    "roles": "owner",
+    "evidence": "src/app/api/user/appointments/route.ts:92-103, :306; appointment.js:375-394",
+    "detail": "Not in the allow list but used by the owner panel. The web route only validates the id format; Strapi returns 403 for a service the caller does not own, and the route passes that status through."
+   },
+   {
+    "name": "Test expectations for P06 acceptance",
+    "roles": "n/a",
+    "evidence": "docs/panel-parity/PANEL_PARITY_PLAN.md:201 versus route.ts:194-198, technician.js:63-77, saat-kapatma.js:40",
+    "detail": "The plan asks for a test showing 403 with a customer JWT on business-settlements, business-reviews, saat-kapatmalari and technicians?service=. True for business-settlements and business-reviews (proxy) and saat-kapatmalari/benim (Strapi). FALSE for technicians?service=: current behaviour is 200 with an empty list. Either assert empty data, use technicians/atamalar?service= for the 403, or add technicians to the proxy ownership check. A mock-based proxy test cannot prove the Strapi 403s; it only proves the proxy forwards the status."
+   }
+  ],
+  "risks": [
+   "No path in the /api/mobil allow list was found where a customer token or another owner can write to a foreign business's records, apart from the intentionally public campaign click counter. This is from source reading only; no requests were made.",
+   "Direct Strapi exposure, outside the web allow list: src/api/wash-home-campaign/routes/wash-home-campaign.js uses the core router and the controller does not override core find, findOne, create, update or delete. If the authenticated role holds those permissions, any customer token could read or modify any campaign via /api/wash-home-campaigns/:id. kapali-uclar.js does not block this path. The live role permissions are in the database and are unverified. business-campaigns depends on core find being granted to owners; the src/index.js permission seeding seen grants none of these actions. Check the role in the admin panel.",
+   "The same pattern applies to questions: src/api/question/routes/question.js is a core router and the controller overrides no core CRUD. Whether customers can list or edit others' questions depends on unverified role permissions.",
+   "service-discount core find/findOne are not owner-scoped either. If granted, another owner's inactive discounts are readable directly from Strapi. The web route filters them (service-discounts/route.ts:137-138).",
+   "The P06 test as written in the plan will fail or mislead for technicians?service=, which returns 200 with an empty list for customers. Also expect 404 (services PUT, technicians PUT/DELETE), 400 (campaign update/delete/toggle) and 500 (questions) instead of 403 when a customer calls these.",
+   "RequireBusiness must rely on the /account service list, not on endpoint status codes, because several owner endpoints answer 200 with empty data to customers.",
+   "Multi-service owners: saat-kapatmalari uses findOne on the caller's services with no ordering and ignores ?service= (saat-kapatma.js:20-22), while the panel sends the selected service (isletmem/page.tsx:53, AppointmentList.tsx:972). Closing hours for service B may be written to service A. Not a cross-owner issue, but it writes to the wrong business of the same owner. Questions have the same first-service limit (question.js:7-13).",
+   "customer-profile endpoints and appointment-note appear broken for legitimate owners by source reading (see items). Needs a runtime check before the panel guards are judged by them.",
+   "The backend was read from Z:\\my-strapi-v4-backend; whether production runs exactly this code is unverified."
+  ]
+ },
+ "check": {
+  "verdicts": [
+   {
+    "name": "Proxy: overall ownership model (/api/mobil)",
+    "status": "confirmed",
+    "reason": "src/app/api/mobil/route.ts:194-198 is the only ownership check and covers exactly the five listed prefixes; story-upload needs any owned service. Bearer is required except for 5 paths (:53-57). The generic forward at :254-273 sends only the caller's Authorization header. STRAPI_API_TOKEN is not used in this file."
+   },
+   {
+    "name": "business-settlements (GET /randevu-hesaplasmalari)",
+    "status": "confirmed",
+    "reason": "Proxy 403 at route.ts:198, with a second servis id filter at :286. In Strapi, randevu-hesaplasma.js:6-14 and :77-84 AND the caller's scope into the query and reduce customer rows to MUSTERI_ALANLARI; create/update/delete are forbidden at :102-104. The existing test asserts 403 for unowned id 18 (scripts/review-checks.test.cjs, settlements test). That test uses an owner of other services, not a customer with no services, so the pure customer case is not covered yet."
+   },
+   {
+    "name": "business-reviews and appointment-ratings (GET /ratings)",
+    "status": "confirmed",
+    "reason": "rating.js find applies a filter allow list and publishedAt filter but no owner scope; update is limited to the rating's author, delete is forbidden, create requires the caller's own 'Tamamlandı' appointment. src/app/api/services/[id]/reviews/route.ts:12-22 serves the same data without a login by using the server token. The proxy 403 is therefore a panel rule only."
+   },
+   {
+    "name": "saat-kapatmalari (benim / POST / DELETE :id)",
+    "status": "confirmed",
+    "reason": "saat-kapatma.js:38-40, 53-55 and 98-100 return 403 without an owned service. Reads and writes use sahipServisi(user.id) only; a foreign randevuId is 404 (:73-76) and a foreign row is 404 (:103-104). ctx.query.service is never read. Permissions are seeded in src/index.js (setupIcerikDenetimiPermissions)."
+   },
+   {
+    "name": "saat-kapatmalari/servis/:id",
+    "status": "confirmed",
+    "reason": "The route has auth:false and the controller returns only tarih, baslangic, bitis (saat-kapatma.js:33). The path is not in the proxy's public list (route.ts:55), so Bearer is needed there. src/app/api/services/[id]/appointments/route.ts:11 calls it without a token."
+   },
+   {
+    "name": "technicians (GET list with ?service=, POST, PUT, DELETE)",
+    "status": "confirmed",
+    "reason": "technician.js:69-74 ANDs the client filter with own service ids or [0], giving 200 with an empty list. create returns 403 at :93; update/delete return 404 at :102 and :112; the service relation is not in ALANLAR (:14). The core router has no policies. The 200 assumes the role holds technician.find; without it the users-permissions layer returns 403. That permission is not seeded in the code read (only ata and atamalar are)."
+   },
+   {
+    "name": "technicians/atamalar and PUT appointments/:id/technician",
+    "status": "confirmed",
+    "reason": "atamalar returns 403 unless the service is owned (technician.js:166-168). ata returns 404 for an appointment outside the caller's services (:131-136) and 400 for a technician of another service (:148-152)."
+   },
+   {
+    "name": "Service discounts (/api/user/service-discounts)",
+    "status": "confirmed",
+    "reason": "checkOwner runs before every method (service-discounts/route.ts:204) and rejects unowned and car_wash services with 403. Strapi create/update/delete each check service.user and return 403. Nuance: an owner who sends their own serviceId with another owner's discount id gets 404 from checkDiscount (:68-71), not 403."
+   },
+   {
+    "name": "service-discounts/my and /active",
+    "status": "confirmed",
+    "reason": "Both routes have auth:false. findMyDiscounts verifies the JWT and filters by the caller's services, returning [] when there are none (service-discount.js:114-158). findActive filters active, in-date, published rows (:161-196). Only 'active' is in the proxy's public list."
+   },
+   {
+    "name": "Campaign writes: wash-home-campaigns/my-service (POST, PUT, DELETE, toggle-active)",
+    "status": "confirmed",
+    "reason": "wash-home-campaign.js: create 403 at :364-366, 400 at :378-380; update/delete/toggle 400 without a car_wash service (:589, :649, :697), 404 for a missing campaign and 403 for a foreign one (:605, :665, :713). platformAlanlariniAt strips service and counters. The media guard covers story_images and thumbnail_image (dosyaSahipligi.js:51, 69-90). Owners of a non-car-wash service also get 400."
+   },
+   {
+    "name": "Campaign reads: wash-home-campaigns/my-service and business-campaigns/:id",
+    "status": "confirmed",
+    "reason": "findMyServiceCampaigns is scoped to own services and returns [] otherwise (:291-313). The controller has no find/findOne/create/update/delete override and the router is createCoreRouter, so core reads have no ownership rule. The proxy 403 is tested in scripts/review-checks.test.cjs. The live role permission remains unverified."
+   },
+   {
+    "name": "Campaign click counter (POST wash-home-campaigns/:id/click)",
+    "status": "confirmed",
+    "reason": "The route has auth:false and incrementClick (:416-433) adds 1 with no caller or duplicate check. The /api/mobil path still needs a Bearer header, so 'anyone' applies to direct Strapi calls and 'any logged-in user' applies through the proxy."
+   },
+   {
+    "name": "Service update (PUT services/:id)",
+    "status": "confirmed",
+    "reason": "service.js:38-42 looks up by id and user and returns 404 otherwise. Only SAHIP_DUZENLEYEBILIR fields are copied (:47), files are checked (:51-69), create/delete are forbidden (:31-32)."
+   },
+   {
+    "name": "Service read (GET services/:id)",
+    "status": "confirmed",
+    "reason": "findOne (:120-144) has no owner check, sanitizes output, and the wrapper removes internal fields through servisIcAlanlari.js. A 200 does not prove ownership."
+   },
+   {
+    "name": "story-upload (POST /upload)",
+    "status": "confirmed",
+    "reason": "route.ts:198 requires at least one owned service; :247-249 limits type and 5 MB. upload-guard.js:57-61 blocks ref/refId/field, :88-90 records the uploader, and baglanabilirMi limits who can attach the file. The uploader record is in memory for 24 hours."
+   },
+   {
+    "name": "questions/service-questions and questions/:id/answer",
+    "status": "confirmed",
+    "reason": "ctx.throw(403) at question.js:79, 197 and 214 is caught at :123-126 and :236-239 and rethrown as ctx.throw(500). The checks run before the read or update, so there is no leak or write. getUserServiceId uses limit 1 (:7-13)."
+   },
+   {
+    "name": "customer-profile/detail and /batch",
+    "status": "confirmed",
+    "reason": "Both handlers populate and test the singular 'service' (user-loyalty.js:166-171, 233-239) while the user schema has only 'services' (schema.json:85). customer-review.js documents the same bug as already fixed there (D28). serviceId is not read. One inconsistency: by source reading nobody reaches the relation check, so the batch call returns 403 for every owner, not profile:null. The audit also missed a cross-business read that would appear once this defect is fixed (see missing)."
+   },
+   {
+    "name": "customer-reviews (POST, can-review, batch)",
+    "status": "confirmed",
+    "reason": "create returns 403 without services (:31-33) and for a foreign appointment (:53-55). canReview returns 200 with a reason (:256-271) and distinguishes appointment_not_found. The routes file has no batch route, and the web falls back in src/lib/review-checks.ts."
+   },
+   {
+    "name": "Owner-only appointment actions",
+    "status": "confirmed",
+    "reason": "All cited handlers use getUserServiceIds: 403 when empty, 404 for a foreign appointment, 403 in sendReminder (:5713-5715) and servis-islem-gecikmesi (:52-55). Test caveat: some input checks run first. extendDuration returns 400 for invalid extraMinutes (:5298-5300) and noShow returns 400 without confirmation (:5405-5407), so a customer test needs a valid body to see 403."
+   },
+   {
+    "name": "Dual-role appointment actions",
+    "status": "confirmed",
+    "reason": "The where clauses and checks at appointment.js:479-492, 524-537, 645-659, 2847-2869, 3845-3863, 3893-3910, 4081-4096, 5227-5233 and 5277-5281 match the description. Side note: reject looks only at owned services when the caller owns any (:645-647), so an owner cannot reject an appointment they booked as a customer elsewhere. That is a functional limit, not an exposure."
+   },
+   {
+    "name": "Customer-only appointment actions",
+    "status": "confirmed",
+    "reason": "All ten handlers query by id and user (5877, 5971, 6060, 6106, 6157, 6255, 6347, 6421, 6606), or compare user ids and return 403 (reportIssue :6819-6821)."
+   },
+   {
+    "name": "appointment-note (PUT appointments/:id)",
+    "status": "confirmed",
+    "reason": "The PUT route has policy global::is-owner, which for PUT requires record.user = caller (is-owner.js:157-164). The controller then rejects any field except note and vehicleCondition (:3383-3390), and pastnote is not allowed. By source the owner gets 403 and the customer 400, so the UI action at AppointmentList.tsx:1366 cannot succeed. Runtime is unverified."
+   },
+   {
+    "name": "/api/user/appointments?serviceId= (panel list)",
+    "status": "confirmed",
+    "reason": "The web route validates only the id format and passes the upstream status through. appointment.js:380-394 returns 403 for a service the caller does not own. The web route also filters the final rows by serviceId."
+   },
+   {
+    "name": "Test expectations for P06 acceptance",
+    "status": "confirmed",
+    "reason": "PANEL_PARITY_PLAN.md:201 lists technicians?service= among the endpoints expected to return 403, but technician.js:63-77 yields 200 with an empty list, given the find permission. A mocked proxy test proves the 403 for business-settlements and business-reviews only; for saat-kapatmalari it proves only status forwarding."
+   }
+  ],
+  "missing": [
+   {
+    "what": "Cross-business read in customer-profile. Once past the singular 'service' defect, an owner with one appointment from a customer would receive review text and names from OTHER businesses about that customer. The proxy passes the latest comment to the browser whichever business wrote it. The audit covers only the access check, not the content. Fixing the 'service'/'services' bug would activate this, so it needs a product/privacy decision first. Runtime state is unverified.",
+    "evidence": "Backend src/api/customer-review/services/customer-review.js:81-109 (recentReviews filtered by user only, returns comment and serviceName); src/api/user-loyalty/controllers/user-loyalty.js:258-267; web src/app/api/mobil/route.ts:124-129 forwards recentReviews[0].comment"
+   },
+   {
+    "what": "The audit's multi-service risk is partly wrong for the appointment flow. Closing hours from an appointment of service B sends randevuId, and the backend looks for it under the first-found service. The result is 404 'Randevu bulunamadı' and nothing is written. The wrong-service write applies to the panel form when no randevuId is sent (isletmem/page.tsx save, which appends ?service=). The GET benim list also shows only the first-found service.",
+    "evidence": "Web src/app/(panel)/profilim/randevular/AppointmentList.tsx:972 (randevuId: a.id); backend src/api/saat-kapatma/controllers/saat-kapatma.js:20-22, 69-77; web src/app/(panel)/isletmem/page.tsx:100-104, 219"
+   },
+   {
+    "what": "kullanici-engelleri is used by the owner panel (block a reviewer) and is in the allow list, but the audit does not cover it. It is safe: list, create and delete are all scoped to the caller. It is not owner-only, so a customer JWT gets a normal success, not 403.",
+    "evidence": "Web src/app/(panel)/isletmem/BusinessRecords.tsx:24; route.ts:5,6,9; backend src/api/kullanici-engeli/controllers/kullanici-engeli.js:12-19, 32-49, 51-63"
+   },
+   {
+    "what": "icerik-bildirimleri (POST) is in the allow list and lets any logged-in user report any review or question. According to the controller's header comment, enough distinct reporters take a review offline until it is checked. This is a second intentional path that changes data shown on another business, so the audit's statement that the click counter is the only exception is incomplete. I did not read the unpublish code itself.",
+    "evidence": "route.ts:6; backend src/api/icerik-bildirimi/controllers/icerik-bildirimi.js:8 (threshold comment), 43-57 (only own content is refused), 69-70 (daily limit)"
+   },
+   {
+    "what": "ratings POST can also change another business's record by design: a customer with a completed appointment who sets off_platform_payment_suggested puts the service into risk_status 'under_review'. report-issue creates a risk event for the service too. The audit calls these writes safe without mentioning the effect on the service.",
+    "evidence": "Backend src/api/rating/controllers/rating.js create handler (entityService.update of api::service.service with risk_status under_review); src/api/appointment/controllers/appointment.js:6832-6840"
+   },
+   {
+    "what": "The 200-with-empty-list result for technicians depends on the authenticated role holding technician.find. The code seeds only technician.ata and technician.atamalar. If find were not granted, customers and owners alike would get 403. The same dependency applies to service.update, service-discount and wash-home-campaign my-service handlers. The audit marks role permissions as unverified only for core campaigns, questions and discounts.",
+    "evidence": "Backend src/index.js setupIcerikDenetimiPermissions (list ends with technician.ata and technician.atamalar); src/api/technician/routes/technician.js (core router); src/api/wash-home-campaign/routes custom routes for my-service have no auth:false"
+   },
+   {
+    "what": "The existing 403 tests use an owner of another service. No proxy test read covers a customer with an empty services list, which is the case P06 asks for. The !owned.length branch in route.ts:198 needs its own assertion for business-settlements and business-reviews. business-reviews had no 403 assertion in the test sections I read.",
+    "evidence": "scripts/review-checks.test.cjs settlements test (services 12 and 13, request 18) and owner campaigns test (service 12, request 13); src/app/api/mobil/route.ts:198; docs/panel-parity/PANEL_PARITY_PLAN.md:201"
+   }
+  ]
+ }
+}

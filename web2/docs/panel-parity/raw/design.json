@@ -1,0 +1,524 @@
+{
+ "route_matrix": [
+  {
+   "mobile_screen": "Root _layout + index (splash, checkInitialRoute)",
+   "mobile_path": "app/_layout.tsx:241-298; app/index.tsx:11-32",
+   "web2_route": "/ (landing) + LoginModal.finishLogin -> /hizmet-sec | /isletmem",
+   "layer": "public",
+   "status": "exists-diverges",
+   "gap": "Web'de splash veya ilk-rota mantığı yok. '/' public landing (src/app/page.tsx). Girişten sonra müşteri yalnızca '/' üzerindeyse /hizmet-sec'e gider (LoginModal.tsx:120); diğer sayfalarda olduğu yerde kalır. İşletme /isletmem'e gider (LoginModal.tsx:119). Mobilde oturum açık her kullanıcı ServiceTypeSelection'dan geçer (mapper: _layout.tsx:277-280)."
+  },
+  {
+   "mobile_screen": "Onboarding",
+   "mobile_path": "app/(auth)/Onboarding.tsx",
+   "web2_route": "IntroModal (rota değil)",
+   "layer": "shared",
+   "status": "exists-diverges",
+   "gap": "Kök layout'ta modal olarak duruyor (layout.tsx:97). Onboarding'in sosyal giriş adımları LoginModal'da. hasSeenOnboarding karşılığının içeriği doğrulanmadı."
+  },
+  {
+   "mobile_screen": "ServiceTypeSelection",
+   "mobile_path": "app/(auth)/ServiceTypeSelection.tsx",
+   "web2_route": "/hizmet-sec",
+   "layer": "panel-customer",
+   "status": "exists-diverges",
+   "gap": "Bayrak kapısı burada doğru yerde ('Yakında', hizmet-sec/page.tsx:125). Fark: oturum açık sahip /isletmem'e replace ediliyor (hizmet-sec/page.tsx:177). Mobil sahibi de bu hub'a gönderir; CarWashHome ise sahibe ServisPaneli gösterir."
+  },
+  {
+   "mobile_screen": "SignIn",
+   "mobile_path": "app/(auth)/SignIn.tsx",
+   "web2_route": "LoginModal (open-login-modal olayı)",
+   "layer": "shared",
+   "status": "exists-diverges",
+   "gap": "Ayrı rota yok; modalı Header barındırıyor (Header.tsx:138-149). Panel layout Header'ı kaldırırsa modal kaybolur, bu yüzden önce kök layout'a taşınmalı. Çoklu işletme seçimi var (LoginModal.tsx:112-119)."
+  },
+  {
+   "mobile_screen": "SignUp",
+   "mobile_path": "app/(auth)/SignUp.tsx",
+   "web2_route": "LoginModal (kayıt modu) + /api/auth/register",
+   "layer": "shared",
+   "status": "exists-diverges",
+   "gap": "Ayrı rota yok. Akış sonu mobilde ServiceTypeSelection; web'de sayfada kalınıyor."
+  },
+  {
+   "mobile_screen": "CompleteGoogleProfile",
+   "mobile_path": "app/(auth)/CompleteGoogleProfile.tsx",
+   "web2_route": "LoginModal sosyal adım + /api/auth/create-profile",
+   "layer": "shared",
+   "status": "exists-diverges",
+   "gap": "Google/Facebook OAuth uçtan uca doğrulanmadı (handoff açık maddesi)."
+  },
+  {
+   "mobile_screen": "AddVehiclePostRegister",
+   "mobile_path": "app/(auth)/AddVehiclePostRegister.tsx",
+   "web2_route": "(doğrulanmadı)",
+   "layer": "panel-customer",
+   "status": "missing",
+   "gap": "Kayıt sonrası isteğe bağlı araç adımına karşılık gelen bir web rotası bulunamadı. /profilim/araclar mevcut ama kayıt akışına bağlı değil. Bu bulgu doğrulanmadı."
+  },
+  {
+   "mobile_screen": "ForgetPassword",
+   "mobile_path": "app/(auth)/ForgetPassword.tsx",
+   "web2_route": "/sifremi-unuttum",
+   "layer": "public",
+   "status": "exists-parity",
+   "gap": "Uç noktalar aynı: /password-recovery/*."
+  },
+  {
+   "mobile_screen": "Pattern / SetPattern",
+   "mobile_path": "app/(auth)/Pattern.tsx, SetPattern.tsx",
+   "web2_route": "-",
+   "layer": "shared",
+   "status": "missing",
+   "gap": "Cihaza özel kilit. Planda ertelenebilir olarak işaretli. SetPattern'e mobilde de gelen bir link yok. Web'e taşınmaması önerilir; karar listesinde."
+  },
+  {
+   "mobile_screen": "Tab bar (5 sekme, rol etiketleri)",
+   "mobile_path": "app/(tabs)/_layout.tsx:252-279,636-654",
+   "web2_route": "MobileTabs (her sayfada, lg'de regex ile)",
+   "layer": "shared",
+   "status": "exists-diverges",
+   "gap": "(1) Sahibin 'İşletmem' sekmesi /isletmem?bolum=ayarlar'a gidiyor (MobileTabs.tsx:68-71). Mobilde bu sekme ProfileTab'ın sahip menüsü. (2) Home hedefi bayrağa bağlı: /oto-yikama veya /hizmet-sec (MobileTabs.tsx:13-16). Mobil Home her zaman CarWashHome'a yönlendirir (Home.tsx:9). (3) Desktop'ta yalnız regex'teki yollarda görünüyor ve web-only /ai/sohbet de listede (MobileTabs.tsx:82). (4) Rozet socket yerine 60 sn polling ile güncelleniyor (MobileTabs.tsx:39-47)."
+  },
+  {
+   "mobile_screen": "Home (redirect)",
+   "mobile_path": "app/(tabs)/Home.tsx:9",
+   "web2_route": "MobileTabs homeTarget",
+   "layer": "panel-customer",
+   "status": "exists-diverges",
+   "gap": "Mobil koşulsuz CarWashHome'a gider; web bayrak kapalıysa /hizmet-sec'e gider."
+  },
+  {
+   "mobile_screen": "CarWashHome (müşteri)",
+   "mobile_path": "app/(tabs)/CarWashHome.tsx",
+   "web2_route": "/oto-yikama",
+   "layer": "panel-customer",
+   "status": "exists-diverges",
+   "gap": "Web, car_wash kapalıysa sayfa yerine WashClosed gösteriyor (oto-yikama/page.tsx:58-63); mobilde CarWashHome'da böyle bir kapı yok. Sahip /isletmem'e yönleniyor (oto-yikama/page.tsx:54), bu mobil davranışla uyumlu. Onboarding guard'ı (CarWashHome.tsx:804-813) IntroModal'a bağlı."
+  },
+  {
+   "mobile_screen": "ServisPaneli (sahip Panel sekmesi)",
+   "mobile_path": "components/servisPaneli/ServisPaneli.tsx",
+   "web2_route": "/isletmem (bolum=panel)",
+   "layer": "panel-business",
+   "status": "exists-diverges",
+   "gap": "Mobil hızlı aksiyonlar ayrı stack ekranlara gidiyor (SaatKapatma, EditCarWashPricing vb.). Web'de bunlar aynı sayfa içinde ?bolum=ayarlar#anchor'lara bakıyor; rota düzeyinde hiyerarşi yok."
+  },
+  {
+   "mobile_screen": "CarWashMyAppointments / MyAppointment",
+   "mobile_path": "app/(tabs)/CarWashMyAppointments.tsx",
+   "web2_route": "/profilim/randevular",
+   "layer": "shared",
+   "status": "exists-diverges",
+   "gap": "Müşteri ve sahip kapsamı var (AppointmentList, serviceId). Farklar: socket yerine polling kullanılıyor; washOpen kapısı randevu satırındaki hizmetleri gizliyor (AppointmentList.tsx:359,1409), mobilde böyle bir kapı yok. Misafir için ayrı görünüm yerine satır içi 'Giriş yap' gösteriliyor."
+  },
+  {
+   "mobile_screen": "Assistant",
+   "mobile_path": "app/(tabs)/Assistant.tsx",
+   "web2_route": "/asistan",
+   "layer": "shared",
+   "status": "exists-diverges",
+   "gap": "Giriş ve telefon kapısı aynı. Hazır mesajlar washOpen'a göre filtreleniyor (AssistantChat.tsx:98,298; assistantRules.ts:25-26); bunun mobilde karşılığı doğrulanmadı."
+  },
+  {
+   "mobile_screen": "Campaigns (müşteri Fırsatlar)",
+   "mobile_path": "app/(tabs)/Campaigns.tsx",
+   "web2_route": "/firsatlar",
+   "layer": "panel-customer",
+   "status": "exists-diverges",
+   "gap": "Sayfa, CampaignList, AllDiscounts ve müdavim bloklarında washOpen kapısı var (firsatlar/page.tsx:33-95; CampaignList.tsx:28-36; AllDiscounts.tsx:37-80). Mobil Campaigns'te yok."
+  },
+  {
+   "mobile_screen": "OdemeTakibi (sahip Kazanç sekmesi + (user)/OdemeTakibi)",
+   "mobile_path": "app/(tabs)/Campaigns.tsx:568-570; app/(user)/OdemeTakibi.tsx",
+   "web2_route": "/isletmem?bolum=kazanc (EarningsView)",
+   "layer": "panel-business",
+   "status": "exists-diverges",
+   "gap": "Kazanç ayrı bir rota değil, query parametresiyle seçiliyor. Sekme geçişi location.assign hack'iyle yapılıyor (MobileTabs.tsx:103-107)."
+  },
+  {
+   "mobile_screen": "ProfileTab (müşteri menüsü)",
+   "mobile_path": "app/(tabs)/ProfileTab.tsx:693-789",
+   "web2_route": "/profilim",
+   "layer": "panel-customer",
+   "status": "exists-parity",
+   "gap": "Bölümler ve sıra aynı (profileMenu.ts:96-115). Ek olarak web-only DİĞER bölümü var (profileMenu.ts:46-60)."
+  },
+  {
+   "mobile_screen": "ProfileTab (İşletmem menüsü)",
+   "mobile_path": "app/(tabs)/ProfileTab.tsx:726-762",
+   "web2_route": "/profilim (owner=true) ve /isletmem?bolum=ayarlar",
+   "layer": "panel-business",
+   "status": "exists-diverges",
+   "gap": "Menü öğeleri doğru sırada ama ayrı ekranlara değil, /isletmem?bolum=ayarlar#bilgiler gibi anchor'lara gidiyor (profileMenu.ts:68-84). Tab bar da menüye değil ayarlar sayfasına götürüyor."
+  },
+  {
+   "mobile_screen": "service-detail",
+   "mobile_path": "app/(screens)/service-detail.tsx",
+   "web2_route": "/servis-ara/[id]",
+   "layer": "shared",
+   "status": "exists-diverges",
+   "gap": "Fiyat, wash kampanyaları, rezervasyon ve hizmet seçimleri washOpen'a bağlı (servis-ara/[id]/page.tsx:35,190,208,363,437,604,669-673; ServiceCampaigns.tsx:15). Mobil service-detail'de bu kapılar yok."
+  },
+  {
+   "mobile_screen": "CarWashAppointment (rezervasyon sihirbazı)",
+   "mobile_path": "app/(screens)/CarWashAppointment.tsx",
+   "web2_route": "/randevu",
+   "layer": "panel-customer",
+   "status": "exists-diverges",
+   "gap": "washClosed kapısı var (randevu/page.tsx:341-342,504,583). Misafirin OTP ile randevu alması web-only bir akış ve çağırdığı /web-guest-booking/* uçları kapali-uclar.js:46 tarafından 403 ile kapatılmış (api/otp/send/route.ts:36; verify-and-register/route.ts:34). Mobilde misafire 'Giriş Gerekli' gösteriliyor."
+  },
+  {
+   "mobile_screen": "CarWashServiceList",
+   "mobile_path": "app/(screens)/CarWashServiceList.tsx",
+   "web2_route": "/servis-ara?tip=car_wash&hizmet=<key>",
+   "layer": "shared",
+   "status": "exists-diverges",
+   "gap": "Ayrı ekran yok, aynı arama sayfası filtreyle kullanılıyor. washKey kapısı var (servis-ara/page.tsx:406,457)."
+  },
+  {
+   "mobile_screen": "nearbyservices",
+   "mobile_path": "app/(screens)/nearbyservices.tsx",
+   "web2_route": "/servis-ara (harita)",
+   "layer": "shared",
+   "status": "exists-diverges",
+   "gap": "Liste/harita birleşik. userLat/userLng parametre eşleşmesi doğrulanmadı."
+  },
+  {
+   "mobile_screen": "TopRated",
+   "mobile_path": "app/(screens)/TopRated.tsx",
+   "web2_route": "(özel rota bulunamadı)",
+   "layer": "shared",
+   "status": "missing",
+   "gap": "'En Beğenilenler' için ayrı bir rota yok. /servis-ara'daki bir sıralama seçeneği karşılık olabilir; doğrulanmadı."
+  },
+  {
+   "mobile_screen": "AllDiscounts",
+   "mobile_path": "app/(screens)/AllDiscounts.tsx",
+   "web2_route": "/firsatlar içindeki AllDiscounts bölümü",
+   "layer": "panel-customer",
+   "status": "exists-diverges",
+   "gap": "Ayrı bir ekran değil, Fırsatlar sayfasına gömülü. washOpen false ise hiç render edilmiyor (AllDiscounts.tsx:80)."
+  },
+  {
+   "mobile_screen": "campaign-detail",
+   "mobile_path": "app/(screens)/campaign-detail.tsx",
+   "web2_route": "/firsatlar/kampanya/[id]",
+   "layer": "shared",
+   "status": "exists-diverges",
+   "gap": "needsWashOpen kapısı var (kampanya/[id]/page.tsx:38,67)."
+  },
+  {
+   "mobile_screen": "CreateCampaign",
+   "mobile_path": "app/(screens)/CreateCampaign.tsx",
+   "web2_route": "-",
+   "layer": "panel-business",
+   "status": "missing",
+   "gap": "Mobilde de pratikte erişilemiyor (Campaigns.tsx:568-570). Taşınmaması önerilir."
+  },
+  {
+   "mobile_screen": "PaymentScreen / PaymentResult",
+   "mobile_path": "app/(screens)/PaymentScreen.tsx, PaymentResult.tsx",
+   "web2_route": "/randevu içi CardPayment + /api/payment/status",
+   "layer": "panel-customer",
+   "status": "exists-diverges",
+   "gap": "Ayrı sonuç ekranı yok. Gerçek kart ödemesi doğrulanmadı (handoff)."
+  },
+  {
+   "mobile_screen": "EditProfile",
+   "mobile_path": "app/(user)/EditProfile.tsx",
+   "web2_route": "/profilim/duzenle",
+   "layer": "panel-customer",
+   "status": "exists-diverges",
+   "gap": "Misafir router.push('/') ile landing'e atılıyor (duzenle/page.tsx:82). Mobilde ekran açılmadan önce giriş istemi çıkıyor."
+  },
+  {
+   "mobile_screen": "MyVehicles",
+   "mobile_path": "app/(user)/MyVehicles.tsx",
+   "web2_route": "/profilim/araclar",
+   "layer": "panel-customer",
+   "status": "exists-diverges",
+   "gap": "Misafir için replace('/') yapılıyor (araclar/page.tsx:112)."
+  },
+  {
+   "mobile_screen": "Wallet",
+   "mobile_path": "app/(user)/Wallet.tsx",
+   "web2_route": "/profilim/cuzdanim",
+   "layer": "panel-customer",
+   "status": "exists-diverges",
+   "gap": "Misafir için replace('/') yapılıyor (WalletView.tsx:77)."
+  },
+  {
+   "mobile_screen": "FavoriteServices",
+   "mobile_path": "app/(user)/FavoriteServices.tsx",
+   "web2_route": "/profilim/favoriler",
+   "layer": "panel-customer",
+   "status": "exists-diverges",
+   "gap": "Fiyat sıralaması washOpen'a bağlı (FavoritePanel.tsx:67-97,174). Misafir için replace('/') yapılıyor (favoriler/page.tsx:12)."
+  },
+  {
+   "mobile_screen": "PaymentHistory",
+   "mobile_path": "app/(user)/PaymentHistory.tsx",
+   "web2_route": "/profilim/odeme/gecmis",
+   "layer": "panel-customer",
+   "status": "exists-parity",
+   "gap": "Tek fark misafir yönlendirmesi (WalletView.tsx:77)."
+  },
+  {
+   "mobile_screen": "PastAppointments",
+   "mobile_path": "app/(user)/PastAppointments.tsx",
+   "web2_route": "/profilim/randevular#gecmis",
+   "layer": "shared",
+   "status": "exists-diverges",
+   "gap": "Mobilde ayrı ekran, web'de liste içinde anchor. Sahip başlığı 'Servis Geçmişi' ayrı ekran olarak yok."
+  },
+  {
+   "mobile_screen": "PastOffers",
+   "mobile_path": "app/(user)/PastOffers.tsx",
+   "web2_route": "/profilim/teklifler?gecmis=1 (müşteri), /profilim/randevular#teklifler (sahip)",
+   "layer": "shared",
+   "status": "exists-diverges",
+   "gap": "Sahip için ayrı rota yok (profileMenu.ts:79)."
+  },
+  {
+   "mobile_screen": "UserRating",
+   "mobile_path": "app/(user)/UserRating.tsx",
+   "web2_route": "/profilim/degerlendirmeler",
+   "layer": "panel-customer",
+   "status": "exists-diverges",
+   "gap": "Misafir için push('/') yapılıyor (degerlendirmeler/page.tsx:102)."
+  },
+  {
+   "mobile_screen": "QuestionsAndAnswers",
+   "mobile_path": "app/(user)/QuestionsAndAnswers.tsx",
+   "web2_route": "/profilim/sorular (müşteri), /isletmem/sorular (sahip)",
+   "layer": "shared",
+   "status": "exists-diverges",
+   "gap": "'Soru Sor' butonu washOpen'a bağlı (Questions.tsx:45,122)."
+  },
+  {
+   "mobile_screen": "NotificationSettings",
+   "mobile_path": "app/(user)/NotificationSettings.tsx",
+   "web2_route": "/profilim/tercihler",
+   "layer": "shared",
+   "status": "exists-parity",
+   "gap": "Misafire satır içi giriş istemi gösteriliyor (tercihler/page.tsx:44-48)."
+  },
+  {
+   "mobile_screen": "HelpCenter",
+   "mobile_path": "app/(user)/HelpCenter.tsx",
+   "web2_route": "/yardim",
+   "layer": "public",
+   "status": "exists-parity",
+   "gap": "GUEST_OPEN içinde (profileMenu.ts:19). Public landing'de de kullanılıyor."
+  },
+  {
+   "mobile_screen": "Support",
+   "mobile_path": "app/(user)/Support.tsx",
+   "web2_route": "/profilim/destek",
+   "layer": "shared",
+   "status": "exists-parity",
+   "gap": "Misafir sayfayı açabiliyor, konuşma başlatmak için giriş istiyor."
+  },
+  {
+   "mobile_screen": "PrivacySettings",
+   "mobile_path": "app/(user)/PrivacySettings.tsx",
+   "web2_route": "/profilim/gizlilik (+ /profilim/engellenenler)",
+   "layer": "shared",
+   "status": "exists-diverges",
+   "gap": "Engel listesi web'de ayrı bir sayfa olarak DİĞER menüsünde. Mobilde PrivacySettings ekranının içinde."
+  },
+  {
+   "mobile_screen": "LegalPolicies",
+   "mobile_path": "app/(user)/LegalPolicies.tsx",
+   "web2_route": "/profilim#yasal (+ 7 public yasal sayfa)",
+   "layer": "shared",
+   "status": "exists-diverges",
+   "gap": "Ayrı ekran değil, anchor. Belgeler aynı ve aynı sırada (profileMenu.ts:8-16)."
+  },
+  {
+   "mobile_screen": "EditServiceProfile",
+   "mobile_path": "app/(user)/EditServiceProfile.tsx",
+   "web2_route": "/isletmem?bolum=ayarlar#bilgiler",
+   "layer": "panel-business",
+   "status": "exists-diverges",
+   "gap": "Ayrı ekran yerine Settings.tsx'te bir bölüm."
+  },
+  {
+   "mobile_screen": "EditCarWashPricing",
+   "mobile_path": "app/(user)/EditCarWashPricing.tsx",
+   "web2_route": "/isletmem?bolum=ayarlar#fiyatlar",
+   "layer": "panel-business",
+   "status": "exists-diverges",
+   "gap": "Ayrı ekran değil, anchor."
+  },
+  {
+   "mobile_screen": "EditServiceAmenities",
+   "mobile_path": "app/(user)/EditServiceAmenities.tsx",
+   "web2_route": "/isletmem?bolum=ayarlar#imkanlar",
+   "layer": "panel-business",
+   "status": "exists-diverges",
+   "gap": "Ayrı ekran değil, anchor."
+  },
+  {
+   "mobile_screen": "EditWorkingHours",
+   "mobile_path": "app/(user)/EditWorkingHours.tsx",
+   "web2_route": "/isletmem?bolum=ayarlar#saatler",
+   "layer": "panel-business",
+   "status": "exists-diverges",
+   "gap": "Settings.tsx:506'da bir <details> bölümü."
+  },
+  {
+   "mobile_screen": "SaatKapatma",
+   "mobile_path": "app/(user)/SaatKapatma.tsx",
+   "web2_route": "/isletmem?bolum=ayarlar#kapali (PanelClosedHours)",
+   "layer": "panel-business",
+   "status": "exists-diverges",
+   "gap": "isletmem/page.tsx:207'de bir bölüm."
+  },
+  {
+   "mobile_screen": "TechnicianManagement",
+   "mobile_path": "app/(user)/TechnicianManagement.tsx",
+   "web2_route": "/isletmem?bolum=ayarlar#personel (PanelStaff)",
+   "layer": "panel-business",
+   "status": "exists-diverges",
+   "gap": "isletmem/page.tsx:200'de bir bölüm."
+  },
+  {
+   "mobile_screen": "CarWashDiscounts",
+   "mobile_path": "app/(user)/CarWashDiscounts.tsx",
+   "web2_route": "/isletmem?bolum=ayarlar#indirimler",
+   "layer": "panel-business",
+   "status": "exists-diverges",
+   "gap": "Settings.tsx:511'de bir bölüm."
+  },
+  {
+   "mobile_screen": "CreateCarWashCampaign",
+   "mobile_path": "app/(user)/CreateCarWashCampaign.tsx",
+   "web2_route": "(Settings içinde satır içi form)",
+   "layer": "panel-business",
+   "status": "missing",
+   "gap": "Ayrı bir 'Yeni İndirim' / 'İndirimi Düzenle' rotası yok."
+  },
+  {
+   "mobile_screen": "ServiceDiscounts (yıkama dışı)",
+   "mobile_path": "app/(user)/ServiceDiscounts.tsx",
+   "web2_route": "/isletmem (isletmem/ServiceDiscounts.tsx bileşeni)",
+   "layer": "panel-business",
+   "status": "exists-diverges",
+   "gap": "Ayrı rota yok."
+  },
+  {
+   "mobile_screen": "ServiceRating",
+   "mobile_path": "app/(user)/ServiceRating.tsx",
+   "web2_route": "/isletmem?bolum=ayarlar#yorumlar (BusinessRecords kind=reviews)",
+   "layer": "panel-business",
+   "status": "exists-diverges",
+   "gap": "isletmem/page.tsx:197'de bir bölüm."
+  },
+  {
+   "mobile_screen": "(user)/_layout BUSINESS_ROUTES rol kapısı",
+   "mobile_path": "app/(user)/_layout.tsx:14-55",
+   "web2_route": "/isletmem 'İşletme hesabı gerekiyor.' metni",
+   "layer": "panel-business",
+   "status": "exists-diverges",
+   "gap": "Web'de yönlendirme yok, yalnız metin gösteriliyor (isletmem/page.tsx:137-148). Mobil 'Erişim yok' uyarısı verip ProfileTab'a yönlendirir."
+  },
+  {
+   "mobile_screen": "ref/[code]",
+   "mobile_path": "app/ref/[code].tsx",
+   "web2_route": "/ref/[code]",
+   "layer": "public",
+   "status": "exists-parity",
+   "gap": "Kodu saklar, '/'a replace eder ve kayıt modalını açar."
+  },
+  {
+   "mobile_screen": "(yok) Gelen bildirimler sayfası",
+   "mobile_path": "CarWashHome NotificationModal",
+   "web2_route": "/profilim/bildirimler",
+   "layer": "shared",
+   "status": "web-only",
+   "gap": "Mobilde modal. Web'de DİĞER menüsünde ayrı bir sayfa."
+  },
+  {
+   "mobile_screen": "(yok) Ödeme yöntemleri",
+   "mobile_path": "-",
+   "web2_route": "/profilim/odeme",
+   "layer": "panel-customer",
+   "status": "web-only",
+   "gap": "P5 açık kullanıcı kararı (handoff:108)."
+  },
+  {
+   "mobile_screen": "(yok) Teklif al, AI sohbet, araç araçları, içerik",
+   "mobile_path": "-",
+   "web2_route": "/teklif-al, /ai/*, /arac/*, /obd/*, /blog, /sss, yasal sayfalar vb.",
+   "layer": "public",
+   "status": "web-only",
+   "gap": "Landing katmanında kalmalı. /ai/sohbet MobileTabs regex'inden çıkarılmalı (MobileTabs.tsx:82)."
+  }
+ ],
+ "architecture": "## Sonuç\nURL'ler değişmeden Next App Router **route group** ile iki kabuk kurulur:\n- `src/app/(public)`: landing chrome (Header mega menü, Sidebar, Footer).\n- `src/app/(panel)`: mobil kabuk. 5 sekme mobilde alt bar, desktop'ta sol rail olarak gösterilir. Her ekranın kendi başlık çubuğu vardır.\n\nAuth guard'ı **istemcide** kalır, çünkü JWT localStorage `th_user` içinde (`src/lib/mobil.ts:3-9`). Asıl güvenlik sınırı zaten `/api/*` proxy'lerindeki Bearer kontrolü (`src/app/api/mobil/route.ts:52-57`). Bugün bu ayrımı yapan bir middleware yok (`src/middleware.ts` ve `middleware.ts` yok, doğrulandı). Route group da yok. Kök layout tüm chrome'u her sayfaya basıyor (`src/app/layout.tsx:96-106`).\n\n## 1. Route group yerleşimi (URL'ler değişmez)\n**Kökte kalanlar:** `src/app/layout.tsx`, `api/`, `sitemap.ts`, `robots.ts`, `not-found.tsx`, `error.tsx`, `global-error.tsx`, `loading.tsx`.\n\n**Kök layout'ta kalanlar:** html/body, ThemeProvider, IntroModal (mobil Onboarding karşılığı), PushSession, SessionGates. Yeni olarak `AuthHost` eklenir.\n\n**`src/app/(public)/`** landing ve içerik sayfalarını alır:\n- `page.tsx`, `ai/`, `arac/`, `arac-degeri/`, `ariza-*`, `bakim-*`, `belirtiler/`, `blog/`, `geri-cagrima/`, `guvenilirlik/`, `hata-bildir/`, `iletisim/`, `incelemeler/`, `karsilastirma/`, `kronik-sorunlar/`, `kurumsal/`, `lastikler/`, `obd/`\n- `oto-kiralama/`, `oto-sanayi/`, `oto-sigorta/`, `sarj-istasyonlari/`, `sss/`, `yardim/`, `teklif-al/`, `sifremi-unuttum/`, `ref/`, `api-docs/`\n- 11 yasal sayfa\n- `(public)/layout.tsx`: Sidebar, Header, `<main>`, Footer, ayrıca `lg:hidden` MobileTabs (mobil tarayıcıda landing'den panele geçiş için).\n\n**`src/app/(panel)/`** mobil 1:1 katmanı alır:\n- `hizmet-sec/` (ServiceTypeSelection), `oto-yikama/` (CarWashHome), `randevu/` (CarWashAppointment), `servis-ara/` (CarWashServiceList, nearbyservices, service-detail), `firsatlar/` (Campaigns, AllDiscounts, campaign-detail), `asistan/` (Assistant), `profilim/` (ProfileTab ve (user) ekranları), `isletmem/` (ServisPaneli, OdemeTakibi ve iş ekranları).\n- `(panel)/layout.tsx`: server component. `<PanelShell>` sarmalar; guest'i engellemez (mobil paritesi).\n\nBoş `src/app/yikama/` klasörü silinebilir. Sayfası yok; bu doğrulandı.\n\n**SEO:**\n- `/oto-yikama`, `/randevu` ve `/servis-ara` sitemap'te (sitemap.ts:10-11,29). Panel layout guest'i bloklamadığı ve sayfalar SSR olmaya devam ettiği için indekslenmeleri değişmez.\n- `/profilim` robots'ta disallow (robots.ts:7). `/isletmem` disallow listesine eklenir.\n- `(panel)/profilim/layout.tsx` ve `(panel)/isletmem/layout.tsx` içinde `metadata.robots = {index:false}` ayarlanır.\n\n## 2. Kabuk bileşenleri (yeni dosyalar)\n- `src/components/layout/AuthHost.tsx`: Header.tsx:138-149'daki `open-login-modal` dinleyicisi ve LoginModal render'ı buraya taşınır. Header yalnız event dispatch eder. Bu adım **zorunlu ön koşul**, aksi halde panel sayfalarında giriş modalı açılmaz.\n- `src/lib/panelTabs.ts`: MobileTabs.tsx:58-76'daki öğe dizisinin tek kaynağı. Değişiklikler:\n  - Sahibin 5. sekmesi `/profilim` olur (mobil ProfileTab = İşletmem).\n  - Kazanç sekmesi `/isletmem/kazanc` olur.\n  - Müşteri Home sekmesi koşulsuz `/oto-yikama` olur (mobil Home.tsx:9). Erken yönlendirmeyi ServiceTypeSelection paritesi belirler, sekme değil.\n- `src/components/panel/PanelShell.tsx`:\n  - `lg` altında MobileTabs (alt bar).\n  - `lg` ve üstünde `w-56` sol rail: aynı 5 öğe, aynı ikonlar, aynı rozet (appointmentBadge). Altında yalnızca 'tamirhanem.com' logosu landing'e döner.\n  - İçerik kolonu `max-w-5xl`. İki sütunlu desktop düzeni, mobildeki liste ve detay ekranını yan yana gösterebilir ama hiyerarşi aynı kalır.\n- `src/components/panel/PanelHeader.tsx`: mobil ekran başlığının karşılığı (geri, başlık, sağ aksiyon). ProfileTab'da zil, NotificationSettings'e gider. Tüm `(panel)` sayfaları başlığını buradan verir.\n- MobileTabs.tsx:82'deki desktop regex kaldırılır: panel kabuğunda tab her zaman görünür, public kabukta hep `lg:hidden` kalır. `/ai/sohbet` panelden çıkar.\n\n## 3. Guard mekanizması (istemci, mobil semantiği)\nMobilde login zorunlu bir grup yok. Üç sert kapı var (mapper: (user)/_layout.tsx:14-55, _layout.tsx:334-421, CarWashHome.tsx:804-813). Web karşılıkları:\n1. **Guest açık ekranlar** (tabs ve screens: `/hizmet-sec`, `/oto-yikama`, `/servis-ara/**`, `/firsatlar/**`, `/asistan`, `/profilim`, `/profilim/destek`, `/yardim`): sayfa render edilir, aksiyon başına `login()` çağrılır (mobil 'Giriş Gerekli' alert'i, profileMenu.ts:22-27 LOGIN_REQUIRED).\n2. **`RequireAccount`** (`src/components/panel/RequireAccount.tsx`): `useAccount().checking` bitene kadar iskelet gösterir. Hesap yoksa LOGIN_REQUIRED kartını gösterir ve `login()` çağırır. `th-auth` gelince sayfa olduğu yerde açılır. `router.replace('/')` kalıbının yerine geçer. Etkilenen dosyalar:\n   - profilim/araclar/page.tsx:112\n   - bildirimler/page.tsx:82\n   - cuzdanim/WalletView.tsx:77\n   - degerlendirmeler/page.tsx:102\n   - duzenle/page.tsx:82\n   - favoriler/page.tsx:12\n   - odeme/page.tsx:37-39\n   - teklifler/page.tsx:59\n   - engellenenler (guard'ı yok, eklenir)\n   \n   Bileşen `(panel)/profilim/(hesap)/layout.tsx` olarak kullanılır. Bu iç route group da URL'yi değiştirmez; destek ve ana menü onun dışında kalır.\n3. **`RequireBusiness`** (`(panel)/isletmem/layout.tsx`): mobil BUSINESS_ROUTES'un aynısı. `account.service` yoksa 'Erişim yok' toast'ı gösterir ve `router.replace('/profilim')` yapar (mobil Redirect ProfileTab). Hesap hiç yoksa önce RequireAccount devreye girer. isletmem/page.tsx:137-148'deki metin kapısının yerini alır.\n4. **Oturum sonu ve yeniden onay:** kökteki SessionGates aynen kalır (SessionGates.tsx:36-64).\n5. **Middleware:** auth için eklenmez. Sadece legacy URL yönlendirmeleri için `next.config.js` `redirects()` kullanılır (bkz. §5). Edge'de token görünmediği için cookie'siz middleware bir şey koruyamaz.\n\n**Giriş sonrası yönlendirme:** LoginModal.tsx:119-120 korunur (sahip `/isletmem`, müşteri `/` üzerindeyse `/hizmet-sec`). hizmet-sec/page.tsx:177'deki sahip yönlendirmesi karar listesinde.\n\n## 4. Rol ayrımı\nRol veriden türer: `owner = !!account.service`. Bu mobil (`AuthContext.tsx:408`) ve backend (rol yok, `user.services`) ile aynıdır. Tek yardımcıda toplanır: `src/lib/mobil.ts` içine `useRole()`, `{guest|customer|owner, serviceId}` döner. MobileTabs.tsx:25, profilim/page.tsx:154 ve isletmem/page.tsx:23 bunu kullanır. Çoklu işletme seçimi mevcut `setSelected` ve `th-business-change` ile kalır.\n\n## 5. Sahip alt ekranlarını rotaya ayırma (1:1 hiyerarşi)\n`(panel)/isletmem/` altında:\n- `page.tsx`: yalnız Panel (ServisPaneli: PanelSetup, PanelExtras, PanelDashboard).\n- `kazanc/page.tsx`: EarningsView (OdemeTakibi).\n- `servis-bilgileri/`, `fiyatlar/`, `imkanlar/`, `calisma-saatleri/`: Settings.tsx bölümleri, sırasıyla bilgiler, fiyatlar, imkanlar ve saatler (Settings.tsx:506).\n- `kapali-saatler/`: PanelClosedHours.\n- `personel/`: PanelStaff.\n- `indirimler/`: Settings.tsx:511 ya da yıkama dışı için ServiceDiscounts.tsx.\n- `indirimler/yeni/` ve `indirimler/[id]/`: CreateCarWashCampaign karşılığı.\n- `yorumlar/`: BusinessRecords kind=reviews.\n- `sorular/`: mevcut.\n- `gecmis/`: PastAppointments (sahip).\n\nHer bölüm bileşeni olduğu gibi taşınır, yeni mantık yazılmaz. `profileMenu.ts:68-84` href'leri bu rotalara çevrilir. ServisPaneli hızlı aksiyon linkleri (PanelDashboard) de aynı rotalara gider.\n\n**Eski URL'leri korumak:**\n- `next.config.js` `redirects()`:\n  - `{source:'/isletmem', has:[{type:'query',key:'bolum',value:'kazanc'}], destination:'/isletmem/kazanc', permanent:false}`\n  - `bolum=ayarlar` için hedef `/profilim` (sahip menüsü).\n- Hash sunucuya gelmediği için `#bilgiler` gibi anchor'lar `isletmem/page.tsx` içinde küçük bir `useEffect` hash→rota tablosuyla client-side `router.replace` edilir. Bundan sonra MobileTabs.tsx:103-107'deki `location.assign` hack'i kalkar.\n- Müşteri tarafı: `/profilim/randevular/gecmis` (PastAppointments), `/profilim/yasal` (LegalPolicies). Eski `#gecmis` ve `#yasal` aynı hash tablosuyla yönlendirilir.\n\n## 6. Veri katmanı (yeni backend yok)\n- Tek giriş noktası `src/lib/mobil.ts api()` → `/api/mobil` allow-list (mobil/route.ts:4-150). Bu dosya mobil `utils/apiClient.ts` karşılığıdır: Bearer ekler, 401'de `/account` ile yeniden doğrular ve süre bitmişse `th-session-expired` tetikler.\n- Kural: panel sayfası yalnız mobil uç listesindeki bir Strapi yoluna gider. `STRAPI_API_TOKEN` kullanan rotalar mobil eşdeğeri sayılmaz ve panelde kullanılmaz: `api/services/search` ve `[id]` admin token + optional JWT kullanıyor (mapper). Panelde bunların kullanıcı JWT'siyle yolu tercih edilir.\n- Store eşlemesi:\n\n| Mobil | Web karşılığı |\n|---|---|\n| configStore | `useServiceMode` (ServiceMode.tsx:13-60) |\n| serviceTypeStore | localStorage `th-service-type-<id>` |\n| appointmentBadgeStore | MobileTabs polling (60 sn) + `th-booking` ve `th-inbox-push` olayları |\n| notificationStore | useInbox |\n| favoriteStore | /api/favorites |\n| assistantStore | AssistantChat |\n| AsyncStorage `jwt`/`userId`/`isServiceOwner`/`selectedServiceId` | `th_user` + `account.service` + sessionStorage işletme seçimi |\n\n- Socket.io için bugün polling kullanılıyor. Paritede açık fark; karar listesinde.\n- Bilinen kırık uçlar (backend kararı olmadan panel bunlara bağlanmamalı):\n  - `/remote-configs` 403 (kapali-uclar.js:44).\n  - `/web-guest-booking/*` 403 (kapali-uclar.js:46; web2 api/otp/send/route.ts:36, api/otp/verify-and-register/route.ts:34).\n\n## 7. Sıralı geçiş adımları\n1. **AuthHost:** `src/components/layout/AuthHost.tsx` (yeni) ve `src/components/layout/Header.tsx` (dinleyici ve modal çıkar). `src/app/layout.tsx`'e AuthHost eklenir.\n2. **Route group taşıma:** `git mv` ile §1 listesi. `src/app/(public)/layout.tsx` (yeni) Header, Sidebar, Footer ve sarmalayıcı div'i alır. `src/app/layout.tsx`'ten Sidebar, Header, MobileTabs ve Footer çıkar. Doğrulama: `next build` rota listesi önce ve sonra birebir aynı olmalı. Mevcut `scripts/*.test.cjs` testleri `src/app/...` yolu import ediyorsa güncellenir.\n3. **Panel kabuğu:** `src/lib/panelTabs.ts`, `src/components/panel/PanelShell.tsx`, `src/components/panel/PanelHeader.tsx`, `src/app/(panel)/layout.tsx`. `MobileTabs.tsx` panelTabs'tan okur; regex kaldırılır.\n4. **Guard'lar:** `src/components/panel/RequireAccount.tsx`, `RequireBusiness.tsx`, `src/app/(panel)/profilim/(hesap)/layout.tsx`, `src/app/(panel)/isletmem/layout.tsx`. §3'teki 9 dosyadaki `router.replace('/')` ve `router.push('/')` kaldırılır.\n5. **Sahip rotaları:** `(panel)/isletmem/{kazanc,servis-bilgileri,fiyatlar,imkanlar,calisma-saatleri,kapali-saatler,personel,indirimler,indirimler/yeni,indirimler/[id],yorumlar,gecmis}/page.tsx`. `Settings.tsx` bölüm bileşenlerine bölünür. `isletmem/page.tsx` sadeleşir. `profileMenu.ts` href'leri güncellenir. `next.config.js` redirects ve hash tablosu eklenir.\n6. **Sekme hedefleri:** panelTabs'ta sahip İşletmem `/profilim`, Kazanç `/isletmem/kazanc`, müşteri Home `/oto-yikama`. `homeTarget` sadeleşir (MobileTabs.tsx:13-16).\n7. **Wash kapısı hizalama ve bayrak ucu:** bkz. wash_gate_impact.\n8. **SEO:** `robots.ts`'e `/isletmem`, panel alt layout'larına noindex.\n9. **Parite testi:** `src/lib/panelRoutes.ts`, mobil ekran → web rota tablosu (bu matris). `scripts/panel-routes.test.cjs` her mobil ekranın bir rotası olduğunu ve her (panel) rotasının bir mobil ekrana karşılık geldiğini (web-only listesi hariç) assert eder. Mevcut 639 test ve yeni test koşturulur.",
+ "decisions": [
+  {
+   "question": "Panel auth guard nerede çalışmalı?",
+   "options": "(a) İstemci guard'ı: RequireAccount ve RequireBusiness bileşenleri, token localStorage'da kalır. (b) Next middleware ile cookie: ya ek bir non-HttpOnly 'th_session' işaret cookie'si ya da JWT'nin HttpOnly cookie'ye taşınması.",
+   "recommendation": "(a). Plan oturumu cookie'ye taşımayı ayrı bir proje olarak tanımlıyor (WEB-UYARLAMA-TEKNIK-PLAN.md:44). İşaret cookie'si yalnızca UX içindir, güvenlik sağlamaz; asıl sınır /api proxy'lerindeki 401. Mobilde de guard istemci tarafında."
+  },
+  {
+   "question": "Panel guest'e açık mı olacak?",
+   "options": "(a) Mobil gibi açık: sekmeler render edilir, aksiyon başına giriş istenir. (b) Tüm /profilim ve /isletmem için sert giriş duvarı.",
+   "recommendation": "(a) Mobil paritesi. Hesap ekranlarında 'Giriş Gerekli' kartı gösterilir. Sert yönlendirme yalnızca rol kapısında yapılır (non-owner kullanıcı /isletmem/** açarsa /profilim'e gider)."
+  },
+  {
+   "question": "Sahip alt ekranları ayrı rota mı olacak, tek sayfada anchor mı?",
+   "options": "(a) /isletmem/<ekran> rotaları. (b) Mevcut ?bolum=ayarlar#anchor yapısı.",
+   "recommendation": "(a). Mobil hiyerarşisi ekran başına ayrı, ve 1:1 şartı bunu gerektiriyor. Eski URL'ler redirects ve hash tablosuyla yaşamaya devam eder."
+  },
+  {
+   "question": "Sahibin 5. sekmesi (İşletmem) nereye gitsin?",
+   "options": "(a) /profilim'deki sahip menüsü (mobil ProfileTab). (b) Mevcut /isletmem?bolum=ayarlar.",
+   "recommendation": "(a). Mobilde bu sekme ProfileTab; menü zaten profileMenu.ts:63-90'da mevcut."
+  },
+  {
+   "question": "SignIn ve SignUp ayrı rota mı olsun?",
+   "options": "(a) Modal kalsın; AuthHost ile her kabukta çalışır. (b) /giris ve /kayit rotaları eklenir ve modal bunları kullanır.",
+   "recommendation": "(a) minimum değişiklik. Bir guard'ın derin linkle dönmesi gerekirse '/giris?next=' rotası ikinci adımda eklenir."
+  },
+  {
+   "question": "/servis-ara/** hangi katmanda olsun?",
+   "options": "(a) (panel): mobil service-detail, nearbyservices ve CarWashServiceList; SSR ve SEO korunur. (b) (public): landing chrome'uyla.",
+   "recommendation": "(a). Rezervasyon akışı panel kabuğunda kesintisiz kalır. Panel guest'i bloklamadığı için indeksleme değişmez."
+  },
+  {
+   "question": "Feature flag kaynağı ne olsun? (mobil /configs 404, web /remote-configs 403)",
+   "options": "(a) Web, mobilin fiilî davranışını kopyalar: statik DEFAULT_FEATURE_FLAGS (yalnız car_wash açık), ağ çağrısı yapılmaz. (b) Backend'de kapali-uclar.js:44'ten yalnız GET /remote-configs çıkarılır, mobil configStore.ts:139 ve web aynı uca bağlanır. (c) İki istemci de public /app-config'i kullanır; bu uç service_types içermiyor, yeni alan gerekir.",
+   "recommendation": "Kısa vadede (a): bugünkü canlı davranışla birebir aynı, yeni backend yok. Bayrakları gerçekten yönetmek gerekiyorsa (b). Bu bir üretim backend ve mobil değişikliği olduğu için ayrı kullanıcı onayı gerekir."
+  },
+  {
+   "question": "Web'in misafir OTP randevu akışı ne olacak (/web-guest-booking 403)?",
+   "options": "(a) Kaldırılır; mobil gibi 'Giriş Gerekli' gösterilip LoginModal açılır. (b) Backend kapali-uclar.js:46 kuralı açılır.",
+   "recommendation": "(a). Mobilde böyle bir akış yok, uç zaten kapalı ve kullanıcının 'yeni backend yok' şartıyla uyumlu."
+  },
+  {
+   "question": "Oturum açık sahip /hizmet-sec'e geldiğinde ne olsun?",
+   "options": "(a) Mobil gibi hub gösterilir; yıkama seçilince /oto-yikama sahibi /isletmem'e götürür. (b) Mevcut doğrudan /isletmem yönlendirmesi (hizmet-sec/page.tsx:177).",
+   "recommendation": "(b) korunabilir. Kullanıcı açısından sonuç aynı ekran, fark yalnızca bir ara adım. Tam 1:1 isteniyorsa (a)."
+  },
+  {
+   "question": "Gerçek zamanlı güncelleme nasıl yapılsın?",
+   "options": "(a) HTTP polling kalır (60 sn ve olay tetikleri). (b) socket.io-client ile io(API_HOST) ve joinRoom, mobil scripts/socket.js:10-44 ile aynı. Backend CORS tamirhanem.com'a açık (config/middlewares.js:27-39).",
+   "recommendation": "Faz 1'de (a). Parite tamamlanınca (b). Yeni backend gerektirmez ama canlı WS bağlantısı test edilmeli."
+  },
+  {
+   "question": "Web-only panel öğeleri ne olacak? (DİĞER menüsü, /profilim/odeme, /profilim/bildirimler, /profilim/engellenenler)",
+   "options": "(a) DİĞER bölümünde en altta kalır. (b) Mobil karşılığına katlanır: bildirimler modal/zil, engellenenler PrivacySettings içine. (c) Kaldırılır.",
+   "recommendation": "(b) bildirimler ve engellenenler için. /profilim/odeme (P5) kullanıcı kararı bekliyor; o zamana kadar (a)."
+  },
+  {
+   "question": "Pattern ve SetPattern web'e taşınsın mı?",
+   "options": "(a) Taşınmaz (cihaz özelliği). (b) Web'de PIN/pattern kilidi eklenir.",
+   "recommendation": "(a). Mobilde SetPattern'e giriş linki bile yok ve plan bunu ertelenebilir olarak işaretlemiş."
+  }
+ ],
+ "wash_gate_impact": "## Durum (doğrulandı)\nMobilde `isServiceTypeEnabled` yalnızca `app/(auth)/ServiceTypeSelection.tsx` içinde kullanılıyor (grep: 557-637 kart kilidi; 1388, 1484, 1555 aynı ekrandaki arama ve veri kapsamı). CarWashHome, Campaigns, service-detail, CarWashAppointment ve diğer ekranlarda bayrak kapısı yok.\n\nWeb2'de `useServiceMode` ve `service-flags` 23 dosyada kullanılıyor. Mobilden sıkı olan car_wash kapıları şunlar:\n- `oto-yikama/page.tsx:58` (WashClosed)\n- `firsatlar/page.tsx:33-95`\n- `firsatlar/CampaignList.tsx:28-36`\n- `firsatlar/AllDiscounts.tsx:37-80`\n- `firsatlar/kampanya/[id]/page.tsx:38,67`\n- `profilim/favoriler/FavoritePanel.tsx:67-97,174`\n- `profilim/randevular/AppointmentList.tsx:359,1409`\n- `randevu/page.tsx:341-342,450-451,504,583`\n- `servis-ara/page.tsx:406,457`\n- `servis-ara/[id]/page.tsx:35,190,208,220,363,437,580-673`\n- `components/service-search/ServiceCampaigns.tsx:15`\n- `ServiceDetailPanel.tsx:72-75`\n- `components/shared/Questions.tsx:45,122`\n- `components/AssistantChat.tsx:98,298` ve `lib/assistantRules.ts:25-26`\n- `lib/favoriteRules.ts:29-33`\n- `components/layout/MobileTabs.tsx:13-16` (homeTarget)\n\nMobille uyumlu olan tek kapı `hizmet-sec/page.tsx:125` ('Yakında').\n\n## 1:1 ilkesinin gereği\nKapı yalnız ServiceTypeSelection karşılığında (/hizmet-sec) kalmalı, diğerleri kaldırılmalı:\n- `washOpen` değişkenleri `true` sabitine indirilir ya da parametre kaldırılır.\n- `homeTarget` koşulsuz `/oto-yikama` döner (mobil Home.tsx:9 koşulsuz CarWashHome).\n- WashClosed bileşeni silinir.\n- `needsWashOpen` filtreleri kaldırılır.\n\nİlgili `scripts/*.test.cjs` testleri de aynı commit'te güncellenmeli. Değişen dosyalar listesinde review-checks, favorites ve assistant-rules testleri var; hangi assert'lerin değişeceği ayrıca okunmalı. Bu doğrulanmadı.\n\n## Pratik etki bugün\nİki istemci de bayrağı okuyamıyor:\n- Mobil `/configs?populate=*` çağırıyor (configStore.ts:139). Backend'de bu uç yok, `!response.ok` durumunda varsayılana düşüyor (`DEFAULT_FEATURE_FLAGS.car_wash.enabled = true`, configStore.ts:43-57).\n- Web `/remote-configs` çağırıyor (mobil/route.ts:157). Bu uç kapali-uclar.js:44 tarafından 403'le kapalı; `service-flags` 503 dönüyor (route.ts:165). `useServiceMode` hata durumunda `enabledModes(null)` ile `['car_wash']`'a düşüyor (ServiceMode.tsx:35-38, serviceMode.ts:46-48).\n\nYani canlıda car_wash iki tarafta da açık. Fazladan kapılar şu an görünür içerik gizlemiyor; yalnızca bayrak beklenirken (`enabled === undefined`) `washOpen=false` olduğundan yükleme ve titreme durumları üretiyor. Ek olarak her sayfa ziyaretinde boşa giden bir 403 ve 503 çifti oluşuyor. Bir admin car_wash'ı kapatırsa (b seçeneği uygulandıktan sonra), web 32 kadar yüzeyi kapatırken mobil yalnızca hub kartını kilitler ve parite bozulur.\n\n## Gizli kırık (doğrulandı)\n`POST hizmet-bekleme` (hizmet bekleme listesine katılma) aynı bayrak okumasına bağlı. `types` undefined olduğunda her zaman `503 'Hizmet durumu doğrulanamadı.'` dönüyor (mobil/route.ts:152-169). Yani web'de bekleme listesine katılma canlıda her zaman başarısız. Mobil `/hizmet-bekleme`'ye doğrudan POST ediyor (ServiceTypeSelection.tsx:963 ve 2371, mapper), böyle bir ön kontrol yapmıyor. Parite için bu ön doğrulama kaldırılıp istek doğrudan iletilmeli; kontrolü backend'in kendi kuralı yapar.\n\n## Uç uyumsuzluğu için öneri\n- **Kısa vade (yeni backend yok):** `service-flags` dalı `remote-configs`'u çağırmayı bırakır ve mobil DEFAULT_FEATURE_FLAGS'in birebir kopyasını döndürür. Bu dal `src/app/api/mobil/route.ts:152-165`. Kopya `src/lib/serviceMode.ts` içinde sabit olarak tutulur, kaynağı configStore.ts:43-95'tir. Sonuç mobilin fiilî canlı davranışıyla aynıdır.\n- **Uzun vade (kullanıcı onayı gerekir):** iki seçenek var.\n  1. Backend'de yalnızca `GET /api/remote-configs` find açılır (kapali-uclar.js:44 listesinden çıkarılır). Mobil configStore.ts:139 `/remote-configs?populate=*`'e çevrilir ve iki istemci aynı satırı okur.\n  2. `/app-config`'e `service_types` eklenir.\n\n  İki seçenek de üretim backend'ini ve mobil davranışını değiştirir; onaysız yapılmamalı."
+}
