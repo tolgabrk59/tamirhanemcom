@@ -72,6 +72,10 @@ export default function PanelHeader() {
       <HomeAvatar accountId={account.id} />
     </Link>
   )
+  // The wash home from lg: the photo and the name stand before the wordmark, at the left of the bar (the user's trial 2027-01-02).
+  const washIdentity = washHome && account && (
+    <div className="mr-4 hidden items-center gap-1.5 lg:flex">{avatarLink}<HomeIdentity key={account.id} accountId={account.id} /></div>
+  )
   const identity = account && (
     <>
       {avatarLink}
@@ -98,7 +102,10 @@ export default function PanelHeader() {
         ) : identity && !washHome ? (
           identity
         ) : (
-          <Link href={roleHome(role)} prefetch={false} className={cn(iconButton, 'px-3 w-auto', 'lg:bg-transparent lg:border-0')} aria-label="TamirHanem ana sayfa">{brand}</Link>
+          <>
+            {washIdentity}
+            <Link href={roleHome(role)} prefetch={false} className={cn(iconButton, 'px-3 w-auto', 'lg:bg-transparent lg:border-0')} aria-label="TamirHanem ana sayfa">{brand}</Link>
+          </>
         )}
         {account && !tabRoot && <div className="ml-1 hidden lg:flex items-center">{identity}</div>}
       </div>
@@ -106,8 +113,6 @@ export default function PanelHeader() {
       {/* justify-end: without the slogan (a signed-in user on another tab root) the buttons would start at the layer's left, over the photo. */}
       <div className={cn(LAYER, 'right-0 h-14 justify-end gap-1.5 pr-3 max-lg:w-auto lg:left-20', TITLED_BAR, TITLED_NARROW)}>
           {tabRoot && slogan}
-          {/* The user's order 2027-01-02: on the wash home the photo and the name stand between the slogan and the round buttons (from lg); the other tab roots keep them at the left. */}
-          {washHome && account && <div className="hidden items-center gap-1.5 lg:flex">{avatarLink}<HomeIdentity key={account.id} accountId={account.id} /></div>}
           {account && !titleBell && <span data-tour="notification" className={cn(slot, 'rounded-full border border-white/30 bg-white/25', TITLED_BELL)}><NotificationBell account={account} compact /></span>}
           {home && <HomeFavoriteButton className={iconButton} />}
           <button type="button" className={cn(iconButton, TITLED_HIDDEN)} onClick={toggleTheme} aria-label={theme === 'dark' ? 'Aydınlık mod' : 'Karanlık mod'}>
