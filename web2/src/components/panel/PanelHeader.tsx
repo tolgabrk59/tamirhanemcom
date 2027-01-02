@@ -46,7 +46,8 @@ export default function PanelHeader() {
   // The wash home (Pano layout) keeps the brand at the left for a signed-in customer too: the photo moves to the right,
   // and from lg the name tag with its location line stands before the bell. The photo and the name open the profile
   // (/profilim); the location line under the name keeps its own action. The other tab roots keep the app's header.
-  const washHome = path === '/oto-yikama' && !account?.service
+  // /hizmet-sec is the customer's service picker (WashHome) and gets the same bar as the wash home.
+  const washHome = (path === '/oto-yikama' || path === '/hizmet-sec') && !account?.service
   const home = washHome && !!account
   // The public site's wordmark (layout/Sidebar.tsx: Inter 800, tight tracking) and its slogan "Her araç kıymetlidir"
   // (Georgia italic), both #5A5A5A, in the 56px bar from lg. The user's sizing 2027-01-02: the wordmark 36px (60px filled
@@ -102,7 +103,8 @@ export default function PanelHeader() {
         {account && !tabRoot && <div className="ml-1 hidden lg:flex items-center">{identity}</div>}
       </div>
       {/* Right: bell, theme, login. One button under a titled row (the row's 44px); otherwise only what is drawn. */}
-      <div className={cn(LAYER, 'right-0 h-14 gap-1.5 pr-3 max-lg:w-auto lg:left-20', TITLED_BAR, TITLED_NARROW)}>
+      {/* justify-end: without the slogan (a signed-in user on another tab root) the buttons would start at the layer's left, over the photo. */}
+      <div className={cn(LAYER, 'right-0 h-14 justify-end gap-1.5 pr-3 max-lg:w-auto lg:left-20', TITLED_BAR, TITLED_NARROW)}>
           {tabRoot && slogan}
           {/* The user's order 2027-01-02: on the wash home the photo and the name stand between the slogan and the round buttons (from lg); the other tab roots keep them at the left. */}
           {washHome && account && <div className="hidden items-center gap-1.5 lg:flex">{avatarLink}<HomeIdentity key={account.id} accountId={account.id} /></div>}
